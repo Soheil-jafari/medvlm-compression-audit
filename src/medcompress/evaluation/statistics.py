@@ -345,7 +345,7 @@ def aggregate_results(
     primary = primary_rows(summary)  # without the sensitivity analyses (strict, unfiltered)
     written += write_figures(primary, figures, headline=headline)
     # compute used and the student checks are bookkeeping of every run, tied to no split
-    written += write_appendix(everything, primary, tables, figures)
+    written += write_appendix(everything, primary, tables, figures, flagged)
     written.append(
         write_verdicts(primary, Path(verdicts_path or root / "docs" / "results" / "VERDICTS.md"))
     )

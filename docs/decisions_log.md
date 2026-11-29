@@ -725,6 +725,12 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-11-29 (research lead and agent; no pre-registered setting changed).** The benchmark
+  dagger also in the appendix tables that list B1 / B3 runs (updates, protected layers), from the
+  same computed set (G2 follows automatically). Committed unchanged (SHA-256 checked, no test
+  number read): G8 (E6 B3: 16 whole layers, inside the band on both measures; updates 1-3 skipped
+  for the scale alone, addendum to the note of 2026-11-26) and Q1 (E8 B2: the quantized
+  checkpoint matches E7's 252 matrices; kernels ok).
 - **2026-11-28 (agent; results and implementation after the note, no pre-registered setting
   changed).** Committed unchanged (SHA-256 checked, no test number read): G1 (E5 magnitude B1),
   G4 (E5 activation B3), G6 (E5 Taylor B3), G10 (E7 B3); every uniform removal is exactly the k

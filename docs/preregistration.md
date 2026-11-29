@@ -601,6 +601,7 @@ changes. `docs/decisions/fbr_study_2026-11-22.md`, section 14.
 for the scale alone (skipped but not non-finite in `recovery_steps.json`; the loop logs no cause,
 so the cause is inferred): E5 activation B3 updates 1 and 2, E5 Taylor B3 update 1, E7 B3 update
 2; E5 magnitude B1 none. This supersedes "only in E6 at B2". The results stand as registered.
+Addendum of 2026-11-29: E6 B3 (G8) updates 1, 2 and 3 as well.
 
 ### Note of 2026-11-28 (research lead): stage-07 benchmark peaks just above target x 1.03
 
@@ -615,6 +616,9 @@ search rule stays unchanged for every remaining run; the three arms are kept and
 text; they are not outside the tolerance, so section 6's sensitivity analysis is not run for
 them. An excess above 0.1 % goes to the research lead first.
 `docs/decisions/budget_band_2026-11-28.md`.
+Addendum of 2026-11-29 (research lead): the dagger also marks these runs in every appendix table
+that lists them (the updates and protected-layers tables), and E5 magnitude B3 if its benchmark
+peak lands above the bound as well.
 
 ## 11. Amendments before the freeze
 

@@ -83,3 +83,9 @@ sets" is imprecise: the arms named there remove different units (different crite
 number of channel groups per layer (k = 29 at B2, 12 at B1, 45 at B3). The difference between the
 two measures is identical for the same removal shape, whichever units are removed.
 
+**Addendum of 2026-11-29 (research lead).** The dagger also marks the flagged runs in every
+appendix table that lists them (`appendix_updates.tex`, `appendix_protected_layers.tex`; the other
+appendix tables list B2 only), from the same computed set, so E5 magnitude B3 (G2) is marked
+automatically if its benchmark peak lands above the bound. E6 B3 (G8): search footprint
+5,137,082,528, benchmark peak 5,138,684,064 (+1,601,536), inside the band on both measures.
+

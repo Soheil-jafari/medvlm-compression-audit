@@ -220,3 +220,25 @@ def test_a_benchmark_peak_above_target_times_1_03_is_flagged_not_outside(capsys)
         assert "BUDGET:" not in capsys.readouterr().out  # 0.012 %: flagged, nothing printed
         write_budget_match(pd.DataFrame(run("E7", bound * 1.002)), Path(folder))
         assert "more than 0.1 %" in capsys.readouterr().out
+
+
+def test_the_appendix_run_tables_carry_the_benchmark_dagger() -> None:
+    """Note of 2026-11-29: every table that lists a flagged run marks it as the main table does."""
+    from medcompress.evaluation.appendix import protected_layers_table, updates_table
+    from medcompress.evaluation.report import BENCHMARK_FLAG
+
+    rows = pd.DataFrame([
+        {"experiment": e, "budget": "B3", "seed": 0, "metric": m, "value": v}
+        for e in ("E5:activation", "E7")
+        for m, v in (("recovery_steps", 157), ("recovery_skipped_steps", 7),
+                     ("recovery_nonfinite_steps", 5), ("removed_units", 1485),
+                     ("removed_units_in_protected_layers", 0),
+                     ("removed_params_in_protected_layers", 0),
+                     ("parameters_before", 3.75e9), ("parameters_after", 2.6e9))
+    ])  # fmt: skip
+    flagged = {("E5:activation", "B3")}
+    for table in (updates_table(rows, flagged), protected_layers_table(rows, flagged)):
+        assert f"E5:activation @B3 seed 0{BENCHMARK_FLAG} &" in table
+        assert "E7 @B3 seed 0 &" in table and f"E7 @B3 seed 0{BENCHMARK_FLAG}" not in table
+    assert BENCHMARK_FLAG not in updates_table(rows)  # nothing flagged, no dagger
+
