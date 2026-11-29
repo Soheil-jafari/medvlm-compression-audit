@@ -725,6 +725,13 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-11-29 (research lead; additions to the note of 2026-11-25, before the native readout
+  is computed on anything).** The training check stopped at 44.9 % unparsed. Presence-question set
+  fixed (finding named, yes/no form, presence wording, not removal, one part); candidate parser
+  from training patterns only; the 5 % rule on that set; the readout blocked in code until the
+  final parser is recorded. E7 / E7U answer yes / no on every validation probe (0 of 681 unparsed
+  by the pre-registered parser; E2 415, generic arms 296-501): exploratory, a hypothesis about the
+  criterion selecting the format. `docs/decisions/native_readout_2026-11-25.md`.
 - **2026-11-29 (research lead and agent; no pre-registered setting changed).** The benchmark
   dagger also in the appendix tables that list B1 / B3 runs (updates, protected layers), from the
   same computed set (G2 follows automatically). Committed unchanged (SHA-256 checked, no test

@@ -85,3 +85,69 @@ the relevant plain check; the primary gate quantity (the cross-fitted rare-findi
 ranking-based) is unaffected. The recipe stays locked and unchanged (no FBR training has run).
 The gate's decoded-answer item is reported both with the pre-registered parser (as locked) and
 with the native parser, the latter labelled exploratory; the gate verdict uses the locked one.
+
+## Addition of 2026-11-29 (research lead): the training check stopped; presence questions; the readout blocked
+
+**What the first check found.** Of 72,351 training answers to finding questions (questions that
+name a finding or abnormalities), the parser read 6,364 as yes, 33,512 as no and left 32,475
+unparsed (44.9 %), so the check stopped as designed. Most unparsed answers answer other question
+types (counts, sizes, colours, text, locations: "abnormalities are" 2,295, "text is" 1,897, "polyp
+measures" 831); some look like affirmative presence answers ("one polyp" 1,512, "one abnormal"
+1,300, "a single" 960, "there is" 686, "polyps remain" 598). The denominator was too wide.
+
+**The presence set (fixed here, before its result is seen; `native_readout.presence_question`).**
+A training question is a presence question when, in this order, it (1) names polyp, oesophagitis
+(either spelling: `o?esophagitis`) or ulcerative colitis; (2) is a yes/no question (starts with is,
+are, was, were, does, do, did, can, could, has, have, would, will, should); (3) asks about presence
+("is/are there", any, present, presence, visible, evidence, see/seen/show(s/n), contain(s),
+detect..., identif..., observ..., note(d)); (4) is not about removal (remov..., resect...,
+excis...: "have all polyps been removed" is answered "no" when polyps remain, the opposite
+polarity); (5) has one part (Kvasir-VQA-x1 `complexity` 1, so the answer's start answers this
+question). The check prints how many questions each condition removes, the count per finding (a
+zero would show a missed spelling) and the question classes. One-part yes/no presence questions
+about abnormalities in general are a separate stratum, reported beside it, never mixed in. Fewer
+than 200 presence answers stop the check; no other set is used instead.
+
+**The candidate parser (`parse_native_candidate`; the recorded parser is unchanged until the
+rerun).** From the research lead's list of training patterns only (no validation or test answer):
+negatives first ("no ...", "none / nothing / neither", "there is/are no ...", "not / absent /
+absence of / without ..."), the recorded affirmatives ("evidence of", "yes"), then affirmatives of
+the list, only when the first clause holds no negation word (otherwise unparsed, never "no"): a
+count or quantifier (one, a single, single, two-five, several, multiple, some, many, a few,
+numerous, residual, a/an) within four words of a finding noun (polyp(s), lesion(s),
+abnormality/ies, finding(s), area(s), region(s), growth(s), mass(es), ulcer(s), ulceration(s),
+inflammation, oesophagitis, colitis); a finding noun followed within three words by is, are,
+remain(s), present, visible, seen, evident, identified, detected, observed, noted, appear(s),
+shown ("polyps remain", "oesophagitis is present"); "there is/are ..."; "(the image) shows /
+contains / displays / reveals / demonstrates ..."; "present / visible / seen / detected /
+identified / positive ...". The check counts each rule's matches on the presence set and prints
+the four-word patterns of what stays unparsed.
+
+**The rule.** If the candidate leaves at most 5 % of the presence answers unparsed, its rules with
+matches become the final parser, recorded in a further dated addition before the readout is
+computed on any evaluation output (FBR cell (i)'s answers included); above 5 %, the remaining
+patterns go to the research lead. **Until then the readout is not computed** (`PARSER_RECORDED`
+is unset: the exploratory analysis writes the first-token table only, and the FBR pilot's
+reported-only native item is left out).
+
+## Addition of 2026-11-29 (research lead): E7 and E7U answer yes / no directly (validation, exploratory)
+
+FBR cell (i) (account 3; dataset `fbr-probe-answers-acc3`; counts as the research lead reported
+them from the cell's log, which is not in the repository) decoded the 681 validation probes of 8
+models. Answers the **pre-registered** parser (`clinical.parse_yes_no`) leaves unparsed, of 681:
+
+| Model | E2 | E5 magnitude | E5 activation | E5 Taylor | E6 | E5R | E7 | E7U |
+|---|---|---|---|---|---|---|---|---|
+| Unparsed | 415 | 501 | 423 | 364 | 296 | 469 | **0** | **0** |
+
+E7 and E7U (E7's scores with E5's allocation) are the only models that answer in the yes/no
+format on every probe; E2 and the generic arms mostly answer in the dataset's descriptive style.
+**The research lead's reading (a hypothesis, not tested here):** E7's criterion scores a unit by
+its removal's signed effect on the log-probability of the yes/no answer on the probe template,
+so it removes units whose removal raises that log-probability, which selects for the yes/no
+format; this could explain E7's plain-answer advantage and much of its calibration advantage as a
+format effect. E7U sharing it points to the scores, not to E7's global allocation. Exploratory,
+validation split only; no verdict changes. For the discussion: **a pruning criterion defined on a
+probe's readout can change the model's answer format.** The first-token table and, once the
+parser is recorded, the native readout list E7 and E7U next to the E5 arms (`READOUT_ORDER`).
+

@@ -585,6 +585,15 @@ FBR's CE targets teach a format E2 never uses, so plain-readout changes after FB
 effects; FBR's recipe and gate are unchanged. Pre-registered metrics and parser unchanged.
 Details: `docs/decisions/native_readout_2026-11-25.md`.
 
+**Additions of 2026-11-29 to the note of 2026-11-25.** The training check stopped (44.9 % of the
+answers to finding questions unparsed; mostly other question types). The check now uses the
+one-part yes/no presence questions about the three findings (rule written before its result),
+with a candidate parser extended from training patterns only; at most 5 % unparsed there, the
+final parser is recorded in a further dated addition before the readout touches any evaluation
+output; until then the readout is not computed. Observation (validation, exploratory): E7 and E7U
+leave 0 of 681 probe answers unparsed by the pre-registered parser, E2 415 and the generic arms
+296-501. `docs/decisions/native_readout_2026-11-25.md`.
+
 ### Note of 2026-11-26 (research lead): FBR implementation fixes before the pilot
 
 Cell (iii)'s trial skipped updates 1-5: the paired term's margin gradient was taken at the full
