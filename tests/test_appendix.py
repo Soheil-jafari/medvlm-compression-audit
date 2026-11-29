@@ -241,4 +241,3 @@ def test_the_appendix_run_tables_carry_the_benchmark_dagger() -> None:
         assert f"E5:activation @B3 seed 0{BENCHMARK_FLAG} &" in table
         assert "E7 @B3 seed 0 &" in table and f"E7 @B3 seed 0{BENCHMARK_FLAG}" not in table
     assert BENCHMARK_FLAG not in updates_table(rows)  # nothing flagged, no dagger
-

@@ -463,9 +463,10 @@ def gate_quantities(
     out["macro_brier"] = float(np.mean(briers))
     out["plain_macro_ba"] = float(np.mean(plain_ba))
     out["decoded_macro_ba"] = float(np.mean(decoded_ba)) if decoded_ba else math.nan
-    if model.answers is not None and "probe_decoded_text" in model.answers:  # 2026-11-25, beside
-        from medcompress.evaluation.native_readout import parse_native  # the locked item only
+    from medcompress.evaluation.native_readout import parse_native, readout_allowed
 
+    # beside the locked item only (2026-11-25); not before the final parser is recorded
+    if readout_allowed() and model.answers is not None and "probe_decoded_text" in model.answers:
         readings = np.array(
             [parse_native(str(t)) or "" for t in model.answers["probe_decoded_text"]]
         )

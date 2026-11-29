@@ -915,7 +915,7 @@ def run_all(
             })  # fmt: skip
     # the native-format readout and the first tokens (note of 2026-11-25), from the decoded
     # probe answers (fbr/probe_answers/<run dir>/probe_answers_<split>.npz)
-    from medcompress.evaluation.native_readout import readout_rows
+    from medcompress.evaluation.native_readout import readout_allowed, readout_rank, readout_rows
 
     seen_answers: set[tuple[str, str]] = set()
     for root in roots:
@@ -930,11 +930,18 @@ def run_all(
                 continue
             seen_answers.add((label, split))
             readout, tokens = readout_rows(label, split, load(path), order)
-            written["native_readout"] += readout
+            if readout_allowed():  # blocked until the final parser is recorded (2026-11-29)
+                written["native_readout"] += readout
             written["first_tokens"] += tokens
     if not seen_answers:
         notes.append("native readout: no decoded probe answers attached (FBR cell (i), "
                      "fbr_probe_answers.py)")  # fmt: skip
+    elif not readout_allowed():
+        notes.append("native readout: not computed until the final parser is recorded (note of "
+                     "2026-11-25, addition pending); the first-token table is written")  # fmt: skip
+        print(notes[-1], flush=True)
+    for key in ("native_readout", "first_tokens"):  # E7 and E7U next to the E5 arms
+        written[key].sort(key=lambda row: (str(row["split"]), readout_rank(str(row["run"]))))
     # B
     for split in TEST_SPLITS:
         ref_run = next(

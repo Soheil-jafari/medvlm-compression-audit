@@ -65,6 +65,11 @@ is RC-EX1's cell (c), which writes the native readout and the first-token table 
 diagnostic. E7's and the E5 arms' first tokens and native readout on validation answer the E7
 question of that note.
 
+**Done 2026-11-29 (account 3, dataset `fbr-probe-answers-acc3`):** all 8 models on validation, 681
+probes each, stage-06 peak 7.28 GiB; the 3 audit-only reruns match the committed `metrics.csv`
+exactly. The native readout waits for the final parser (addition of 2026-11-29 to the note of
+2026-11-25); the CPU diagnostic writes the first-token table meanwhile.
+
 One cell per account, with the lines of the arms whose datasets that account holds (E2 in one
 of them). The audit-only lines are for the three pilot arms (their validation outcomes predate the
 audit margins).

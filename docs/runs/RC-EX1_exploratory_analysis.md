@@ -247,6 +247,36 @@ Send `exploratory.zip` and both logs. `SUMMARY.md` lists every run found, what i
 why. If the pattern step prints "MORE THAN 5% UNPARSED", the native readout waits for the
 research lead (note of 2026-11-25).
 
+**2026-11-29:** the first pattern check stopped (44.9 % unparsed). Until the final parser is
+recorded, this pass writes the first-token table but **not** the native readout (blocked in
+code). The check itself is cell (3f).
+
+#### (3f) The presence-question check (2026-11-29; CPU, minutes)
+
+A Kaggle CPU notebook, any account with `medcompress-data`; Internet on; about 5-10 min (an
+estimate). Training answers only; no model, no evaluation output.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+DATA=$(python scripts/find_inputs.py data) || exit 1
+python scripts/native_answer_patterns.py --data-root "$DATA" 2>&1 | tee /kaggle/working/native_patterns.txt
+echo "exit code: ${PIPESTATUS[0]}""
+cd /kaggle/working/medvlm-compression-audit && zip -qr /kaggle/working/native_patterns.zip results/exploratory/native_*.csv
+ls -l /kaggle/working/native_patterns.zip
+```
+
+Send `native_patterns.txt` and `native_patterns.zip` (phrases and counts only). The log ends
+with "PRESENCE SET UNPARSED x % <= 5 %" (the supported candidate rules can then be recorded) or
+"> 5 %" (the remaining four-word patterns are listed above it); exit code 3 means fewer than 200
+presence answers (stop and report).
+
 **Still missing for a complete first pass (2026-11-25):**
 
 - validation outcomes of the B2 arms (E5 x 3, E6, E7, E7U) and of E2 and E1, unless the RC-G2,
