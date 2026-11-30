@@ -277,9 +277,17 @@ echo "smoke exit code: ${PIPESTATUS[0]}"
 grep -E "FBR update|FBR:|retry|round|trial:|validation pass|pilot inputs|PILOT INPUT" \
   /kaggle/working/fbr_trial_legacy.txt /kaggle/working/fbr_e2_margins_v2.txt \
   /kaggle/working/fbr_trial_fixed.txt /kaggle/working/fbr_smoke_v2.txt
+python scripts/save_dataset.py --name fbr-e2-margins-v2 --src /kaggle/working/fbr_margins_v2 \
+  2>&1 | tee /kaggle/working/save_margins_v2.txt                  # never stops the cell
+cd /kaggle/working && zip -qr results_RC-FBR_iii-b.zip fbr_trial_legacy.txt fbr_e2_margins_v2.txt \
+  fbr_trial_fixed.txt fbr_smoke_v2.txt save_margins_v2.txt fbr_trial_legacy/*/trial.json \
+  fbr_trial_fixed/*/trial.json
+ls -l /kaggle/working/results_RC-FBR_iii-b.zip
 ```
 
-Send the four logs and both `trial.json` files. It passes when the fixed trial skips no update
+It also saves the new cache itself (`save_dataset.py`, last line of the cell; team setup section
+5b) and zips the four logs and both `trial.json`. Download `results_RC-FBR_iii-b.zip`. It passes
+when the fixed trial skips no update
 for the loss scale alone, the margin cache ends with no non-finite margin, and the smoke prints
 its validation pass and `pilot inputs checked` and exits 0. A pilot refuses a margin cache
 with a non-finite margin on the schedule (the first cache serves the diagnosis trial only).
@@ -287,10 +295,11 @@ with a non-finite margin on the schedule (the first cache serves the diagnosis t
 ### (iv) The pilot, one notebook per arm (GPU, one T4)
 
 **After cell (iii-b) passes.** Attach `medcompress-data`, `e2-seed0-adapter`, `e0-teacher-cache`,
-`fbr-e2-margins-v2` (not the first cache). About 2 h per arm (an estimate: training 0.91 h from
-the trial, validation 0.53 h, probe answers 0.15 h, setup). Save `/kaggle/working/outputs/fbr/`
-as `fbr-pilot-<label>` (`fbr-pilot-e5-magnitude`, `fbr-pilot-e5-activation`, `fbr-pilot-e7`,
-`fbr-pilot-e5-activation-control`) and send `results_to_commit/` and the log (it lists every
+`fbr-e2-margins-v2` (not the first cache); Kaggle Secrets attached and Internet on (team setup,
+section 5b). About 2 h per arm (an estimate: training 0.91 h from the trial, validation 0.53 h,
+probe answers 0.15 h, setup, the upload). The cell saves `/kaggle/working/outputs/fbr/` itself as
+`fbr-pilot-<label>` (`fbr-pilot-e5-magnitude`, `fbr-pilot-e5-activation`, `fbr-pilot-e7`,
+`fbr-pilot-e5-activation-control`) and zips `results_to_commit/` and the log (it lists every
 skipped and retried update with its cause).
 
 Set `ARM` to one of `"E5 --variant magnitude"`, `"E5 --variant activation"`, `"E7"`, and for the
@@ -317,6 +326,7 @@ pip install -q -r requirements/base.txt -r requirements/train.txt && pip install
 python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
 python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
 ARM="E5 --variant magnitude"; CONTROL=""                          # edit per notebook
+LABEL=e5-magnitude          # e5-magnitude | e5-activation | e7 | e5-activation-control
 DATA=$(python scripts/find_inputs.py data) || exit 1
 FROM=$(python scripts/find_inputs.py handoffs | sed 's/^/--from /' | tr '\n' ' ')
 MARGINS=$(find /kaggle/input -path "*fbr-e2-margins-v2*" -name fbr_e2_margins.json | head -1)
@@ -328,7 +338,15 @@ python scripts/fbr_recover.py --exp $ARM --budget B2 --seed 0 --data-root "$DATA
 echo "exit code: ${PIPESTATUS[0]}"
 mkdir -p /kaggle/working/results_to_commit/results/exploratory
 cp -r results/exploratory/fbr /kaggle/working/results_to_commit/results/exploratory/
+python scripts/save_dataset.py --name "fbr-pilot-$LABEL" --src /kaggle/working/outputs/fbr \
+  2>&1 | tee -a /kaggle/working/fbr_pilot.txt                     # never stops the cell
+cd /kaggle/working && zip -qr "results_RC-FBR_pilot_$LABEL.zip" results_to_commit fbr_pilot.txt
+ls -l "/kaggle/working/results_RC-FBR_pilot_$LABEL.zip"
 ```
+
+Download `results_RC-FBR_pilot_<label>.zip` (it holds `results_to_commit/` and the log). The log
+ends with `DATASET OK <user>/fbr-pilot-<label>`; if it shows `DATASET ERROR`, save
+`/kaggle/working/outputs/fbr/` by hand as before (team setup, section 5b).
 
 After the four runs, the pilot analysis (CPU notebook; attach the four `fbr-pilot-*` datasets,
 the registered validation outcomes and audit reruns, and the probe-answer datasets):

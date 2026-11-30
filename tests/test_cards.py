@@ -225,6 +225,78 @@ def test_an_unattended_e2_run_trains_hands_off_and_reports(tmp_path: Path) -> No
         "results/E2/nobudget/seed1/metrics.csv", "waits on an open setting", "all steps ok",
     ):  # fmt: skip
         assert part in text, part
+    # 2026-11-29: --save-dataset after a run that ended ok, then the results zip
+    calls: list[list[str]] = []
+
+    def fake_save(command: Sequence[str], **kwargs: object) -> subprocess.CompletedProcess:
+        calls.append(list(command))
+        assert kwargs["timeout"] == runner_mod.DATASET_TIMEOUT_S
+        return subprocess.CompletedProcess(command, 0, "...\nDATASET OK soheil/e2-seed1 (2 files, "
+                                           "names and sizes match the source)\n", "")  # fmt: skip
+
+    session.label = runner_mod.run_label(plan.tag, None, None)
+    runner_mod.save_handoff_dataset(session, "e2-seed1", repo, run=fake_save)
+    assert calls[0][-4:] == ["--name", "e2-seed1", "--src", str(tmp_path / "work" / "handoff")]
+    assert session.dataset.startswith("soheil/e2-seed1")
+    assert "Saved as a dataset (--save-dataset): soheil/e2-seed1" in runner_mod.report_text(session)
+    session.log_path = tmp_path / "work" / "card_log_RC-E2_seed1.txt"
+    session.log_path.write_text("log\n")
+    report = runner_mod.write_report(session)
+    assert report.name == "run_report_RC-E2_seed1.md"
+    import zipfile
+
+    target = runner_mod.write_results_zip(session, report)
+    assert target == tmp_path / "work" / "results_RC-E2_seed1.zip"
+    names = zipfile.ZipFile(target).namelist()
+    assert set(names) == {"RC-E2_seed1/results_to_commit/results/E2/nobudget/seed1/metrics.csv",
+                          "RC-E2_seed1/run_report_RC-E2_seed1.md",
+                          "RC-E2_seed1/card_log_RC-E2_seed1.txt"}  # fmt: skip
+    assert not any(n.startswith("RC-E2_seed1/handoff") for n in names)
+
+
+def test_the_dataset_is_skipped_after_a_failed_run_and_a_failed_save_is_reported(
+    tmp_path: Path,
+) -> None:
+    plan = build_plan("RC-E2", 1)
+    session = runner_mod.Session(plan, tmp_path, "2026-11-29 09:00")
+    session.steps.append(runner_mod.StepOutcome("train E2 seed1", "failed", 1))
+    runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=None)  # never called
+    assert session.dataset == "not saved (e2-seed1): the card did not end ok"
+    session.steps[0] = runner_mod.StepOutcome("train E2 seed1", "ok", 0)
+    runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=None)
+    assert session.dataset == "not saved (e2-seed1): this run wrote no hand-off"
+    (tmp_path / "handoff" / "E2_seed1_adapter").mkdir(parents=True)
+    (tmp_path / "handoff" / "E2_seed1_adapter" / "bundle_manifest.json").write_text("{}")
+
+    def refused(command: Sequence[str], **kwargs: object) -> subprocess.CompletedProcess:
+        return subprocess.CompletedProcess(command, 1, "DATASET ERROR: soheil/e2-seed1 already "
+                                           "exists\n", "")  # fmt: skip
+
+    runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=refused)
+    assert session.dataset.startswith("FAILED (e2-seed1): DATASET ERROR")
+    session.steps[0] = runner_mod.StepOutcome("train E4 seed0", "paused", 8)  # E4 on its limit
+    session.unusual.clear()
+    runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=refused)  # still tried
+    assert session.dataset.startswith("FAILED (e2-seed1): DATASET ERROR: soheil/e2-seed1 already")
+    assert "dataset e2-seed1 not saved" in session.unusual
+    assert runner_mod.run_label("RC-E5_seed0", ["magnitude"], ["B1"]) == "RC-E5_seed0_magnitude_B1"
+
+
+def test_the_runner_writes_its_log_and_refuses_a_bad_dataset_name(tmp_path: Path) -> None:
+    done = subprocess.run(
+        [sys.executable, str(REPO / "scripts" / "run_card.py"), "--card", "RC-E2", "--seed", "0",
+         "--save-dataset", "Bad_Name"],
+        capture_output=True, text=True, cwd=REPO, check=False, timeout=120,
+    )  # fmt: skip
+    assert done.returncode == 2 and "6-50 characters" in done.stderr
+    tee = runner_mod.Tee()
+    try:
+        print("before the path is known")
+        tee.open(tmp_path / "card_log.txt")
+        print("after")
+    finally:
+        tee.close()
+    assert (tmp_path / "card_log.txt").read_text() == "before the path is known\nafter\n"
 
 
 def test_a_failed_step_stops_the_card_and_missing_inputs_are_named(tmp_path: Path) -> None:

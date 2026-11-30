@@ -1,0 +1,211 @@
+"""Saving notebook folders as a private Kaggle dataset (2026-11-29), against a fake Kaggle API
+that unpacks the uploaded archives the way Kaggle may (the real layout is the layout test's)."""
+
+from __future__ import annotations
+
+import json
+import tarfile
+import zipfile
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from medcompress.utils import kaggle_dataset as kd
+
+
+class FakeApi:
+    """Keeps uploaded datasets in memory; unpacks each archive as ``unpack`` says: ``"src"``
+    (into a folder named after the archive), ``"root"`` (at the dataset root)."""
+
+    def __init__(self, unpack: str = "src", existing: tuple[str, ...] = ()) -> None:
+        self.unpack = unpack
+        self.datasets: dict[str, dict[str, int]] = {r: {"x": 1} for r in existing}
+        self.statuses: list[str] = []
+        self.created: list[dict[str, Any]] = []
+        self.page_size_seen: list[int] = []
+
+    def dataset_status(self, ref: str) -> str:
+        if ref not in self.datasets:
+            raise RuntimeError("404 Client Error: Not Found")
+        return self.statuses.pop(0) if self.statuses else "ready"
+
+    def _ingest(self, folder: str) -> tuple[str, dict[str, int]]:
+        meta = json.loads((Path(folder) / "dataset-metadata.json").read_text())
+        files: dict[str, int] = {}
+        for archive in Path(folder).iterdir():
+            if archive.name == "dataset-metadata.json":
+                continue
+            base = archive.stem + "/" if self.unpack == "src" else ""
+            if archive.suffix == ".zip":
+                with zipfile.ZipFile(archive) as z:
+                    assert all(i.compress_type == zipfile.ZIP_STORED for i in z.infolist())
+                    files.update({base + i.filename: i.file_size for i in z.infolist()})
+            else:
+                with tarfile.open(archive) as t:
+                    files.update({base + m.name: m.size for m in t.getmembers() if m.isfile()})
+        return meta["id"], files
+
+    def dataset_create_new(self, folder: str, **kwargs: Any) -> Any:
+        assert kwargs["public"] is False and kwargs["dir_mode"] == "skip"
+        ref, files = self._ingest(folder)
+        self.created.append({"ref": ref, **kwargs})
+        self.datasets[ref] = files
+        return {"status": "ok", "error": None, "ref": ref}
+
+    def dataset_create_version(self, folder: str, notes: str, **kwargs: Any) -> Any:
+        ref, files = self._ingest(folder)
+        self.datasets[ref] = files
+        return {"status": "ok", "error": None}
+
+    def dataset_metadata_update(self, ref: str, path: str) -> None:
+        self.meta = json.loads((Path(path) / "dataset-metadata.json").read_text())
+
+    def dataset_metadata(self, ref: str, path: str) -> str:
+        Path(path).mkdir(parents=True, exist_ok=True)
+        target = Path(path) / "dataset-metadata.json"
+        info = {"isPrivate": self.meta["isPrivate"] and not getattr(self, "goes_public", False),
+                "collaborators": self.meta["collaborators"]}  # fmt: skip
+        target.write_text(json.dumps(info))
+        return str(target)
+
+    def dataset_list_files(self, ref: str, page_token: Any = None, page_size: int = 20) -> Any:
+        self.page_size_seen.append(page_size)
+        names = sorted(self.datasets[ref])
+        start = int(page_token or 0)
+        page = names[start : start + 2]  # two per page: the pages must be followed
+        more = start + 2 < len(names)
+        return {
+            "files": [{"name": n, "total_bytes": self.datasets[ref][n]} for n in page],
+            "next_page_token": str(start + 2) if more else None,
+            "error_message": None,
+        }
+
+
+def _handoff(tmp_path: Path) -> Path:
+    root = tmp_path / "handoff"
+    for bundle in ("E7_seed0_B3_pruned", "E7_seed0_B3_outcomes"):
+        (root / bundle / "pruned").mkdir(parents=True, exist_ok=True)
+        (root / bundle / "bundle_manifest.json").write_text('{"kind": "x"}')
+        (root / bundle / "pruned" / "model.safetensors").write_bytes(b"\0" * 3000)
+    return root
+
+
+def test_a_handoff_is_saved_private_and_checked_name_by_name(tmp_path: Path) -> None:
+    api = FakeApi(unpack="src")
+    api.statuses = ["pending", "ready"]
+    slept: list[float] = []
+    result = kd.save(api, "soheil", "e7-b3-seed0", [_handoff(tmp_path)], tmp_path / "staging",
+                     sleep=slept.append)  # fmt: skip
+    assert result.ref == "soheil/e7-b3-seed0" and result.files == 4 and result.bytes == 6000 + 26
+    assert result.layout == "src/src/rel"  # the folder name inside the archive, then Kaggle's
+    assert "handoff/handoff/E7_seed0_B3_pruned/bundle_manifest.json" in result.listed
+    assert slept == [kd.READY_POLL_S] and not (tmp_path / "staging").exists()
+    assert api.created[0]["convert_to_csv"] is False
+    root = FakeApi(unpack="root")
+    assert kd.save(root, "soheil", "e7-b3-seed0", [_handoff(tmp_path)], tmp_path / "s",
+                   sleep=lambda s: None).layout == "src/rel"  # fmt: skip
+
+
+def test_an_existing_name_stops_unless_a_new_version_is_asked(tmp_path: Path) -> None:
+    api = FakeApi(existing=("soheil/e7-b3-seed0",))
+    with pytest.raises(kd.DatasetError, match="already exists"):
+        kd.save(api, "soheil", "e7-b3-seed0", [_handoff(tmp_path)], tmp_path / "s")
+    assert api.datasets["soheil/e7-b3-seed0"] == {"x": 1}  # untouched
+    result = kd.save(api, "soheil", "e7-b3-seed0", [_handoff(tmp_path)], tmp_path / "s",
+                     new_version=True, sleep=lambda s: None)  # fmt: skip
+    assert result.files == 4
+    with pytest.raises(kd.DatasetError, match="does not exist"):
+        kd.save(FakeApi(), "soheil", "other-name", [_handoff(tmp_path)], tmp_path / "s",
+                new_version=True)  # fmt: skip
+
+
+def test_a_listing_that_differs_from_the_source_is_an_error(tmp_path: Path) -> None:
+    files = kd.source_files([_handoff(tmp_path)])
+    good = {f"handoff/{f.rel}": f.size for f in files}
+    assert kd.match_listing(good, files) == "src/rel"
+    short = dict(good)
+    short.pop(next(iter(short)))
+    with pytest.raises(kd.DatasetError, match="missing"):
+        kd.match_listing(short, files)
+    resized = {k: v + 1 for k, v in good.items()}
+    with pytest.raises(kd.DatasetError, match="bytes, source"):
+        kd.match_listing(resized, files)
+    flat = {f.rel: f.size for f in files}
+    assert kd.match_listing(flat, files) == "rel"  # one source: the folder name may be dropped
+
+
+def test_the_inputs_are_checked_before_anything_is_uploaded(tmp_path: Path) -> None:
+    with pytest.raises(kd.DatasetError, match="6-50 characters"):
+        kd.check_slug("E7_B3")
+    assert kd.check_slug("e7-b3-seed0") == "e7-b3-seed0"
+    with pytest.raises(kd.DatasetError, match="not found"):
+        kd.source_files([tmp_path / "missing"])
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(kd.DatasetError, match="empty"):
+        kd.source_files([tmp_path / "empty"])
+    holder = tmp_path / "with_zip"
+    holder.mkdir()
+    (holder / "results.zip").write_bytes(b"PK")
+    with pytest.raises(kd.DatasetError, match="archive"):
+        kd.source_files([holder])
+
+
+def test_credentials_come_from_secrets_and_are_never_printed(monkeypatch, capsys) -> None:  # noqa: ANN001
+    monkeypatch.delenv("KAGGLE_USERNAME", raising=False)
+    monkeypatch.delenv("KAGGLE_KEY", raising=False)
+    secrets = {"KAGGLE_USERNAME": "soheil", "KAGGLE_KEY": "s3cr3t-key"}
+    assert kd.load_credentials(secrets.get) == "soheil"
+    import os
+
+    assert os.environ["KAGGLE_KEY"] == "s3cr3t-key"
+    assert "s3cr3t" not in capsys.readouterr().out
+    monkeypatch.delenv("KAGGLE_KEY")
+
+    def missing(key: str) -> str:
+        raise KeyError(key)
+
+    with pytest.raises(kd.DatasetError, match="KAGGLE_KEY is not available"):
+        kd.load_credentials(missing)
+
+
+def test_the_script_reports_ok_or_error(tmp_path: Path, monkeypatch, capsys) -> None:  # noqa: ANN001
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "save_dataset", Path(__file__).resolve().parents[1] / "scripts" / "save_dataset.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # type: ignore[union-attr]
+    api = FakeApi()
+    monkeypatch.setattr(kd, "load_credentials", lambda: "soheil")
+    monkeypatch.setattr(kd, "kaggle_api", lambda: api)
+    monkeypatch.setattr(kd, "READY_POLL_S", 0)
+    handoff = _handoff(tmp_path)
+    argv = ["--name", "e7-b3-seed0", "--src", str(handoff), "--staging", str(tmp_path / "st")]
+    assert module.main(argv) == 0
+    assert "DATASET OK soheil/e7-b3-seed0 (4 files" in capsys.readouterr().out
+    assert module.main(argv) == 1  # the name exists now
+    assert "DATASET ERROR: soheil/e7-b3-seed0 already exists" in capsys.readouterr().out
+    assert module.main(["--layout-test", "layout-test-x", "--staging", str(tmp_path / "lt")]) == 0
+    out = capsys.readouterr().out
+    assert "flat_zip: layout src/rel" in out and "inside_zip: layout src/src/rel" in out
+    assert "LAYOUT TEST DONE soheil/layout-test-x" in out
+
+
+def test_sharing_keeps_the_dataset_private_and_reads_it_back(tmp_path: Path, monkeypatch) -> None:  # noqa: ANN001
+    api = FakeApi()
+    result = kd.save(api, "soheil", "e7-b3-seed0", [_handoff(tmp_path)], tmp_path / "s",
+                     share_with=["amir", "acc3"], sleep=lambda s: None)  # fmt: skip
+    assert api.meta["isPrivate"] is True  # always sent: the update would make it public
+    assert [c["role"] for c in api.meta["collaborators"]] == ["reader", "reader"]
+    assert result.notes == ["shared (read) with amir, acc3"]
+    public = FakeApi()
+    public.goes_public = True
+    with pytest.raises(kd.DatasetError, match="IS PUBLIC"):
+        kd.save(public, "soheil", "e7-b3-seed0", [_handoff(tmp_path)], tmp_path / "s",
+                share_with=["amir"], sleep=lambda s: None)  # fmt: skip
+    monkeypatch.setenv("MEDCOMPRESS_SHARE_WITH", " amir , acc3,")
+    assert kd.share_with_default() == ["amir", "acc3"]
+    monkeypatch.delenv("MEDCOMPRESS_SHARE_WITH")
+    assert kd.share_with_default(lambda key: None) == []

@@ -65,6 +65,13 @@ class Session:
     peaks: list[str] = field(default_factory=list)
     failure: str | None = None
     """Why the run stopped before its steps (input or environment check), if it did."""
+    label: str | None = None
+    """The run's label (``RC-E5_seed0_magnitude_B1``): the report's and the results zip's name
+    (2026-11-29); the card's tag when not set."""
+    dataset: str | None = None
+    """What happened to ``--save-dataset`` (saved, skipped and why, or failed), for the report."""
+    log_path: Path | None = None
+    """The card log this run writes (the results zip holds it)."""
 
     @property
     def ok(self) -> bool:
@@ -463,14 +470,25 @@ def report_text(session: Session) -> str:
         f"{session.out / 'results_to_commit'}):"
     )
     lines += [f"  - {r}" for r in session.results] or ["  - none"]
+    if session.dataset is not None:
+        lines.append(f"- Saved as a dataset (--save-dataset): {session.dataset}")
     lines.append("- Anything unusual: " + ("; ".join(session.unusual) or "none"))
     lines.append(f"- Outcome: {session.outcome}")
     return "\n".join(lines) + "\n"
 
 
+def run_label(
+    tag: str, variants: Sequence[str] | None = None, budgets: Sequence[str] | None = None
+) -> str:
+    """``<card>[_seed<k>][_<variant>...][_<budget>...]``: one name per run of a card, so two
+    runs of RC-E5 seed 0 never share a report or a results zip (2026-11-29)."""
+    parts = [tag, *(variants or ()), *(budgets or ())]
+    return "_".join(str(p).replace("/", "-").replace(" ", "-") for p in parts)
+
+
 def write_report(session: Session) -> Path:
-    """Save the report as ``<out>/run_report_<card>.md`` and return its path."""
-    path = session.out / f"run_report_{session.plan.tag}.md"
+    """Save the report as ``<out>/run_report_<label>.md`` and return its path."""
+    path = session.out / f"run_report_{session.label or session.plan.tag}.md"
     path.write_text(report_text(session), encoding="utf-8")
     return path
 
@@ -478,3 +496,106 @@ def write_report(session: Session) -> Path:
 def now_utc() -> str:
     """The current time in UTC, to the minute (the report's date)."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+
+
+class Tee:
+    """Copy everything written to stdout and stderr into the card log (2026-11-29: the results
+    zip holds it). Lines written before the log's path is known are kept and written first."""
+
+    def __init__(self) -> None:
+        self._buffer: list[str] = []
+        self._file: Any = None
+        self._streams = (sys.stdout, sys.stderr)
+        sys.stdout = _TeeStream(self, self._streams[0])  # type: ignore[assignment]
+        sys.stderr = _TeeStream(self, self._streams[1])  # type: ignore[assignment]
+
+    def write(self, text: str) -> None:
+        if self._file is None:
+            self._buffer.append(text)
+        else:
+            self._file.write(text)
+            self._file.flush()
+
+    def open(self, path: Path) -> None:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self._file = Path(path).open("a", encoding="utf-8")
+        self._file.write("".join(self._buffer))
+        self._file.flush()
+        self._buffer = []
+
+    def close(self) -> None:
+        sys.stdout, sys.stderr = self._streams
+        if self._file is not None:
+            self._file.close()
+            self._file = None
+
+
+class _TeeStream:
+    def __init__(self, tee: Tee, stream: Any) -> None:
+        self._tee, self._stream = tee, stream
+
+    def write(self, text: str) -> int:
+        self._tee.write(text)
+        return self._stream.write(text)
+
+    def flush(self) -> None:
+        self._stream.flush()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._stream, name)
+
+
+DATASET_TIMEOUT_S = 4 * 3600
+
+
+def save_handoff_dataset(
+    session: Session, slug: str, repo: Path, *, timeout_s: float = DATASET_TIMEOUT_S,
+    run: Callable[..., Any] = subprocess.run,
+) -> None:  # fmt: skip
+    """``--save-dataset``: after a run that ended ok (or paused on the session limit, E4), save
+    ``<out>/handoff`` as the private dataset ``slug`` (``scripts/save_dataset.py``, a child
+    process, so the Kaggle key lives only there); never fatal: the outcome goes to the report."""
+    handoff = session.out / "handoff"
+    paused = any(s.status == "paused" for s in session.steps)  # E4: the resume state is saved
+    if not (session.ok or paused):
+        session.dataset = f"not saved ({slug}): the card did not end ok"
+        return
+    if not handoff.is_dir() or not any(handoff.iterdir()):
+        session.dataset = f"not saved ({slug}): this run wrote no hand-off"
+        return
+    command = [sys.executable, str(Path(repo) / "scripts" / "save_dataset.py"), "--name", slug,
+               "--src", str(handoff)]  # fmt: skip
+    try:
+        done = run(command, capture_output=True, text=True, timeout=timeout_s, check=False)
+    except subprocess.TimeoutExpired:
+        session.dataset = f"FAILED ({slug}): no answer within {timeout_s / 3600:.0f} h"
+        session.unusual.append(session.dataset)
+        return
+    output = (done.stdout or "") + (done.stderr or "")
+    sys.stdout.write(output)
+    lines = [ln for ln in output.splitlines() if ln.startswith(("DATASET OK", "DATASET ERROR"))]
+    if done.returncode == 0 and lines and lines[-1].startswith("DATASET OK"):
+        session.dataset = lines[-1].removeprefix("DATASET OK ").strip()
+    else:
+        reason = lines[-1] if lines else f"exit code {done.returncode}"
+        session.dataset = f"FAILED ({slug}): {reason}; save handoff/ by hand (the fallback cell)"
+        session.unusual.append(f"dataset {slug} not saved")
+
+
+def write_results_zip(session: Session, report: Path) -> Path:
+    """``<out>/results_<label>.zip``: ``results_to_commit/``, the run report and the card log,
+    under one folder named after the run (2026-11-29). Written last, next to (never inside) the
+    hand-off folder, so no dataset upload includes it."""
+    import zipfile
+
+    label = session.label or session.plan.tag
+    target = session.out / f"results_{label}.zip"
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        results = session.out / "results_to_commit"
+        if results.is_dir():
+            for path in sorted(p for p in results.rglob("*") if p.is_file()):
+                archive.write(path, f"{label}/{path.relative_to(session.out).as_posix()}")
+        for path in (report, session.log_path):
+            if path is not None and Path(path).is_file():
+                archive.write(path, f"{label}/{Path(path).name}")
+    return target

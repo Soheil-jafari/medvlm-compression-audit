@@ -1629,3 +1629,13 @@ Append-only, newest at the bottom. One entry per iteration:
   x 1.03 for E7 B1, E5 activation B3, E5 Taylor B3 (at most 0.012 %). Note of 2026-11-28 first,
   then the flag in the budget-match table, the main table and the methods text.
 
+## Iteration 102: 2026-11-29 (interactive)
+- Committed unchanged: G8 (E6 B3; scale-only skips 1-3), Q1 (E8 B2). Benchmark dagger in the
+  appendix tables listing B1 / B3 runs.
+- Native readout: the training check stopped at 44.9 % unparsed; presence-question set and a
+  candidate parser fixed before their result (training answers only); readout blocked in code
+  until the final parser is recorded; RC-EX1 cell (3f). E7 / E7U: 0 of 681 validation answers
+  unparsed by the pre-registered parser (exploratory note).
+- Infrastructure: `save_dataset.py`, `run_card.py --save-dataset`, `results_<label>.zip`, per-run
+  report names; cells updated; the real Kaggle layout test is a cell (not run here).
+

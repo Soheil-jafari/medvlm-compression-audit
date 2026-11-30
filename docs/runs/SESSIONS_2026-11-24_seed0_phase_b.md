@@ -22,8 +22,10 @@ with its scores reused); the two test passes about 32 + 50 min; E7's clinical sc
 ## 2. The cell (every session)
 
 Kaggle settings: GPU T4 x2 for S0 (the smoke's lanes), one T4 is enough for the others (T4 x2
-costs the same quota, so keep it); Internet on. Attach the inputs of the session's row, then run
-this cell with the row's `ARGS` (and `export` line when the row has one):
+costs the same quota, so keep it); Internet on; the Kaggle Secrets `KAGGLE_USERNAME`,
+`KAGGLE_KEY` (and `MEDCOMPRESS_SHARE_WITH`) attached (one-time setup: `docs/team_setup.md`,
+section 5b). Attach the inputs of the session's row, then run this cell with the row's `ARGS`
+and its dataset name in `SLUG` (and the `export` line when the row has one):
 
 ```bash
 %%bash
@@ -45,13 +47,21 @@ PY
 pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
 python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
 python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
-ARGS="--card RC-E5 --seed 0 --variant magnitude --budget B1"     # the row's ARGS
-python scripts/run_card.py $ARGS 2>&1 | tee /kaggle/working/run_card.txt
-echo "exit code: ${PIPESTATUS[0]}"
+ARGS="--card RC-E5 --seed 0 --variant magnitude --budget B3"     # the row's ARGS
+SLUG=e5-mag-b3-seed0                                             # the row's "Save handoff/ as"
+python scripts/run_card.py $ARGS --save-dataset "$SLUG"
+echo "exit code: $?"
+ls -l /kaggle/working/results_*.zip
 ```
 
-Afterwards save `/kaggle/working/handoff/` as ONE private dataset under the row's name, and send
-`/kaggle/working/results_to_commit/` and the run report.
+**Afterwards (2026-11-29):** download the one file `/kaggle/working/results_<label>.zip` (for
+example `results_RC-E5_seed0_magnitude_B3.zip`): it holds `results_to_commit/`, the run report
+and the card log. The run saved `/kaggle/working/handoff/` itself as the private dataset `SLUG`
+(shared with `MEDCOMPRESS_SHARE_WITH`); the report's line "Saved as a dataset" says
+`<user>/<slug>` or why not. A failed card skips the upload (the report says so). **Fallback** when
+the line reads FAILED or not saved: save `handoff/` by hand (team setup, section 5b, last step).
+Until the account's layout test (section 5b) has run once, keep using the fallback for the
+pruned hand-offs other accounts read (`e5-*-b2`, `e7-*`).
 
 **S0, the smoke** (Soheil, T4 x2, about 2.5 h; inputs `medcompress-data`, `e2-seed0-adapter`,
 `e0-teacher-cache`; not the pruned datasets: E8's and A1 / A5's jobs use the smoke's own E7
@@ -101,7 +111,7 @@ Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teac
 | P8 | Soheil (after S0) | `--card RC-A5 --seed 0 --variant kl` | D, A, C | 5.6 h (every unit scored exactly, about 1.6 h) | `a5-kl-b2-seed0` |
 | P9 | Amir (after S0) | `--card RC-A6 --seed 0 --variant layers_only` | D, A, C | 4.5 h | `a6-layers-b2-seed0` |
 | P10 | account 3 (after S0) | `--card RC-A6 --seed 0 --variant heads_channels` | D, A, C | 5.1 h | `a6-heads-b2-seed0` |
-| T1-T4 | Soheil, one after another (after S0) | `--card RC-E4 --seed 0`, with `export MEDCOMPRESS_STOP_AFTER_HOURS=3.8` before it; from T2 on also attach the previous session's `e4-seed0-resume-<n>` | D, C (+ the resume dataset) | about 4.2 h each; 2-4 sessions (training 7.1-14.1 h by estimate); the last adds export, validation, benchmark and the tests (about 2 h) | `e4-seed0-resume-<n>` while paused (the run report says PAUSED); `e4-seed0` at the end |
+| T1-T4 | Soheil, one after another (after S0) | `--card RC-E4 --seed 0`, with `export MEDCOMPRESS_STOP_AFTER_HOURS=3.8` before it; from T2 on also attach the previous session's `e4-seed0-resume-<n>` | D, C (+ the resume dataset) | about 4.2 h each; 2-4 sessions (training 7.1-14.1 h by estimate); the last adds export, validation, benchmark and the tests (about 2 h) | `e4-seed0-s<n>` for session n, as `SLUG` (2026-11-29: the name is set before the run; the report says PAUSED or done) |
 | Z1 | account 3 (after S0) | `--card RC-E10Q` | D, `e10-seed0-adapter` | 5.0 h (check, GPTQ, validation, benchmark, tests) | `e10q-seed0` |
 
 The E5 / E6 B1 and B3 runs export their outcomes (validation and both tests; the analyses
@@ -142,6 +152,9 @@ for SPLIT in test test_unfiltered; do
 done
 mkdir -p /kaggle/working/results_to_commit/results/E10/nobudget/seed0
 cp results/E10/nobudget/seed0/metrics_test*.csv /kaggle/working/results_to_commit/results/E10/nobudget/seed0/
+python scripts/save_dataset.py --name e10-test-outcomes --src /kaggle/working/outputs \
+  2>&1 | tee -a /kaggle/working/e10_test.txt                      # never stops the cell
+cd /kaggle/working && zip -qr results_X1_E10_test.zip results_to_commit e10_test.txt
 ```
 
 **P6a, A4 `n256` scoring only** (the card's run would take about 7.3 h; its scores are reused
@@ -175,6 +188,7 @@ python scripts/04_score_pruning_units.py --exp A4 --variant n256 --budget B2 --s
 echo "exit code: ${PIPESTATUS[0]}"
 mkdir -p /kaggle/working/results_to_commit/results/A4/n256
 cp -r results/A4/n256/nobudget /kaggle/working/results_to_commit/results/A4/n256/
+cd /kaggle/working && zip -qr results_P6a_A4_n256_scoring.zip results_to_commit a4_n256_scoring.txt
 ```
 
 ## 4. PolypGen (RC-X2)
@@ -190,5 +204,6 @@ reported apart). Then every arm's model is evaluated on it (polyp endpoints).
 
 ## 5. What to send back
 
-Per session: `results_to_commit/` and the run report; the dataset name. The agent commits the
-files unchanged (SHA-256, file list and row counts) and reads no test number.
+Per session: the one `results_*.zip` (results, report, log; the report names the saved
+dataset). The agent commits the files unchanged (SHA-256, file list and row counts) and reads no
+test number.

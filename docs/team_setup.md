@@ -102,14 +102,61 @@ python scripts/handoff.py verify "$(python scripts/find_inputs.py handoff E2_see
 
 | Output | What to do with it |
 |---|---|
-| `run_report_<card>[_seed<k>].md` | Fill in your name and anything unusual. It is also inside `results_to_commit/` (next row). |
+| `run_report_<card>[_seed<k>][_<variant>][_<budget>].md`, `results_<label>.zip` | Fill in your name and anything unusual. It is also inside `results_to_commit/` (next row). |
 | `results_to_commit/` | Download it and copy its contents into your clone, keeping the paths. It holds the results files of the run and the report under `docs/runs/reports/`. Then commit (section 6). |
-| `handoff/<name>/` | Each folder becomes **one private** Kaggle dataset: **New Dataset** from the output folder, visibility **Private**, then add the other two team members as collaborators. Write the dataset's name into the report. |
+| `handoff/<name>/` | Saved by the run itself with `--save-dataset` (section 5b). By hand (the fallback): each folder becomes **one private** Kaggle dataset: **New Dataset** from the output folder, visibility **Private**, then add the other two team members as collaborators. Write the dataset's name into the report. |
 | `logs/<card>.log` | Keep it. Paste the last 30 lines into the report if a step failed. |
 
 Name the hand-off datasets after the folder, in lower case, for example `e2-seed1-adapter` or
 `e0-teacher-cache`. Never make one public: they hold copies of Kvasir images or models trained
 on them (Kvasir-VQA/x1: CC BY-NC 4.0; Kvasir-SEG: research and educational use only).
+
+## 5b. Datasets saved by the run itself (2026-11-29)
+
+`run_card.py --save-dataset <slug>` saves `/kaggle/working/handoff/` as a **private** Kaggle
+dataset at the end of a run that ended ok (or paused: E4), through the Kaggle API
+(`scripts/save_dataset.py`), and writes `/kaggle/working/results_<label>.zip` (results to
+commit, the run report, the card log): the one file to download. Other cells call
+`scripts/save_dataset.py --name <slug> --src <folder>` directly.
+
+**One-time setup per account:**
+
+1. Phone verification of the Kaggle account (Kaggle requires it for Internet in notebooks).
+2. Kaggle -> Settings -> API -> **Create New Token** (it downloads `kaggle.json` with your user
+   name and key). Keep the file private; never commit or paste it.
+3. In a notebook: Add-ons -> **Secrets** -> add `KAGGLE_USERNAME` (your user name) and
+   `KAGGLE_KEY` (the key from `kaggle.json`), and **attach both to the notebook** (the switch next
+   to each secret; each new notebook needs them attached once).
+4. Optional but needed for hand-offs other accounts read: a third secret
+   `MEDCOMPRESS_SHARE_WITH` with the other two members' Kaggle user names, comma-separated. The
+   script gives them read access and reads the settings back; the dataset stays private.
+5. Notebook settings: **Internet on**.
+
+**The layout test (once per account, a CPU notebook, about 5 min):** Kaggle unpacks the uploaded
+archives on its side; this shows how, on this account, before the first real hand-off.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip show kaggle | head -2
+python scripts/save_dataset.py --layout-test medcompress-layout-test 2>&1 | tee /kaggle/working/layout_test.txt
+```
+
+Send `layout_test.txt`. It lists the dataset's files and, for each of the three packings, the
+layout Kaggle produced; then delete the test dataset on Kaggle (Your Work -> Datasets).
+
+**Fallback (the save failed, or before the layout test):** the report's line "Saved as a
+dataset" says FAILED or not saved; then save the folder by hand: a second notebook ("copy
+notebook") with the run's output attached as an input, copying the folder to its own
+`/kaggle/working/`, then **New Dataset** from that notebook's output, Private, collaborators
+added (Kaggle refuses New Dataset on the run's own notebook once it is linked to a dataset, and
+a zip in the output breaks it: the results zip lies next to `handoff/`, so copy only `handoff/`).
 
 ## 6. Commit the results to research-loop
 

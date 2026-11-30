@@ -725,6 +725,15 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-11-29 (agent; infrastructure, no setting changed): datasets saved by the run.**
+  `scripts/save_dataset.py` (`utils/kaggle_dataset.py`): one private dataset from given folders
+  through the Kaggle API (each folder one stored zip; Kaggle unpacks it), an existing name stops
+  unless `--new-version`, the file list compared name by name and size by size afterwards
+  (`DATASET OK` / `DATASET ERROR`), optional read access for `MEDCOMPRESS_SHARE_WITH` with the
+  privacy read back. `run_card.py --save-dataset <slug>` (after a run that ended ok or paused;
+  never fatal) and `results_<label>.zip` (results, report, card log); reports named per run
+  (`run_report_<card>_seed<k>_<variant>_<budget>.md`). Tested against a fake API only; the
+  layout test (team setup section 5b) shows Kaggle's real layout; upload time at 7 GB not measured.
 - **2026-11-29 (research lead; additions to the note of 2026-11-25, before the native readout
   is computed on anything).** The training check stopped at 44.9 % unparsed. Presence-question set
   fixed (finding named, yes/no form, presence wording, not removal, one part); candidate parser
