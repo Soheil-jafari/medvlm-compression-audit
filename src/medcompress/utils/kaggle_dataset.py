@@ -177,7 +177,10 @@ def load_credentials(secrets: Callable[[str], str | None] | None = None) -> str:
 def kaggle_api() -> Any:
     """The authenticated Kaggle API client (``authenticate`` exits the process on failure, so the
     credentials are checked first by :func:`load_credentials`)."""
-    from kaggle.api.kaggle_api_extended import KaggleApi  # type: ignore[import-not-found]
+    try:
+        from kaggle.api.kaggle_api_extended import KaggleApi  # type: ignore[import-not-found]
+    except ImportError as exc:
+        raise DatasetError("the kaggle package is not installed: pip install kaggle") from exc
 
     api = KaggleApi()
     api.authenticate()
@@ -305,7 +308,6 @@ def save(
     inside: bool = True,
     packing: Sequence[tuple[str, bool]] | None = None,
     verify: bool = True,
-    share_with: Sequence[str] = (),
     ready_timeout_s: float = 3600.0,
     sleep: Callable[[float], None] = time.sleep,
 ) -> SaveResult:
@@ -335,7 +337,7 @@ def save(
         for i, src in enumerate(sources):
             k, inner = packing[i] if packing is not None else (kind, inside)
             pack(Path(src), staging, kind=k, inside=inner)
-        meta = {"title": (title or slug)[:50].ljust(6, "-"), "id": ref,
+        meta = {"title": dataset_title(slug, title), "id": ref,
                 "licenses": [{"name": LICENSE}]}  # fmt: skip
         (staging / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
         started = time.monotonic()
@@ -355,9 +357,9 @@ def save(
     waited = wait_ready(api, ref, ready_timeout_s, sleep=sleep)
     listed = list_files(api, ref)
     layout = match_listing(listed, files) if verify else None
-    result = SaveResult(ref, len(files), total, layout, listed, upload, waited)
-    if share_with:
-        title_used = (title or slug)[:50].ljust(6, "-")
-        result.notes += share(api, ref, title_used, share_with, staging)
-        shutil.rmtree(staging, ignore_errors=True)
-    return result
+    return SaveResult(ref, len(files), total, layout, listed, upload, waited)
+
+
+def dataset_title(slug: str, title: str | None = None) -> str:
+    """The title a dataset is created with (6-50 characters; the slug by default)."""
+    return (title or slug)[:50].ljust(6, "-")

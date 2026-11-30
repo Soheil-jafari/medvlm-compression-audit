@@ -574,8 +574,13 @@ def save_handoff_dataset(
     output = (done.stdout or "") + (done.stderr or "")
     sys.stdout.write(output)
     lines = [ln for ln in output.splitlines() if ln.startswith(("DATASET OK", "DATASET ERROR"))]
+    shared = [ln for ln in output.splitlines() if ln.startswith("SHARE")]
     if done.returncode == 0 and lines and lines[-1].startswith("DATASET OK"):
         session.dataset = lines[-1].removeprefix("DATASET OK ").strip()
+        if shared:
+            session.dataset += f"; {shared[-1]}"
+            if shared[-1].startswith("SHARE ERROR"):
+                session.unusual.append(f"dataset {slug} saved but not shared: {shared[-1]}")
     else:
         reason = lines[-1] if lines else f"exit code {done.returncode}"
         session.dataset = f"FAILED ({slug}): {reason}; save handoff/ by hand (the fallback cell)"

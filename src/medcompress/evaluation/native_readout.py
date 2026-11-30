@@ -189,35 +189,48 @@ def generic_presence_question(question: str, complexity: object) -> bool:
 
 def candidate_coverage(answers: Sequence[str], *, top: int = 40) -> dict[str, object]:
     """The check of 2026-11-29 on one set of training answers: coverage under the recorded
-    parser and under the candidate, each candidate rule's matches, the top two-word patterns,
-    and the top four-word patterns of the answers the candidate leaves unparsed (phrases and
-    counts only)."""
-    from collections import Counter
+    parser and under the candidate, each candidate rule's matches, the top two-word patterns
+    with the readings of their full answers (a pattern such as "there is" holds both "there is
+    a polyp" and "there is no polyp"), and the top four-word patterns of the answers the
+    candidate leaves unparsed (phrases and counts only)."""
+    from collections import Counter, defaultdict
 
     recorded = Counter(parse_native(a) or "unparsed" for a in answers)
     rules: Counter[str] = Counter()
     readings: Counter[str] = Counter()
     unparsed: Counter[str] = Counter()
+    by_pattern: dict[str, Counter[str]] = defaultdict(Counter)
     for a in answers:
         reading, rule = parse_native_candidate(a)
         readings[reading or "unparsed"] += 1
+        by_pattern[leading_pattern(a)][reading or "unparsed"] += 1
         if rule is None:
             unparsed[leading_pattern(a, 4)] += 1
         else:
             rules[rule] += 1
     n = len(answers)
+    common = sorted(by_pattern.items(), key=lambda kv: (-sum(kv[1].values()), kv[0]))[:top]
     return {
         "answers": n,
         "recorded": {k: recorded.get(k, 0) for k in ("yes", "no", "unparsed")},
         "candidate": {k: readings.get(k, 0) for k in ("yes", "no", "unparsed")},
         "candidate_unparsed_share": readings.get("unparsed", 0) / n if n else math.nan,
-        "rules": [{"rule": r, "reading": reading, "matches": rules.get(r, 0)}
-                  for r, reading, _p in CANDIDATE_RULES],  # fmt: skip
-        "patterns": [{"pattern": p, "count": c, "recorded": parse_native(p) or "unparsed",
-                      "candidate": parse_native_candidate(p)[0] or "unparsed"}
-                     for p, c in Counter(leading_pattern(a) for a in answers).most_common(top)],
+        "rules": [
+            {"rule": r, "reading": reading, "matches": rules.get(r, 0)}
+            for r, reading, _p in CANDIDATE_RULES
+        ],  # fmt: skip
+        "patterns": [
+            {
+                "pattern": p,
+                "count": sum(c.values()),
+                "yes": c.get("yes", 0),
+                "no": c.get("no", 0),
+                "unparsed": c.get("unparsed", 0),
+            }
+            for p, c in common
+        ],  # fmt: skip
         "unparsed_patterns": [{"pattern": p, "count": c} for p, c in unparsed.most_common(top)],
-    }  # fmt: skip
+    }
 
 
 def leading_pattern(answer: str, words: int = 2) -> str:
@@ -273,16 +286,22 @@ def first_token_class(token: int, text: str, yes_ids: Sequence[int], no_ids: Seq
 
 
 def readout_rows(
-    label: str, split: str, answers: Mapping[str, np.ndarray], order: Sequence[str]
+    label: str,
+    split: str,
+    answers: Mapping[str, np.ndarray],
+    order: Sequence[str],
+    *,
+    native: bool = True,
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     """``(native readout rows, first-token rows)`` of one arm and split: per finding and macro
-    (the mean over findings)."""
+    (the mean over findings). ``native=False``: the answers are not parsed at all and the
+    readout is empty (blocked until the final parser is recorded, 2026-11-29)."""
     findings = answers["probe_findings"]
     truth = answers["probe_truth"].astype(bool)
-    readings = [parse_native(str(t)) for t in answers["probe_decoded_text"]]
+    readings = [parse_native(str(t)) for t in answers["probe_decoded_text"]] if native else []
     readout, tokens = [], []
     per = []
-    for f in order:
+    for f in order if native else ():
         rows = findings == f
         if not rows.any():
             continue

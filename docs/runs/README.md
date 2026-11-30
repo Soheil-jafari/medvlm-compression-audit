@@ -11,6 +11,10 @@ dataset each) with `--from`. Both are verified by their SHA-256 manifests before
 A card runs unattended with `notebooks/run_card.ipynb` (Save & Run All), which calls
 `scripts/run_card.py`. Section 2b of each card says what to attach and what it hands off. How to
 set up an account: `docs/team_setup.md`. Who runs what, week by week: `docs/schedule.md`.
+**Since 2026-11-29** a run can save its hand-offs itself (`run_card.py --save-dataset <slug>`)
+and always writes one `results_<label>.zip` to download; the remaining seed-0 runs use the cell
+of `SESSIONS_2026-11-24_seed0_phase_b.md`, which does both (one-time setup and the layout test:
+`docs/team_setup.md`, section 5b). The per-card cells and the notebook still work without it.
 
 Since 2026-10-29 (D02 amendments 6 and 7) every model is scored on three tests:
 - the test split: the filtered test, a "reduced-leakage" test (F = 0.86), co-primary;

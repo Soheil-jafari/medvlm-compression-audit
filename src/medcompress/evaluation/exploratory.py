@@ -929,9 +929,10 @@ def run_all(
                 notes.append(f"{label} {path.name}: also at {path}; the first kept")
                 continue
             seen_answers.add((label, split))
-            readout, tokens = readout_rows(label, split, load(path), order)
-            if readout_allowed():  # blocked until the final parser is recorded (2026-11-29)
-                written["native_readout"] += readout
+            # not computed until the final parser is recorded (2026-11-29)
+            readout, tokens = readout_rows(label, split, load(path), order,
+                                           native=readout_allowed())  # fmt: skip
+            written["native_readout"] += readout
             written["first_tokens"] += tokens
     if not seen_answers:
         notes.append("native readout: no decoded probe answers attached (FBR cell (i), "

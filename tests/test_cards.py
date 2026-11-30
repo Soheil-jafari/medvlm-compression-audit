@@ -274,6 +274,14 @@ def test_the_dataset_is_skipped_after_a_failed_run_and_a_failed_save_is_reported
 
     runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=refused)
     assert session.dataset.startswith("FAILED (e2-seed1): DATASET ERROR")
+
+    def saved_not_shared(command: Sequence[str], **kwargs: object) -> subprocess.CompletedProcess:
+        return subprocess.CompletedProcess(command, 0, "DATASET OK soheil/e2-seed1 (1 files)\n"
+                                           "SHARE ERROR: RuntimeError: 403\n", "")  # fmt: skip
+
+    runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=saved_not_shared)
+    assert session.dataset == "soheil/e2-seed1 (1 files); SHARE ERROR: RuntimeError: 403"
+    assert any("saved but not shared" in u for u in session.unusual)
     session.steps[0] = runner_mod.StepOutcome("train E4 seed0", "paused", 8)  # E4 on its limit
     session.unusual.clear()
     runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=refused)  # still tried

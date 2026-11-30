@@ -59,9 +59,10 @@ def _print_report(name: str, report: dict, out: Path, write) -> None:  # noqa: A
     print("  candidate rules (matches):")
     for row in report["rules"]:
         print(f"    {row['rule']:<16} -> {row['reading']:<3} {row['matches']:>6}")
-    print("  leading two-word patterns (count, recorded, candidate):")
+    print("  leading two-word patterns: answers, and the candidate's readings of the full answers")
     for row in report["patterns"]:
-        print(f"    {row['count']:>6}  {row['pattern']!r}: {row['recorded']}, {row['candidate']}")
+        print(f"    {row['count']:>6}  {row['pattern']!r}: yes {row['yes']}, no {row['no']}, "
+              f"unparsed {row['unparsed']}")  # fmt: skip
     print("  unparsed under the candidate, leading four words:")
     for row in report["unparsed_patterns"]:
         print(f"    {row['count']:>6}  {row['pattern']!r}")

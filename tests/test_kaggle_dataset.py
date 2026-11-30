@@ -181,10 +181,12 @@ def test_the_script_reports_ok_or_error(tmp_path: Path, monkeypatch, capsys) -> 
     monkeypatch.setattr(kd, "load_credentials", lambda: "soheil")
     monkeypatch.setattr(kd, "kaggle_api", lambda: api)
     monkeypatch.setattr(kd, "READY_POLL_S", 0)
+    monkeypatch.setattr(kd, "share_with_default", lambda: [])
     handoff = _handoff(tmp_path)
     argv = ["--name", "e7-b3-seed0", "--src", str(handoff), "--staging", str(tmp_path / "st")]
     assert module.main(argv) == 0
-    assert "DATASET OK soheil/e7-b3-seed0 (4 files" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "DATASET OK soheil/e7-b3-seed0 (4 files" in out and "SHARE: not shared" in out
     assert module.main(argv) == 1  # the name exists now
     assert "DATASET ERROR: soheil/e7-b3-seed0 already exists" in capsys.readouterr().out
     assert module.main(["--layout-test", "layout-test-x", "--staging", str(tmp_path / "lt")]) == 0
@@ -195,17 +197,40 @@ def test_the_script_reports_ok_or_error(tmp_path: Path, monkeypatch, capsys) -> 
 
 def test_sharing_keeps_the_dataset_private_and_reads_it_back(tmp_path: Path, monkeypatch) -> None:  # noqa: ANN001
     api = FakeApi()
-    result = kd.save(api, "soheil", "e7-b3-seed0", [_handoff(tmp_path)], tmp_path / "s",
-                     share_with=["amir", "acc3"], sleep=lambda s: None)  # fmt: skip
+    kd.save(api, "soheil", "e7-b3-seed0", [_handoff(tmp_path)], tmp_path / "s",
+            sleep=lambda s: None)  # fmt: skip
+    notes = kd.share(api, "soheil/e7-b3-seed0", "e7-b3-seed0", ["amir", "acc3"], tmp_path / "sh")
     assert api.meta["isPrivate"] is True  # always sent: the update would make it public
     assert [c["role"] for c in api.meta["collaborators"]] == ["reader", "reader"]
-    assert result.notes == ["shared (read) with amir, acc3"]
-    public = FakeApi()
-    public.goes_public = True
+    assert notes == ["shared (read) with amir, acc3"]
+    api.goes_public = True
     with pytest.raises(kd.DatasetError, match="IS PUBLIC"):
-        kd.save(public, "soheil", "e7-b3-seed0", [_handoff(tmp_path)], tmp_path / "s",
-                share_with=["amir"], sleep=lambda s: None)  # fmt: skip
+        kd.share(api, "soheil/e7-b3-seed0", "e7-b3-seed0", ["amir"], tmp_path / "sh2")
     monkeypatch.setenv("MEDCOMPRESS_SHARE_WITH", " amir , acc3,")
     assert kd.share_with_default() == ["amir", "acc3"]
     monkeypatch.delenv("MEDCOMPRESS_SHARE_WITH")
     assert kd.share_with_default(lambda key: None) == []
+
+
+def test_a_failed_share_never_hides_a_saved_dataset(tmp_path: Path, monkeypatch, capsys) -> None:  # noqa: ANN001
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "save_dataset", Path(__file__).resolve().parents[1] / "scripts" / "save_dataset.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # type: ignore[union-attr]
+    api = FakeApi()
+
+    def broken(ref: str, path: str) -> None:
+        raise RuntimeError("403 Forbidden")
+
+    api.dataset_metadata_update = broken  # type: ignore[method-assign]
+    monkeypatch.setattr(kd, "load_credentials", lambda: "soheil")
+    monkeypatch.setattr(kd, "kaggle_api", lambda: api)
+    monkeypatch.setattr(kd, "READY_POLL_S", 0)
+    argv = ["--name", "e7-b3-seed0", "--src", str(_handoff(tmp_path)), "--share-with", "amir",
+            "--staging", str(tmp_path / "st")]  # fmt: skip
+    assert module.main(argv) == 0
+    out = capsys.readouterr().out
+    assert out.index("DATASET OK soheil/e7-b3-seed0") < out.index("SHARE ERROR: RuntimeError")

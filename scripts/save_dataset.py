@@ -40,6 +40,20 @@ def _staging(given: Path | None) -> Path:
     return Path(tempfile.mkdtemp(prefix="save_dataset_")) / "staging"
 
 
+def share_line(api, ref: str, title: str, users: list[str], staging: Path) -> str:  # noqa: ANN001
+    """Share after the dataset is saved and checked; its own result line, never hiding OK."""
+    from medcompress.utils.kaggle_dataset import share
+
+    if not users:
+        return ("SHARE: not shared (MEDCOMPRESS_SHARE_WITH unset); share it on Kaggle if another "
+                "account needs it")  # fmt: skip
+    try:
+        notes = share(api, ref, title, users, staging / "share")
+    except Exception as exc:  # the dataset exists and was checked; only the sharing failed
+        return f"SHARE ERROR: {type(exc).__name__}: {exc}; share {ref} on Kaggle by hand"
+    return "SHARE OK " + "; ".join(notes)
+
+
 def layout_test(api, user: str, slug: str, staging: Path) -> int:  # noqa: ANN001
     from medcompress.utils.kaggle_dataset import (
         DatasetError,
@@ -59,11 +73,7 @@ def layout_test(api, user: str, slug: str, staging: Path) -> int:  # noqa: ANN00
         (tree / "bundle_x" / "sub" / "weights.bin").write_bytes(bytes(range(256)) * 4)
         (tree / "top.txt").write_text("layout test\n")
         sources.append(tree)
-    users = share_with_default()
-    result = save(api, user, slug, sources, staging, packing=list(packing.values()), verify=False,
-                  share_with=users)  # fmt: skip
-    for note in result.notes:
-        print(note)
+    result = save(api, user, slug, sources, staging, packing=list(packing.values()), verify=False)
     print(f"uploaded in {result.upload_seconds:.1f} s; processed in {result.ready_seconds:.1f} s")
     print("Kaggle lists:")
     for name, size in sorted(result.listed.items()):
@@ -74,6 +84,9 @@ def layout_test(api, user: str, slug: str, staging: Path) -> int:  # noqa: ANN00
             print(f"{src.name}: layout {match_listing(result.listed, files, sources=1)}")
         except DatasetError as exc:
             print(f"{src.name}: no layout matched: {exc}")
+    from medcompress.utils.kaggle_dataset import dataset_title
+
+    print(share_line(api, result.ref, dataset_title(slug), share_with_default(), staging))
     print(f"LAYOUT TEST DONE {result.ref} (delete it on Kaggle when read)")
     return 0
 
@@ -122,8 +135,7 @@ def main(argv: list[str] | None = None) -> int:
         users = ([u.strip() for u in args.share_with.split(",") if u.strip()]
                  if args.share_with is not None else share_with_default())  # fmt: skip
         result = save(api, user, args.name, args.src, staging, new_version=args.new_version,
-                      title=args.title, share_with=users,
-                      ready_timeout_s=args.ready_timeout_min * 60)  # fmt: skip
+                      title=args.title, ready_timeout_s=args.ready_timeout_min * 60)  # fmt: skip
     except DatasetError as exc:
         print(f"DATASET ERROR: {exc}", flush=True)
         return 1
@@ -131,12 +143,11 @@ def main(argv: list[str] | None = None) -> int:
     print(f"uploaded {result.bytes / 1e9:.2f} GB in {result.upload_seconds / 60:.1f} min "
           f"({rate:.0f} MB/s); processed by Kaggle in {result.ready_seconds / 60:.1f} min; "
           f"layout {result.layout}", flush=True)  # fmt: skip
-    for note in result.notes:
-        print(note)
-    if not result.notes:
-        print("not shared with anyone (MEDCOMPRESS_SHARE_WITH unset): share it on Kaggle if "
-              "another account needs it")  # fmt: skip
-    print(f"DATASET OK {result.ref} ({result.files} files, names and sizes match the source)")
+    print(f"DATASET OK {result.ref} ({result.files} files, names and sizes match the source)",
+          flush=True)  # fmt: skip
+    from medcompress.utils.kaggle_dataset import dataset_title
+
+    print(share_line(api, result.ref, dataset_title(args.name, args.title), users, staging))
     return 0
 
 

@@ -84,7 +84,13 @@ def test_the_exploratory_analysis_writes_the_native_tables(tmp_path: Path, monke
                    resamples=10)  # fmt: skip
 
     assert nr.PARSER_RECORDED is None and not nr.readout_allowed()
+
+    def never(answer: str) -> str:
+        raise AssertionError("the native parser ran while the readout is blocked")
+
+    monkeypatch.setattr(nr, "parse_native", never)
     run(tmp_path / "blocked")
+    monkeypatch.undo()
     assert (tmp_path / "blocked" / "first_tokens.csv").is_file()
     readout = tmp_path / "blocked" / "native_readout.csv"
     assert not readout.is_file() or not list(csv.DictReader(readout.open()))
@@ -152,6 +158,9 @@ def test_the_candidate_parser_and_its_coverage() -> None:
     assert c("Two distinct colors") == (None, None)
     assert c("Pink, red, and white") == (None, None)
     assert nr.parse_native("One polyp is visible") is None  # the recorded parser is unchanged
+    there = nr.candidate_coverage(["There is a polyp", "There is no polyp", "There is pink"])
+    assert there["patterns"] == [{"pattern": "there is", "count": 3, "yes": 2, "no": 1,
+                                  "unparsed": 0}]  # fmt: skip
     report = nr.candidate_coverage(["One polyp is visible", "No polyp", "Pink and red"])
     assert report["recorded"] == {"yes": 0, "no": 1, "unparsed": 2}
     assert report["candidate"] == {"yes": 1, "no": 1, "unparsed": 1}
