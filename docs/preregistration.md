@@ -611,6 +611,7 @@ for the scale alone (skipped but not non-finite in `recovery_steps.json`; the lo
 so the cause is inferred): E5 activation B3 updates 1 and 2, E5 Taylor B3 update 1, E7 B3 update
 2; E5 magnitude B1 none. This supersedes "only in E6 at B2". The results stand as registered.
 Addendum of 2026-11-29: E6 B3 (G8) updates 1, 2 and 3 as well.
+Addendum of 2026-11-30: E5 magnitude B3 (G2) updates 1, 2 and 5 as well.
 
 ### Note of 2026-11-28 (research lead): stage-07 benchmark peaks just above target x 1.03
 

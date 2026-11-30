@@ -84,7 +84,7 @@ E7 and E10 jobs they read) are in `smoke_passed.yaml`; every session below can r
 
 Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teacher-cache`.
 
-**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29).
+**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30).
 
 | # | Account | ARGS | Inputs | Estimate | Save handoff/ as |
 |---|---|---|---|---|---|

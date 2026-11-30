@@ -119,3 +119,16 @@ Check before committing: `git status` shows no images, adapters, checkpoints or
 - Per run: wall time of scoring / search / recovery / evaluation, peak GPU memory:
 - Names of the private datasets with the `outcomes*.npz` files:
 - Anything unusual (errors, retries, changed settings):
+
+**P3: A3 at B2, seed 0 (commit 7fa9690; received 2026-11-30, committed unchanged, SHA-256
+checked; no test number read).** All steps ok: run 159.3 min, test 28.6 min, unfiltered test 45.9
+min. 13 files: `results/A3/nobudget/seed0/` (seeded random scores, 3,204 units) and
+`results/A3/B2/seed0/` (`metrics.csv` 122 rows; both test files 107 rows: fewer reliability bins,
+the same metric names otherwise). 419 units: 5 whole layers (8, 17, 24, 25, 29), 7 KV groups, 407
+channel groups; 52.2 % of the removed parameters in whole layers. As registered: random order over
+E7's units **without** the per-parameter division (`score_normalisation: none`; pre-registration,
+2026-11-08: "without it about half" of the removed parameters in layers), so a whole layer (77.1 M
+parameters) is as likely to come early as a channel group and fewer units reach the budget than
+E7's 885. Search footprint 6,130,813,600, benchmark peak 6,129,384,096, inside the band on both
+measures; the shared recovery fingerprint; only the five non-finite steps skipped. Hand-off
+`A3_seed0_outcomes` (dataset `a3-b2-seed0`). Report `docs/runs/reports/run_report_RC-A3_seed0_B2.md`.

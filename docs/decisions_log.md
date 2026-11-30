@@ -725,6 +725,11 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-11-30 (agent; results, no setting changed).** Committed unchanged (SHA-256 checked, no
+  test number read): G2 (E5 magnitude B3: on G4's numbers, flagged; scale-only skips 1, 2, 5), P2
+  (A2 B2: 881 units), P3 (A3 B2: 419 units, 5 whole layers holding 52.2 % of the removed
+  parameters, as registered without the per-parameter division), P9 (A6 layers only B2: 10 layers,
+  2 shared with E6 B2's 10; equal footprints because all decoder layers have one size).
 - **2026-11-29 (agent; infrastructure, no setting changed): datasets saved by the run.**
   `scripts/save_dataset.py` (`utils/kaggle_dataset.py`): one private dataset from given folders
   through the Kaggle API (each folder one stored zip; Kaggle unpacks it), an existing name stops

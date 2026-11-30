@@ -89,3 +89,8 @@ appendix tables list B2 only), from the same computed set, so E5 magnitude B3 (G
 automatically if its benchmark peak lands above the bound. E6 B3 (G8): search footprint
 5,137,082,528, benchmark peak 5,138,684,064 (+1,601,536), inside the band on both measures.
 
+**Addendum of 2026-11-30.** E5 magnitude B3 (G2) lands on G4's and G6's numbers (search footprint
+5,273,622,176, benchmark peak 5,275,466,400: 653,683 bytes, 0.0124 %, above target x 1.03), as
+expected; flagged by the same computed set. A2 B2, A3 B2 and A6 layers-only B2 are inside the band
+on both measures (benchmark minus search -1,820,672, -1,429,504 and -325,632 bytes).
+

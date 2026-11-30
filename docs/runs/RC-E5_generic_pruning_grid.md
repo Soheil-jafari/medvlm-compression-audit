@@ -197,3 +197,13 @@ recovery steps (22, 30, 58, 106, 117) skipped.
   scale alone. Hand-off `E5_seed0_taylor_B3_outcomes` (dataset `e5-tay-b3-seed0`). Report
   `docs/runs/reports/run_report_RC-E5_seed0_taylor_B3.md`.
 
+**G2: E5 magnitude at B3, seed 0 (commit 7fa9690; received 2026-11-30, committed unchanged,
+SHA-256 checked; no test number read).** All steps ok: run 133.1 min, test 26.7 min, unfiltered
+test 42.3 min. 10 files under `results/E5/magnitude/B3/seed0/` (`metrics.csv` 135 rows; both test
+files 119 rows). k = 45 per layer (1485 channel groups, layers 2-34), exactly the 45 lowest
+committed magnitude scores in every layer (checked). Search footprint and benchmark peak equal to
+G4's and G6's (5,273,622,176 and 5,275,466,400): inside the band on the search footprint, the
+benchmark peak 653,683 bytes (0.0124 %) above target x 1.03, flagged (note of 2026-11-28). Updates
+1, 2 and 5 also skipped for the scale alone (addendum to the note of 2026-11-26). Hand-off
+`E5_seed0_magnitude_B3_outcomes` (dataset `e5-mag-b3-seed0`). Report
+`docs/runs/reports/run_report_RC-E5_seed0_magnitude_B3.md`.

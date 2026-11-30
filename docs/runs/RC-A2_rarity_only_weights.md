@@ -119,3 +119,13 @@ Check before committing: `git status` shows no images, adapters, checkpoints or
 - Per run: wall time of scoring / search / recovery / evaluation, peak GPU memory:
 - Names of the private datasets with the `outcomes*.npz` files:
 - Anything unusual (errors, retries, changed settings):
+
+**P2: A2 at B2, seed 0 (commit 7fa9690; received 2026-11-30, committed unchanged, SHA-256
+checked; no test number read).** All steps ok: run 151.8 min (scoring included), test 26.4 min,
+unfiltered test 42.1 min. 13 files: `results/A2/nobudget/seed0/` (unit scores, 3,204 units, and
+their settings) and `results/A2/B2/seed0/` (`metrics.csv` 134 rows; both test files 119 rows).
+881 units (869 channel groups, 12 KV groups, no whole layer; layers 2-34, none protected), all
+from A2's scores, global ranking with the per-parameter division as E7; search footprint
+6,129,968,288, benchmark peak 6,128,147,616, inside the band on both measures; the shared recovery
+fingerprint; level check -0.08 %; only the five non-finite steps skipped. Hand-off
+`A2_seed0_outcomes` (dataset `a2-b2-seed0`). Report `docs/runs/reports/run_report_RC-A2_seed0_B2.md`.
