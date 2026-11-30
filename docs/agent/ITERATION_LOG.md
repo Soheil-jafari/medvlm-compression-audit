@@ -1530,3 +1530,112 @@ Append-only, newest at the bottom. One entry per iteration:
   estimate and the B2 substitution (`--followup-only` on CPU). An attached pruned model whose
   recorded units differ from the committed `removal.json` (an earlier design's hand-off) stops the
   card and the evaluation instead of being reused. Tests.
+
+## Iteration 92: 2026-11-18 (interactive)
+- Stage 06 out of GPU memory loading a pruned model (RC-G2 session 5, E5R at 5aa8c69; the smoke's
+  stage-06 peaks 14.09 GiB): replaced projections stayed allocated and the whole state dict was
+  built on the GPU. The surgery frees what it replaces or drops; `load_pruned` streams the weights
+  one tensor at a time with strict checks and logs the memory. Why session 1 passed: an estimate
+  of 13.80 and 13.12 GiB against E5R's 15.34 GiB. Tests (a streamed-load memory bound, strictness,
+  freeing).
+- Hand-off links tolerate a concurrent creator. RC-G2 resumes from saved pruned models: stages 04
+  and 05 skipped when the model and its committed stage-05 results match. Cells for the full-size
+  check and the resume sessions (RC-G2 section 3).
+
+## Iteration 93: 2026-11-19 (interactive)
+- Committed unchanged (SHA-256 checked): E5 magnitude B2 seed 0's stage-05 files (RC-G2 session
+  1, 6 files) and E5R's (session 5: 5 files at B2 and its 3 scoring files). E5R's `removal.json`
+  was missing from the archive; asked for. Both at k = 29, footprint 6.105e9 (+2.55 %); E5
+  magnitude's removal equals the offline replay's. Summaries regenerated (identical on pandas
+  2.3.3 and 3.1.1). Sessions 2 and 4 running at 3aa4ecb as full runs.
+
+## Iteration 94: 2026-11-20 (interactive)
+- Committed unchanged (SHA-256 checked): RC-G2 session 1 resume (E5 magnitude 06/07) and new (E5
+  activation), session 2 (E5 Taylor, E6), session 4 (E7, the 30-group check): 46 results files
+  and four run reports. Summaries regenerated (identical on both pandas versions).
+- Gate 2 (`docs/results/GATE2.md`): comparator E5 magnitude by (iii); E7 below it on (ii); the
+  futility rule stops the main tier after seed 0. RC-E5, RC-E6, RC-E7 `ready` for seed 0 (B2 test
+  evaluations); cells for them.
+
+## Iteration 95: 2026-11-20 (interactive)
+- Amendment of 2026-11-20 written and committed first (section 10; decision file): exploratory
+  additions A (silent collapse, re-calibration cost, the mask audit at the operating threshold),
+  B (what each method forgets) and C (AWQ `awq_w4`), before any test-split result of a pruned arm.
+- E5R's `removal.json` committed unchanged (checked against its scores).
+- A and B built (CPU; card RC-EX1); the evaluation saves the mask-audit margins; `save_outcomes.py`
+  for earlier runs; RC-R1 exports E1's test outcomes. C: E3 `awq_w4` through GPTQModel 7.6.0's AWQ
+  with `AwqTorchLinear` (runs on a T4), checked end to end on CPU; smoke job and scale check `awq`.
+  Tests.
+
+## Iteration 96: 2026-11-23 (interactive)
+- Committed unchanged (SHA-256 checked, verified by file list and row counts only; no test number
+  read): RC-E5 seed 0's B2 test evaluations (magnitude, activation, Taylor), RC-E6's, and RC-G2's
+  E7U in full (removal set equal to the 29 lowest E7 scores per layer). Summaries regenerated
+  (identical on both pandas versions).
+- Outcome bundles keyed by their runs (analysis reads by run path, a differing duplicate stops
+  it; a session running a subset names its bundles by it); the AWQ symmetric grid recorded as
+  decided; RC-R1 scores E0 on validation first and its smoke checks the non-finite drop; cells
+  for RC-R1 and for the E5R / E7U test evaluations.
+- FBR amendment (section 10, 2026-11-22) committed and pushed before any FBR code; then built:
+  the recipe with the exact paired-margin gradient, the probe schedule, the rebuild from
+  `removal.json`, E2's margin cache, the probe-answer pass, the cross-fitted diagnostic and the
+  pilot's gate; card RC-FBR. Tests.
+
+## Iteration 97: 2026-11-24 (interactive)
+- Committed unchanged (SHA-256, file list and row counts; no test number read): E5R's resume (4
+  files), RC-E7 seed 0's B2 test (2), E3 `awq_w4` (6). AWQ's higher peak traced to
+  AwqTorchLinear's on-the-fly dequantization through int64 temporaries (0.643e9 bytes live for
+  a 2,048 x 11,008 projection, measured on CPU); its resident state equals `w4`'s.
+- FBR: clarification of 2026-11-24 committed before any training (E2 never starts with "yes";
+  the pooled margin with no chosen token; the template's "yes" / "no" as targets; the
+  pre-registered parser; plain-answer changes read as format). Cell (ii) prints the diagnosis.
+- RC-R1 smoke: the teacher adapter is passed when attached (tested); the smoke now names missing
+  hand-offs per job. Phase B: A-series export outcomes, E10 / E10Q gain test evaluations, E4
+  pauses cleanly and resumes from a hand-off; sessions page with every cell.
+
+## Iteration 98: 2026-11-25 (interactive)
+- Committed unchanged: RC-R1 part 1 (E0), E5R and E7U B2 tests. RC-R1's smoke pass and the
+  phase-B smoke S0 recorded; E8, A1-A6, E4, E10Q ready.
+- RC-R1's E1 failure (tied 3B student split over two T4s) fixed: per-step GPUs, a planner refusal,
+  a smoke exposure check, a resume that skips E0. Cell (c).
+- Lesion-mask audit: non-finite masked images (E5R 1 / 3 / 15 probes); a NaN pass counts as a
+  flip when the original answer was "yes". Sensitivity rule recorded first (note of 2026-11-25),
+  then its code; FBR skips an update with a non-finite E2 margin.
+
+## Iteration 99: 2026-11-25 (interactive)
+- Committed unchanged: RC-R1's resume (RC-R1 done), G3 (E5 activation B1), G9 (E7 B1), FBR
+  cell (ii)'s E2 diagnosis.
+- E2 answers in the dataset's style ("evidence of ..." / "No evidence of ..."): the plain
+  answer's sign is not a yes/no answer for it. Note of 2026-11-25 committed first (with a
+  correction before any use), then the native-format readout, the first-token table, the
+  training-pattern check; methods text; RC-EX1 cell (c).
+
+## Iteration 100: 2026-11-26 (interactive)
+- FBR cell (iii): updates 1-5 skipped. Cause from the code: the paired term's margin gradient
+  was taken at the full loss scale, then multiplied by the small pair weight, so it overflowed
+  fp16 while the other terms did not. Note of 2026-11-26 committed first.
+- Fixed: the scaled pair weight inside the gradient (tested equal in fp32), scale-only retries
+  (both arms), every skipped update logged with its cause, E2's non-finite probes replaced by
+  the next unused image of their stratum. The smoke checks the pilot's inputs.
+- Registered recovery: skipped for scale alone only in E6 B2 (updates 1-3); results stand.
+- Card RC-FBR cell (iii-b) written; the pilot waits for it.
+
+## Iteration 101: 2026-11-28 (interactive)
+- Committed unchanged: G1 (E5 magnitude B1), G4 (E5 activation B3), G6 (E5 Taylor B3), G10 (E7
+  B3). Scale-only skips in the registered recovery: G4 1-2, G6 1, G10 2 (addendum to the note of
+  2026-11-26).
+- Budget band: on the search footprint (section 4, D07, amendment of 2026-11-17); every arm
+  inside. The stage-07 peak, same function and protocol on the recovered model, is above target
+  x 1.03 for E7 B1, E5 activation B3, E5 Taylor B3 (at most 0.012 %). Note of 2026-11-28 first,
+  then the flag in the budget-match table, the main table and the methods text.
+
+## Iteration 102: 2026-11-29 (interactive)
+- Committed unchanged: G8 (E6 B3; scale-only skips 1-3), Q1 (E8 B2). Benchmark dagger in the
+  appendix tables listing B1 / B3 runs.
+- Native readout: the training check stopped at 44.9 % unparsed; presence-question set and a
+  candidate parser fixed before their result (training answers only); readout blocked in code
+  until the final parser is recorded; RC-EX1 cell (3f). E7 / E7U: 0 of 681 validation answers
+  unparsed by the pre-registered parser (exploratory note).
+- Infrastructure: `save_dataset.py`, `run_card.py --save-dataset`, `results_<label>.zip`, per-run
+  report names; cells updated; the real Kaggle layout test is a cell (not run here).
+

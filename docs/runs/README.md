@@ -11,6 +11,10 @@ dataset each) with `--from`. Both are verified by their SHA-256 manifests before
 A card runs unattended with `notebooks/run_card.ipynb` (Save & Run All), which calls
 `scripts/run_card.py`. Section 2b of each card says what to attach and what it hands off. How to
 set up an account: `docs/team_setup.md`. Who runs what, week by week: `docs/schedule.md`.
+**Since 2026-11-29** a run can save its hand-offs itself (`run_card.py --save-dataset <slug>`)
+and always writes one `results_<label>.zip` to download; the remaining seed-0 runs use the cell
+of `SESSIONS_2026-11-24_seed0_phase_b.md`, which does both (one-time setup and the layout test:
+`docs/team_setup.md`, section 5b). The per-card cells and the notebook still work without it.
 
 Since 2026-10-29 (D02 amendments 6 and 7) every model is scored on three tests:
 - the test split: the filtered test, a "reduced-leakage" test (F = 0.86), co-primary;
@@ -65,7 +69,10 @@ Its rows go to `metrics_test_unfiltered.csv`, its outcomes to `outcomes_test_unf
 | [RC-A4](RC-A4_calibration_size.md) | S10 | A4: 32 / 64 / 256 calibration images, B2, seed 0 (128 = E7) | Amir (card); seed 0 Soheil (proposal) | blocked (as RC-A1) |
 | [RC-A5](RC-A5_delta_definition.md) | S10 | A5: KL effect, B2, seed 0 (log-prob drop = E7) | Amir (card); seed 0 Soheil (proposal) | blocked (as RC-A1; unit set depends on D07 section 1) |
 | [RC-A6](RC-A6_unit_granularity.md) | S10 | A6: layers only / heads and channel groups, B2, seed 0 (exploratory) | Amir (card); seed 0 Soheil (proposal) | blocked (as RC-A1) |
-| [RC-R1](RC-R1_reference_arms_test_split.md) | S11 | E0, E1, E2 on the test split (after the freeze) | Soheil | blocked (freeze, RC-TT1, RC-E0b, RC-E1, RC-E2) |
+| [RC-R1](RC-R1_reference_arms_test_split.md) | S11 | E0, E1, E2 on the test split (after the freeze); E0's validation first (2026-11-23) | Soheil | ready (smoke passed 2026-11-24) |
+| [RC-EX1](RC-EX1_exploratory_analysis.md) | after Gate 2 | Exploratory analyses A and B (CPU); outcome completion and the E5R / E7U test evaluations (GPU) | any | ready |
+| [Phase B sessions](SESSIONS_2026-11-24_seed0_phase_b.md) | after Gate 2 | Seed 0 remaining cards in sessions of at most about 6 h: B1 / B3 of E5, E6, E7; E8; A1-A6; E4; E10's tests; E10Q; the phase-B smoke first | Soheil, Amir, account 3 | ready (the smoke first for E8, A1-A6, E4, E10Q) |
+| [RC-FBR](RC-FBR_finding_balanced_recovery.md) | after Gate 2 | Finding-balanced recovery: diagnostic, E2 margin cache, smoke and timed trial, pilot (B2, seed 0, validation; amendment of 2026-11-22) | Soheil, account 3, Amir | ready (cells (i)-(iii)); (iv) after (iii) |
 | [RC-C1](RC-C1_paired_comparisons.md) | S11 | Paired comparisons (H1-H4), tables, figures, verdicts; CPU only | Soheil | blocked (every test-split evaluation) |
 | [RC-X1](RC-X1_external_test_endobench.md) | S11 | EndoBench part A: terms, format, overlap with our images (no GPU); part B written after it | Farzan | set aside (D02 amendment 7) |
 | [RC-X2](RC-X2_external_test_other_centre.md) | S11 | External test from another centre, co-primary: **PolypGen** (CC BY 4.0 per Ali et al., Sci Data 2023, read 2026-11-08); the loader and the overlap check are written (`scripts/polypgen.py`); the download, `describe` and `overlap` steps, and the release-page terms | Amir | ready to download (the external-test evaluation split is still to be written by the agent) |

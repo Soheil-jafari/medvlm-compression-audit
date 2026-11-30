@@ -123,8 +123,106 @@ def _gptq_check(variant: str) -> SmokeStage:
     )
 
 
-def _test(exp: str, variant: str | None = None) -> SmokeStage:
-    return SmokeStage("06 test", EVAL, _run_args(exp, variant=variant), ("evaluation.split=test",))
+def _test(exp: str, variant: str | None = None, split: str = "test") -> SmokeStage:
+    label = "06 test" if split == "test" else f"06 {split.replace('_', ' ')}"
+    return SmokeStage(label, EVAL, _run_args(exp, variant=variant), (f"evaluation.split={split}",))
+
+
+_DROP_LINE = re.compile(r"^(test(?:_unfiltered)?): dropped (\d+) non-finite image", re.MULTILINE)
+
+
+LANE_GPUS: Mapping[str, int] = {"pre": 1, "A": 1, "B": 1, "both": 2}
+
+
+def _exp_of(argv: Sequence[str]) -> str | None:
+    argv = list(argv)
+    return argv[argv.index("--exp") + 1] if "--exp" in argv else None
+
+
+def exposure_mismatches(jobs: Sequence[SmokeJob] | None = None) -> list[str]:
+    """Jobs whose lane shows a different number of GPUs than the real card shows the steps of
+    the same experiment (2026-11-25: RC-R1's smoke ran E1 and E2 on one T4 while the card
+    showed them both, which split the tied 3B student; the smoke must see what the card sees).
+    Printed by the smoke before it runs; a test keeps the list empty."""
+    from medcompress.cards import build_plan
+
+    out = []
+    for job in jobs if jobs is not None else smoke_jobs():
+        card, seed, variants, budgets = job.plan
+        try:
+            plan = build_plan(card, seed, variants=list(variants) or None,
+                              budgets=list(budgets) or None)  # fmt: skip
+        except Exception:  # noqa: BLE001 - a job whose card has no plan here (RC-CAL0)
+            continue
+        lane = LANE_GPUS[job.lane]
+        for stage in job.stages:
+            exp = _exp_of(stage.args)
+            real = {step.gpus or plan.gpus for step in plan.steps if _exp_of(step.argv) == exp}
+            if real and lane not in real:
+                out.append(f"{job.card} {job.name} {stage.label}: the smoke shows {lane} GPU(s), "
+                           f"the card {sorted(real)}")  # fmt: skip
+    return out
+
+
+def missing_handoffs(plan: Any, config: Mapping[str, Any], handoffs: Sequence[Any]) -> list[str]:
+    """The plan's required hand-offs that no selected bundle holds (printed by the smoke before
+    a job runs; 2026-11-24: RC-R1's E0 job stopped on an unattached teacher adapter)."""
+    from medcompress.handoffs import handoff_items
+    from medcompress.utils import bundles
+
+    held: list[tuple[str, str]] = []
+    for path in handoffs:
+        try:
+            held += [
+                (i.get("root", ""), i.get("path", "")) for i in bundles.read_bundle(path).items
+            ]
+        except bundles.BundleError:
+            continue
+    missing = []
+    for need in plan.needs:
+        if need.optional or need.text or need.kind == "outcomes":
+            continue
+        try:
+            wanted = handoff_items(need.kind, config, need.run.context if need.run else None)
+        except Exception:  # noqa: BLE001 - a need the config cannot place is checked later
+            continue
+        from pathlib import PurePosixPath
+
+        def related(a: str, b: str) -> bool:
+            pa, pb = PurePosixPath(a), PurePosixPath(b)
+            return pa == pb or pa.is_relative_to(pb) or pb.is_relative_to(pa)
+
+        if not any(r == wr and related(p, wp) for wr, wp in wanted for r, p in held):
+            missing.append(need.label)
+    return missing
+
+
+def stage_split(stage: SmokeStage) -> str | None:
+    """The evaluation split a stage scores (from its ``evaluation.split`` override)."""
+    for item in stage.overrides:
+        key, _, value = item.partition("=")
+        if key == "evaluation.split":
+            return value
+    return None
+
+
+def drop_problem(stage: SmokeStage, stdout: str, listed: int | None) -> str | None:
+    """The check of the non-finite drop on a test stage (RC-R1's smoke, 2026-11-23): the
+    evaluation must print that it dropped exactly the listed images of its split
+    (``results/data/nonfinite_drop.csv``, one image per listed id: 5 on the filtered test,
+    8 on the unfiltered one) before the smoke subset is taken. None when it did, or for a
+    stage that is not a test evaluation."""
+    split = stage_split(stage)
+    if split not in ("test", "test_unfiltered"):
+        return None
+    if listed is None:
+        return f"{split}: no committed list of non-finite test images in the smoke's results"
+    found = [int(n) for name, n in _DROP_LINE.findall(stdout) if name == split]
+    if not found:
+        return f"{split}: the evaluation did not report the non-finite drop"
+    if found[-1] != listed:
+        return f"{split}: dropped {found[-1]} image(s), the list has {listed}"
+    return None
 
 
 def smoke_jobs() -> list[SmokeJob]:
@@ -186,6 +284,14 @@ def smoke_jobs() -> list[SmokeJob]:
         ),
         SmokeJob(
             "RC-E3", "E3 w8a8", "A", _quantized("E3", "w8a8", None), ("RC-E3", 0, ("w8a8",), ())
+        ),
+        SmokeJob(
+            "RC-E3",
+            "E3 awq_w4",
+            "A",
+            (*_quantized("E3", "awq_w4", None), _test("E3", "awq_w4")),
+            ("RC-E3", 0, ("awq_w4",), ()),
+            note="exploratory (amendment of 2026-11-20): GPTQModel's AWQ, AwqTorchLinear",
         ),
         SmokeJob(
             "RC-E4",
@@ -309,7 +415,15 @@ def smoke_jobs() -> list[SmokeJob]:
             ("RC-E10", None, (), ()),
             after="E10",
         ),
-        SmokeJob("RC-R1", "E2 test", "B", (_test("E2"),), ("RC-R1", None, (), ())),
+        # the test evaluations drop the listed non-finite images (checked: drop_problem); E2
+        # also on the unfiltered test, whose list is longer
+        SmokeJob(
+            "RC-R1",
+            "E2 test",
+            "B",
+            (_test("E2"), _test("E2", split="test_unfiltered")),
+            ("RC-R1", None, (), ()),
+        ),
         SmokeJob("RC-R1", "E1 test", "B", (_test("E1"),), ("RC-R1", None, (), ())),
         # both T4s: the teacher
         SmokeJob(

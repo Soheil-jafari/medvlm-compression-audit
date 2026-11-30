@@ -331,7 +331,10 @@ def aggregate_results(
     summary = summarise_over_seeds(rows)
     tables = Path(tables_dir or root / "paper" / "tables")
     figures = Path(figures_dir or root / "paper" / "figures")
-    written += write_tables(rows, summary, tables)
+    from medcompress.evaluation.report import benchmark_excesses
+
+    flagged = {(e, b) for e, b, _seed, _x in benchmark_excesses(everything)}  # 2026-11-28
+    written += write_tables(rows, summary, tables, flagged)
     from medcompress.evaluation.report import write_budget_match
 
     written.append(write_budget_match(everything, tables))  # the search's rows (2026-11-16)
@@ -342,7 +345,7 @@ def aggregate_results(
     primary = primary_rows(summary)  # without the sensitivity analyses (strict, unfiltered)
     written += write_figures(primary, figures, headline=headline)
     # compute used and the student checks are bookkeeping of every run, tied to no split
-    written += write_appendix(everything, primary, tables, figures)
+    written += write_appendix(everything, primary, tables, figures, flagged)
     written.append(
         write_verdicts(primary, Path(verdicts_path or root / "docs" / "results" / "VERDICTS.md"))
     )

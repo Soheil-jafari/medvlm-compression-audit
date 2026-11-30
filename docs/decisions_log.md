@@ -725,6 +725,296 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-11-30 (agent; results, no setting changed).** Committed unchanged (SHA-256 checked, no
+  test number read): G2 (E5 magnitude B3: on G4's numbers, flagged; scale-only skips 1, 2, 5), P2
+  (A2 B2: 881 units), P3 (A3 B2: 419 units, 5 whole layers holding 52.2 % of the removed
+  parameters, as registered without the per-parameter division), P9 (A6 layers only B2: 10 layers,
+  2 shared with E6 B2's 10; equal footprints because all decoder layers have one size).
+- **2026-11-29 (agent; infrastructure, no setting changed): datasets saved by the run.**
+  `scripts/save_dataset.py` (`utils/kaggle_dataset.py`): one private dataset from given folders
+  through the Kaggle API (each folder one stored zip; Kaggle unpacks it), an existing name stops
+  unless `--new-version`, the file list compared name by name and size by size afterwards
+  (`DATASET OK` / `DATASET ERROR`), optional read access for `MEDCOMPRESS_SHARE_WITH` with the
+  privacy read back. `run_card.py --save-dataset <slug>` (after a run that ended ok or paused;
+  never fatal) and `results_<label>.zip` (results, report, card log); reports named per run
+  (`run_report_<card>_seed<k>_<variant>_<budget>.md`). Tested against a fake API only; the
+  layout test (team setup section 5b) shows Kaggle's real layout; upload time at 7 GB not measured.
+- **2026-11-29 (research lead; additions to the note of 2026-11-25, before the native readout
+  is computed on anything).** The training check stopped at 44.9 % unparsed. Presence-question set
+  fixed (finding named, yes/no form, presence wording, not removal, one part); candidate parser
+  from training patterns only; the 5 % rule on that set; the readout blocked in code until the
+  final parser is recorded. E7 / E7U answer yes / no on every validation probe (0 of 681 unparsed
+  by the pre-registered parser; E2 415, generic arms 296-501): exploratory, a hypothesis about the
+  criterion selecting the format. `docs/decisions/native_readout_2026-11-25.md`.
+- **2026-11-29 (research lead and agent; no pre-registered setting changed).** The benchmark
+  dagger also in the appendix tables that list B1 / B3 runs (updates, protected layers), from the
+  same computed set (G2 follows automatically). Committed unchanged (SHA-256 checked, no test
+  number read): G8 (E6 B3: 16 whole layers, inside the band on both measures; updates 1-3 skipped
+  for the scale alone, addendum to the note of 2026-11-26) and Q1 (E8 B2: the quantized
+  checkpoint matches E7's 252 matrices; kernels ok).
+- **2026-11-28 (agent; results and implementation after the note, no pre-registered setting
+  changed).** Committed unchanged (SHA-256 checked, no test number read): G1 (E5 magnitude B1),
+  G4 (E5 activation B3), G6 (E5 Taylor B3), G10 (E7 B3); every uniform removal is exactly the k
+  lowest committed scores per layer (k = 12 at B1, 45 at B3), E7 B3 uses no protected layer.
+  The flag of the note: `budget_match.tex` has a column "Benchmark vs target x 1.03"; the main
+  table marks E7 B1, E5 activation B3, E5 Taylor B3 with a dagger; the methods text and both
+  captions say so; the aggregation prints a `BUDGET:` line for an excess above 0.1 % (none).
+- **2026-11-28 (research lead; recorded before any accuracy result of G4, G6, G10 is read): the
+  budget band and the stage-07 peak.** The +-3 % band is on the search footprint (section 4, D07,
+  amendment of 2026-11-17, 2026-11-16); every arm is inside it. The stage-07 benchmark peak is
+  above target x 1.03 for E7 B1, E5 activation B3, E5 Taylor B3, by at most 0.012 % (0.65 MB);
+  same function and protocol, different model state (before recovery, in-process, against the
+  recovered checkpoint); the difference depends on the removal set (-1.9 to +1.8 MB). Search rule
+  unchanged for every remaining run; the three are kept and flagged ("benchmark peak above target
+  x 1.03") in the budget-match table, the main table and the methods text; not outside the
+  tolerance, no sensitivity analysis. An excess above 0.1 % goes to the research lead first.
+  Addendum to the note of 2026-11-26: scale-only skips also in G4 (1, 2), G6 (1), G10 (2).
+  `docs/decisions/budget_band_2026-11-28.md`; pre-registration section 10.
+- **2026-11-26 (agent; implementation after the note, no pre-registered setting changed).** In
+  `compression/fbr.py`: the paired term's margin gradient taken of `scale * w * m`, then times
+  the Huber slope (`--legacy-pair-grad` keeps the first formula, trial only, for the diagnosis);
+  a test checks both give the same gradient in fp32; the causes of every non-finite update
+  (`ordinary_loss`, `probe_ce`, `student_margin`, `e2_margin`, `pair_gradient`,
+  `scale_overflow`), the scale before and after, the retries (up to 3, only when every loss and
+  margin is finite, the lr step not advanced), the same in the control; `probe_schedule` skips
+  excluded probes (the next unused image of the stratum). `fbr_e2_margins.py --margins-only`
+  replaces E2's non-finite probes from the margin cache alone. The smoke checks the pilot's
+  inputs (`check_pilot_inputs`). Card RC-FBR cell (iii-b): the diagnosis trial, the new margin
+  cache (`fbr-e2-margins-v2`), the fixed trial, the smoke again; cell (iv) waits for it.
+  Follow-up: the causes also name the backward pass whose gradient overflowed first
+  (`ordinary_gradient`, `probe_gradient`, `pair_gradient`), kept after `scale_overflow`; the
+  update and its retries in `optimizer_update` (tested on CPU with the loss scaler); a full run
+  refuses a margin cache with a non-finite margin on the schedule; the pilot-input check runs
+  after the rows and `training.json` are written.
+- **2026-11-26 (research lead; FBR implementation fixes recorded before any pilot run).** Cell
+  (iii) skipped updates 1-5: the paired term's margin gradient at the full loss scale overflowed
+  fp16. Fixes: the margin gradient of `scale * w * m` times the slope (equal in exact arithmetic,
+  tested); scale-only overflows retried at half the scale (up to 3, logged), in FBR and the
+  control; every non-finite, retried or skipped update logged with its causes and scales; E2's
+  four non-finite training probes replaced by the next unused image of their stratum (from the
+  margin cache alone). The registered recovery skipped for scale alone only in E6 B2 (updates
+  1-3); its results stand. The smoke now prints its validation pass and checks the pilot's
+  inputs. Decision file section 14; pre-registration section 10.
+- **2026-11-25 (agent; implementation after the note, no pre-registered setting changed).** RC-R1
+  done (E1, E2 tests committed unchanged; E0's two tests skipped as designed); G3 (E5 activation
+  B1: the 12 lowest committed scores per layer, checked) and G9 (E7 B1) committed; FBR cell (ii)'s
+  diagnosis committed (`results/exploratory/fbr/fbr_e2_diagnosis.json`). Four E2 margins of the
+  942 schedule probes are non-finite (at most 4 of 157 updates skipped). Built: the native parser
+  (`evaluation/native_readout.py`), the first token saved by the probe-answer pass and its
+  `--any-split` option for the tests, `scripts/native_answer_patterns.py` (training split,
+  phrases and counts), the native readout and first-token tables in the exploratory analysis, the
+  native decoded-answer quantity beside the locked one in the FBR pilot (not in the verdict), the
+  readout paragraph in the methods text. RC-EX1 cells (c) (the first complete CPU pass) and 3e.
+- **2026-11-25 (research lead; exploratory note committed before any use): the yes/no readout and a
+  native-format readout.** FBR cell (ii): E2's greedy first token on the 942 training probes is
+  never a yes spelling ("e" 630, "No" 307, "!" 4, most likely the four non-finite margins, "pol" 1); its
+  answers are "evidence of ..." / "No evidence of ...". The plain answer's sign is not a valid
+  yes/no answer for this model (the margin's ranking is); Gate 2's silent collapse may be partly a
+  readout artifact; E7's plain advantage may come from a criterion scoring this readout. Added
+  (exploratory): a native-format parser ("no ..." -> no, "evidence of ..." / "yes ..." -> yes,
+  else unparsed) checked against the training answers' patterns, its readout and a first-token
+  table per arm beside the pre-registered readouts; FBR's plain-readout changes are format
+  effects (recipe and gate unchanged). `docs/decisions/native_readout_2026-11-25.md`.
+- **2026-11-25 (agent; implementation and results, no pre-registered setting changed).** Committed
+  unchanged: RC-R1 part 1 (E0 validation with its operating point, E0 test and unfiltered test;
+  `teacher_train_peak_gpu_bytes` is RC-TT1's training peak carried over), E5R's and E7U's B2 tests
+  (no test number read); E1's `environment.json` from the failed step not committed. RC-R1's E1
+  failure: the 2-GPU card showed both T4s to the tied 3B student, whose planner split
+  `embed_tokens` and `lm_head`; fixed by per-step GPUs (`Step.gpus`: students on one T4), a
+  planner refusal for split tied weights, a smoke check that lanes match the card's GPUs, and a
+  resume that skips committed-and-attached test steps. Phase-B smoke S0 passed at a304754: E8,
+  A1-A6, E4, E10Q in `smoke_passed.yaml` (A2 / A3 / A4 / A6 ran stage 04; their 05-07 are E7's
+  code, run in full by the E7, A1 and A5 jobs). The exploratory analysis writes the audit's
+  non-finite counts and the sensitivity version (rule above).
+- **2026-11-25 (agent, at the research lead's request; recorded before any effect size of it is
+  computed): non-finite masked images in the lesion-mask audit.** E5R's outcomes show non-finite
+  masked margins (1 / 86, 3 / 83, 15 / 144 audit probes on validation, test, unfiltered test),
+  which make the margin effect undefined for every 3B-student arm; a non-finite masked pass is
+  scored "no", so it counts as a flip exactly when the original answer was "yes" (checked on every
+  such probe). Rule: a labelled sensitivity analysis drops, per split, every audit probe with a
+  non-finite masked or original margin in any arm (union over arms, same probes for every arm,
+  both components) and recomputes the flip and margin effects with the same bootstrap; the
+  pre-registered version stays. Arms without audit margins are not evaluable in it until their
+  audit-only rerun. FBR: a non-finite E2 margin makes the update non-finite (skipped and logged)
+  instead of stopping the run. `docs/decisions/audit_nonfinite_2026-11-25.md`.
+- **2026-11-24 (agent): RC-R1's smoke passed at ac6310e** (E2 test and unfiltered test, E1 test,
+  E0 validation and test; every test stage dropped exactly the listed non-finite images; the
+  earlier E0 stop was the unattached teacher adapter). RC-R1 added back to `smoke_passed.yaml`
+  and set `ready`; nothing in RC-R1's plan or the evaluation changed between ac6310e and the head.
+- **2026-11-24 (agent; implementation and results, no pre-registered setting changed).**
+  Committed unchanged: E5R's resume, RC-E7's B2 test, E3 `awq_w4` (no test number read). AWQ's
+  peak (+0.580e9 over `w4`) is not an untied embedding (`state_bytes` equal, `lm_head` not
+  quantized) but AwqTorchLinear's per-call dequantization through int64 temporaries (0.643e9
+  bytes live for an MLP projection, measured on CPU with GPTQModel 7.6.0); kept as measured,
+  kernel for kernel. FBR code follows the clarification below (canonical targets, pooled margin,
+  the pre-registered parser, the diagnosis printed by cell (ii)). RC-R1's smoke: the teacher
+  adapter is selected when attached (tested); the smoke prints each job's hand-offs and any
+  missing one. Phase B: the A-series export their outcomes; E10 and E10Q run both test
+  evaluations; E4 pauses on `MEDCOMPRESS_STOP_AFTER_HOURS` (exit code 8, card "paused", resume
+  hand-off exported; the resume path of E4 fixed to where its training keeps it); sessions of at
+  most about 6 h on the three accounts, the smoke first for E8, A1-A6, E4, E10Q.
+- **2026-11-24 (research lead; clarification to the amendment of 2026-11-22, before any FBR
+  training): FBR's margin, answer target and parser; E2's answer format.** Cell (ii) stopped: E2
+  seed 0's greedy first token on the 942 schedule probes was "No" 307 times, another token 635
+  times, a yes spelling never. Finding about E2: the plain answer is the sign of the pooled
+  first-position margin (no text is parsed), which explains its low plain-answer metrics
+  (validation macro balanced accuracy 0.553, audit yes-rate 0.209) beside its good ranking.
+  Changes: m is the evaluation's pooled margin with no chosen token (the choice and its stop
+  removed); the CE target is the template's canonical "yes" / "no" (single-token check and stop
+  kept); decoded answers use the pre-registered parser `clinical.parse_yes_no`; plain and
+  decoded changes are read as format and readout results, the cross-fitted rare-finding
+  sensitivity stays the primary gate quantity. Decision file section 12; pre-registration
+  section 10.
+- **2026-11-23 (agent; implementation of the amendment of 2026-11-22, nothing tuned): FBR
+  built.** `compression/fbr.py`: the fixed values (`configs/fbr.yaml`, no key of the registered
+  recovery repeated; the registered recovery section is read unchanged), the probe schedule
+  (training split, one positive and one negative per finding and update, unique images per
+  stratum before repeats, seed 0, reuse logged), the registered example order 10 per update, the
+  margin (the evaluation's, one function for the student, E2 and the diagnostics), the update's
+  loss with the paired term's exact gradient (each member's margin gradient kept, one graph alive;
+  checked against a joint graph in both Huber regimes), the sampling-only control, the rebuild of
+  each arm's pruned model before recovery from E2 and `removal.json` (checked against the
+  committed parameter count and `removal_by_layer.csv`). `compression/fbr_stage.py` and four
+  scripts: the probe-answer pass (decoded answers, token ranks), E2's margin cache with the answer
+  spelling rule and report, the arm run (smoke, timed trial, pilot; its environment recorded in
+  its own `training.json`, not in the registered run's). `evaluation/fbr_analysis.py`: folds from
+  labels only, the cross-fitted threshold rule, the two recalibrations, the diagnostic
+  (validation only), the gate, image-cluster paired bootstrap with thresholds refitted per
+  resample, the mask audit in both versions. Card RC-FBR. After review: the FBR rows file is
+  `fbr_metrics.csv` (the aggregator reads `metrics.csv` as a registered run's); cell (ii) uses a
+  pruning arm's config (E2's has no recovery section); a gate with missing probe answers is "not
+  decidable", not failed; the probe answers are checked against the outcomes; an audit rerun is
+  merged only when it reproduces the saved flips; the adapter is checked finite before the merge.
+  A training probe's negative is an image with another of the three abnormalities (only images
+  with an abnormality value are labelled; the limitation of 2026-11-01), so the amendment's rule
+  holds as written.
+- **2026-11-22 (research lead; pre-registration section 10, amendment of 2026-11-22, recorded and
+  committed 2026-11-23 before any FBR code): secondary study, finding-balanced recovery (FBR).**
+  Developed after the futility stop from seed-0 validation results only (Gate 2; the plain-answer
+  collapse of E5 magnitude, E5 activation and E6; E5R's oesophagitis drop, sensitivity 0.89 to
+  0.24 and AUROC 0.961 to 0.880, E2's values committed, E5R's as reported by the research lead);
+  no test or PolypGen result informed it. Exploratory, outside H1-H4. A CPU diagnostic of the
+  margins, token ranks, decoded answers and two cross-fitted recalibrations (validation only); the
+  recipe (the registered recovery with each update split into 10 ordinary examples and 6 labelled
+  training probes, probe cross-entropy plus 0.25 times a paired Huber margin term against E2's
+  cached margins; coefficients fixed) and its sampling-only control; a pilot on E5 magnitude, E5
+  activation and E7 at B2 with a fixed gate; 30 T4 hours at most. Values the request left open were
+  set by the agent and are listed in the decision file (section 11), among them: the ordinary
+  examples' loss is the registered 0.5 CE + 0.5 KL (the request wrote CE + 0.5 KL), 1,570 ordinary
+  examples instead of 2,512, the fold minimum of 5 and 5, the decoding rule, p = sigmoid(m).
+  Specification: `docs/decisions/fbr_study_2026-11-22.md`.
+- **2026-11-23 (agent; results committed unchanged, no test number read).** RC-E5 seed 0's B2 test
+  evaluations (magnitude and activation, Soheil, 2ecf302; Taylor, account 3, ba77598) and RC-E6's
+  (account 3, ba77598): `metrics_test.csv` and `metrics_test_unfiltered.csv` per run, SHA-256
+  checked, verified by file list and row counts only (the rows missing against magnitude are
+  empty reliability bins). RC-G2 E7U in full (2e795a9): stages 05-07, k = 29 (+2.55 %, within the
+  band), its removal set equal to the 29 lowest E7 scores per layer (checked). Run reports renamed
+  per session. Summaries regenerated (identical on pandas 2.3.3 and 3.1.1).
+- **2026-11-22 (research lead; recorded 2026-11-23): the AWQ grid stays symmetric.** E3 `awq_w4`
+  keeps the symmetric 4-bit grid without stored zero points, as built. AWQ's reference setting
+  stores zero points; we matched GPTQ's grid (E3 `w4`) on purpose, so the two 4-bit arms differ
+  only in the scaling and rounding. Recorded in `docs/decisions/exploratory_additions_2026-11-20.md`
+  and the methods text, with the `o_proj` note (no AWQ scale under grouped-query attention; the
+  manifest lists it). No setting changed.
+- **2026-11-22 (research lead; implemented 2026-11-23): outcome bundles keyed by their runs.**
+  Two RC-E5 sessions wrote bundles both named `E5_seed0_outcomes` (magnitude and activation;
+  Taylor). The exploratory analysis keys outcome files by their run path inside a bundle
+  (`<ID>[/<variant>]/<budget>/seed<k>/<file>`), never by the bundle name, so both are read when
+  both are attached; a run found twice is kept once when the copies are byte-identical and stops
+  the analysis, naming both, when they differ. A session that runs a chosen subset now names its
+  bundles by it (`cards.runs_tag`): RC-E5 / RC-E6 / RC-E7 (variants and budgets), RC-E3 (a subset
+  of its pre-registered variants), RC-E8 (budgets), e.g. `E5_seed0_magnitude_activation_B2_outcomes`;
+  a full set keeps the plain name. RC-E4 and RC-R1 write one fixed set per card (no subsets);
+  RC-G2's names already carry the part. The cards that need hand-offs find them by manifest
+  (kind and run), never by name, so nothing reads the names.
+- **2026-11-23 (agent; implementation, no setting changed): RC-R1 unblocked up to its smoke.**
+  RC-R1 starts with E0's validation pass when E0's committed rows have no operating point (they
+  have none: RC-E0a section 3c never ran); its test steps read it. The RC-R1 smoke now fails a test
+  stage unless the evaluation reports dropping exactly the listed non-finite images of its split
+  (5 filtered, 8 unfiltered), and E2's job also runs the unfiltered test. Cells: RC-R1 section 3b
+  (smoke, then run), RC-EX1 section 3c (E5R after its resume, E7U); RC-EX1 lists where each B2
+  validation `outcomes.npz` can be (only the RC-G2 notebook versions; no bundle holds one) and
+  notes that the B2 test outcomes evaluated at 2ecf302 or later already hold the audit margins.
+- **2026-11-20 (agent; implementation of the amendment of 2026-11-20, no pre-registered setting
+  changed).** A and B: `evaluation/exploratory.py` and `scripts/exploratory_analysis.py` (CPU, from
+  the attached outcome files, writing `results/exploratory/`); card RC-EX1. The evaluation now
+  saves the mask audit's margins (`audit_original_margin`, `audit_lesion_margin`,
+  `audit_random_margin`); `scripts/save_outcomes.py` scores a split again or reruns the audit
+  alone without writing any results file (it compares with the committed rows and the saved
+  flips). RC-R1 also exports E1's test outcomes. C: E3 `awq_w4` through GPTQModel 7.6.0 (already
+  pinned): `METHOD.AWQ` on a saved copy of the merged E2 with our calibration inputs (GPTQModel's
+  own Qwen2.5-VL preparation drops the answer), kernel `AwqTorchLinear` (pure PyTorch, runs on a
+  T4; AWQ Marlin needs compute capability 8.0, Machete newer; the GEMM / GEMV / ExLlamaV2 AWQ
+  kernels need compiled extensions); checked end to end on CPU (`tests/test_awq.py`); smoke job
+  "E3 awq_w4" and scale check `awq` (AWQ on the first 4 full-size layers) before the run; RC-E3
+  runs it only with `--variant awq_w4`, with its own hand-offs. The AWQ grid is symmetric (no zero
+  points), as `w4`'s GPTQ grid; the AWQ paper's reference setting stores zero points (one recipe
+  line; open for the research lead); `o_proj` gets no AWQ scale under grouped-query attention. The
+  AWQ wrapper's processor is loaded as `load_model` loads it and the parent's generation config is
+  restored (GPTQModel rewrites it). E5R's `removal.json` committed unchanged; session 5's resume
+  can run.
+- **2026-11-20 (research lead; pre-registration section 10, amendment of 2026-11-20): exploratory
+  additions after the futility stop.** Fixed and committed before any test-split result of a
+  pruned arm (the seed-0 B2 test evaluations were running). A: plain answers against the
+  operating point per finding and macro on each test, their gap, ECE; the re-calibration curve
+  (threshold refitted on n = 8 ... 128 and all validation images, stratified, 1,000 draws, seed 0;
+  n = 0 the plain answer); the lesion-mask audit at the operating threshold next to the
+  pre-registered plain-answer version. B: flips against E2 (forgotten, gained) by finding, size
+  stratum and mask; Jaccard overlaps between arms and families; compression-identified exemplars
+  (forgotten by at least half of the compressed student arms); image-bootstrap intervals (10,000,
+  seed 0). C: E3 `awq_w4` (AWQ, 4 bit, groups of 128, the same calibration and targets as `w4`),
+  with GPTQModel 7.6.0's AWQ path and its pure-PyTorch kernel `AwqTorchLinear` (runs on a T4; AWQ
+  Marlin needs compute capability 8.0); a smoke and a 4-layer scale check first. All exploratory:
+  no verdicts, no multiplicity correction; no pre-registered metric, the comparator or the futility
+  outcome changes. The mask audit at the operating threshold needs the audit margins, saved from
+  now on; earlier runs need a mask-audit-only rerun. Specification:
+  `docs/decisions/exploratory_additions_2026-11-20.md`.
+- **2026-11-20 (agent; the pre-registered rules applied, nothing chosen): Gate 2 read, comparator
+  chosen, futility stop.** RC-G2's five B2 runs (seed 0, validation) and the 30-group check are
+  committed. `scripts/choose_comparator.py` (pre-registration section 5 / section 11 item 12):
+  all four candidates and E7 reach small-finding recall 1.000 (13 small polyps); E5 magnitude and
+  E5 activation tie on mask-positive recall (1.000); E5 magnitude wins on the small margin (10.72
+  against 7.75): **the comparator is E5 magnitude**. E7 ties it on (i) and ranks below it on (ii)
+  (0.977 against 1.000, 2 of 86 probes): **the futility rule stops the study after seed 0**. No
+  seed-1/2 run takes place (E2, E7 and the comparator at B2, E3 `w8` for H2, A1); seed 0 is
+  reported as exploratory, with no confirmatory claim (H3 as `E7_vs_best_seed0`); by Gate 2 the
+  article shape is B (`docs/FINAL_GOAL.md`). `results/seed_plan/comparator_B2.json` is identical on
+  pandas 2.3.3 and 3.1.1; the cards refuse seeds 1 and 2. Observations reported in
+  `docs/results/GATE2.md`, used in no decision: small-finding recall is at the ceiling for every
+  arm; the lesion-mask effect is measured on the plain yes/no answer, and E5 magnitude, E5
+  activation and E6 answer "no" to every mask-positive probe there, so their effect is 0 by
+  construction (E7 0.395, E2 0.058). Any change to the endpoints or the rule would be a post hoc
+  amendment for the team, not done here. RC-E5, RC-E6 and RC-E7 set `ready` for seed 0 (their B2
+  runs are RC-G2's; only the test evaluations run).
+- **2026-11-18 (agent; implementation, no setting changed): the pruned-model load no longer runs
+  out of GPU memory, and RC-G2 resumes from saved pruned models.** RC-G2 session 5 (account 3,
+  5aa8c69) saved E5R (k = 29, footprint 6.105e9, level check -0.08 %) and then ran out of memory in
+  stage 06 loading it (14.01 GiB allocated on a 14.56 GiB T4); the smoke at 5aa8c69 had stage-06
+  peaks of 14.09 GiB and E7's died at 14.40. Cause: the projections the surgery replaced and the
+  layers it dropped stayed allocated (most likely held by an uncollected wrapper of the merged E2
+  LoRA, as in RC-E3's benchmark on 2026-11-15; a CPU test here frees them at once, so this is
+  inferred from the GPU numbers, not reproduced), and `safetensors.load_model(..., device=cuda)` built the
+  whole state dict on the GPU before copying it. Why session 1 passed at 4f54655 with the same
+  code (an estimate from the committed removal sets, all replaced tensors kept plus the new ones
+  plus a full state dict): 13.80 GiB (magnitude: MLP of 11 layers sliced, 7 layers dropped) and
+  13.12 GiB (activation: 6 and 6), under 14.56; E5R slices the MLP of all 33 unprotected layers:
+  15.34 GiB. Fix: the surgery frees every tensor it replaces or drops; `load_pruned` releases the
+  GPU cache and streams the weights one tensor at a time (`stream_load`: same keys, shapes and
+  dtypes, tied tensors checked, parameter count against the manifest), logging allocated and
+  reserved memory before and after. Other whole-checkpoint loads checked: stage 07, E8's parent
+  and the A-series load through `load_pruned` (fixed with it); the quantized checkpoints (E3, E8,
+  E9, E10Q) are read into host memory and swapped in module by module; the recovery resume loads
+  with `map_location="cpu"`; none builds a whole state dict on the GPU. The budget footprints are
+  unaffected (the meter excludes memory that is not the model's since 2026-11-15; E5R's measured
+  6.105e9 agrees with the parameter estimate 6.113e9); recovery peaks of later runs can be lower.
+  Also: the hand-off link tolerates a second lane creating the same link at the same instant
+  (RC-SMOKE's `FileExistsError`). Resume: with a part's pruned hand-off attached and its stage-05
+  results committed (the hand-off holds the model only), `run_experiment.py` runs only 06 and 07;
+  a model without its results or of another removal set stops the run. A grid card skips a run
+  only when stages 05, 06 (validation rows) and 07 (`efficiency.csv`) are all committed. Not yet
+  run on a GPU: stage 05 with the changed surgery (search, recovery, save); the full-size check
+  exercises the surgery itself. Next: the full-size check on E5R, then the resume sessions (RC-G2
+  section 3).
 - **2026-11-17 (research lead; agreed by Soheil and Amir; pre-registration section 10, amendment
   of 2026-11-17, post hoc and disclosed): the pruning design is locked.** Protection of layers 0,
   1 and 35 for every unit type and every arm stays. E5 (magnitude, activation, Taylor) removes

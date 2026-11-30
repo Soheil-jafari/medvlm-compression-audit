@@ -8,7 +8,8 @@
   quantized with the E3 `w4` recipe (GPTQ, groups of 128, the same 128 calibration images of
   that seed). 9 runs, scored on validation and test and timed with the budget protocol.
 - Purpose: whether pruning and quantization combine, at the same budgets.
-- Status: `blocked` (see section 2)
+- Status: `ready` for seed 0: the phase-B smoke passed at a304754 (2026-11-25; sessions, cells and estimates in
+  `docs/runs/SESSIONS_2026-11-24_seed0_phase_b.md`). Before: `blocked` (see section 2)
 
 ## 2. Requirements
 
@@ -96,3 +97,12 @@ comparisons (RC-C1) need the test-split ones. Write its name in section 6.
 - Wall time and peak GPU memory per run:
 - Anything unusual:
 - Names of the private datasets with the checkpoints and `outcomes*.npz` files:
+
+**Q1: E8 at B2, seed 0 (commit 7fa9690; received 2026-11-29, committed unchanged, SHA-256
+checked; no test number read).** All steps ok: run 74.6 min, test 31.0 min, unfiltered test 46.8
+min. 6 files under `results/E8/B2/seed0/` (`metrics.csv` 120 rows; both test files 119 rows). The
+quantized checkpoint matches its parent (E7 B2): 252 matrices in 36 decoder layers; low-precision
+kernels ok; benchmark peak 3,129,949,088. Hand-offs `E8_seed0_quantized` (1.08 GB) and
+`E8_seed0_B2_outcomes` (dataset `e8-b2-seed0`). Report
+`docs/runs/reports/run_report_RC-E8_seed0_B2.md`.
+

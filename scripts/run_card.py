@@ -6,7 +6,12 @@ optimum and the pins of requirements/) and the GPUs; verify the shared data (--d
 the hand-offs (--from) and check that everything the card reads is there; run the card's
 steps (src/medcompress/cards.py); write the hand-offs for other accounts under
 <out>/handoff/; copy the results files to commit to <out>/results_to_commit/; print the
-card's section 6 and save it as <out>/run_report_<card>.md.
+card's section 6 and save it as <out>/run_report_<label>.md (label: card, seed, variant and
+budget, e.g. RC-E5_seed0_magnitude_B1). With --save-dataset <slug>, a run that ended ok saves
+<out>/handoff/ as that private Kaggle dataset (scripts/save_dataset.py; Kaggle Secrets
+KAGGLE_USERNAME and KAGGLE_KEY attached; Internet on); a failed run skips it and the report says
+so. At the end it writes <out>/results_<label>.zip: results_to_commit/, the run report and the
+card log (<out>/card_log_<label>.txt), the one file to download (2026-11-29).
 
 Without --data-root and --from, the attached inputs are found by their manifests
 (src/medcompress/inputs.py): the shared data is the folder of a bundle_manifest.json with
@@ -17,6 +22,7 @@ Examples (Kaggle, from the repository root):
     python scripts/run_card.py --card RC-E2 --seed 1          # inputs found by their manifests
     python scripts/run_card.py --card RC-D1 --kvasir-seg /kaggle/input/<kvasir-seg>
     python scripts/run_card.py --card RC-E5 --seed 2 --dry-run
+    python scripts/run_card.py --card RC-E7 --seed 0 --budget B3 --save-dataset e7-b3-seed0
 """
 
 from __future__ import annotations
@@ -33,15 +39,19 @@ from medcompress.card_runner import (  # noqa: E402
     ENVIRONMENT_FAILED,
     INPUT_CHECK_FAILED,
     Session,
+    Tee,
     collect_results,
     export_handoffs,
     missing_needs,
     now_utc,
     report_text,
+    run_label,
     run_steps,
+    save_handoff_dataset,
     session_env,
     step_command,
     write_report,
+    write_results_zip,
 )
 from medcompress.cards import CardError, build_plan, card_file, card_status  # noqa: E402
 
@@ -77,6 +87,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--allow-blocked", action="store_true", help="tests only")
     parser.add_argument("--dry-run", action="store_true", help="print the plan, run nothing")
+    parser.add_argument("--save-dataset", metavar="SLUG", default=None,
+                        help="save <out>/handoff as this private Kaggle dataset after a run that "
+                             "ended ok")  # fmt: skip
     return parser
 
 
@@ -115,6 +128,8 @@ def _finish(session: Session, code: int) -> int:
     committed.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
     print("\n" + report_text(session))
     print(f"report saved to {path}")
+    target = write_results_zip(session, path)  # last: the one file to download (2026-11-29)
+    print(f"results zip: {target} (download this file)")
     return code
 
 
@@ -151,7 +166,23 @@ def find_inputs(args: argparse.Namespace) -> str | None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    tee = Tee()  # the card log (2026-11-29); what is printed before its path is known is kept
+    try:
+        return _main(argv, tee)
+    finally:
+        tee.close()
+
+
+def _main(argv: list[str] | None, tee: Tee) -> int:
     args = build_parser().parse_args(argv)
+    if args.save_dataset is not None:  # a bad name stops now, not after hours of running
+        from medcompress.utils.kaggle_dataset import DatasetError, check_slug
+
+        try:
+            check_slug(args.save_dataset)
+        except DatasetError as exc:
+            print(exc, file=sys.stderr)
+            return 2
     no_data = find_inputs(args)
     out = _out_dir(args)
     try:
@@ -194,6 +225,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"--out must be outside the repository: {out}", file=sys.stderr)
         return 2
     out.mkdir(parents=True, exist_ok=True)
+    label = run_label(plan.tag, args.variant, args.budget)
+    tee.open(out / f"card_log_{label}.txt")
     from medcompress.utils.bundles import (
         VERIFIED_ENV,
         BundleError,
@@ -203,7 +236,8 @@ def main(argv: list[str] | None = None) -> int:
         verified_token,
     )
 
-    session = Session(plan, out, now_utc(), commit=git_commit(REPO))
+    session = Session(plan, out, now_utc(), commit=git_commit(REPO), label=label,
+                      log_path=out / f"card_log_{label}.txt")  # fmt: skip
     problems = _environment(session)
     if problems:
         session.unusual += problems
@@ -248,7 +282,10 @@ def main(argv: list[str] | None = None) -> int:
 
     report_step_handoffs(session)
     collect_results(session, REPO)
-    failed = [s for s in session.steps if s.status in ("failed", "stopped: setting open")]
+    if args.save_dataset is not None:  # after a run that ended ok only; never fatal
+        save_handoff_dataset(session, args.save_dataset, REPO)
+    failed = [s for s in session.steps
+              if s.status in ("failed", "stopped: setting open", "paused")]  # fmt: skip
     code = 0 if session.ok else next((s.code for s in failed if s.code), 1)
     return _finish(session, code or (0 if session.ok else 1))
 

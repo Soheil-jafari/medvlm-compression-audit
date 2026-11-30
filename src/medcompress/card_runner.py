@@ -30,6 +30,7 @@ from medcompress.handoffs import handoff_items
 from medcompress.utils import bundles
 
 CONFIG_INCOMPLETE = 4
+PAUSED = 8  # cli.PAUSED_EXIT_CODE: a training stopped on the session limit, state saved
 INPUT_CHECK_FAILED = 5
 ENVIRONMENT_FAILED = 6
 RESULT_DIRS: tuple[str, ...] = ("results", "paper", "docs/results")
@@ -64,6 +65,13 @@ class Session:
     peaks: list[str] = field(default_factory=list)
     failure: str | None = None
     """Why the run stopped before its steps (input or environment check), if it did."""
+    label: str | None = None
+    """The run's label (``RC-E5_seed0_magnitude_B1``): the report's and the results zip's name
+    (2026-11-29); the card's tag when not set."""
+    dataset: str | None = None
+    """What happened to ``--save-dataset`` (saved, skipped and why, or failed), for the report."""
+    log_path: Path | None = None
+    """The card log this run writes (the results zip holds it)."""
 
     @property
     def ok(self) -> bool:
@@ -81,6 +89,9 @@ class Session:
         if self.failure is not None:
             return f"FAILED: {self.failure}"
         bad = [s for s in self.steps if s.status not in ("ok", "skipped", "waiting on a setting")]
+        if bad and bad[0].status == "paused":
+            return (f"PAUSED: {bad[0].label} saved its state on the session limit; run the card "
+                    "again with the resume hand-off attached")  # fmt: skip
         if bad:
             return f"FAILED: {bad[0].label}: {bad[0].status} (exit code {bad[0].code})"
         return "FAILED: no step ran"
@@ -184,18 +195,47 @@ def missing_needs(plan: CardPlan, config: Mapping[str, Any]) -> list[str]:
 
 
 def made_by_g2(run: Any, config: Mapping[str, Any], repo: Path) -> bool:
-    """True when the run's pruned model is attached and its results are committed (RC-G2)."""
+    """True when the run's pruned model is attached and its results are committed (RC-G2):
+    stage 05's, the validation rows of stage 06 and stage 07's ``efficiency.csv``."""
     from medcompress.compression.recovery import pruned_dir, require_pruned_matches_removal
 
     metrics = Path(repo) / run.context.run_dir(config["paths"]["results_root"]) / "metrics.csv"
     if not pruned_dir(config, run.context).exists() or not metrics.is_file():
         return False
-    if "budget_within_tolerance" not in metrics.read_text(encoding="utf-8"):
+    text = metrics.read_text(encoding="utf-8")
+    # finished means stages 05, 06 (validation rows) and 07 (efficiency.csv) all ran: with only
+    # stage 05's files committed (a resume still to come, 2026-11-18) the run is not skipped
+    if "budget_within_tolerance" not in text or "op_small_finding_recall" not in text:
+        return False
+    if not metrics.with_name("efficiency.csv").is_file():
         return False
     # an attached model of an earlier design stops the card instead of being reused (2026-11-17)
     require_pruned_matches_removal(pruned_dir(config, run.context),
                                    metrics.with_name("removal.json"))  # fmt: skip
     return True
+
+
+def step_gpu_env(env: Mapping[str, str], gpus: int | None) -> Mapping[str, str]:
+    """The environment of a step that uses fewer GPUs than its card: the first ``gpus`` of the
+    card's visible GPUs (2026-11-25: RC-R1 runs the 7B teacher on both T4s and the 3B students
+    on one, as their validation runs did)."""
+    if gpus is None:
+        return env
+    visible = [d for d in str(env.get("CUDA_VISIBLE_DEVICES", "")).split(",") if d.strip()]
+    chosen = visible[:gpus] if visible else [str(i) for i in range(gpus)]
+    return {**env, "CUDA_VISIBLE_DEVICES": ",".join(chosen)}
+
+
+def test_already_done(run: Any, split: str, config: Mapping[str, Any], repo: Path) -> bool:
+    """True when the run's results of the test ``split`` are committed in the clone and its
+    outcomes of that split are attached (a resumed card skips the step)."""
+    from medcompress.evaluation.runner import RUN_FILES_BY_SPLIT
+
+    metrics_name, outcomes_name = RUN_FILES_BY_SPLIT[split]
+    context = run.context
+    committed = Path(repo) / context.run_dir(config["paths"]["results_root"]) / metrics_name
+    attached = context.run_dir(Path(str(config["paths"]["output_root"]))) / outcomes_name
+    return committed.is_file() and attached.is_file()
 
 
 def step_command(step: Any, data_root: Path | None, handoffs: Sequence[Path]) -> list[str]:
@@ -246,10 +286,10 @@ def run_steps(
         present = need_path(step.skip_if_present, config) if step.skip_if_present else None
         if present is not None and present.exists():
             if step.skip_if_present and step.skip_if_present.kind == "quantized":
-                from medcompress.compression.quantization.ptq import MANIFEST_NAME, TENSORS_NAME
+                from medcompress.compression.quantization.ptq import quantized_checkpoint_complete
 
-                if not all((present / name).is_file() for name in (MANIFEST_NAME, TENSORS_NAME)):
-                    message = f"incomplete GPTQ checkpoint at {present}; use a fresh session"
+                if not quantized_checkpoint_complete(present):  # GPTQ codes or AWQ (2026-11-20)
+                    message = f"incomplete quantized checkpoint at {present}; use a fresh session"
                     session.steps.append(StepOutcome(step.label, "failed", 1))
                     session.unusual.append(message)
                     print(f"STOP: {message}")
@@ -257,9 +297,15 @@ def run_steps(
             session.steps.append(StepOutcome(step.label, "skipped"))
             print(f"== {step.label}: skipped, {step.skip_if_present.label} is already there")  # type: ignore[union-attr]
             continue
+        tested = getattr(step, "skip_if_tested", None)
+        if tested is not None and test_already_done(tested[0], tested[1], config, repo):
+            session.steps.append(StepOutcome(step.label, "skipped"))
+            print(f"== {step.label}: skipped, its results are committed and its outcomes attached")
+            continue
         print(f"== {step.label}", flush=True)
         start = time.perf_counter()
-        code = runner(step_command(step, data_root, handoffs), env, log)
+        step_env = step_gpu_env(env, getattr(step, "gpus", None))
+        code = runner(step_command(step, data_root, handoffs), step_env, log)
         seconds = time.perf_counter() - start
         if code == 0:
             session.steps.append(StepOutcome(step.label, "ok", code, seconds))
@@ -268,6 +314,11 @@ def run_steps(
             session.steps.append(StepOutcome(step.label, "waiting on a setting", code, seconds))
             session.unusual.append(f"{step.label}: waits on an open setting (see the log)")
             continue
+        if code == PAUSED:  # resume in a new session with the exported resume hand-off
+            session.steps.append(StepOutcome(step.label, "paused", code, seconds))
+            note = "paused on the session limit, state saved; run the card again with the resume"
+            session.unusual.append(f"{step.label}: {note} hand-off attached")
+            break
         status = "stopped: setting open" if code == CONFIG_INCOMPLETE else "failed"
         session.steps.append(StepOutcome(step.label, status, code, seconds))
         session.unusual.append(f"{step.label}: exit code {code}; the card stopped here")
@@ -303,7 +354,7 @@ def export_handoffs(session: Session, config: Mapping[str, Any]) -> None:
                     items.append((root, rel))
                 else:
                     missing.append(rel)
-        if missing:
+        if missing and handoff.kind != "resume":  # a finished training has no resume state
             session.unusual.append(f"hand-off {handoff.name}: not written yet: {missing}")
         if shared:
             session.handoffs.append(f"{handoff.name}: {shared} came from an attached dataset")
@@ -419,14 +470,25 @@ def report_text(session: Session) -> str:
         f"{session.out / 'results_to_commit'}):"
     )
     lines += [f"  - {r}" for r in session.results] or ["  - none"]
+    if session.dataset is not None:
+        lines.append(f"- Saved as a dataset (--save-dataset): {session.dataset}")
     lines.append("- Anything unusual: " + ("; ".join(session.unusual) or "none"))
     lines.append(f"- Outcome: {session.outcome}")
     return "\n".join(lines) + "\n"
 
 
+def run_label(
+    tag: str, variants: Sequence[str] | None = None, budgets: Sequence[str] | None = None
+) -> str:
+    """``<card>[_seed<k>][_<variant>...][_<budget>...]``: one name per run of a card, so two
+    runs of RC-E5 seed 0 never share a report or a results zip (2026-11-29)."""
+    parts = [tag, *(variants or ()), *(budgets or ())]
+    return "_".join(str(p).replace("/", "-").replace(" ", "-") for p in parts)
+
+
 def write_report(session: Session) -> Path:
-    """Save the report as ``<out>/run_report_<card>.md`` and return its path."""
-    path = session.out / f"run_report_{session.plan.tag}.md"
+    """Save the report as ``<out>/run_report_<label>.md`` and return its path."""
+    path = session.out / f"run_report_{session.label or session.plan.tag}.md"
     path.write_text(report_text(session), encoding="utf-8")
     return path
 
@@ -434,3 +496,111 @@ def write_report(session: Session) -> Path:
 def now_utc() -> str:
     """The current time in UTC, to the minute (the report's date)."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+
+
+class Tee:
+    """Copy everything written to stdout and stderr into the card log (2026-11-29: the results
+    zip holds it). Lines written before the log's path is known are kept and written first."""
+
+    def __init__(self) -> None:
+        self._buffer: list[str] = []
+        self._file: Any = None
+        self._streams = (sys.stdout, sys.stderr)
+        sys.stdout = _TeeStream(self, self._streams[0])  # type: ignore[assignment]
+        sys.stderr = _TeeStream(self, self._streams[1])  # type: ignore[assignment]
+
+    def write(self, text: str) -> None:
+        if self._file is None:
+            self._buffer.append(text)
+        else:
+            self._file.write(text)
+            self._file.flush()
+
+    def open(self, path: Path) -> None:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self._file = Path(path).open("a", encoding="utf-8")
+        self._file.write("".join(self._buffer))
+        self._file.flush()
+        self._buffer = []
+
+    def close(self) -> None:
+        sys.stdout, sys.stderr = self._streams
+        if self._file is not None:
+            self._file.close()
+            self._file = None
+
+
+class _TeeStream:
+    def __init__(self, tee: Tee, stream: Any) -> None:
+        self._tee, self._stream = tee, stream
+
+    def write(self, text: str) -> int:
+        self._tee.write(text)
+        return self._stream.write(text)
+
+    def flush(self) -> None:
+        self._stream.flush()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._stream, name)
+
+
+DATASET_TIMEOUT_S = 4 * 3600
+
+
+def save_handoff_dataset(
+    session: Session, slug: str, repo: Path, *, timeout_s: float = DATASET_TIMEOUT_S,
+    run: Callable[..., Any] = subprocess.run,
+) -> None:  # fmt: skip
+    """``--save-dataset``: after a run that ended ok (or paused on the session limit, E4), save
+    ``<out>/handoff`` as the private dataset ``slug`` (``scripts/save_dataset.py``, a child
+    process, so the Kaggle key lives only there); never fatal: the outcome goes to the report."""
+    handoff = session.out / "handoff"
+    paused = any(s.status == "paused" for s in session.steps)  # E4: the resume state is saved
+    if not (session.ok or paused):
+        session.dataset = f"not saved ({slug}): the card did not end ok"
+        return
+    if not handoff.is_dir() or not any(handoff.iterdir()):
+        session.dataset = f"not saved ({slug}): this run wrote no hand-off"
+        return
+    command = [sys.executable, str(Path(repo) / "scripts" / "save_dataset.py"), "--name", slug,
+               "--src", str(handoff)]  # fmt: skip
+    try:
+        done = run(command, capture_output=True, text=True, timeout=timeout_s, check=False)
+    except subprocess.TimeoutExpired:
+        session.dataset = f"FAILED ({slug}): no answer within {timeout_s / 3600:.0f} h"
+        session.unusual.append(session.dataset)
+        return
+    output = (done.stdout or "") + (done.stderr or "")
+    sys.stdout.write(output)
+    lines = [ln for ln in output.splitlines() if ln.startswith(("DATASET OK", "DATASET ERROR"))]
+    shared = [ln for ln in output.splitlines() if ln.startswith("SHARE")]
+    if done.returncode == 0 and lines and lines[-1].startswith("DATASET OK"):
+        session.dataset = lines[-1].removeprefix("DATASET OK ").strip()
+        if shared:
+            session.dataset += f"; {shared[-1]}"
+            if shared[-1].startswith("SHARE ERROR"):
+                session.unusual.append(f"dataset {slug} saved but not shared: {shared[-1]}")
+    else:
+        reason = lines[-1] if lines else f"exit code {done.returncode}"
+        session.dataset = f"FAILED ({slug}): {reason}; save handoff/ by hand (the fallback cell)"
+        session.unusual.append(f"dataset {slug} not saved")
+
+
+def write_results_zip(session: Session, report: Path) -> Path:
+    """``<out>/results_<label>.zip``: ``results_to_commit/``, the run report and the card log,
+    under one folder named after the run (2026-11-29). Written last, next to (never inside) the
+    hand-off folder, so no dataset upload includes it."""
+    import zipfile
+
+    label = session.label or session.plan.tag
+    target = session.out / f"results_{label}.zip"
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        results = session.out / "results_to_commit"
+        if results.is_dir():
+            for path in sorted(p for p in results.rglob("*") if p.is_file()):
+                archive.write(path, f"{label}/{path.relative_to(session.out).as_posix()}")
+        for path in (report, session.log_path):
+            if path is not None and Path(path).is_file():
+                archive.write(path, f"{label}/{Path(path).name}")
+    return target

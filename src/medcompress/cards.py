@@ -11,6 +11,7 @@ the cards themselves. A card whose status is not ``ready`` is refused by the run
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,7 +21,9 @@ from medcompress.config import RunContext
 SEEDS: tuple[int, ...] = (0, 1, 2)
 BUDGETS: tuple[str, ...] = ("B1", "B2", "B3")
 E5_CRITERIA: tuple[str, ...] = ("magnitude", "activation", "taylor")
-E3_VARIANTS: tuple[str, ...] = ("w4", "w8", "w8a8")
+E3_VARIANTS: tuple[str, ...] = ("w4", "w8", "w8a8", "awq_w4")
+"""``awq_w4``: exploratory, seed 0 (amendment of 2026-11-20); its own hand-offs."""
+E3_PREREGISTERED: tuple[str, ...] = ("w4", "w8", "w8a8")
 ABLATION_VARIANTS: dict[str, tuple[str | None, ...]] = {
     "A1": (None,),
     "A2": (None,),
@@ -114,6 +117,10 @@ class Step:
     are committed (a run RC-G2 already made); only its test evaluation then runs.
     ``skip_if_present``: the step is skipped when this output is already there (an E1 or E2
     adapter attached with ``--from``), so a later session runs only what is left.
+    ``gpus``: the GPUs this step sees when it uses fewer than the card (2026-11-25: RC-R1's E1
+    test split the tied-embedding 3B student over both T4s); None = the card's.
+    ``skip_if_tested``: ``(run, split)``: skipped when the run's results of that test split are
+    committed and its outcomes are attached (a resumed RC-R1 runs only what is left).
     """
 
     label: str
@@ -122,6 +129,8 @@ class Step:
     optional: bool = False
     skip_if_pruned: Run | None = None
     skip_if_present: Need | None = None
+    gpus: int | None = None
+    skip_if_tested: tuple[Run, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -232,6 +241,19 @@ def _g2_scores_committed() -> bool:
     ).is_file()
 
 
+def e0_operating_point_committed() -> bool:
+    """True when E0's committed validation rows hold its operating point (``op_threshold:``);
+    E0's test evaluation reads them (RC-E0a section 3c writes them)."""
+    from medcompress.config import repo_root
+
+    path = repo_root() / "results" / "E0" / "nobudget" / "seed0" / "metrics.csv"
+    if not path.is_file():
+        return False
+    with path.open(encoding="utf-8") as handle:
+        return any(line.split(",")[3].startswith("op_threshold:") for line in handle
+                   if line.count(",") >= 3)  # fmt: skip
+
+
 BENCHMARK_ONLY_CARDS: tuple[str, ...] = ("RC-E3", "RC-E9")
 """Cards whose benchmark can run again alone from their saved quantized hand-off (2026-11-15:
 RC-E3 seed 0's and E9's peaks included the replaced fp16 weights; re-measured with the fix)."""
@@ -243,8 +265,9 @@ def benchmark_only_plan(card: str, seed: int | None, variants: Sequence[str] | N
     one as a dated re-measurement; the metrics files stay as committed."""
     if card == "RC-E3":
         s = _seed(card, seed, SEEDS)
-        runs = [Run("E3", s, variant=v) for v in (_pick(E3_VARIANTS, variants) if s == 0
-                                                  else ("w8",))]  # fmt: skip
+        picked = (_pick(E3_VARIANTS, variants) if variants else E3_PREREGISTERED) if s == 0 \
+            else ("w8",)  # fmt: skip
+        runs = [Run("E3", s, variant=v) for v in picked]
         parent: tuple[Need, ...] = (Need("adapter", Run("E2", s)),)
         gpus, title, plan_seed = 1, f"E3 benchmark only, seed {s}", s
     else:
@@ -294,6 +317,28 @@ def g2_plan_parts(only: Sequence[str] | None) -> tuple[tuple[str, ...], tuple[St
         steps.append(_experiment(run))
         handoffs.append(Handoff("pruned", (run,), f"G2_B2_seed0_pruned_{part.replace(':', '_')}"))
     return parts, tuple(steps), tuple(handoffs)
+
+
+def runs_tag(
+    runs: Sequence[Run],
+    *,
+    variants: Sequence[str] | None = None,
+    all_variants: Sequence[str | None] = (),
+    budgets: Sequence[str] | None = None,
+) -> str:
+    """The part of a hand-off name that says which runs a session holds when it ran a chosen
+    subset (2026-11-23): ``_magnitude_activation_B2`` for ``--variant magnitude --variant
+    activation --budget B2``; empty for a card's full set. Two sessions of one card that ran
+    different subsets then write differently named bundles (two ``E5_seed0_outcomes`` came
+    back on 2026-11-21); the readers key outcome files by their run path in any case."""
+    tokens: list[str] = []
+    chosen_variants = list(dict.fromkeys(r.variant for r in runs if r.variant))
+    if variants and set(chosen_variants) != {v for v in all_variants if v}:
+        tokens += chosen_variants
+    chosen_budgets = list(dict.fromkeys(r.budget for r in runs if r.budget))
+    if budgets and set(chosen_budgets) != set(BUDGETS):
+        tokens += chosen_budgets
+    return "".join(f"_{t}" for t in tokens)
 
 
 def _pick(values: Sequence[str], wanted: Sequence[str] | None) -> tuple[str, ...]:
@@ -552,17 +597,29 @@ def build_plan(
         # w8 is in the 3-seed tier for H2 (2026-11-08): seeds 1 and 2 quantize w8 only, behind
         # the futility gate; w4 and w8a8 stay seed 0
         s = _seed(card, seed, SEEDS)
-        chosen = _pick(E3_VARIANTS, variants) if s == 0 else ("w8",)
+        # without --variant: the three pre-registered variants; awq_w4 (exploratory, 2026-11-20)
+        # runs when it is asked for, in its own session and hand-offs
+        chosen = (_pick(E3_VARIANTS, variants) if variants else E3_PREREGISTERED) if s == 0 \
+            else ("w8",)  # fmt: skip
         if s != 0:
             _main_tier_go(card, s)
             if variants and set(variants) != {"w8"}:
                 raise CardError(f"{card} seed {s} runs w8 only (w4 and w8a8 are seed 0 only)")
         runs = [Run("E3", s, variant=v) for v in chosen]
         steps = [step for run in runs for step in (_experiment(run), *_test_evals(run))]
+        gptq = tuple(r for r in runs if r.variant != "awq_w4")
+        awq_runs = tuple(r for r in runs if r.variant == "awq_w4")
+        handoffs: list[Handoff] = []
+        if gptq:
+            tag = runs_tag(gptq, variants=variants, all_variants=E3_PREREGISTERED)
+            handoffs += [Handoff("quantized", gptq, f"E3_seed{s}{tag}_quantized"),
+                         Handoff("outcomes", gptq, f"E3_seed{s}{tag}_outcomes")]  # fmt: skip
+        if awq_runs:
+            handoffs += [Handoff("quantized", awq_runs, f"E3_seed{s}_awq_w4_quantized"),
+                         Handoff("outcomes", awq_runs, f"E3_seed{s}_awq_w4_outcomes")]  # fmt: skip
         return CardPlan(
             card, f"E3 post-training quantization, seed {s}", 1, tuple(steps),
-            handoffs=(Handoff("quantized", tuple(runs), f"E3_seed{s}_quantized"),
-                      Handoff("outcomes", tuple(runs), f"E3_seed{s}_outcomes")),
+            handoffs=tuple(handoffs),
             needs=(Need("adapter", Run("E2", s)),), seed=s, quantization=True, internet=True,
         )  # fmt: skip
     if card == "RC-E4":
@@ -571,8 +628,11 @@ def build_plan(
             card, f"E4 quantization-aware distillation, seed {run.seed}", 1,
             (_experiment(run), *_test_evals(run)),
             handoffs=(Handoff("quantized", (run,), f"E4_seed{run.seed}_quantized"),
-                      Handoff("outcomes", (run,), f"E4_seed{run.seed}_outcomes")),
-            needs=(Need("teacher_cache"),), seed=run.seed, quantization=True, internet=True,
+                      Handoff("outcomes", (run,), f"E4_seed{run.seed}_outcomes"),
+                      # a paused session's state (MEDCOMPRESS_STOP_AFTER_HOURS; 2026-11-24)
+                      Handoff("resume", (run,), f"E4_seed{run.seed}_resume")),
+            needs=(Need("teacher_cache"), Need("resume", run, optional=True)), seed=run.seed,
+            quantization=True, internet=True,
         )  # fmt: skip
     if card == "RC-E9":
         _no_seed(card, seed)
@@ -598,9 +658,13 @@ def build_plan(
         title = "Gate 2 pilot at B2, seed 0 (validation)"
         if only:
             title += ": " + ", ".join(parts)
+        # a part's saved pruned model, when attached, is used and its stages 04-05 are skipped
+        # (2026-11-18; scripts/run_experiment.py checks it against the committed removal.json)
+        saved = tuple(Need("pruned", r, optional=True) for h in handoffs for r in h.runs)
         return CardPlan(
             card, title, 1, steps, handoffs=handoffs,  # the cache: only for the recoveries
-            needs=(Need("adapter", Run("E2")),) + ((Need("teacher_cache"),) if handoffs else ()),
+            needs=(Need("adapter", Run("E2")),) + ((Need("teacher_cache"),) if handoffs else ())
+            + saved,
             internet=True,
             notes=("the grid sessions of seed 0 attach these hand-offs and skip RC-G2's runs",),
         )  # fmt: skip
@@ -620,9 +684,11 @@ def build_plan(
                 criteria = (variant or None,)
         runs = [Run(exp, s, b, v) for v in criteria for b in run_budgets]
         kept = runs if exp == "E7" else [r for r in runs if r.budget == "B2"]  # E8 / RC-T1
-        handoffs = [Handoff("outcomes", tuple(runs), f"{exp}_seed{s}_outcomes")]
-        if kept:
-            handoffs.insert(0, Handoff("pruned", tuple(kept), f"{exp}_seed{s}_pruned"))
+        tag = runs_tag(runs, variants=variants, budgets=budgets,
+                       all_variants=E5_CRITERIA if exp == "E5" else ())  # fmt: skip
+        handoffs = [Handoff("outcomes", tuple(runs), f"{exp}_seed{s}{tag}_outcomes")]
+        if kept:  # named by the session's runs, as its outcomes
+            handoffs.insert(0, Handoff("pruned", tuple(kept), f"{exp}_seed{s}{tag}_pruned"))
         return CardPlan(
             card, f"{exp} pruning grid, seed {s}", 1, tuple(_pruning(runs)),
             handoffs=tuple(handoffs),
@@ -638,7 +704,8 @@ def build_plan(
         return CardPlan(
             card, f"E8 clinical pruning + 4-bit, seed {s}", 1, tuple(steps),
             handoffs=(Handoff("quantized", b2, f"E8_seed{s}_quantized"),
-                      Handoff("outcomes", tuple(runs), f"E8_seed{s}_outcomes")),
+                      Handoff("outcomes", tuple(runs),
+                              f"E8_seed{s}{runs_tag(runs, budgets=budgets)}_outcomes")),
             needs=(Need("adapter", Run("E2", s)),)
             + tuple(Need("pruned", Run("E7", s, r.budget)) for r in runs),
             seed=s, quantization=True,
@@ -654,8 +721,12 @@ def build_plan(
         if variants:
             choices = _pick([c for c in choices if c], variants)
         runs = [Run(exp, s, "B2", v) for v in choices]
+        # the outcomes (validation and both tests) go to a hand-off: the exploratory analysis B
+        # counts the A-series as a pruning family (2026-11-24)
+        tag = runs_tag(runs, variants=variants, all_variants=ABLATION_VARIANTS[exp])
         return CardPlan(
             card, f"{exp} ablation at B2, seed {s}", 1, tuple(_pruning(runs)),
+            handoffs=(Handoff("outcomes", tuple(runs), f"{exp}_seed{s}{tag}_outcomes"),),
             needs=(Need("adapter", Run("E2", s)), Need("teacher_cache")), seed=s, internet=True,
         )  # fmt: skip
     if card == "RC-R1":
@@ -666,13 +737,25 @@ def build_plan(
         # outside the 3-seed tier)
         runs = [Run("E0"), Run("E1", 0)] + [Run("E2", s) for s in e2_seeds]
         e2 = tuple(r for r in runs if r.exp == "E2")  # RC-C1 compares E2 with every arm
+        steps = [
+            dataclasses.replace(step, gpus=None if r.exp == "E0" else 1,  # the 7B on both T4s,
+                                skip_if_tested=(r, split))  # the 3B students on one (2026-11-25)
+            for r in runs
+            for step, split in zip(_test_evals(r), ("test", "test_unfiltered"), strict=True)
+        ]  # fmt: skip
+        if not e0_operating_point_committed():  # E0's validation first (RC-E0a 3c, 2026-11-23)
+            steps.insert(0, Step("validation E0 (operating point)",
+                                 _script("06_evaluate.py", *Run("E0").args())))  # fmt: skip
         return CardPlan(
-            card, "E0, E1, E2 on the test split", 2,
-            tuple(step for r in runs for step in _test_evals(r)),
+            card, "E0, E1, E2 on the test split", 2, tuple(steps),
             handoffs=(Handoff("outcomes", e2, "E2_test_outcomes"),
-                      Handoff("outcomes", (Run("E0"),), "E0_test_outcomes")),  # flips vs E0
+                      Handoff("outcomes", (Run("E0"),), "E0_test_outcomes"),  # flips vs E0
+                      # E1 too: the exploratory analyses A and B read it (2026-11-20)
+                      Handoff("outcomes", (Run("E1", 0),), "E1_test_outcomes")),
             needs=(Need("teacher_adapter"),)
-            + tuple(Need("adapter", r) for r in runs if r.exp in ("E1", "E2")),
+            + tuple(Need("adapter", r) for r in runs if r.exp in ("E1", "E2"))
+            # a resumed session attaches the outcomes already made (2026-11-25)
+            + tuple(Need("outcomes", r, optional=True) for r in runs),
             internet=True,
         )  # fmt: skip
     if card == "RC-C1":
@@ -719,8 +802,10 @@ def build_plan(
             _script("check_tokenizer_match.py", "--config", "experiments/E10.yaml"),
         )
         return CardPlan(
-            card, "E10 native 2B student, seed 0 (exploratory)", 1, (check, *_training(run)),
-            handoffs=(Handoff("adapter", (run,), "E10_seed0_adapter"),),
+            card, "E10 native 2B student, seed 0 (exploratory)", 1,
+            (check, *_training(run), *_test_evals(run)),  # the tests: 2026-11-24
+            handoffs=(Handoff("adapter", (run,), "E10_seed0_adapter"),
+                      Handoff("outcomes", (run,), "E10_seed0_outcomes")),
             needs=(Need("teacher_cache"),), internet=True,
             notes=("training.mode was set from the tokenizer check on 2026-11-12 (offline_kd); "
                    "the 2B is pinned at revision 89644892",),
@@ -740,10 +825,12 @@ def build_plan(
             ),
             Step(f"validation {run.label}", _script("06_evaluate.py", *run.args())),
             Step(f"benchmark {run.label}", _script("07_benchmark_efficiency.py", *run.args())),
+            *_test_evals(run),  # 2026-11-24
         )
         return CardPlan(
             card, "E10 at 4 bit (GPTQ w4 of the merged 2B), seed 0 (exploratory)", 1, steps,
-            handoffs=(Handoff("quantized", (run,), "E10Q_seed0_quantized"),),
+            handoffs=(Handoff("quantized", (run,), "E10Q_seed0_quantized"),
+                      Handoff("outcomes", (run,), "E10Q_seed0_outcomes")),
             needs=(Need("adapter", Run("E10")),), quantization=True, internet=True,
             notes=("commit results/calibration/seed0_replaced.csv with the 2B's rows (model e10)",),
         )  # fmt: skip

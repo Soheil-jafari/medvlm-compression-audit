@@ -151,3 +151,70 @@ def test_a_single_job_runs_with_what_it_reads() -> None:
     assert all(j.lane == "pre" or j.name == "E7" for j in picked)
     with pytest.raises(ValueError, match="unknown smoke jobs"):
         smoke.with_dependencies(jobs, None, ["E77"])
+
+
+def test_the_rc_r1_smoke_checks_the_non_finite_drop_of_each_test_split() -> None:
+    """2026-11-23: RC-R1's test stages must report that they dropped exactly the listed
+    images of their split; E2 also runs the unfiltered test."""
+    from medcompress import smoke
+
+    jobs = {j.name: j for j in smoke.smoke_jobs() if j.card == "RC-R1"}
+    splits = {name: [smoke.stage_split(s) for s in job.stages] for name, job in jobs.items()}
+    assert splits["E2 test"] == ["test", "test_unfiltered"]
+    assert splits["E1 test"] == ["test"] and splits["E0 validation and test"] == [None, "test"]
+    test, unfiltered = jobs["E2 test"].stages
+    line = "test: dropped 5 non-finite image(s) (107 rows) for every arm: 900 -> 895 images"
+    assert smoke.drop_problem(test, line, 5) is None
+    assert "list has 5" in smoke.drop_problem(test, line.replace("5 non", "4 non"), 5)
+    assert "did not report" in smoke.drop_problem(unfiltered, line, 8)
+    assert smoke.drop_problem(unfiltered, "test_unfiltered: dropped 8 non-finite image(s)", 8) \
+        is None  # fmt: skip
+    assert "no committed list" in smoke.drop_problem(test, line, None)
+    assert smoke.drop_problem(jobs["E0 validation and test"].stages[0], "", None) is None
+
+
+def test_the_rc_r1_smoke_passes_an_attached_teacher_adapter_to_the_e0_job(tmp_path) -> None:  # noqa: ANN001
+    """2026-11-24: the smoke's E0 job found no teacher adapter. When ``e0-teacher-adapter`` is
+    attached (RC-TT1's export layout), every RC-R1 job is given it, and the E0 job runs on
+    both T4s."""
+    from medcompress import smoke
+    from medcompress.card_runner import select_handoffs
+    from medcompress.cards import build_plan
+    from medcompress.config import load_config
+    from medcompress.utils import bundles
+
+    def bundle(name: str, kind: str, rel: str, meta: dict) -> object:
+        root = tmp_path / "input" / name
+        (root / "checkpoint_root" / rel).mkdir(parents=True)
+        (root / "checkpoint_root" / rel / "adapter_config.json").write_text("{}")
+        bundles.write_bundle_manifest(root, kind=kind, commit="0" * 40, meta=meta,
+                                      items=[{"root": "checkpoint_root", "path": rel}])  # fmt: skip
+        return root
+
+    teacher = bundle("e0-teacher-adapter", "teacher_adapter", "E0/teacher_adapter", {})
+    e1 = bundle("1-seed0-adapter", "adapter", "E1/seed0/adapter", {"experiment": "E1", "seed": 0})
+    e2 = bundle("e2-seed0-adapter", "adapter", "E2/seed0/adapter", {"experiment": "E2", "seed": 0})
+    config = load_config("base.yaml")
+    plan = build_plan("RC-R1")
+    needed, ignored = select_handoffs(plan, config, [teacher, e1, e2])
+    assert set(needed) == {teacher, e1, e2} and not ignored
+    assert smoke.missing_handoffs(plan, config, needed) == []
+    without, _ = select_handoffs(plan, config, [e1, e2])
+    assert len(smoke.missing_handoffs(plan, config, without)) == 1  # named before the job runs
+    job = next(j for j in smoke.smoke_jobs() if j.name == "E0 validation and test")
+    assert job.lane == "both" and job.plan[0] == "RC-R1"
+
+
+def test_every_smoke_job_sees_the_gpus_the_real_card_shows_its_steps() -> None:
+    """2026-11-25: RC-R1's smoke gave E1 and E2 one T4 while the card showed them both, so the
+    smoke passed and the card split the tied student. The lanes must match the card's steps."""
+    import dataclasses
+
+    from medcompress import smoke
+
+    assert smoke.exposure_mismatches() == []
+    e1 = next(j for j in smoke.smoke_jobs() if j.name == "E1 test")
+    wrong = dataclasses.replace(e1, lane="both")  # what the card showed before the fix
+    assert smoke.exposure_mismatches([wrong]) == [
+        "RC-R1 E1 test 06 test: the smoke shows 2 GPU(s), the card [1]"
+    ]

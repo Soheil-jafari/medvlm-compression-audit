@@ -18,7 +18,7 @@
   (compression runs come after the freeze, so the test split is open), and timed with the
   budget protocol.
 - Purpose: the pruning arms of the audit at every budget, with the shared recovery.
-- Status: `blocked` (see section 2)
+- Status: `ready` (2026-11-20) for seed 0: every requirement of section 2 is met (RC-G2 read: `docs/results/GATE2.md`). The B2 runs are RC-G2's: with their datasets attached they are skipped and only the two test evaluations run. Seeds 1 and 2 do not run: the futility rule stopped the study after seed 0 (`results/seed_plan/comparator_B2.json`; the plan refuses them)
 
 ## 2. Requirements
 
@@ -140,3 +140,70 @@ Check before committing: `git status` shows no images, adapters, checkpoints or
 - Per run: wall time of scoring / search / recovery / evaluation, peak GPU memory:
 - Names of the private datasets with the pruned models and `outcomes*.npz` files:
 - Anything unusual (errors, retries, changed settings):
+
+**Seed-0 B2 test evaluations, received 2026-11-23 (committed unchanged, SHA-256 checked; no
+test number is read in this record).** The runs were skipped (stages 05-07 committed from RC-G2);
+only the two test evaluations ran.
+
+- Magnitude and activation (Soheil, commit 2ecf302, 2026-11-21): four files,
+  `results/E5/{magnitude,activation}/B2/seed0/metrics_test.csv` and
+  `metrics_test_unfiltered.csv`; about 32 and 50 min per evaluation; report
+  `docs/runs/reports/run_report_RC-E5_seed0_test_mag_act.md`.
+- Taylor (account 3, commit ba77598, 2026-11-21): two files,
+  `results/E5/taylor/B2/seed0/metrics_test.csv` and `metrics_test_unfiltered.csv`; report
+  `docs/runs/reports/run_report_RC-E5_seed0_test_taylor.md`. The same session ran RC-E6; its
+  `results_to_commit/` repeated the Taylor files byte for byte.
+- Activation's files have 15 fewer rows than magnitude's: the empty reliability-diagram bins
+  (`reliability_*:7` to `:11`), which are not written when no probe falls in them.
+- Both sessions wrote an outcome bundle named `E5_seed0_outcomes` (magnitude and activation in one,
+  Taylor in the other). See the decisions log of 2026-11-23: bundle names now carry the runs, and
+  the analysis keys outcome files by their run path, so the two existing bundles can be attached
+  together.
+
+**G3: E5 activation at B1, seed 0 (commit be4a28b, 2026-11-25; committed unchanged,
+SHA-256 checked; no test number read).** All steps ok: run 145.9 min (the committed B2 unit
+scores reused), test 29.6 min, unfiltered test 46.7 min. 10 files under
+`results/E5/activation/B1/seed0/` (`metrics.csv` 135 rows; both test files 119 rows). k = 12 per
+layer (396 channel groups, layers 2-34), exactly the 12 lowest committed activation scores in
+every layer (checked); within the band (at its top, as the search rule picks); the shared
+recovery fingerprint; 5 non-finite steps skipped. Hand-off `E5_seed0_activation_B1_outcomes`
+(dataset `e5-act-b1-seed0`); the analysis keys it by its run path `E5/activation/B1/seed0`, apart
+from the B2 bundles. Report `docs/runs/reports/run_report_RC-E5_seed0_act_B1.md`.
+
+**G1, G4, G6 (received 2026-11-28; committed unchanged, SHA-256 checked; no test number read).**
+All steps ok in each; the shared recovery fingerprint; level check -0.08 %; the five non-finite
+recovery steps (22, 30, 58, 106, 117) skipped.
+
+- **G1: E5 magnitude at B1** (commit 0d8feb1): run 144.2 min, test 29.3 min, unfiltered test
+  46.5 min. 10 files under `results/E5/magnitude/B1/seed0/` (`metrics.csv` 135 rows; both test
+  files 119 rows). k = 12 per layer (396 channel groups, layers 2-34), exactly the 12 lowest
+  committed magnitude scores in every layer (checked); within the band on both measures; no
+  scale-only skip. Hand-off `E5_seed0_magnitude_B1_outcomes` (dataset `e5-mag-b1-seed0`).
+  Report `docs/runs/reports/run_report_RC-E5_seed0_mag_B1.md`.
+- **G4: E5 activation at B3** (commit 6d3336d): run 144.4 min, test 27.4 min, unfiltered test
+  43.6 min. 10 files under `results/E5/activation/B3/seed0/` (`metrics.csv` 120 rows; both test
+  files 107 rows: reliability bins with no probe are not written, every other metric name as in
+  G6). k = 45 per layer (1485 channel groups, layers 2-34), exactly the 45 lowest committed
+  activation scores in every layer (checked). Within the band on the search footprint; the
+  stage-07 benchmark peak is 653,683 bytes (0.0124 %) above target x 1.03, flagged (note of
+  2026-11-28). Updates 1 and 2 also skipped for the scale alone (addendum to the note of
+  2026-11-26). Hand-off `E5_seed0_activation_B3_outcomes` (dataset `e5-act-b3-seed0`). Report
+  `docs/runs/reports/run_report_RC-E5_seed0_act_B3.md`.
+- **G6: E5 Taylor at B3** (commit 6d3336d): run 141.2 min, test 26.2 min, unfiltered test 41.5
+  min. 10 files under `results/E5/taylor/B3/seed0/` (`metrics.csv` 135 rows; both test files 119
+  rows). k = 45 per layer (1485 channel groups, layers 2-34), exactly the 45 lowest committed
+  Taylor scores in every layer (checked). Within the band on the search footprint; the benchmark
+  peak is flagged as G4's (the same 1485-unit shape, the same peak). Update 1 also skipped for the
+  scale alone. Hand-off `E5_seed0_taylor_B3_outcomes` (dataset `e5-tay-b3-seed0`). Report
+  `docs/runs/reports/run_report_RC-E5_seed0_taylor_B3.md`.
+
+**G2: E5 magnitude at B3, seed 0 (commit 7fa9690; received 2026-11-30, committed unchanged,
+SHA-256 checked; no test number read).** All steps ok: run 133.1 min, test 26.7 min, unfiltered
+test 42.3 min. 10 files under `results/E5/magnitude/B3/seed0/` (`metrics.csv` 135 rows; both test
+files 119 rows). k = 45 per layer (1485 channel groups, layers 2-34), exactly the 45 lowest
+committed magnitude scores in every layer (checked). Search footprint and benchmark peak equal to
+G4's and G6's (5,273,622,176 and 5,275,466,400): inside the band on the search footprint, the
+benchmark peak 653,683 bytes (0.0124 %) above target x 1.03, flagged (note of 2026-11-28). Updates
+1, 2 and 5 also skipped for the scale alone (addendum to the note of 2026-11-26). Hand-off
+`E5_seed0_magnitude_B3_outcomes` (dataset `e5-mag-b3-seed0`). Report
+`docs/runs/reports/run_report_RC-E5_seed0_magnitude_B3.md`.

@@ -13,7 +13,8 @@
   on the **validation** split and on the **test** split (ablations come after the freeze, so the
   test split is open), and timed with the budget protocol.
 - Purpose: does the criterion work at the size of the units it removes?
-- Status: `blocked` (see section 2)
+- Status: `ready` for seed 0: the phase-B smoke passed at a304754 (2026-11-25; sessions, cells and estimates in
+  `docs/runs/SESSIONS_2026-11-24_seed0_phase_b.md`). Before: `blocked` (see section 2)
 
 ## 2. Requirements
 
@@ -119,3 +120,15 @@ Check before committing: `git status` shows no images, adapters, checkpoints or
 - Per run: wall time of scoring / search / recovery / evaluation, peak GPU memory:
 - Names of the private datasets with the `outcomes*.npz` files:
 - Anything unusual (errors, retries, changed settings):
+
+**P9: A6 layers only at B2, seed 0 (commit cdb962e; received 2026-11-30, committed unchanged,
+SHA-256 checked; no test number read).** All steps ok: run 137.3 min, test 29.5 min, unfiltered
+test 47.2 min. 13 files: `results/A6/layers_only/nobudget/seed0/` (the 36 layers' scores) and
+`results/A6/layers_only/B2/seed0/` (`metrics.csv` 134 rows; both test files 119 rows). 10 whole
+layers: 9, 11, 12, 15, 17, 25, 29, 30, 33, 34 (none protected); only the five non-finite steps
+skipped. **Against E6 B2** (also 10 whole layers: 2-7, 9, 16, 17, 26): 2 layers shared (9 and 17),
+8 differ, so the ablation does separate E7's layer effects from E6's output similarity at B2. The
+search footprint (6,063,998,624) and benchmark peak (6,063,672,992) equal E6 B2's because every
+decoder layer has the same size (77,076,992 parameters): 10 whole layers give one footprint,
+whichever they are. Hand-off `A6_seed0_layers_only_outcomes` (dataset `a6-layers-b2-seed0`).
+Report `docs/runs/reports/run_report_RC-A6_seed0_layers_only.md`.

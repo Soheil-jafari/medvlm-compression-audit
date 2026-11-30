@@ -10,7 +10,7 @@ With no results yet, cells read ``--`` and plots are labelled placeholders.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -159,7 +159,18 @@ UPDATE_METRICS: tuple[tuple[str, str, str, str], ...] = (
 """(updates, updates the loss scaler skipped, steps with a non-finite loss, label) per kind."""
 
 
-def updates_table(rows: pd.DataFrame) -> str:
+def _run_cell(experiment: object, budget: str, seed: object,
+              flagged: Collection[tuple[str, str]]) -> str:  # fmt: skip
+    """``<run> seed <k>``, with the dagger of the note of 2026-11-28 when the run's benchmark
+    peak is above target x 1.03 (``flagged``: ``(experiment, budget)`` pairs)."""
+    from medcompress.evaluation.report import BENCHMARK_FLAG
+
+    run = f"{experiment} @{budget}" if budget else str(experiment)
+    mark = BENCHMARK_FLAG if (str(experiment), budget) in flagged else ""
+    return latex_escape(f"{run} seed {int(seed)}") + mark  # type: ignore[call-overload]
+
+
+def updates_table(rows: pd.DataFrame, flagged: Collection[tuple[str, str]] = ()) -> str:
     """Every training and recovery run: its optimizer updates, the updates the fp16 loss scaler
     skipped (inf / NaN gradients; the first updates while the scale settles) and the steps with
     a non-finite loss (Soheil and Amir, 2026-11-14: reported per arm, the frozen scaler kept)."""
@@ -176,14 +187,13 @@ def updates_table(rows: pd.DataFrame) -> str:
                 values = dict(zip(group["metric"], group["value"], strict=False))
                 if steps not in values:
                     continue
-                run = f"{experiment} @{budget}" if budget else str(experiment)
-                table.append([latex_escape(f"{run} seed {int(seed)}"), label,
+                table.append([_run_cell(experiment, budget, seed, flagged), label,
                               fmt_value(values.get(steps), 0), fmt_value(values.get(skipped), 0),
                               fmt_value(values.get(nonfinite), 0)])  # fmt: skip
     return tabular(header, table or [[MISSING] * len(header)])
 
 
-def protected_layers_table(rows: pd.DataFrame) -> str:
+def protected_layers_table(rows: pd.DataFrame, flagged: Collection[tuple[str, str]] = ()) -> str:
     """Every pruning run: its removed units and how many of them lie inside the protected layers
     (the first two and the last decoder layer, never removed whole; pre-registration section 10,
     clarification of 2026-11-15), with their share of the removed parameters."""
@@ -209,8 +219,7 @@ def protected_layers_table(rows: pd.DataFrame) -> str:
                 "parameters_after", math.nan
             )
             share = values.get("removed_params_in_protected_layers", math.nan) / removed
-            run = f"{experiment} @{budget}" if budget else str(experiment)
-            table.append([latex_escape(f"{run} seed {int(seed)}"),
+            table.append([_run_cell(experiment, budget, seed, flagged),
                           fmt_value(values.get("removed_units"), 0),
                           fmt_value(values["removed_units_in_protected_layers"], 0),
                           fmt_value(share, 3)])  # fmt: skip
@@ -429,10 +438,16 @@ def risk_coverage_figure(summary: pd.DataFrame, path: Path) -> Path:
 
 
 def write_appendix(
-    rows: pd.DataFrame, summary: pd.DataFrame, tables_dir: Path, figures_dir: Path
+    rows: pd.DataFrame,
+    summary: pd.DataFrame,
+    tables_dir: Path,
+    figures_dir: Path,
+    flagged: Collection[tuple[str, str]] = (),
 ) -> list[Path]:
     """Write the appendix tables and figures; ``rows`` are all committed rows, ``summary``
-    the test-split summary. Returns the paths written."""
+    the test-split summary, ``flagged`` the runs whose benchmark peak is above target x 1.03
+    (a dagger in every table that lists them; notes of 2026-11-28 and 2026-11-29). Returns the
+    paths written."""
     tables = {
         "appendix_sensitivity.tex": per_finding_table(summary, "sensitivity"),
         "appendix_specificity.tex": per_finding_table(summary, "specificity"),
@@ -442,8 +457,8 @@ def write_appendix(
         "appendix_free_text.tex": _per_metric_table(summary, FREE_TEXT_METRICS),
         "appendix_e9.tex": e9_table(summary),
         "appendix_compute.tex": compute_table(rows),
-        "appendix_updates.tex": updates_table(rows),
-        "appendix_protected_layers.tex": protected_layers_table(rows),
+        "appendix_updates.tex": updates_table(rows, flagged),
+        "appendix_protected_layers.tex": protected_layers_table(rows, flagged),
         "appendix_student_selection.tex": selection_table(rows),
         "appendix_hyperparameters.tex": hyperparameter_table(),
     }

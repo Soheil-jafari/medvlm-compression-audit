@@ -1,0 +1,23 @@
+{
+  "criterion": "clinical",
+  "recovery_fingerprint": "a4c937ef3607ccad",
+  "removal_settings": {
+    "allocation": "global",
+    "protected_first": 2,
+    "protected_last": 1,
+    "schedule": "one_shot",
+    "score_normalisation": "per_parameter"
+  },
+  "units": [
+    "lm.layer12",
+    "lm.layer17",
+    "lm.layer11",
+    "lm.layer34",
+    "lm.layer25",
+    "lm.layer30",
+    "lm.layer33",
+    "lm.layer15",
+    "lm.layer29",
+    "lm.layer9"
+  ]
+}

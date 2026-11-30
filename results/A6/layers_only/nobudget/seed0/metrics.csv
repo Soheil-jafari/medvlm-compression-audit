@@ -1,0 +1,4 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+A6:layers_only,,0,scoring_units,36,,
+A6:layers_only,,0,scoring_exact_subset_of_e7,1.0,,
+A6:layers_only,,0,scoring_seconds,0.0,,

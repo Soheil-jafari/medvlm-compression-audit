@@ -94,7 +94,8 @@ def test_each_run_reads_the_e2_of_its_own_seed_and_the_hand_offs_it_needs() -> N
     assert labels["RC-E2_seed1"] == ["teacher cache"]
     assert labels["RC-E1_seed2"] == []
     assert labels["RC-E3_seed0"] == ["E2 seed0 adapter"]
-    assert labels["RC-E4_seed0"] == ["teacher cache"]  # E4 starts from the pretrained student
+    # E4 starts from the pretrained student; a paused session resumes (2026-11-24)
+    assert labels["RC-E4_seed0"] == ["teacher cache", "E4 seed0 resume (optional)"]
     assert labels["RC-B0"] == ["E2 seed0 adapter"]
     # seeds 1 and 2: E7 and the comparator at B2 only (seed plan, 2026-11-08)
     assert labels["RC-E8_seed0"] == [
@@ -224,6 +225,86 @@ def test_an_unattended_e2_run_trains_hands_off_and_reports(tmp_path: Path) -> No
         "results/E2/nobudget/seed1/metrics.csv", "waits on an open setting", "all steps ok",
     ):  # fmt: skip
         assert part in text, part
+    # 2026-11-29: --save-dataset after a run that ended ok, then the results zip
+    calls: list[list[str]] = []
+
+    def fake_save(command: Sequence[str], **kwargs: object) -> subprocess.CompletedProcess:
+        calls.append(list(command))
+        assert kwargs["timeout"] == runner_mod.DATASET_TIMEOUT_S
+        return subprocess.CompletedProcess(command, 0, "...\nDATASET OK soheil/e2-seed1 (2 files, "
+                                           "names and sizes match the source)\n", "")  # fmt: skip
+
+    session.label = runner_mod.run_label(plan.tag, None, None)
+    runner_mod.save_handoff_dataset(session, "e2-seed1", repo, run=fake_save)
+    assert calls[0][-4:] == ["--name", "e2-seed1", "--src", str(tmp_path / "work" / "handoff")]
+    assert session.dataset.startswith("soheil/e2-seed1")
+    assert "Saved as a dataset (--save-dataset): soheil/e2-seed1" in runner_mod.report_text(session)
+    session.log_path = tmp_path / "work" / "card_log_RC-E2_seed1.txt"
+    session.log_path.write_text("log\n")
+    report = runner_mod.write_report(session)
+    assert report.name == "run_report_RC-E2_seed1.md"
+    import zipfile
+
+    target = runner_mod.write_results_zip(session, report)
+    assert target == tmp_path / "work" / "results_RC-E2_seed1.zip"
+    names = zipfile.ZipFile(target).namelist()
+    assert set(names) == {"RC-E2_seed1/results_to_commit/results/E2/nobudget/seed1/metrics.csv",
+                          "RC-E2_seed1/run_report_RC-E2_seed1.md",
+                          "RC-E2_seed1/card_log_RC-E2_seed1.txt"}  # fmt: skip
+    assert not any(n.startswith("RC-E2_seed1/handoff") for n in names)
+
+
+def test_the_dataset_is_skipped_after_a_failed_run_and_a_failed_save_is_reported(
+    tmp_path: Path,
+) -> None:
+    plan = build_plan("RC-E2", 1)
+    session = runner_mod.Session(plan, tmp_path, "2026-11-29 09:00")
+    session.steps.append(runner_mod.StepOutcome("train E2 seed1", "failed", 1))
+    runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=None)  # never called
+    assert session.dataset == "not saved (e2-seed1): the card did not end ok"
+    session.steps[0] = runner_mod.StepOutcome("train E2 seed1", "ok", 0)
+    runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=None)
+    assert session.dataset == "not saved (e2-seed1): this run wrote no hand-off"
+    (tmp_path / "handoff" / "E2_seed1_adapter").mkdir(parents=True)
+    (tmp_path / "handoff" / "E2_seed1_adapter" / "bundle_manifest.json").write_text("{}")
+
+    def refused(command: Sequence[str], **kwargs: object) -> subprocess.CompletedProcess:
+        return subprocess.CompletedProcess(command, 1, "DATASET ERROR: soheil/e2-seed1 already "
+                                           "exists\n", "")  # fmt: skip
+
+    runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=refused)
+    assert session.dataset.startswith("FAILED (e2-seed1): DATASET ERROR")
+
+    def saved_not_shared(command: Sequence[str], **kwargs: object) -> subprocess.CompletedProcess:
+        return subprocess.CompletedProcess(command, 0, "DATASET OK soheil/e2-seed1 (1 files)\n"
+                                           "SHARE ERROR: RuntimeError: 403\n", "")  # fmt: skip
+
+    runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=saved_not_shared)
+    assert session.dataset == "soheil/e2-seed1 (1 files); SHARE ERROR: RuntimeError: 403"
+    assert any("saved but not shared" in u for u in session.unusual)
+    session.steps[0] = runner_mod.StepOutcome("train E4 seed0", "paused", 8)  # E4 on its limit
+    session.unusual.clear()
+    runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=refused)  # still tried
+    assert session.dataset.startswith("FAILED (e2-seed1): DATASET ERROR: soheil/e2-seed1 already")
+    assert "dataset e2-seed1 not saved" in session.unusual
+    assert runner_mod.run_label("RC-E5_seed0", ["magnitude"], ["B1"]) == "RC-E5_seed0_magnitude_B1"
+
+
+def test_the_runner_writes_its_log_and_refuses_a_bad_dataset_name(tmp_path: Path) -> None:
+    done = subprocess.run(
+        [sys.executable, str(REPO / "scripts" / "run_card.py"), "--card", "RC-E2", "--seed", "0",
+         "--save-dataset", "Bad_Name"],
+        capture_output=True, text=True, cwd=REPO, check=False, timeout=120,
+    )  # fmt: skip
+    assert done.returncode == 2 and "6-50 characters" in done.stderr
+    tee = runner_mod.Tee()
+    try:
+        print("before the path is known")
+        tee.open(tmp_path / "card_log.txt")
+        print("after")
+    finally:
+        tee.close()
+    assert (tmp_path / "card_log.txt").read_text() == "before the path is known\nafter\n"
 
 
 def test_a_failed_step_stops_the_card_and_missing_inputs_are_named(tmp_path: Path) -> None:
@@ -259,6 +340,11 @@ def test_a_grid_run_made_by_rc_g2_is_skipped_when_its_model_is_attached(tmp_path
     metrics.write_text("experiment,budget,seed,metric,value\nE7,B2,0,budget_within_tolerance,1\n")
     assert not runner_mod.made_by_g2(run, config, tmp_path)  # no pruned model attached yet
     pruned_dir(config, run.context).mkdir(parents=True)
+    assert not runner_mod.made_by_g2(run, config, tmp_path)  # stage 05 only (2026-11-18)
+    with metrics.open("a") as handle:
+        handle.write("E7,B2,0,op_small_finding_recall,0.5\n")
+    assert not runner_mod.made_by_g2(run, config, tmp_path)  # no benchmark yet
+    (metrics.parent / "efficiency.csv").write_text("experiment,metric,value\n")
     assert runner_mod.made_by_g2(run, config, tmp_path)
     # a model of another removal (an earlier design's hand-off) stops it (2026-11-17)
     (pruned_dir(config, run.context) / "pruning_manifest.json").write_text(
@@ -390,12 +476,19 @@ def test_rc_g2_runs_in_sessions_with_only_and_one_handoff_per_run(
     ]  # fmt: skip
     five = build_plan("RC-G2", only=["E7U", "E5R"])  # session 5 (amendment of 2026-11-17)
     assert [s.label for s in five.steps] == ["run E5R B2 seed0", "run E7U B2 seed0"]
+    # a saved pruned model of a part is read (2026-11-18: resume runs do 06 and 07 only)
+    items, _ = runner_mod.wanted_items(build_plan("RC-G2", only=["E5R"]), _config(tmp_path))
+    assert ("checkpoint_root", "E5R/B2/seed0/pruned") in items
+    assert ("checkpoint_root", "E7U/B2/seed0/pruned") not in items
     one = build_plan("RC-G2", only=["E5:activation", "E5:magnitude"])  # the card's order
     assert [s.label for s in one.steps] == [
         "run E5 magnitude B2 seed0",
         "run E5 activation B2 seed0",
     ]
-    assert [n.label for n in one.needs] == ["E2 seed0 adapter", "teacher cache"]
+    assert [n.label for n in one.needs] == [
+        "E2 seed0 adapter", "teacher cache",  # a saved pruned model is read when attached
+        "E5 magnitude B2 seed0 pruned (optional)", "E5 activation B2 seed0 pruned (optional)",
+    ]  # fmt: skip
     scores = build_plan("RC-G2", only=["E7:scores"])
     assert [s.argv for s in scores.steps] == [
         ("scripts/04_score_pruning_units.py", "--exp", "E7", "--seed", "0")
@@ -489,3 +582,127 @@ def test_the_benchmark_alone_runs_again_from_the_saved_hand_off() -> None:
         build_plan("RC-E3", 0, only=["validation"])
     with pytest.raises(CardError, match="--only is for RC-G2"):
         build_plan("RC-E4", 0, only=["benchmark"])
+
+
+def test_hand_off_names_carry_the_runs_of_a_chosen_subset() -> None:
+    """2026-11-23: two sessions of RC-E5 (magnitude and activation; Taylor) both wrote
+    ``E5_seed0_outcomes``. A session that runs a chosen subset now names its bundles by it;
+    the full set keeps the plain name."""
+    from medcompress.cards import build_plan
+
+    def names(card: str, **kw: object) -> list[str]:
+        return [h.name for h in build_plan(card, 0, **kw).handoffs]  # type: ignore[arg-type]
+
+    assert names("RC-E5") == ["E5_seed0_pruned", "E5_seed0_outcomes"]
+    assert names("RC-E5", variants=["magnitude", "activation"], budgets=["B2"]) == [
+        "E5_seed0_magnitude_activation_B2_pruned",
+        "E5_seed0_magnitude_activation_B2_outcomes",
+    ]
+    assert names("RC-E5", variants=["taylor"], budgets=["B2"]) == [
+        "E5_seed0_taylor_B2_pruned",
+        "E5_seed0_taylor_B2_outcomes",
+    ]
+    assert names("RC-E7", budgets=["B2"]) == ["E7_seed0_B2_pruned", "E7_seed0_B2_outcomes"]
+    assert names("RC-E6", budgets=["B1", "B2", "B3"]) == ["E6_seed0_pruned", "E6_seed0_outcomes"]
+    assert names("RC-E3", variants=["w4"]) == ["E3_seed0_w4_quantized", "E3_seed0_w4_outcomes"]
+    assert names("RC-E8", budgets=["B1"])[1] == "E8_seed0_B1_outcomes"
+
+
+def test_rc_r1_scores_e0_on_validation_first_while_its_operating_point_is_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """E0's test reads its validation thresholds, which are not committed (2026-11-23)."""
+    from medcompress import cards
+
+    monkeypatch.setattr(cards, "e0_operating_point_committed", lambda: False)
+    labels = [s.label for s in cards.build_plan("RC-R1").steps]
+    assert labels[0] == "validation E0 (operating point)"
+    assert labels[1:3] == ["test evaluation E0 seed0", "unfiltered test evaluation E0 seed0"]
+    monkeypatch.setattr(cards, "e0_operating_point_committed", lambda: True)
+    assert cards.build_plan("RC-R1").steps[0].label == "test evaluation E0 seed0"
+
+
+def test_e4_pauses_on_the_session_limit_and_exports_its_resume_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """2026-11-24: E4's training (about 7-14 h) runs in sessions of about 6 h. A stage that
+    stopped on ``MEDCOMPRESS_STOP_AFTER_HOURS`` exits 8; the card stops as "paused", the resume
+    state (beside E4's quantized model) is exported, and the next session attaches it."""
+    from medcompress.cli import PAUSED_EXIT_CODE, run_stage
+    from medcompress.config import RunContext
+    from medcompress.handoffs import handoff_items
+    from medcompress.utils.session import SessionPaused, stop_after_seconds
+
+    def stage() -> None:
+        raise SessionPaused("stopped after update 300 of 625")
+
+    assert run_stage("02_train_student", stage) == PAUSED_EXIT_CODE == runner_mod.PAUSED
+    monkeypatch.setenv("MEDCOMPRESS_STOP_AFTER_HOURS", "5.5")
+    assert stop_after_seconds() == 5.5 * 3600
+    monkeypatch.delenv("MEDCOMPRESS_STOP_AFTER_HOURS")
+    assert stop_after_seconds() is None
+    config = _config(tmp_path / "work")
+    assert handoff_items("resume", config, RunContext("E4", seed=0)) == [
+        ("checkpoint_root", "E4/nobudget/seed0/resume")
+    ]  # where qakd keeps it
+    assert handoff_items("resume", config, RunContext("E2", seed=0)) == [
+        ("checkpoint_root", "E2/seed0/resume")
+    ]
+    plan = build_plan("RC-E4", 0)
+    assert [h.name for h in plan.handoffs] == ["E4_seed0_quantized", "E4_seed0_outcomes",
+                                               "E4_seed0_resume"]  # fmt: skip
+    assert any(n.kind == "resume" and n.optional for n in plan.needs)
+    session = runner_mod.Session(plan, tmp_path / "work", "now")
+    runner_mod.run_steps(session, config, {}, repo=tmp_path, data_root=None, handoffs=[],
+                         runner=lambda c, e, log: 8)  # fmt: skip
+    assert [s.status for s in session.steps] == ["paused"] and not session.ok
+    assert session.outcome.startswith("PAUSED: run E4 seed0")
+    resume = Path(config["paths"]["checkpoint_root"]) / "E4" / "nobudget" / "seed0" / "resume"
+    (resume / "step").mkdir(parents=True)
+    (resume / "step" / "trainable.pt").write_bytes(b"x")
+    runner_mod.export_handoffs(session, config)
+    assert (tmp_path / "work" / "handoff" / "E4_seed0_resume").is_dir()
+
+
+def test_rc_r1_runs_students_on_one_t4_and_a_resume_skips_what_is_done(tmp_path: Path) -> None:
+    """2026-11-25: RC-R1 (2 GPUs) showed both T4s to E1's test, which split the tied 3B
+    student. Students now see one T4, the teacher both; a resumed session skips a test whose
+    results are committed and whose outcomes are attached."""
+    plan = build_plan("RC-R1")
+    gpus = {s.label: s.gpus for s in plan.steps}
+    assert gpus["test evaluation E0 seed0"] is None and gpus["test evaluation E1 seed0"] == 1
+    assert gpus["unfiltered test evaluation E2 seed0"] == 1 and plan.gpus == 2
+    assert all(s.skip_if_tested is not None for s in plan.steps)
+    assert any(n.kind == "outcomes" and n.optional and n.run.exp == "E0" for n in plan.needs)
+    env = runner_mod.session_env(tmp_path, 2, base={})
+    assert "CUDA_VISIBLE_DEVICES" not in env
+    assert runner_mod.step_gpu_env(env, 1)["CUDA_VISIBLE_DEVICES"] == "0"
+    assert (
+        runner_mod.step_gpu_env({"CUDA_VISIBLE_DEVICES": "1,0"}, 1)["CUDA_VISIBLE_DEVICES"] == "1"
+    )
+    assert runner_mod.step_gpu_env(env, None) is env
+    config = _config(tmp_path / "work")
+    repo = tmp_path / "repo"
+    from medcompress.config import RunContext
+
+    e0 = RunContext("E0", seed=0)
+    files = (("metrics_test.csv", "outcomes_test.npz"),
+             ("metrics_test_unfiltered.csv", "outcomes_test_unfiltered.npz"))  # fmt: skip
+    for metrics, outcomes in files:
+        committed = repo / e0.run_dir(config["paths"]["results_root"]) / metrics
+        committed.parent.mkdir(parents=True, exist_ok=True)
+        committed.write_text("x")
+        attached = e0.run_dir(Path(config["paths"]["output_root"])) / outcomes
+        attached.parent.mkdir(parents=True, exist_ok=True)
+        attached.write_bytes(b"x")
+    seen: list[tuple[str, str | None]] = []
+    session = runner_mod.Session(plan, tmp_path / "work", "now")
+    runner_mod.run_steps(
+        session, config, {}, repo=repo, data_root=None, handoffs=[],
+        runner=lambda c, e, log: seen.append((c[c.index("--exp") + 1],
+                                              e.get("CUDA_VISIBLE_DEVICES"))) or 0,
+    )  # fmt: skip
+    statuses = [(s.label, s.status) for s in session.steps]
+    assert [st for _l, st in statuses[:2]] == ["skipped"] * 2  # E0's tests: done and attached
+    assert all(st == "ok" for _l, st in statuses[2:]) and len(seen) == len(statuses) - 2
+    assert {exp for exp, _d in seen} <= {"E1", "E2"} and {d for _e, d in seen} == {"0"}

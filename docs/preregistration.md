@@ -442,6 +442,194 @@ is refused. E7's 30-group check also fits the exact effect on the first-order es
 intercept with 95 % intervals) and re-runs E7's B2 selection with the 30 exact effects in place,
 reporting how many of the 30 switch and whether a KV-group or layer decision changes.
 
+**Amendment of 2026-11-20 (research lead): exploratory additions
+after the futility stop, fixed before any test-split result of a pruned arm.** Written and
+committed while the seed-0 B2 test evaluations (RC-E5, RC-E6, RC-E7) were running and before any
+of their results was committed or opened. All three additions are **exploratory**: outside H1-H4,
+no verdicts, no multiplicity correction, reported as such. No pre-registered metric, the
+comparator choice (E5 magnitude) or the futility outcome changes. Full specification:
+`docs/decisions/exploratory_additions_2026-11-20.md`.
+
+*Why.* The futility stop removed the confirmatory claims. Gate 2 (`docs/results/GATE2.md`) showed
+two things worth measuring on every arm: the plain answers of E5 magnitude, E5 activation and E6
+say "no" to every mask-positive polyp probe, so their plain macro balanced accuracy is 0.500 while
+E7's is 0.688; and E7 has the lowest calibration error (ECE 0.081, against 0.25-0.33). The
+operating-point metrics re-tune a threshold per arm on validation, which hides both. (The *plain
+answer* is the one-forward-pass yes/no decision, "yes" when log p(yes) >= log p(no), i.e. the
+margin threshold 0; not a free-text generation.)
+
+- **A. Silent collapse and re-calibration cost** (CPU, from saved outcomes). For every arm with
+  saved validation and test outcomes (E2, E1, E10, E10Q, E3 `w4` / `w8` / `w8a8`, the AWQ arm, E4,
+  E8, E9, E5 magnitude / activation / Taylor, E5R, E6, E7, E7U, the A-series, every budget; on what
+  exists, rerun as arms arrive), on each test (filtered, unfiltered, external), per finding and
+  macro: plain-answer yes rate, sensitivity, specificity and balanced accuracy; the
+  operating-point ones; their gap; ECE. *Re-calibration curve:* the operating threshold refitted by
+  the same rule (specificity 0.95 per finding) on n labelled validation images, n = 8, 16, 32, 64,
+  128 and all, drawn stratified by finding presence, 1,000 draws per n (seed 0), each threshold
+  applied to the test split; median and 2.5-97.5 % range of sensitivity, specificity and balanced
+  accuracy per n; the smallest n whose median balanced accuracy is within 0.02 of the
+  full-validation threshold's; n = 0 is the plain answer. *Lesion-mask audit at the operating
+  threshold:* the flip-rate difference of primary endpoint 2 scored on operating-point decisions,
+  next to the pre-registered plain-answer version, which stays as it is; the new one is labelled
+  exploratory and states the yes-rate confound (an arm that always says "no" cannot flip).
+- **B. What each method forgets** (CPU, from saved outcomes). Flips per arm against E2 seed 0, at
+  the operating point and on plain answers: test images from correct to wrong (forgotten) and from
+  wrong to correct (gained), by finding, size stratum (small / other polyps) and mask presence; the
+  Jaccard overlap of the forgotten sets for every pair of arms and between families (pruning,
+  quantization, distillation, native small model); "compression-identified exemplars" (after
+  Hooker et al.; Holste et al., MICCAI 2023): the images forgotten by at least half of the
+  compressed arms at B2 or the nearest budget, counted by finding, small-polyp share and mask area
+  against all test images; an image-bootstrap 95 % interval (10,000 resamples, seed 0) for every
+  count and rate.
+- **C. AWQ as a second 4-bit post-training quantization arm** (GPU). E3 `awq_w4`, seed 0: AWQ (Lin
+  et al., MLSys 2024) on E2, 4-bit weights, groups of 128, the same 128 calibration images as GPTQ,
+  decoder linear layers only, everything else as E3 `w4`; then the same validation, tests and
+  benchmark. Before the real run: a smoke and a full-size scale check of the quantization step (the
+  first 4 layers, as RC-SCALE's `gptq` check).
+
+*How.* A and B: `scripts/exploratory_analysis.py` (CPU, outcome hand-offs attached), writing
+`results/exploratory/` (CSV and a summary markdown). The operating-threshold lesion-mask audit
+needs the audit's per-probe margins, which the evaluation did not save before this amendment:
+from now on it saves them, and for runs already evaluated a mask-audit-only rerun writes them (it
+reproduces the saved plain-answer flips, which is checked). C: GPTQModel 7.6.0 (already pinned),
+its AWQ path and its pure-PyTorch AWQ kernel; details in the decision file.
+
+### Amendment of 2026-11-22 (research lead; recorded 2026-11-23): secondary study: finding-balanced recovery (FBR), developed after the futility stop from seed-0 validation results
+
+*What informed it.* Seed-0 **validation** results at B2 only: Gate 2 (comparator E5 magnitude, E7
+below it, futility stop); the plain-answer collapse (the plain answers of E5 magnitude, E5
+activation and E6 say "no" to every mask-positive polyp probe: plain macro balanced accuracy
+0.500, E7's 0.688); E5R's oesophagitis drop (operating-point sensitivity 0.89 to 0.24, AUROC
+0.961 to 0.880 from E2 to E5R; E2's values are committed, E5R's as reported by the research lead,
+its stage 06 not being committed). **No test-split or PolypGen result informed it**: the B2 test
+files of E5 and E6 were committed on 2026-11-23 by SHA-256 and row counts, unopened.
+
+*Status.* Exploratory, outside H1-H4: no verdicts, no multiplicity correction; no pre-registered
+metric, the comparator or the futility outcome changes. PolypGen checks polyp endpoints only, so
+rare-finding claims rest on the internal test alone. Committed before any FBR code was written.
+
+*Specification* (full text and the values the agent set: `docs/decisions/fbr_study_2026-11-22.md`):
+
+- **Diagnostic** (validation only; E2 and every B2 pruning arm; per finding): the yes-no margin by
+  label, the ranks of the yes and no tokens, agreement of the margin sign with the decoded free
+  answer, parse failures, AUROC and AP; an intercept-per-finding recalibration (ridge b_f^2 / 2 on
+  the summed NLL) and one pooled temperature, both cross-fitted (image-grouped,
+  finding-stratified, 3 folds, identical across arms; 2 folds when the label counts require);
+  Brier, fixed-cutoff balanced accuracy, AUROC, cross-fitted sensitivity at specificity >= 0.95.
+- **Recipe**, identical for every arm, from the arm's pruned model before recovery (rebuilt from E2
+  and its committed `removal.json`, checked): the registered recovery's LoRA, optimiser, schedule,
+  157 updates of effective batch 16, fp16 loss scaling, frozen vision tower, formatting and
+  non-finite handling; each update is 10 ordinary examples with the registered loss
+  L0 = 0.5 CE + 0.5 KL(T = 2) on the cached teacher top-20 and 6 labelled training probes (one
+  positive and one negative per finding, training split, the evaluation template, negatives only
+  from labels saying absent, unique images cycled per stratum, seed 0);
+  L = (10/16) mean(L0) + (6/16) [mean probe CE + 0.25 mean_f Huber_1(d_f - d_f(E2))], d_f the
+  paired margin difference m(x+) - m(x-), E2's margins cached offline. **Coefficients fixed, not
+  tuned.** Control "sampling-only": the coefficient 0.25 set to 0.
+- **Pilot** (B2, seed 0, validation): FBR on E5 magnitude, E5 activation and E7, sampling-only on
+  E5 activation, each against its registered recovery, with cross-fitted operating points.
+- **Gate** (percentage points, against each arm's registered recovery): mean rare cross-fitted
+  sensitivity +5 or more; neither rare sensitivity -3 or worse, neither rare specificity -2 or
+  worse; decoded free-answer macro balanced accuracy +3 or more on the collapsed arms (E5
+  magnitude, E5 activation), no worse than -2 on the others; macro Brier no more than 0.01 worse;
+  polyp operating-point recall no more than 3 lower. Pass = both E5 arms pass; E7 reported either
+  way; a sampling-only control indistinguishable from FBR takes the credit. A failed gate is a
+  result; nothing is searched.
+- **Budget:** at most 30 T4 GPU hours for the pilot and its checks, estimated first from a timed
+  20-update trial.
+- **If the gate passes:** a second dated amendment freezes the recipe, checkpoint rule, thresholds
+  and analyses before FBR is applied to every B2 pruning arm and evaluated once on the filtered
+  and unfiltered tests and PolypGen (polyp endpoints only).
+
+### Clarification of 2026-11-24 (research lead) to the amendment of 2026-11-22 (FBR), before any FBR training run
+
+FBR's cell (ii) stopped as designed: on the schedule's 942 training probes E2 seed 0's greedy
+first answer token was "No" 307 times, another token 635 times and a yes spelling never. This is
+a finding about E2, recorded in the decision file (section 12): the plain answer is the sign of
+the pooled first-position margin and parses no text, so E2's plain-answer metrics are low
+(validation macro balanced accuracy 0.553, mask-audit yes-rate 0.209) while its ranking is good;
+the pre-registered text parser would leave most of E2's answers unparsed. Changes: FBR's margin
+m is exactly the evaluation's pooled margin (the empirical token choice and its stop are
+removed); the cross-entropy target is the probe template's canonical answers "yes" / "no",
+which must each be one single-token spelling (the check and its stop stay); decoded answers are
+parsed by the pre-registered parser. Reading of the gate: FBR trains the answer format, so
+plain-answer and decoded-answer changes are a format and readout result, not restored
+knowledge; the primary gate quantity stays the cross-fitted rare-finding sensitivity. No
+coefficient, batch or gate item changes. Details: `docs/decisions/fbr_study_2026-11-22.md`,
+section 12.
+
+### Note of 2026-11-25 (agent, at the research lead's request): non-finite masked images in the lesion-mask audit
+
+Some masked images give a non-finite margin for the 3B student (E5R: 1 of 86 validation, 3 of
+83 test and 15 of 144 unfiltered-test audit probes; every original margin finite), so the margin
+effect is undefined for every 3B-student arm, and such a probe is counted as a flip exactly when
+its original answer was "yes" (NaN margins give the answer "no"). The pre-registered audit stays
+as reported. A **labelled sensitivity analysis** drops, per split, every audit probe with a
+non-finite masked (or original) margin in any arm (the union over arms; both components; the
+same probes for every arm) and recomputes the flip and margin effects with the same bootstrap.
+Recorded before any effect size of this version is computed. Details:
+`docs/decisions/audit_nonfinite_2026-11-25.md`.
+
+### Note of 2026-11-25 (research lead): the yes/no readout and a native-format readout (exploratory)
+
+FBR's cell (ii) showed that E2 never starts an answer with a yes spelling: it answers in the
+dataset's style ("evidence of ..." / "No evidence of ..."; first token "e" or "No"). So the
+plain answer (pooled first-token yes against no) is a valid ranking signal whose sign is not a
+valid yes/no answer for this model, which explains E2's low plain metrics; Gate 2's "silent
+collapse" may be partly a readout artifact, and E7's plain advantage may come from a criterion
+that scores this very readout. Added, exploratory and committed before any use: a threshold-free
+native-format parser of the decoded answers ("no ..." -> no; "evidence of ..." or "yes ..." ->
+yes; else unparsed), checked against the training split's answer patterns; its readout and a
+first-token table per arm, next to the pre-registered plain and operating-point readouts.
+FBR's CE targets teach a format E2 never uses, so plain-readout changes after FBR are format
+effects; FBR's recipe and gate are unchanged. Pre-registered metrics and parser unchanged.
+Details: `docs/decisions/native_readout_2026-11-25.md`.
+
+**Additions of 2026-11-29 to the note of 2026-11-25.** The training check stopped (44.9 % of the
+answers to finding questions unparsed; mostly other question types). The check now uses the
+one-part yes/no presence questions about the three findings (rule written before its result),
+with a candidate parser extended from training patterns only; at most 5 % unparsed there, the
+final parser is recorded in a further dated addition before the readout touches any evaluation
+output; until then the readout is not computed. Observation (validation, exploratory): E7 and E7U
+leave 0 of 681 probe answers unparsed by the pre-registered parser, E2 415 and the generic arms
+296-501. `docs/decisions/native_readout_2026-11-25.md`.
+
+### Note of 2026-11-26 (research lead): FBR implementation fixes before the pilot
+
+Cell (iii)'s trial skipped updates 1-5: the paired term's margin gradient was taken at the full
+loss scale and overflowed fp16 (a scaler warm-up, not bad images). Fixed: the margin gradient is
+taken of `scale * w * m` and multiplied by the slope (the same gradient in exact arithmetic);
+an update that overflows for the loss scale alone is retried at half the scale (up to 3 times,
+logged), in FBR and its control alike, so only genuinely non-finite updates are skipped, as
+registered; E2's four non-finite training probes are replaced by the next unused image of their
+stratum (decided from E2's margin cache alone). The registered recovery skipped for the scale
+alone only in E6 at B2 (updates 1-3); its results stand. No coefficient, batch or gate item
+changes. `docs/decisions/fbr_study_2026-11-22.md`, section 14.
+
+**Addendum of 2026-11-28 to the note of 2026-11-26.** Later registered runs also skipped updates
+for the scale alone (skipped but not non-finite in `recovery_steps.json`; the loop logs no cause,
+so the cause is inferred): E5 activation B3 updates 1 and 2, E5 Taylor B3 update 1, E7 B3 update
+2; E5 magnitude B1 none. This supersedes "only in E6 at B2". The results stand as registered.
+Addendum of 2026-11-29: E6 B3 (G8) updates 1, 2 and 3 as well.
+Addendum of 2026-11-30: E5 magnitude B3 (G2) updates 1, 2 and 5 as well.
+
+### Note of 2026-11-28 (research lead): stage-07 benchmark peaks just above target x 1.03
+
+Recorded before any accuracy result of G4, G6 or G10 is read. The +-3 % band is applied to the
+footprint the budget search measures (section 4; D07; amendment of 2026-11-17 item 2; the
+selection rule of 2026-11-16), and every pruning arm is inside it on that measure. The stage-07
+benchmark peak, measured with the same function and protocol on the recovered model, is above
+target x 1.03 for E7 B1, E5 activation B3 and E5 Taylor B3, by at most 0.012 % (0.65 MB); the
+difference between the two measures depends on the removal set (-1.9 to +1.8 MB so far). The
+search rule stays unchanged for every remaining run; the three arms are kept and flagged
+("benchmark peak above target x 1.03") in the budget-match table, the main table and the methods
+text; they are not outside the tolerance, so section 6's sensitivity analysis is not run for
+them. An excess above 0.1 % goes to the research lead first.
+`docs/decisions/budget_band_2026-11-28.md`.
+Addendum of 2026-11-29 (research lead): the dagger also marks these runs in every appendix table
+that lists them (the updates and protected-layers tables), and E5 magnitude B3 if its benchmark
+peak lands above the bound as well.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result

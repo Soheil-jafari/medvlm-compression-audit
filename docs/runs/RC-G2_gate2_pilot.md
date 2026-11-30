@@ -425,7 +425,8 @@ share of its removed parameters per decoder layer: layers 0, 1 and 35 must read 
 `recovery_steps.json`.
 
 **Sessions under the amendment of 2026-11-17 (the locked pruning design; replaces the rerun plan
-above).** E5 now removes only MLP channel groups, the same number k from every unprotected layer
+above).** *2026-11-18: these sessions ran at 5aa8c69 and stopped in stage 06 (out of GPU memory);
+run the cells of "Fix of 2026-11-18" below instead, which resume from the saved models.* E5 now removes only MLP channel groups, the same number k from every unprotected layer
 (2-34), and its search runs over k; two exploratory arms join at B2, seed 0: E5R (random scores,
 E5's design) and E7U (E7's committed scores, E5's design); E7 is unchanged (global, fully
 protected). `docs/decisions/pruning_design_2026-11-17.md` has the design. Do **not** attach
@@ -582,6 +583,255 @@ python scripts/run_card.py --card RC-G2 --only E5R --only E7U 2>&1 | tee /kaggle
 echo "exit code: ${PIPESTATUS[0]}"
 ```
 
+**Fix of 2026-11-18 (stage 06 out of GPU memory) and the resume runs.** Session 5 (account 3,
+5aa8c69) pruned, recovered and saved E5R (hand-off `G2_B2_seed0_pruned_E5R`, 6.00 GB), then
+`06_evaluate` ran out of memory loading it (14.01 GiB allocated on a 14.56 GiB T4); E7U never ran.
+The smoke at 5aa8c69 showed the same (stage-06 peaks 14.09 GiB, E7's 14.40 and died). Cause:
+`load_pruned` rebuilt the pruned shapes on the unpruned E2, and the projections the surgery
+replaced (or the layers it dropped) stayed allocated, most likely held by an uncollected wrapper
+of the merged E2 LoRA (as in RC-E3's benchmark on 2026-11-15; inferred from the GPU numbers, not
+reproduced on CPU); then `safetensors` built the whole state
+dict on the GPU before copying it. Estimate of the old load's peak (all replaced tensors kept,
+plus the new ones, plus a full state dict): session 1's runs 13.80 and 13.12 GiB (they passed;
+they sliced the MLP of 11 and 6 layers and dropped 7 and 6 whole), E5R at k = 29 15.34 GiB (it
+slices the MLP of all 33 unprotected layers). Fixed: the surgery frees what it replaces or drops,
+the GPU cache is released before the weights are read, and the weights are streamed one tensor at
+a time with the strict checks (keys, shapes, dtypes, parameter count); the log shows "load_pruned:
+rebuilt, before the weights" and "load_pruned: weights loaded" with the allocated memory and the
+model's own bytes. Expected stage-06 peak now (an estimate): about the unpruned E2's load,
+about 7.1 GiB, for B2 and for B1 alike (the model is loaded unpruned before the surgery; E2's
+measured benchmark peak is 7.618e9 bytes = 7.10 GiB; B1's footprint, 6.79e9 bytes = 6.32 GiB,
+stays below it).
+
+**Resume from the saved pruned models (no re-pruning).** When a part's pruned hand-off is attached
+and its stage-05 results are in the repository (`removal.json`, `budget_search.csv`,
+`metrics.csv`, `recovery_steps.json`, `removal_by_layer.csv`, with the same removal set as the
+model's manifest), `run_experiment.py` skips stages 04 and 05 and runs only 06 and 07. The
+hand-off holds the model only, so **commit each session's `results_to_commit/` first** (the failed
+sessions wrote it: the stage-04 scores and the stage-05 files). A model attached without its
+results, or of another removal set, stops the run. A part whose model was not saved simply runs
+in full.
+
+(a) Full-size check of the fix on the real E5R model: stage 06 (validation, the full set: about
+0.53 h by E2's measured pass) with `g2-b2-seed0-pruned-s5` attached. Any account, T4 x2 (one is
+used); attach `medcompress-data`, `e2-seed0-adapter`, `g2-b2-seed0-pruned-s5`. About 40 min. It
+needs no committed results. It must print a stage-06 peak well under 13.5 GiB ("PASS"). Send the
+"load_pruned:" lines, the peak lines and the last 40 lines of the log. What it shows: about
+7.1 GiB (the unpruned E2's load, before the surgery) means both parts of the fix work; about
+9.8 GiB with "other allocated" near 4 GiB in the "load_pruned:" lines would mean the replaced
+weights are still held (the streaming alone keeps it under the limit), and the agent looks again.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
+DATA=$(python scripts/find_inputs.py data) || exit 1
+E2A=$(python scripts/find_inputs.py handoff E2_seed0_adapter) || exit 1
+E5R=$(python scripts/find_inputs.py handoff G2_B2_seed0_pruned_E5R) || exit 1
+export HF_HOME=/kaggle/temp/hf CUDA_VISIBLE_DEVICES=0 PYTHONUNBUFFERED=1  # as the card runner sets
+export MEDCOMPRESS_REPORT_PEAKS=1                                        # print the peaks
+python scripts/06_evaluate.py --exp E5R --seed 0 --budget B2 --data-root "$DATA" \
+  --from "$E2A" --from "$E5R" 2>&1 | tee /kaggle/working/check_e5r_06.txt
+echo "exit code: ${PIPESTATUS[0]}"
+grep -E "MEDCOMPRESS_LOAD_PEAK|MEDCOMPRESS_STAGE_PEAK|load_pruned:" /kaggle/working/check_e5r_06.txt
+python - <<'PY'
+import re
+text = open("/kaggle/working/check_e5r_06.txt").read()
+found = re.findall(r"MEDCOMPRESS_STAGE_PEAK \S+ gpu0=(\d+)", text)
+if not found:
+    raise SystemExit("no stage peak printed")
+peak = int(found[-1]) / 2**30
+print(f"stage-06 peak {peak:.2f} GiB: {'PASS' if peak < 13.5 else 'FAIL'} (limit 13.5 GiB)")
+PY
+```
+
+After (a) passes and the four sessions' `results_to_commit/` are committed (the agent pushes
+them): (b) the resume of each saved first arm (06 and 07 only) and (c) the second arm that never
+ran. Each session is one notebook with two cells, each with its own output folder, so a resume
+that stops cannot block the new arm. Sessions 1, 2 and 4 at the same time on three accounts;
+session 5 after, on any. Each attaches `medcompress-data`, `e2-seed0-adapter`, `e0-teacher-cache`
+and that session's own dataset. Estimates: a resume about 0.75 h (load, validation 0.53 h,
+benchmark); a full E5 / E7U run about 2.9 h, E6 about 2.5 h, the 30-group check about 2.2 h. A
+resume's stage-07 peak should equal its search footprint (session 1: 6,041,026,208 against
+6,041,150,112; E5R: 6.105e9); a gap means the old and the new surgery do not measure alike.
+
+Session 1 again (Soheil; attach also `g2-b2-seed0-pruned-s1`); about 3.7 h in all.
+(b) E5 magnitude resumes:
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
+python scripts/run_card.py --card RC-G2 --only E5:magnitude --out /kaggle/working/resume 2>&1 | tee /kaggle/working/run_card_RC-G2_s1_resume.txt
+echo "exit code: ${PIPESTATUS[0]}"
+```
+
+(c) E5 activation in full; save `/kaggle/working/new/handoff/` as `g2-b2-seed0-pruned-s1b`:
+
+```bash
+%%bash
+cd /kaggle/working/medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+python scripts/run_card.py --card RC-G2 --only E5:activation --out /kaggle/working/new 2>&1 | tee /kaggle/working/run_card_RC-G2_s1_new.txt
+echo "exit code: ${PIPESTATUS[0]}"
+```
+
+Session 2 again (account 3; attach also `g2-b2-seed0-pruned-s2`); about 3.3 h in all.
+(b) E5 Taylor resumes:
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
+python scripts/run_card.py --card RC-G2 --only E5:taylor --out /kaggle/working/resume 2>&1 | tee /kaggle/working/run_card_RC-G2_s2_resume.txt
+echo "exit code: ${PIPESTATUS[0]}"
+```
+
+(c) E6 in full; save `/kaggle/working/new/handoff/` as `g2-b2-seed0-pruned-s2b`:
+
+```bash
+%%bash
+cd /kaggle/working/medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+python scripts/run_card.py --card RC-G2 --only E6 --out /kaggle/working/new 2>&1 | tee /kaggle/working/run_card_RC-G2_s2_new.txt
+echo "exit code: ${PIPESTATUS[0]}"
+```
+
+Session 4 again (Amir; attach also `g2-b2-seed0-pruned-s4`); about 3.0 h in all.
+(b) E7 resumes:
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
+python scripts/run_card.py --card RC-G2 --only E7 --out /kaggle/working/resume 2>&1 | tee /kaggle/working/run_card_RC-G2_s4_resume.txt
+echo "exit code: ${PIPESTATUS[0]}"
+```
+
+(c) the 30-group check (no hand-off):
+
+```bash
+%%bash
+cd /kaggle/working/medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+python scripts/run_card.py --card RC-G2 --only E7:check --out /kaggle/working/new 2>&1 | tee /kaggle/working/run_card_RC-G2_s4_new.txt
+echo "exit code: ${PIPESTATUS[0]}"
+```
+
+Session 5 again (any account; attach also `g2-b2-seed0-pruned-s5`); about 3.5 h in all.
+(b) E5R resumes:
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
+python scripts/run_card.py --card RC-G2 --only E5R --out /kaggle/working/resume 2>&1 | tee /kaggle/working/run_card_RC-G2_s5_resume.txt
+echo "exit code: ${PIPESTATUS[0]}"
+```
+
+(c) E7U in full; save `/kaggle/working/new/handoff/` as `g2-b2-seed0-pruned-s5b`:
+
+```bash
+%%bash
+cd /kaggle/working/medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+python scripts/run_card.py --card RC-G2 --only E7U --out /kaggle/working/new 2>&1 | tee /kaggle/working/run_card_RC-G2_s5_new.txt
+echo "exit code: ${PIPESTATUS[0]}"
+```
+
+Send both `results_to_commit/` folders (`/kaggle/working/resume/` and `/kaggle/working/new/`) and
+both run reports. The later cards read both datasets of a session (`-s1` and `-s1b`, and so on);
+each model folder is found by its own manifest. A grid card (RC-E5, RC-E6, RC-E7) skips a run
+only once its stages 05, 06 and 07 are all committed, so run the resumes before the grid.
+
 ## 4. What to commit back
 
 For each of the five runs (`<run>` is `E5/<variant>`, `E6` or `E7`):
@@ -716,3 +966,102 @@ protected layers removable, exploratory, outside H1-H4); its files were moved un
 `results/superseded/inner_units_removable/` and its run report stays here. Session 2 was stopped
 partway at d9039dc (nothing committed). Both run again at the new code (section 3).
 
+**Session 5 (`--only E5R --only E7U`), reported on 2026-11-18 (account 3, commit 5aa8c69):**
+failed in E5R's stage 06. Stage 04 (random scores), the budget search (k = 29, footprint 6.105e9
+against the B2 target 5.954e9, level check -0.08 %), the recovery and the save worked, and the
+hand-off `G2_B2_seed0_pruned_E5R` (6.00 GB) was written and saved as `g2-b2-seed0-pruned-s5`.
+Then `06_evaluate` died loading the pruned model (`load_run_model` -> `load_pruned` ->
+`safetensors` `load_model(..., device=cuda)`: `torch.OutOfMemoryError`, 14.01 GiB allocated by
+PyTorch of 14.56 GiB). The card stopped there; E7U did not run. The measured footprint agrees with
+the offline estimate (6.113e9 for k = 29). Fixed on 2026-11-18 (section 3); E5R resumes from the
+saved model (06 and 07 only) once its `results_to_commit/` is committed.
+
+**Session 1 under the design of 2026-11-17 (`--only E5:magnitude --only E5:activation`), stage-05
+files received 2026-11-19:** E5 magnitude was pruned, recovered and saved (hand-off in
+`g2-b2-seed0-pruned-s1`); its stage 06 started but wrote no rows (the environment record lists
+`06_evaluate`; the out-of-memory load fixed on 2026-11-18); E5 activation did not run. Six files
+committed unchanged (SHA-256 checked) under `results/E5/magnitude/B2/seed0/`: `metrics.csv`
+(stage 05's 21 rows), `removal.json`, `budget_search.csv`, `recovery_steps.json`,
+`removal_by_layer.csv`, `environment.json`. The commit the session ran on is not in the files.
+
+- Budget search: k = 29 of 86 groups per unprotected layer (957 channel groups, 752,615,424
+  parameters), footprint 6.105e9 against the B2 target 5.954e9 (+2.55 %, within the band), 8
+  measurements. The unpruned model measured 7.6126e9 (the level check). Nothing removed in layers
+  0, 1 and 35. The removal set equals the offline replay's k = 29 selection from the committed
+  magnitude scores.
+- Recovery: 157 updates, 3,715 s, final loss 0.449, peak 10.99e9 bytes; 5 non-finite steps (22,
+  30, 58, 106, 117), the same 5 skipped.
+
+**Session 5's files, received 2026-11-19:** eight files committed unchanged (SHA-256 checked):
+`results/E5R/B2/seed0/` `metrics.csv` (stage 05's 21 rows), `budget_search.csv`,
+`recovery_steps.json`, `removal_by_layer.csv`, `environment.json`, and `results/E5R/nobudget/seed0/`
+`unit_scores.csv`, `unit_scores.settings.json`, `metrics.csv` (3,204 units; the scores equal a
+fresh seed-0 draw of the `random` criterion; the parent adapter is E2 seed 0's). **`removal.json`
+was not in the archive** (an empty `Untitled.htm` was, not committed): E5R's resume stops until it
+is committed (the runner checks the saved model against it). k = 29, 957 channel groups,
+footprint 6.105e9 (+2.55 %), 8 measurements; recovery 157 updates, 4,003 s, final loss 0.441, peak
+10.99e9 bytes, the same 5 non-finite steps as E5 magnitude (both visit the pool in the same
+order). E5 magnitude and E5R remove the same number of groups per layer, so their models have the
+same shapes and their footprints match at k = 29 (6,105,386,144 bytes each).
+
+Sessions 2 and 4 run at 3aa4ecb as full runs (2026-11-19; nothing of theirs was saved before).
+
+**Session 1 resume and new (Soheil, commit 2e795a9, 2026-11-19), session 2 (account 3, commit
+3aa4ecb, 2026-11-19) and session 4 (Amir, commit 2e795a9, 2026-11-19), committed 2026-11-20:**
+all steps ok. 46 results files committed unchanged (SHA-256 checked; the session-1 "new" folder
+repeated E5 magnitude's four files byte for byte), and the four run reports as
+`docs/runs/reports/run_report_RC-G2_s1_resume.md`, `_s1_new.md`, `_s2.md` and `_s4.md` (each the
+same file as its folder's `run_report_RC-G2.md`, renamed so they do not overwrite each other).
+The committed rows of E5 magnitude's and E7's `metrics.csv` are all kept; the new files add
+rows.
+
+- Session 1 resume (35.4 min): stages 04 and 05 skipped ("the pruned model of this run is there
+  and matches its committed removal.json"); stages 06 and 07 ran from `g2-b2-seed0-pruned-s1a`.
+  Session 1 new: E5 activation in full (142.7 min); hand-off `G2_B2_seed0_pruned_E5_activation`.
+- Session 2: E5 Taylor in full (141.3 min, its scoring included) and E6 in full (163.8 min);
+  hand-offs `G2_B2_seed0_pruned_E5_taylor` and `G2_B2_seed0_pruned_E6`.
+- Session 4: E7 (157.8 min; E7's committed scores reused) and the 30-group check (29.1 min, against
+  the 2.2 h estimate); hand-off `G2_B2_seed0_pruned_E7`.
+- Level check -0.08 % in every stage 05. Every pruned load at 5.6 GiB allocated, peak 7.28 GiB
+  (the fix of 2026-11-18). Stage-07 peaks equal the search footprints within 0.03 %.
+- Budget search (target 5.954e9): E5 magnitude, activation and Taylor k = 29 (957 channel groups,
+  6.105e9, +2.55 %; each removal set equals the k = 29 selection from its own scores); E6 10
+  layers (6.064e9, +1.85 %); E7 874 channel groups and 11 KV groups (6.132e9, +3.00 %; the replay
+  estimated 879 and 11). Nothing removed in layers 0, 1 and 35.
+- Recovery: 5 non-finite steps in every run; skipped updates 5 (E5 x 3, E7) and 8 (E6); peaks
+  10.29e9 (E6) to 11.00e9 bytes.
+- The 30-group check: Spearman 0.972 (at least 0.7), slope 0.958 (0.891-1.025), intercept -0.006
+  (-0.076 to 0.065); with the exact effects, 2 of 30 groups switch at B2, no KV-group or layer
+  decision changes.
+- Gate 2 read on 2026-11-20 (`docs/results/GATE2.md`): comparator E5 magnitude; E7 ranks below it,
+  so the futility rule stops the study after seed 0.
+
+**E5R's `removal.json`, received 2026-11-20:** committed unchanged under `results/E5R/B2/seed0/`.
+957 channel groups, 29 in each of layers 2-34: the 29 lowest of E5R's committed random scores in
+every layer (checked), in agreement with `removal_by_layer.csv` and `uniform_k`; the same recovery
+fingerprint as E5 magnitude. E5R's stage-05 files are complete, so session 5's resume (E5R 06 and
+07 only) can run.
+
+**E7U in full (cell (c), commit 2e795a9, 2026-11-20), received 2026-11-23:** eight files committed
+unchanged (SHA-256 checked) under `results/E7U/B2/seed0/`: `metrics.csv` (stages 05, 06 and 07, the
+same 135 metric names as E5 magnitude's), `budget_search.csv`, `efficiency.csv`,
+`efficiency_setup.json`, `environment.json`, `recovery_steps.json`, `removal.json`,
+`removal_by_layer.csv`. Report `docs/runs/reports/run_report_RC-G2_s5b_e7u.md`; 142.6 min; hand-off
+`G2_B2_seed0_pruned_E7U` (6.00 GB), saved as `g2-b2-seed0-pruned-s5b`.
+
+- Budget search: k = 29 (8 measurements), footprint 6.105e9 against the target 5.954e9 (+2.55 %,
+  within the band), as E5's three criteria. The stage-07 peak (6,105,741,984 bytes) equals the
+  search footprint within 0.01 %.
+- `removal.json`: 957 channel groups, 29 in each of layers 2-34, exactly the 29 lowest of E7's
+  committed scores (per parameter) in every layer (checked; no tie at the 29th); the same removal
+  settings and recovery fingerprint as E5 magnitude. Parameters 3.755e9 to 3.002e9.
+- Recovery: 5 non-finite steps, 5 skipped updates; peak 11.00e9 bytes.
+- E5R's resume (cell (b)) has not been reported yet; its stages 06 and 07 are still missing.
+
+**E5R's resume (cell (b)), received 2026-11-24:** four files committed unchanged (SHA-256
+checked) under `results/E5R/B2/seed0/`: `metrics.csv` (117 rows: the 21 committed stage-05 rows
+unchanged, then stages 06 and 07; the names E5 magnitude has, less empty reliability bins),
+`efficiency.csv`, `efficiency_setup.json`, `environment.json` (its earlier stage entries kept).
+The stage-07 peak equals the search footprint within 0.01 %. E5R's validation operating point is
+now committed, so RC-EX1 3c(i) can run the test evaluations without the resume (the cell's
+resume line skips both stages).

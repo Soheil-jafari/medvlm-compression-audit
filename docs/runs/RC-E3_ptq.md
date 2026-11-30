@@ -130,6 +130,84 @@ Expected (estimate): `w4` peak near RC-Q0's 3.8 GB, `w8` near 5.2 GB, every peak
 weights are now freed during the swap); `num_parameters` 3,754,622,976 for all three (the logical
 count).
 
+## 3b. E3 `awq_w4`: AWQ, exploratory (amendment of 2026-11-20)
+
+AWQ (Lin et al., MLSys 2024) on E2, 4-bit weights in groups of 128, the same 128 cleaned
+calibration images (each with its question and ground-truth answer) and the same decoder targets
+as `w4`, seed 0; then the same validation, tests and benchmark. Library: GPTQModel 7.6.0, already
+pinned (`METHOD.AWQ`); kernel `AwqTorchLinear` (pure PyTorch, runs on a T4; AWQ Marlin needs
+compute capability 8.0), the AWQ counterpart of `w4`'s `TorchLinear`. Checked end to end on CPU
+on a small Qwen2.5-VL (`tests/test_awq.py`): our calibration inputs, AWQ, the save, the reload with
+`AwqTorchLinear`, yes/no scoring; not yet run on a GPU. The grid is symmetric (no zero points),
+as `w4`'s GPTQ grid; `o_proj` gets no AWQ scale under grouped-query attention and is rounded on
+the same grid (the manifest records both). Without `--variant` the card runs the
+three pre-registered variants only; `awq_w4` has its own hand-offs (`E3_seed0_awq_w4_quantized`,
+`E3_seed0_awq_w4_outcomes`). Stage 03 saves the merged E2 to a temporary folder (about 7.5 GB) for
+GPTQModel and removes it afterwards; the AWQ checkpoint is about 3.5 GB (estimates).
+
+(a) Smoke and scale check (any account, T4 x2; attach `medcompress-data`, `e2-seed0-adapter`).
+The smoke runs stages 03, 06 and 07 with 2 calibration images (after the fp16 calibration check
+it reads); the scale check runs AWQ at full size on the first 4 decoder layers with the real 128
+calibration examples, reloads the result with `AwqTorchLinear` and prints the seconds per layer,
+the peak and an estimate for all 36 layers. About 1-1.2 h in all (an estimate). Send
+`/kaggle/working/smoke/smoke_report.md`, `/kaggle/working/scale/scale_report.md` and the last 40
+lines of both logs.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
+python scripts/smoke_cards.py --job "E3 awq_w4" 2>&1 | tee /kaggle/working/smoke_awq.txt
+echo "smoke exit code: ${PIPESTATUS[0]}"
+python scripts/scale_check.py --check awq 2>&1 | tee /kaggle/working/scale_awq.txt
+echo "scale check exit code: ${PIPESTATUS[0]}"
+```
+
+(b) The run, once (a) passes (any account, T4 x2; attach `medcompress-data`, `e2-seed0-adapter`).
+About 2.5-3.5 h (an estimate: AWQ about the scale check's per-layer time x 36; validation 0.5 h,
+test 0.5 h, unfiltered test 0.8 h and the benchmark 0.15 h, `w4`'s measured times). Save the two
+hand-off folders as private datasets; send `results_to_commit/` and the run report.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
+python scripts/run_card.py --card RC-E3 --seed 0 --variant awq_w4 2>&1 | tee /kaggle/working/run_card_RC-E3_awq_w4.txt
+echo "exit code: ${PIPESTATUS[0]}"
+```
+
 ## 4. What to commit back
 
 For each variant `<v>` and seed `<k>`:
@@ -255,3 +333,33 @@ in all** (`w4`, `w8`, `w8a8`: quantization, validation, benchmark, test and unfi
   Warm latency `w4` 1.52 s, `w8` 1.59 s, `w8a8` 2.47 s (TorchLinear for `w4` / `w8`, kept by
   decision of 2026-11-16). The validation and test files stay as committed.
 - Anything unusual: nothing else reported.
+
+**E3 `awq_w4` seed 0, received 2026-11-24 (committed unchanged, SHA-256 checked; no test number
+is read in this record).** All steps ok. Six files under `results/E3/awq_w4/nobudget/seed0/`:
+`metrics.csv` (119 rows; `w4`'s names except `quantization_damping_retries`, which AWQ has not),
+`metrics_test.csv`, `metrics_test_unfiltered.csv` (119 rows each, the non-finite drop rows
+included), `efficiency.csv`, `efficiency_setup.json` (252 `AwqTorchLinear` modules, no kernel
+problem), `environment.json`. Quantize, validation and benchmark 199 min; test 105 min;
+unfiltered test 129 min. Hand-offs `E3_seed0_awq_w4_quantized` (3.41 GB) and
+`E3_seed0_awq_w4_outcomes`, saved as `e3-seed0-awq`.
+
+- **Speed:** `AwqTorchLinear` is about 3x slower than `w4`'s `TorchLinear` in the evaluation
+  passes. It dequantizes every weight matrix to fp16 on each forward call (below), so the
+  latency comparison with `w4` is kernel for kernel, as decided, and says so.
+- **Peak memory (checked 2026-11-24).** `peak_memory_bytes` 4,097,587,360 against `w4`'s
+  3,517,358,496 (+0.580e9). It is **not** an untied embedding or an extra `lm_head` copy:
+  `state_bytes` is 3,401,638,560 against `w4`'s 3,405,009,312 (the weights resident before the
+  timed passes are the same size; `lm_head` is not quantized by either, and the tied matrix
+  is held once), and `benchmark_excluded_bytes` is 22,368 against 8,917,088 (both small).
+  The difference is transient, above the resident state: AWQ peaks 0.696e9 above
+  `benchmark_live_before_bytes`, `w4` 0.103e9. Cause, in the pinned GPTQModel 7.6.0 source:
+  `AwqTorchLinear.forward` calls `dequantize_gemm` on every call, and its 4-bit unpacking shifts
+  the int32 codes by an int64 `torch.arange`, so the unpacked codes, the zero points expanded
+  to every row and their difference are int64 tensors of the full matrix (8 bytes per weight)
+  before the fp16 result. Measured on CPU with the real shapes (every tensor the call allocates,
+  tracked until freed): a 2,048 x 11,008 MLP projection peaks at 0.643e9 bytes while being
+  dequantized (fp16 result 0.045e9); a 2,048 x 2,048 projection 0.120e9. That is genuine
+  overhead of this kernel (its on-the-fly dequantization), not of AWQ as a method and not of
+  the checkpoint; the closeness to the 0.62e9 embedding size is a coincidence. Reported as
+  measured; nothing is re-run. A kernel that unpacks in int32 or caches the fp16 weights would
+  change the peak (and the latency), which would be another arm.

@@ -15,7 +15,7 @@
   (compression runs come after the freeze, so the test split is open), and timed with the
   budget protocol.
 - Purpose: the pruning arms of the audit at every budget, with the shared recovery.
-- Status: `blocked` (see section 2)
+- Status: `ready` (2026-11-20) for seed 0: every requirement of section 2 is met (RC-G2 read: `docs/results/GATE2.md`). The B2 runs are RC-G2's: with their datasets attached they are skipped and only the two test evaluations run. Seeds 1 and 2 do not run: the futility rule stopped the study after seed 0 (`results/seed_plan/comparator_B2.json`; the plan refuses them)
 
 ## 2. Requirements
 
@@ -132,3 +132,30 @@ Check before committing: `git status` shows no images, adapters, checkpoints or
 
 The B2 seed-0 run of this card is the 10,000-example side of the training-length check
 (pre-registration section 6); its 30,000-example counterpart, E7 from E2@30k, is run card RC-L1.
+
+**Seed-0 B2 test evaluation, received 2026-11-24 (Amir; committed unchanged, SHA-256 checked; no
+test number is read in this record).** `results/E7/B2/seed0/metrics_test.csv` and
+`metrics_test_unfiltered.csv` (119 rows each, the same metric names as E5 magnitude's, the
+non-finite drop rows included).
+
+**G9: E7 at B1, seed 0 (commit a304754; received 2026-11-25, committed unchanged, SHA-256 checked;
+no test number read).** All steps ok: run 160.4 min, test 29.9 min, unfiltered test 47.4 min. 10
+files under `results/E7/B1/seed0/` (`metrics.csv` 134 rows; both test files 119 rows). 371 units
+(366 channel groups, 5 KV groups; layers 3-34, none of the protected ones), all from E7's committed
+scores; within the band; the shared recovery fingerprint. Hand-offs `E7_seed0_B1_pruned` (6.89
+GB) and `E7_seed0_B1_outcomes`. Report `docs/runs/reports/run_report_RC-E7_seed0_B1.md`.
+
+**G10: E7 at B3, seed 0 (commit 0d8feb1; received 2026-11-28, committed unchanged, SHA-256
+checked; no test number read).** All steps ok: run 137.8 min, test 26.3 min, unfiltered test 41.8
+min. 10 files under `results/E7/B3/seed0/` (`metrics.csv` 134 rows; both test files 119 rows).
+1067 units (1050 channel groups, 13 KV groups, 4 whole layers: 11, 12, 17, 34; none in the
+protected layers 0, 1, 35), all from E7's committed scores; within the band on both measures; the
+shared recovery fingerprint; level check -0.08 %; the five non-finite steps skipped and update 2
+also for the scale alone (addendum to the note of 2026-11-26). Hand-offs `E7_seed0_B3_pruned`
+(5.12 GB) and `E7_seed0_B3_outcomes` (dataset `e7-b3-seed0`). Report
+`docs/runs/reports/run_report_RC-E7_seed0_B3.md`.
+
+**Note of 2026-11-28 (budget band).** G9's (E7 B1) stage-07 benchmark peak is 492,317 bytes
+(0.0070 %) above target x 1.03; its search footprint is inside the band. Kept and flagged
+(`docs/decisions/budget_band_2026-11-28.md`).
+

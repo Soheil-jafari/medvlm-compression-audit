@@ -9,7 +9,7 @@
   (compression runs come after the freeze, so the test split is open), and timed with the
   budget protocol.
 - Purpose: the pruning arms of the audit at every budget, with the shared recovery.
-- Status: `blocked` (see section 2)
+- Status: `ready` (2026-11-20) for seed 0: every requirement of section 2 is met (RC-G2 read: `docs/results/GATE2.md`). The B2 runs are RC-G2's: with their datasets attached they are skipped and only the two test evaluations run. Seeds 1 and 2 do not run: the futility rule stopped the study after seed 0 (`results/seed_plan/comparator_B2.json`; the plan refuses them)
 
 ## 2. Requirements
 
@@ -119,3 +119,21 @@ Check before committing: `git status` shows no images, adapters, checkpoints or
 - Per run: wall time of scoring / search / recovery / evaluation, peak GPU memory:
 - Names of the private datasets with the pruned models and `outcomes*.npz` files:
 - Anything unusual (errors, retries, changed settings):
+
+**Seed-0 B2 test evaluations, received 2026-11-23 (account 3, commit ba77598, 2026-11-21;
+committed unchanged, SHA-256 checked; no test number is read in this record).** The run was
+skipped (stages 05-07 committed from RC-G2); `results/E6/B2/seed0/metrics_test.csv` and
+`metrics_test_unfiltered.csv` (about 30 and 49 min). 12 fewer rows than E5 magnitude's: empty
+reliability bins. Report `docs/runs/reports/run_report_RC-E6_seed0_test.md`; outcome bundle
+`E6_seed0_outcomes`.
+
+**G8: E6 at B3, seed 0 (commit 7fa9690; received 2026-11-29, committed unchanged, SHA-256
+checked; no test number read).** All steps ok: run 112.1 min, test 24.8 min, unfiltered test
+39.8 min. 10 files under `results/E6/B3/seed0/` (`metrics.csv` 113 rows; both test files 98 rows:
+fewer reliability bins than B2, the same metric names otherwise). 16 whole decoder layers (2-9,
+16-19, 22, 23, 25, 26; none protected), all from E6's committed scores; search footprint 5,137,082,528,
+benchmark peak 5,138,684,064, inside the band on both measures; the shared recovery fingerprint;
+level check -0.08 %; non-finite steps 22, 30, 58, 106, 117 skipped, and updates 1-3 for the scale
+alone (addendum to the note of 2026-11-26). Hand-off `E6_seed0_B3_outcomes` (dataset
+`e6-b3-seed0`). Report `docs/runs/reports/run_report_RC-E6_seed0_B3.md`.
+

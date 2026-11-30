@@ -17,7 +17,10 @@ $+3\%$ above the target, or below it when the last unit crosses the target; a ru
 outside $\pm3\%$ is reported and marked. Footprints are measured on the same hardware
 with the same protocol, and each arm's measured footprint and its gap to the target are
 reported (Table~\ref{tab:budget-match}); parameter counts are reported but never used
-for matching. Every training arm is
+for matching. The band is defined on the footprint the search measures; the benchmark of
+the saved, recovered model uses the same protocol on a different model state, and the two
+differ by up to about 2\,MB depending on the removal set. Arms whose benchmark peak lies
+above the target times $1.03$ (by at most $0.012\%$) are kept and marked with $\dagger$. Every training arm is
 run with three seeds. All decisions that could favour one arm (finding list, finding
 weights, lesion-size strata, budgets, statistical tests, the rule that picks the
 best generic pruning arm) are frozen before the first compression run.
@@ -67,7 +70,12 @@ layers, attention groups and channel groups together; \expid{E8} adds 4-bit quan
 to \expid{E7}, and \expid{E9} is the teacher at 4-bit (supplementary). Two exploratory
 arms at the primary budget use \expid{E5}'s units and allocation: \expid{E5R} with
 random scores, and \expid{E7U} with \expid{E7}'s scores, which separates our criterion
-from its allocation. Every arm meets the budget with the same rule: the smallest removal
+from its allocation. An exploratory 4-bit arm applies AWQ~\cite{lin_awq} to \expid{E2}
+with the calibration images and decoder targets of 4-bit GPTQ; AWQ's reference setting
+stores zero points, but we use GPTQ's symmetric grid (no zero points) on purpose, so the
+two 4-bit arms differ only in how the weights are scaled and rounded. Under grouped-query
+attention the output projection receives no activation-aware scale and is rounded on the
+same grid. Every arm meets the budget with the same rule: the smallest removal
 whose measured footprint is at or below the target plus 3\,\%. \todo{quantization backends and settings once
 fixed}
 
@@ -167,6 +175,17 @@ is repaired with the same recovery: LoRA fine-tuning with offline distillation f
 the cached teacher outputs, on the same data subset, for the same number of steps
 and with the same hyper-parameters, checked by a configuration fingerprint.
 \todo{recovery hyper-parameters once fixed}
+
+\paragraph{The yes/no readout.} The probes are read from the first answer position: the
+log-probability of every single-token spelling of ``yes'' against every spelling of ``no''.
+Our students answer in the dataset's descriptive style (``evidence of polypoid lesion'', ``No
+evidence of polypoid lesion''): \expid{E2} never begins an answer with a yes spelling (942 of
+942 training probes), so the sign of this margin is not a yes/no answer for it, although its
+order ranks positives above negatives well. We therefore read the probes at a per-finding
+operating point (a threshold at specificity 0.95 fitted on validation), report the plain sign
+readout as pre-registered, and add an exploratory native-format readout that parses the decoded
+answer in the dataset's style; differences between arms in the plain readout can reflect the
+answer format, and the clinical criterion scores this readout directly.
 
 \subsection{Mask audit}
 To test whether a compressed model still looks at the lesion, we mask the lesion in
