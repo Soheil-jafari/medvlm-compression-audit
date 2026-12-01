@@ -126,7 +126,9 @@ commit, the run report, the card log): the one file to download. Other cells cal
    name and key). Keep the file private; never commit or paste it.
 3. In a notebook: Add-ons -> **Secrets** -> add `KAGGLE_USERNAME` (your user name) and
    `KAGGLE_KEY` (the key from `kaggle.json`), and **attach both to the notebook** (the switch next
-   to each secret; each new notebook needs them attached once).
+   to each secret; each new notebook needs them attached once). Second method (2026-12-01), if
+   the legacy keys are retired: a new-style API token as the Secret `KAGGLE_API_TOKEN` (no user
+   name needed); the legacy pair is used when both are there.
 4. Optional but needed for hand-offs other accounts read: a third secret
    `MEDCOMPRESS_SHARE_WITH` with the other two members' Kaggle user names, comma-separated. The
    script gives them read access and reads the settings back; the dataset stays private.
@@ -144,11 +146,15 @@ export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots out
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
 export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
 pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six       # the client the script is tested with (the image has 2.0.2)
 pip show kaggle | head -2
 python scripts/save_dataset.py --layout-test medcompress-layout-test 2>&1 | tee /kaggle/working/layout_test.txt
 ```
 
-Send `layout_test.txt`. It lists the dataset's files and, for each of the three packings, the
+Kaggle answers **403**, not 404, for a dataset name that does not exist yet (2026-12-01): the
+script first lists your own datasets (one authenticated call), then reads a 403 for the new name
+as "not visible"; Kaggle's refusal of an existing name at creation is the guard, reported as
+"already exists: Kaggle refused the name". Send `layout_test.txt`. It lists the dataset's files and, for each of the three packings, the
 layout Kaggle produced; then delete the test dataset on Kaggle (Your Work -> Datasets).
 
 **Fallback (the save failed, or before the layout test):** the report's line "Saved as a

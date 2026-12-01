@@ -45,6 +45,7 @@ except metadata.PackageNotFoundError:
 sys.exit(0 if version >= (0, 16) else 1)
 PY
 pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
 python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
 python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
 ARGS="--card RC-E5 --seed 0 --variant magnitude --budget B3"     # the row's ARGS
@@ -140,6 +141,7 @@ except metadata.PackageNotFoundError:
 sys.exit(0 if version >= (0, 16) else 1)
 PY
 pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
 python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
 python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
 DATA=$(python scripts/find_inputs.py data) || exit 1

@@ -51,7 +51,7 @@ updates, a validation pass 0.53 h, model loads a few minutes); cell (iii) measur
 | (i) CPU diagnostic | any (CPU) | the outcome datasets and the probe-answer datasets | minutes | send `fbr_diagnostic.zip` |
 | (ii) E2 margins + diagnosis | Soheil | `medcompress-data`, `e2-seed0-adapter` | about 0.6 h (the margins, then 942 probes decoded up to 8 tokens and 20 answers up to 32) | `/kaggle/working/fbr_margins/` as `fbr-e2-margins`; send `fbr_e2_diagnosis.json` and the log |
 | (iii) smoke + trial | Soheil | `medcompress-data`, `e2-seed0-adapter`, `e0-teacher-cache`, `fbr-e2-margins` | about 0.8 h | send the log and `trial.json` |
-| (iii-b) trial again after the fixes of 2026-11-26 | Soheil | `medcompress-data`, `e2-seed0-adapter`, `e0-teacher-cache`, `fbr-e2-margins` | about 1 h | `/kaggle/working/fbr_margins_v2/` as `fbr-e2-margins-v2`; send the four logs and both `trial.json` |
+| (iii-b) trial again after the fixes of 2026-11-26 (**passed 2026-12-01**) | Soheil | `medcompress-data`, `e2-seed0-adapter`, `e0-teacher-cache`, `fbr-e2-margins` | about 1 h | `/kaggle/working/fbr_margins_v2/` as `fbr-e2-margins-v2`; send the four logs and both `trial.json` |
 | (iv) pilot, one notebook per arm | Soheil (E5 magnitude), account 3 (E5 activation), Amir (E7), any (sampling-only on E5 activation) | as (iii), with `fbr-e2-margins-v2` in place of `fbr-e2-margins` | about 2 h per arm (training about 0.91 h from the trial, validation 0.53 h, probe answers 0.15 h, setup), 4 arms about 8-9 h | `/kaggle/working/outputs/fbr/` as `fbr-pilot-<label>`; send `results_to_commit/` |
 
 Total by estimate about 13-14 T4 hours (with up to 1.8 h more where a registered validation pass
@@ -253,6 +253,7 @@ except metadata.PackageNotFoundError:
 sys.exit(0 if version >= (0, 16) else 1)
 PY
 pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
 python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
 python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
 DATA=$(python scripts/find_inputs.py data) || exit 1
@@ -292,12 +293,27 @@ for the loss scale alone, the margin cache ends with no non-finite margin, and t
 its validation pass and `pilot inputs checked` and exits 0. A pilot refuses a margin cache
 with a non-finite margin on the schedule (the first cache serves the diagnosis trial only).
 
+**(iii-b) passed (2026-12-01, at cdb962e; logs received, not committed).** (1) The diagnosis
+trial with the first formula skipped updates 1-5, each `scale_overflow, pair_gradient`, scale
+65,536 -> 2,048: the cause of section 14 confirmed. (2) The margin cache again: 4 non-finite E2
+margins in round 1 (updates 39, 40, 63, 86), replaced; 0 in round 2; schedule `f2209e77fd79f33c`
+(942 probes, 157 updates); saved as `fbr-e2-margins-v2`. (3) The fixed trial: 20 of 20 updates
+effective, none skipped; update 1 retried twice for `probe_gradient` (the probe cross-entropy's
+backward pass, scale 65,536 -> 16,384); 21.6 s per update, about 0.94 h for 157 updates (an
+estimate). The smoke on the new cache printed its validation pass and "pilot inputs checked".
+
+**For the pilot's reading:** the first retry is on the probe cross-entropy's gradient, a term the
+sampling-only control has too (its margin coefficient is 0, its probe CE is not), so FBR and the
+control follow the same retry rule from update 1; the retries per arm are in each arm's log and
+`training.json` (`retried_steps`, `step_log`).
+
 ### (iv) The pilot, one notebook per arm (GPU, one T4)
 
 **After cell (iii-b) passes.** Attach `medcompress-data`, `e2-seed0-adapter`, `e0-teacher-cache`,
-`fbr-e2-margins-v2` (not the first cache); Kaggle Secrets attached and Internet on (team setup,
-section 5b). About 2 h per arm (an estimate: training 0.91 h from the trial, validation 0.53 h,
-probe answers 0.15 h, setup, the upload). The cell saves `/kaggle/working/outputs/fbr/` itself as
+`fbr-e2-margins-v2` (not the first cache; Soheil's dataset: Amir and account 3 need it shared
+with them); Kaggle Secrets attached and Internet on (team setup, section 5b). About 2 h per arm
+(an estimate: training 0.94 h from the fixed trial of (iii-b), 21.6 s per update; validation
+0.53 h; probe answers 0.15 h; rebuild and setup about 0.2 h; the upload). The cell saves `/kaggle/working/outputs/fbr/` itself as
 `fbr-pilot-<label>` (`fbr-pilot-e5-magnitude`, `fbr-pilot-e5-activation`, `fbr-pilot-e7`,
 `fbr-pilot-e5-activation-control`) and zips `results_to_commit/` and the log (it lists every
 skipped and retried update with its cause).
@@ -323,6 +339,7 @@ except metadata.PackageNotFoundError:
 sys.exit(0 if version >= (0, 16) else 1)
 PY
 pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
 python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
 python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
 ARM="E5 --variant magnitude"; CONTROL=""                          # edit per notebook

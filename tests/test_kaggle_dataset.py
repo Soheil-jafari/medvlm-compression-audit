@@ -18,16 +18,24 @@ class FakeApi:
     """Keeps uploaded datasets in memory; unpacks each archive as ``unpack`` says: ``"src"``
     (into a folder named after the archive), ``"root"`` (at the dataset root)."""
 
-    def __init__(self, unpack: str = "src", existing: tuple[str, ...] = ()) -> None:
+    def __init__(self, unpack: str = "src", existing: tuple[str, ...] = (),
+                 missing_answer: str = "404 Client Error: Not Found") -> None:  # fmt: skip
         self.unpack = unpack
+        self.missing_answer = missing_answer  # Kaggle answers 403 for a name it does not show
+        self.login_ok = True
         self.datasets: dict[str, dict[str, int]] = {r: {"x": 1} for r in existing}
         self.statuses: list[str] = []
         self.created: list[dict[str, Any]] = []
         self.page_size_seen: list[int] = []
 
+    def dataset_list(self, mine: bool = False) -> list:
+        if not self.login_ok:
+            raise RuntimeError("401 Client Error: Unauthorized")
+        return []
+
     def dataset_status(self, ref: str) -> str:
         if ref not in self.datasets:
-            raise RuntimeError("404 Client Error: Not Found")
+            raise RuntimeError(self.missing_answer)
         return self.statuses.pop(0) if self.statuses else "ready"
 
     def _ingest(self, folder: str) -> tuple[str, dict[str, int]]:
@@ -49,6 +57,10 @@ class FakeApi:
     def dataset_create_new(self, folder: str, **kwargs: Any) -> Any:
         assert kwargs["public"] is False and kwargs["dir_mode"] == "skip"
         ref, files = self._ingest(folder)
+        if ref in self.datasets:  # Kaggle's own guard
+            slug = ref.split("/")[1]
+            return {"status": "error", "ref": ref, "error": f'The requested slug "{slug}" is '
+                    "already in use by a dataset. Please choose another slug."}  # fmt: skip
         self.created.append({"ref": ref, **kwargs})
         self.datasets[ref] = files
         return {"status": "ok", "error": None, "ref": ref}
@@ -152,8 +164,8 @@ def test_the_inputs_are_checked_before_anything_is_uploaded(tmp_path: Path) -> N
 
 
 def test_credentials_come_from_secrets_and_are_never_printed(monkeypatch, capsys) -> None:  # noqa: ANN001
-    monkeypatch.delenv("KAGGLE_USERNAME", raising=False)
-    monkeypatch.delenv("KAGGLE_KEY", raising=False)
+    for key in ("KAGGLE_USERNAME", "KAGGLE_KEY", "KAGGLE_API_TOKEN"):
+        monkeypatch.delenv(key, raising=False)
     secrets = {"KAGGLE_USERNAME": "soheil", "KAGGLE_KEY": "s3cr3t-key"}
     assert kd.load_credentials(secrets.get) == "soheil"
     import os
@@ -161,12 +173,45 @@ def test_credentials_come_from_secrets_and_are_never_printed(monkeypatch, capsys
     assert os.environ["KAGGLE_KEY"] == "s3cr3t-key"
     assert "s3cr3t" not in capsys.readouterr().out
     monkeypatch.delenv("KAGGLE_KEY")
+    monkeypatch.delenv("KAGGLE_USERNAME")
 
-    def missing(key: str) -> str:
-        raise KeyError(key)
+    def only_token(key: str) -> str:
+        if key != "KAGGLE_API_TOKEN":
+            raise KeyError(key)  # a secret that is not there
+        return "tok-123"
 
-    with pytest.raises(kd.DatasetError, match="KAGGLE_KEY is not available"):
-        kd.load_credentials(missing)
+    assert kd.load_credentials(only_token) is None  # the new-style token, no user name
+    assert os.environ["KAGGLE_API_TOKEN"] == "tok-123"
+
+    class Api:
+        config_values = {"username": "soheiljafarifard"}
+
+    assert kd.api_user(Api(), None) == "soheiljafarifard" and kd.api_user(Api(), "x") == "x"
+    monkeypatch.delenv("KAGGLE_API_TOKEN")
+    with pytest.raises(kd.DatasetError, match="no Kaggle login"):
+        kd.load_credentials(lambda key: None)
+
+
+def test_a_403_for_the_new_name_is_not_visible_only_after_a_working_login(tmp_path: Path) -> None:
+    """2026-12-01: Kaggle answers 403 Forbidden, not 404, for a name that does not exist."""
+    api = FakeApi(missing_answer="403 Client Error: Forbidden for url")
+    assert kd.dataset_exists(api, "soheil/new-name") is None
+    result = kd.save(api, "soheil", "new-name", [_handoff(tmp_path)], tmp_path / "s",
+                     sleep=lambda s: None)  # fmt: skip
+    assert result.files == 4
+    broken = FakeApi(missing_answer="403 Client Error: Forbidden")
+    broken.login_ok = False
+    with pytest.raises(kd.DatasetError, match="login does not work"):
+        kd.save(broken, "soheil", "new-name", [_handoff(tmp_path)], tmp_path / "s")
+    # an existing name the status call cannot see: Kaggle's refusal at creation is the guard
+    hidden = FakeApi(missing_answer="403 Client Error: Forbidden")
+    hidden.datasets["soheil/new-name"] = {"x": 1}
+    hidden.dataset_status = lambda ref: (_ for _ in ()).throw(RuntimeError("403 Forbidden"))
+    with pytest.raises(kd.DatasetError, match="already exists: Kaggle refused the name"):
+        kd.save(hidden, "soheil", "new-name", [_handoff(tmp_path)], tmp_path / "s")
+    assert hidden.datasets["soheil/new-name"] == {"x": 1}  # untouched
+    with pytest.raises(RuntimeError, match="500"):
+        kd.dataset_exists(FakeApi(missing_answer="500 Server Error"), "soheil/x")
 
 
 def test_the_script_reports_ok_or_error(tmp_path: Path, monkeypatch, capsys) -> None:  # noqa: ANN001

@@ -1639,3 +1639,9 @@ Append-only, newest at the bottom. One entry per iteration:
 - Infrastructure: `save_dataset.py`, `run_card.py --save-dataset`, `results_<label>.zip`, per-run
   report names; cells updated; the real Kaggle layout test is a cell (not run here).
 
+## Iteration 103: 2026-11-30 to 2026-12-01 (interactive)
+- Committed unchanged: G2 (E5 magnitude B3, flagged), P2 (A2), P3 (A3), P9 (A6 layers only).
+  A6 shares 2 of its 10 layers with E6 B2; A3's mix as registered (no per-parameter division).
+- RC-FBR cell (iii-b) passed (cause confirmed, 20 of 20 effective, cache v2); pilot cells given.
+- `save_dataset.py`: 403 for a new name read after a login check; token login; client pinned.
+

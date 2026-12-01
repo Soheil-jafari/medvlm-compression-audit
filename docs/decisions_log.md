@@ -725,6 +725,15 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-01 (agent; no setting changed).** RC-FBR cell (iii-b) passed: the diagnosis trial
+  logged `scale_overflow, pair_gradient` on updates 1-5 (the cause confirmed); the margin cache
+  replaced 4 probes (updates 39, 40, 63, 86; schedule `f2209e77fd79f33c`); the fixed trial had 20
+  of 20 updates effective, update 1 retried twice for `probe_gradient` (a term the control has
+  too); 21.6 s per update. The pilot (cell (iv)) can run. `save_dataset.py`: Kaggle answers 403
+  for a name that does not exist, so a 403 reads as "not visible" only after an authenticated call
+  (the user's dataset list); Kaggle's refusal of an existing name stays the guard and is reported
+  as such; a `KAGGLE_API_TOKEN` login is accepted; the cells pin the client at 2.2.5 (2.0.2 has
+  the same signatures for every call used).
 - **2026-11-30 (agent; results, no setting changed).** Committed unchanged (SHA-256 checked, no
   test number read): G2 (E5 magnitude B3: on G4's numbers, flagged; scale-only skips 1, 2, 5), P2
   (A2 B2: 881 units), P3 (A3 B2: 419 units, 5 whole layers holding 52.2 % of the removed
