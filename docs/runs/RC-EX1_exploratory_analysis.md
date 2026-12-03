@@ -50,7 +50,12 @@ quantity). Send `/kaggle/working/exploratory.zip` (the CSV files and `SUMMARY.md
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -85,7 +90,12 @@ flips equal the saved ones" for every audit.
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -229,7 +239,12 @@ have, a run found twice stops the analysis only if the copies differ):
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
@@ -259,7 +274,12 @@ estimate). Training answers only; no model, no evaluation output.
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
@@ -267,7 +287,7 @@ export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
 pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
 DATA=$(python scripts/find_inputs.py data) || exit 1
 python scripts/native_answer_patterns.py --data-root "$DATA" 2>&1 | tee /kaggle/working/native_patterns.txt
-echo "exit code: ${PIPESTATUS[0]}""
+echo "exit code: ${PIPESTATUS[0]}"
 cd /kaggle/working/medvlm-compression-audit && zip -qr /kaggle/working/native_patterns.zip results/exploratory/native_*.csv
 ls -l /kaggle/working/native_patterns.zip
 ```
@@ -276,6 +296,54 @@ Send `native_patterns.txt` and `native_patterns.zip` (phrases and counts only). 
 with "PRESENCE SET UNPARSED x % <= 5 %" (the supported candidate rules can then be recorded) or
 "> 5 %" (the remaining four-word patterns are listed above it); exit code 3 means fewer than 200
 presence answers (stop and report).
+
+**Done 2026-12-02** (at 45884b9; data commit 4038a6bb): presence set 4,531 answers, candidate
+0.4 % unparsed (passed); generic presence set 1.3 %. The zip was not written: the cell's `echo`
+line ended in a stray quote, so bash stopped there after the check (fixed 2026-12-03). The final
+parser is recorded (addition of 2026-12-02 to the note of 2026-11-25); cell (3g) reruns this
+check with it.
+
+#### (3g) The native readout on validation, and the check with the final parser (2026-12-03; CPU)
+
+A Kaggle **CPU** notebook on **account 3** (it holds `fbr-probe-answers-acc3`); Internet on; the
+Kaggle Secrets are not needed. Attach **D** `medcompress-data` and `fbr-probe-answers-acc3`.
+About 10-15 min (an estimate: the check took minutes; the readout reads 8 small files). Nothing to
+save as a dataset: send the zip.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+DATA=$(python scripts/find_inputs.py data) || exit 1
+ls -d /kaggle/input/*/ /kaggle/input/datasets/*/*/ 2>/dev/null   # the attached datasets
+python scripts/native_answer_patterns.py --data-root "$DATA" 2>&1 | tee /kaggle/working/native_patterns.txt
+echo "check exit code: ${PIPESTATUS[0]}"
+python scripts/native_readout_val.py --answers /kaggle/input 2>&1 | tee /kaggle/working/native_readout_val.txt
+echo "readout exit code: ${PIPESTATUS[0]}"
+cd /kaggle/working/medvlm-compression-audit && zip -qr /kaggle/working/native_readout_val.zip \
+  results/exploratory/native_*.csv results/exploratory/native_readout_val \
+  /kaggle/working/native_patterns.txt /kaggle/working/native_readout_val.txt
+ls -l /kaggle/working/native_readout_val.zip
+```
+
+Send `native_readout_val.zip` (aggregates, phrases and counts only; no sample id). The check's log
+ends with the line `FINAL PARSER (addition of 2026-12-02): presence set unparsed ...; generic
+presence set unparsed ...`. The readout prints one row per arm and finding (and macro) for the 8
+models, with the native yes-rate, sensitivity, specificity, balanced accuracy and unparsed count,
+the pre-registered parser's unparsed count, and the committed plain and operating-point readouts.
+It ends with `probes differing from the committed ones: none` (otherwise it names the runs whose
+probe counts differ from their committed `metrics.csv`; report them). Exit code 2: no decoded
+answers found (`fbr-probe-answers-acc3` not attached).
 
 **Still missing for a complete first pass (2026-11-25):**
 
@@ -303,7 +371,12 @@ where the models are. Save `/kaggle/working/outputs/` as `fbr-probe-answers-<acc
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps

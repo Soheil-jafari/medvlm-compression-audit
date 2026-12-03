@@ -81,7 +81,12 @@ One cell (Kaggle settings and inputs of section 2b; **Save Version -> Save & Run
 %%bash
 SEED=0   # this session's seed: 0, 1 or 2 (section 2b says who runs which)
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -207,3 +212,15 @@ benchmark peak 653,683 bytes (0.0124 %) above target x 1.03, flagged (note of 20
 1, 2 and 5 also skipped for the scale alone (addendum to the note of 2026-11-26). Hand-off
 `E5_seed0_magnitude_B3_outcomes` (dataset `e5-mag-b3-seed0`). Report
 `docs/runs/reports/run_report_RC-E5_seed0_magnitude_B3.md`.
+
+**G5: E5 Taylor at B1, seed 0 (commit b03c69f; account 3; received 2026-12-02, committed
+unchanged 2026-12-03, SHA-256 checked; no test number read).** All steps ok: run 146.1 min, test
+29.6 min, unfiltered test 47.1 min. 10 files under `results/E5/taylor/B1/seed0/` (`metrics.csv`
+135 rows; both test files 119 rows). k = 12 per layer (396 channel groups, layers 2-34), exactly
+the 12 lowest committed Taylor scores in every layer (checked; a subset of B2's and B3's removal).
+Search footprint 6,987,762,848, benchmark peak 6,987,470,496 (-292,352): inside the band on both
+measures, no flag. Only the five non-finite recovery updates (22, 30, 58, 106, 117) skipped; no
+scale-only skip. Recovery fingerprint a4c937ef3607ccad, as every pruning arm. Hand-off
+`E5_seed0_taylor_B1_outcomes` (dataset `e5-tay-b1-seed0`). Report
+`docs/runs/reports/run_report_RC-E5_seed0_taylor_B1.md`. With G5 the E5 grid of seed 0 is
+complete (three criteria x B1 / B2 / B3).

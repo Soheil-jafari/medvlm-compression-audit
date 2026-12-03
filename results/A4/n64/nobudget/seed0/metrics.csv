@@ -1,0 +1,5 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+A4:n64,,0,scoring_units,3204,,
+A4:n64,,0,scoring_calibration_images,64,,
+A4:n64,,0,scoring_seconds,2849.957496799,,
+A4:n64,,0,scoring_peak_gpu_bytes,8283643392.0,,

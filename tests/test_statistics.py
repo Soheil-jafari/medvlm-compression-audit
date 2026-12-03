@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -166,3 +167,18 @@ def test_lazy_resampling_matches_the_old_batched_draws() -> None:
     batched = np.random.default_rng(7).integers(0, 13, size=(20, 13))
     lazy = np.stack(list(resample_indices(13, 20, seed=7)))
     assert np.array_equal(batched, lazy)
+
+
+def test_result_files_are_ordered_the_same_on_every_platform(tmp_path: Path) -> None:
+    """Sorted by path parts, case-sensitive (2026-12-03): ``data`` after the upper-case arm
+    folders, as on Linux, also where paths compare case-insensitively (Windows)."""
+    from medcompress.evaluation.aggregate import iter_result_files
+
+    for folder in ("data", "E5/taylor/B1/seed0", "E5R/B2/seed0", "A4/n64/B2/seed0"):
+        (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / "data" / "summary.csv").write_text("metric,value\n")
+    for folder in ("E5/taylor/B1/seed0", "E5R/B2/seed0", "A4/n64/B2/seed0"):
+        (tmp_path / folder / "metrics.csv").write_text("experiment,budget,seed,metric,value\n")
+    order = [f.relative for f in iter_result_files(tmp_path)]
+    assert order == ["A4/n64/B2/seed0/metrics.csv", "E5/taylor/B1/seed0/metrics.csv",
+                     "E5R/B2/seed0/metrics.csv", "data/summary.csv"]  # fmt: skip

@@ -1645,3 +1645,13 @@ Append-only, newest at the bottom. One entry per iteration:
 - RC-FBR cell (iii-b) passed (cause confirmed, 20 of 20 effective, cache v2); pilot cells given.
 - `save_dataset.py`: 403 for a new name read after a login check; token login; client pinned.
 
+## Iteration 104: 2026-12-02 to 2026-12-03 (interactive)
+- Parser check passed (presence set 0.4 % unparsed). Addition of 2026-12-02 committed first: final
+  parser = supported candidate rules + `presence_of` (from training answers only), six zero-match
+  rules dropped, polyp-only presence set as a limitation. Then the code: `parse_native` is the
+  final parser, the readout unblocked, the check reports the final coverage, and
+  `scripts/native_readout_val.py` + RC-EX1 cell (3g) for FBR cell (i)'s validation answers.
+- Committed unchanged: G5 (E5 Taylor B1), P5 (A4 n64). No scale-only skips; both inside the band.
+  P6a's zip not received; P6b's cell given (stops until the scores are committed).
+- Every Kaggle cell retries `git clone` three times and stops with a clear line (P1: GitHub 504);
+  RC-EX1 cell (3f)'s stray quote fixed (why its zip was missing).

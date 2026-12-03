@@ -94,3 +94,7 @@ automatically if its benchmark peak lands above the bound. E6 B3 (G8): search fo
 expected; flagged by the same computed set. A2 B2, A3 B2 and A6 layers-only B2 are inside the band
 on both measures (benchmark minus search -1,820,672, -1,429,504 and -325,632 bytes).
 
+**Addendum of 2026-12-03.** E5 Taylor B1 (G5: search footprint 6,987,762,848, benchmark peak
+6,987,470,496, -292,352 bytes) and A4 n64 B2 (P5: 6,131,638,944 and 6,129,488,544, -2,150,400
+bytes) are inside the band on both measures; no flag.
+

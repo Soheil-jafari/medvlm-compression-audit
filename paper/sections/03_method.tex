@@ -185,7 +185,12 @@ order ranks positives above negatives well. We therefore read the probes at a pe
 operating point (a threshold at specificity 0.95 fitted on validation), report the plain sign
 readout as pre-registered, and add an exploratory native-format readout that parses the decoded
 answer in the dataset's style; differences between arms in the plain readout can reflect the
-answer format, and the clinical criterion scores this readout directly.
+answer format, and the clinical criterion scores this readout directly. The native parser's rules
+come from training answers only and were fixed before it read any evaluation answer: it leaves
+0.4\,\% of the 4,531 training answers to one-part yes/no polyp-presence questions unparsed. The
+training data hold no such questions about oesophagitis or ulcerative colitis, so for these the
+parser rests on the answers to general abnormality questions (``evidence of \dots'' / ``no
+significant \dots'').
 
 \subsection{Mask audit}
 To test whether a compressed model still looks at the lesion, we mask the lesion in

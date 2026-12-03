@@ -21,6 +21,10 @@ with its scores reused); the two test passes about 32 + 50 min; E7's clinical sc
 
 ## 2. The cell (every session)
 
+**Clone retried (2026-12-03):** every cell now tries `git clone` up to three times, 30 s apart,
+and stops at once with "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the
+cell" instead of running on without the repository (P1 lost its session to a GitHub 504).
+
 Kaggle settings: GPU T4 x2 for S0 (the smoke's lanes), one T4 is enough for the others (T4 x2
 costs the same quota, so keep it); Internet on; the Kaggle Secrets `KAGGLE_USERNAME`,
 `KAGGLE_KEY` (and `MEDCOMPRESS_SHARE_WITH`) attached (one-time setup: `docs/team_setup.md`,
@@ -30,7 +34,12 @@ and its dataset name in `SLUG` (and the `export` line when the row has one):
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -85,7 +94,8 @@ E7 and E10 jobs they read) are in `smoke_passed.yaml`; every session below can r
 
 Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teacher-cache`.
 
-**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30).
+**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5 (2026-12-03).
+**Scoring done, files to commit:** P6a (2026-12-02; its zip not yet received). **To rerun:** P1 (2026-12-02: GitHub answered 504 on the clone, nothing ran; rerun unchanged).
 
 | # | Account | ARGS | Inputs | Estimate | Save handoff/ as |
 |---|---|---|---|---|---|
@@ -107,7 +117,7 @@ Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teac
 | P4 | account 3 (after S0) | `--card RC-A4 --seed 0 --variant n32` | D, A, C | 4.4 h (scoring 0.4 h) | `a4-n32-b2-seed0` |
 | P5 | Soheil (after S0) | `--card RC-A4 --seed 0 --variant n64` | D, A, C | 4.8 h (scoring 0.8 h) | `a4-n64-b2-seed0` |
 | P6a | Amir (after S0) | A4 `n256` scoring only (cell below) | D, A | 3.3 h (scoring on 256 images) | nothing; send `results_to_commit/` |
-| P6b | Amir (after P6a is committed) | `--card RC-A4 --seed 0 --variant n256` | D, A, C | 4.0 h (its scores reused) | `a4-n256-b2-seed0` |
+| P6b | Amir (after P6a is committed) | `--card RC-A4 --seed 0 --variant n256` | D, A, C | 4.0 h (its scores reused; the cell in RC-A4 section 6 stops while they are not committed) | `a4-n256-b2-seed0` |
 | P7 | account 3 (after S0) | `--card RC-A5 --seed 0 --variant logprob_drop` | D, A, C | 4.0 h (E7's exact scores reused) | `a5-logprob-b2-seed0` |
 | P8 | Soheil (after S0) | `--card RC-A5 --seed 0 --variant kl` | D, A, C | 5.6 h (every unit scored exactly, about 1.6 h) | `a5-kl-b2-seed0` |
 | P9 | Amir (after S0) | `--card RC-A6 --seed 0 --variant layers_only` | D, A, C | 4.5 h | `a6-layers-b2-seed0` |
@@ -126,7 +136,12 @@ two test passes, so the committed benchmark is not measured again):
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -165,7 +180,12 @@ once committed):
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps

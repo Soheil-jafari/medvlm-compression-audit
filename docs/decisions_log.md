@@ -725,6 +725,15 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-03 (agent; results and infrastructure, no setting changed).** Committed unchanged
+  (SHA-256 checked, no test number read): G5 (E5 Taylor B1: k = 12, 396 channel groups, the
+  lowest Taylor scores per layer; inside the band; the E5 grid of seed 0 complete) and P5 (A4 n64
+  B2: 885 units from its own 64-image scores; inside the band). Neither has a scale-only skip.
+  P6a's scores are reported done but its zip has not arrived; P6b's cell stops until they are
+  committed. The Kaggle cells retry `git clone` three times (30 s apart) and stop with a clear
+  line (P1 lost a session to a GitHub 504); RC-EX1 cell (3f)'s stray quote fixed (it had stopped
+  the cell before its zip). The native readout on validation: `scripts/native_readout_val.py`,
+  RC-EX1 cell (3g).
 - **2026-12-02 (research lead; recorded 2026-12-03; addition to the note of 2026-11-25, before
   the native readout is computed on anything).** The presence-question check passed (candidate
   0.4 % unparsed on 4,531 presence answers). Final parser: `no_word` -> no; `evidence_or_yes`,
