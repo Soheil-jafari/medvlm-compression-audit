@@ -359,7 +359,7 @@ Every retry was a loss-scale overflow alone (every loss and margin finite); the 
 updates are the same in FBR and the control, so the two differ only in the margin term. The
 untrained Huber term of the control is about 6-12 from update 50 on, against 0.1-2.1 under FBR
 (the logs' 25-update lines). Committed: `results/exploratory/fbr/<label>/fbr_metrics.csv` (113
-rows each) and `training.json` for the labels `E5_magnitude`, `E5_activation`,
+rows each; the logs' 114 metrics include one whose value is NaN, which the writer skips) and `training.json` for the labels `E5_magnitude`, `E5_activation`,
 `E5_activation_sampling_only`, `E7`; each zip's `fbr_e2_diagnosis.json` equals the committed
 one and was not added again. `DATASET ERROR: no Kaggle login` in all four (no Secrets attached):
 the outputs are saved by hand as `fbr-pilot-<label>`.
@@ -459,8 +459,8 @@ files only; the cell prints how many test files it sees and never opens them).
 
 **Account 3** (it holds the pruned datasets: cell (i) ran all 8 models there). Attach
 `medcompress-data`, `e2-seed0-adapter`, `g2-b2-seed0-pruned-s1` (E5 magnitude),
-`g2-b2-seed0-pruned-s1b` (E5 activation), `g2-b2-seed0-pruned-s4` (E7), `fbr-probe-answers-acc3`;
-Kaggle Secrets and Internet on. About 2 h (an estimate: the validation pass about 0.6 h per arm,
+`g2-b2-seed0-pruned-s1b` (E5 activation), `g2-b2-seed0-pruned-s4` (E7); Kaggle
+Secrets and Internet on. About 2 h (an estimate: the validation pass about 0.6 h per arm,
 RC-EX1 section 3b). Validation only. The cell saves `/kaggle/working/outputs/rescored/` as
 `fbr-registered-val-outcomes`; if the log shows `DATASET ERROR`, save that folder by hand.
 
