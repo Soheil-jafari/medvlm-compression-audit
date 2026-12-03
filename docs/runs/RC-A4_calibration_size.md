@@ -141,14 +141,17 @@ recovery fingerprint a4c937ef3607ccad; level check -0.08 %; only the five non-fi
 skipped. Hand-off `A4_seed0_n64_outcomes` (dataset `a4-n64-b2-seed0`). Report
 `docs/runs/reports/run_report_RC-A4_seed0_n64.md`. Pass criteria of section 5: all met.
 
-**P6a: A4 n256 scoring only (session page cell; Amir; at 45884b9; reported 2026-12-02).** As the
-research lead reported it: 108 exact units plus 3,096 first-order units, 3,204 scored in 10,204 s,
-exit 0, `results/A4/n256/nobudget/seed0/unit_scores.csv`. **Not committed yet:** its
-`results_P6a_A4_n256_scoring.zip` was not among the files received on 2026-12-03. Once it is
-committed, P6b reuses the scores: stage 04 finds `unit_scores.csv` and its settings file in the
-clone with the same fingerprint (criterion settings, calibration size 256, the E2 seed-0 adapter
-digest, so `e2-seed0-adapter` must be attached) and prints "reusing ... (same settings)" instead of
-scoring. P6b's cell stops at once while the scores are not in the clone (below).
+**P6a: A4 n256 scoring only (session page cell; Amir; at 45884b9; received 2026-12-03 as
+`results_P6a.zip`, committed unchanged, SHA-256 checked).** Exit 0: 108 exact units plus 3,096
+first-order units, 3,204 scored in 10,204 s on 256 calibration images, peak 8.29 GB. 5 files under
+`results/A4/n256/nobudget/seed0/` (`unit_scores.csv` 3,204 rows, `unit_effects.csv` 9,612 rows,
+both settings files, `metrics.csv`: `scoring_calibration_images` 256). Its settings equal P5's
+except the calibration size and the variant name (the same criterion settings and E2 seed-0
+adapter digest). **P6b reuses them:** at this commit stage 04 computes the same fingerprint for
+`--variant n256` (checked on CPU with the stored adapter digest standing in for the attached
+adapter, which is on Kaggle only) and prints "reusing ... (same settings)" instead of scoring, as
+long as `e2-seed0-adapter` is attached. P6b's cell (below) also stops at once if the scores were
+missing from the clone.
 
 **P6b: A4 n256 at B2, seed 0** (Amir, after P6a is committed; about 4.0 h by estimate: the run
 without scoring took 141-164 min in RC-G2, plus the two test passes about 32 + 50 min). Inputs

@@ -729,8 +729,8 @@ must be logged here.
   (SHA-256 checked, no test number read): G5 (E5 Taylor B1: k = 12, 396 channel groups, the
   lowest Taylor scores per layer; inside the band; the E5 grid of seed 0 complete) and P5 (A4 n64
   B2: 885 units from its own 64-image scores; inside the band). Neither has a scale-only skip.
-  P6a's scores are reported done but its zip has not arrived; P6b's cell stops until they are
-  committed. The Kaggle cells retry `git clone` three times (30 s apart) and stop with a clear
+  P6a's n256 scores committed the same day (3,204 units on 256 images; settings equal to P5's
+  but the size), and P6b reuses them (fingerprint checked). The Kaggle cells retry `git clone` three times (30 s apart) and stop with a clear
   line (P1 lost a session to a GitHub 504); RC-EX1 cell (3f)'s stray quote fixed (it had stopped
   the cell before its zip). The native readout on validation: `scripts/native_readout_val.py`,
   RC-EX1 cell (3g).

@@ -94,8 +94,7 @@ E7 and E10 jobs they read) are in `smoke_passed.yaml`; every session below can r
 
 Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teacher-cache`.
 
-**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5 (2026-12-03).
-**Scoring done, files to commit:** P6a (2026-12-02; its zip not yet received). **To rerun:** P1 (2026-12-02: GitHub answered 504 on the clone, nothing ran; rerun unchanged).
+**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5, P6a (scores only; 2026-12-03). **Next for A4 n256:** P6b (its scores reused). **To rerun:** P1 (2026-12-02: GitHub answered 504 on the clone, nothing ran; rerun unchanged).
 
 | # | Account | ARGS | Inputs | Estimate | Save handoff/ as |
 |---|---|---|---|---|---|
@@ -117,7 +116,7 @@ Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teac
 | P4 | account 3 (after S0) | `--card RC-A4 --seed 0 --variant n32` | D, A, C | 4.4 h (scoring 0.4 h) | `a4-n32-b2-seed0` |
 | P5 | Soheil (after S0) | `--card RC-A4 --seed 0 --variant n64` | D, A, C | 4.8 h (scoring 0.8 h) | `a4-n64-b2-seed0` |
 | P6a | Amir (after S0) | A4 `n256` scoring only (cell below) | D, A | 3.3 h (scoring on 256 images) | nothing; send `results_to_commit/` |
-| P6b | Amir (after P6a is committed) | `--card RC-A4 --seed 0 --variant n256` | D, A, C | 4.0 h (its scores reused; the cell in RC-A4 section 6 stops while they are not committed) | `a4-n256-b2-seed0` |
+| P6b | Amir (P6a committed 2026-12-03) | `--card RC-A4 --seed 0 --variant n256` | D, A, C | 4.0 h (its scores reused; the cell in RC-A4 section 6 stops while they are not committed) | `a4-n256-b2-seed0` |
 | P7 | account 3 (after S0) | `--card RC-A5 --seed 0 --variant logprob_drop` | D, A, C | 4.0 h (E7's exact scores reused) | `a5-logprob-b2-seed0` |
 | P8 | Soheil (after S0) | `--card RC-A5 --seed 0 --variant kl` | D, A, C | 5.6 h (every unit scored exactly, about 1.6 h) | `a5-kl-b2-seed0` |
 | P9 | Amir (after S0) | `--card RC-A6 --seed 0 --variant layers_only` | D, A, C | 4.5 h | `a6-layers-b2-seed0` |

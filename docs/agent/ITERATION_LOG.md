@@ -1652,6 +1652,7 @@ Append-only, newest at the bottom. One entry per iteration:
   final parser, the readout unblocked, the check reports the final coverage, and
   `scripts/native_readout_val.py` + RC-EX1 cell (3g) for FBR cell (i)'s validation answers.
 - Committed unchanged: G5 (E5 Taylor B1), P5 (A4 n64). No scale-only skips; both inside the band.
-  P6a's zip not received; P6b's cell given (stops until the scores are committed).
+  P6a (A4 n256 scores, 3,204 units) committed unchanged; P6b reuses them (fingerprint checked
+  on CPU); P6b's cell given. P1's log confirms the GitHub 504 at the clone (nothing ran).
 - Every Kaggle cell retries `git clone` three times and stops with a clear line (P1: GitHub 504);
   RC-EX1 cell (3f)'s stray quote fixed (why its zip was missing).

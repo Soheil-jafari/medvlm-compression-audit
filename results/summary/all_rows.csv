@@ -740,6 +740,10 @@ A3,,0,scoring_units,3204.0,,,A3/nobudget/seed0/metrics.csv,val
 A3,,0,scoring_calibration_images,0.0,,,A3/nobudget/seed0/metrics.csv,val
 A3,,0,scoring_seconds,0.028577380999990964,,,A3/nobudget/seed0/metrics.csv,val
 A3,,0,scoring_peak_gpu_bytes,7518050816.0,,,A3/nobudget/seed0/metrics.csv,val
+A4:n256,,0,scoring_units,3204.0,,,A4/n256/nobudget/seed0/metrics.csv,val
+A4:n256,,0,scoring_calibration_images,256.0,,,A4/n256/nobudget/seed0/metrics.csv,val
+A4:n256,,0,scoring_seconds,10204.281496620999,,,A4/n256/nobudget/seed0/metrics.csv,val
+A4:n256,,0,scoring_peak_gpu_bytes,8285216256.0,,,A4/n256/nobudget/seed0/metrics.csv,val
 A4:n64,B2,0,num_parameters,3015362816.0,,,A4/n64/B2/seed0/efficiency.csv,
 A4:n64,B2,0,state_bytes,6030726304.0,,,A4/n64/B2/seed0/efficiency.csv,
 A4:n64,B2,0,peak_memory_bytes,6129488544.0,,,A4/n64/B2/seed0/efficiency.csv,

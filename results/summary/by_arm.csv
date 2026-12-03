@@ -740,6 +740,10 @@ A3,B2,val,token_f1,1,0.6254512987221639,,0.6254512987221639,0.6254512987221639,,
 A3,B2,val,yes_rate:oesophagitis,1,0.0,,0.0,0.0,,,1 seed
 A3,B2,val,yes_rate:polyp,1,0.0,,0.0,0.0,,,1 seed
 A3,B2,val,yes_rate:ulcerative_colitis,1,0.0,,0.0,0.0,,,1 seed
+A4:n256,,val,scoring_calibration_images,1,256.0,,256.0,256.0,,,1 seed
+A4:n256,,val,scoring_peak_gpu_bytes,1,8285216256.0,,8285216256.0,8285216256.0,,,1 seed
+A4:n256,,val,scoring_seconds,1,10204.281496620999,,10204.281496620999,10204.281496620999,,,1 seed
+A4:n256,,val,scoring_units,1,3204.0,,3204.0,3204.0,,,1 seed
 A4:n64,,val,scoring_calibration_images,1,64.0,,64.0,64.0,,,1 seed
 A4:n64,,val,scoring_peak_gpu_bytes,1,8283643392.0,,8283643392.0,8283643392.0,,,1 seed
 A4:n64,,val,scoring_seconds,1,2849.957496799,,2849.957496799,2849.957496799,,,1 seed
