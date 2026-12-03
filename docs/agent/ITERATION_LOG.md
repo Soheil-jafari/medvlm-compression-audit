@@ -1661,4 +1661,6 @@ Append-only, newest at the bottom. One entry per iteration:
   folds from the label counts). The gate needs the `fbr-pilot-*` datasets, the registered
   arms' validation outcomes (not in any known dataset: RC-FBR cell (v-a)) and
   `fbr-probe-answers-acc3`; cell (v-b) runs it. Report rows carry the native-format readout.
-  Second amendment drafted, not committed. P9's repeat run recorded (RC-A6, methods text).
+  P9's repeat run recorded (RC-A6, methods text). Second amendment (the reading of the pilot
+  and the follow-up, applies only if the gate passes) committed before the gate runs. The
+  pilot's missing 114th metric is `lesion_mask_margin_effect` (NaN, as in every 3B arm).

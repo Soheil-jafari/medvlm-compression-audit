@@ -14,8 +14,9 @@ is RC-EX1 cell (3g) (CPU, account 3), which also reruns the check with the final
 P5 and P6a (A4 n256 scores) committed; P6b next (scores reused). Cells retry the clone three times and stop
 clearly. FBR pilot (cell (iv), four arms) committed: 154 of 157 updates effective in each. The
 gate (cell (v-b), CPU) waits for the `fbr-pilot-*` datasets and the registered arms' validation
-outcomes (the RC-G2 outputs if kept, else cell (v-a)); the second amendment is drafted for the
-research lead, not committed. P9's accidental repeat run reproduced every quality metric
+outcomes (cell (v-a); the old RC-G2 outputs are not searched); the second amendment is drafted for the
+research lead and committed before the gate (second amendment of 2026-12-03, applies only if
+the gate passes; registered outcomes from cell (v-a)). P9's accidental repeat run reproduced every quality metric
 (recorded, not committed). Next: cell (3g)'s zip; the gate; P1 rerun; P6b; the remaining
 phase-B runs.
 

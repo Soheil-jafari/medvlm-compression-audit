@@ -359,7 +359,9 @@ Every retry was a loss-scale overflow alone (every loss and margin finite); the 
 updates are the same in FBR and the control, so the two differ only in the margin term. The
 untrained Huber term of the control is about 6-12 from update 50 on, against 0.1-2.1 under FBR
 (the logs' 25-update lines). Committed: `results/exploratory/fbr/<label>/fbr_metrics.csv` (113
-rows each; the logs' 114 metrics include one whose value is NaN, which the writer skips) and `training.json` for the labels `E5_magnitude`, `E5_activation`,
+rows each; the logs' 114 metrics include `lesion_mask_margin_effect`, whose value is NaN and
+which the writer skips: expected, as in every 3B-student arm, because a masked image can give a
+non-finite margin; note of 2026-11-25, `docs/decisions/audit_nonfinite_2026-11-25.md`) and `training.json` for the labels `E5_magnitude`, `E5_activation`,
 `E5_activation_sampling_only`, `E7`; each zip's `fbr_e2_diagnosis.json` equals the committed
 one and was not added again. `DATASET ERROR: no Kaggle login` in all four (no Secrets attached):
 the outputs are saved by hand as `fbr-pilot-<label>`.
@@ -444,18 +446,15 @@ the attached outcomes' audit flips stops the analysis.
   `probe_answers_val.npz`). They are needed: without them nothing can be computed;
 - the registered recoveries' probe answers and audit reruns: `fbr-probe-answers-acc3`;
 - the registered recoveries' **validation `outcomes.npz`** of E5 magnitude, E5 activation and
-  E7 at B2. No dataset is known to hold them (RC-EX1 section 3b): either the RC-G2 notebook
-  versions that ran their stage 06 kept them (Soheil's session-1 resume of 2026-11-19 for both E5
-  arms, Amir's session 4 of 2026-11-19 for E7; RC-EX1's table gives the paths), and then those
-  outputs are attached, or cell (v-a) scores them again.
+  E7 at B2. No dataset is known to hold them (RC-EX1 section 3b); cell (v-a) scores them again
+  (research lead, 2026-12-03: the old RC-G2 notebook outputs are not searched).
 
 The probe-answer files also hold each probe's margin, but the gate compares against the
-registered run's own validation outcomes, as written; using the probe-answer margins instead
-would be a change of input decided after the pilot, so it is not done without the research
-lead's approval and a dated entry. Attach no test-outcome bundle (the gate reads validation
+registered run's own validation outcomes, as written; the probe-answer margins are not used
+as a stand-in (research lead, 2026-12-03). Attach no test-outcome bundle (the gate reads validation
 files only; the cell prints how many test files it sees and never opens them).
 
-#### (v-a) Only if the RC-G2 outputs were not kept: the three validation passes (GPU, one T4)
+#### (v-a) The registered arms' three validation passes (GPU, one T4)
 
 **Account 3** (it holds the pruned datasets: cell (i) ran all 8 models there). Attach
 `medcompress-data`, `e2-seed0-adapter`, `g2-b2-seed0-pruned-s1` (E5 magnitude),
@@ -510,8 +509,7 @@ validation rows (expected about 0).
 
 A Kaggle **CPU** notebook on **account 3**; Internet on; no Secrets needed. Attach the four
 `fbr-pilot-*` datasets (shared with account 3 by whoever saved them), `fbr-probe-answers-acc3`,
-and the registered validation outcomes (the kept RC-G2 outputs, or `fbr-registered-val-outcomes`
-from (v-a)). About 20-30 min (an estimate: the 10,000-resample image-cluster bootstrap, five
+and `fbr-registered-val-outcomes` from (v-a). About 20-30 min (an estimate: the 10,000-resample image-cluster bootstrap, five
 paired comparisons, took about 4 min on a laptop CPU on a synthetic 681-probe fixture).
 
 ```bash
@@ -562,8 +560,9 @@ only; no sample id. The cell stops before the analysis and names what is not att
 ## 5. How the result is read
 
 The gate of the decision file, section 7, as written. A failed gate is a result; no coefficient,
-recipe or threshold is searched. If it passes, a second dated amendment comes before any FBR run
-on the other arms or any test evaluation.
+recipe or threshold is searched. If it passes, the second amendment of 2026-12-03 (decision
+file, section 15; committed before the gate ran) says which recipe goes forward and the
+follow-up's scope; its code is written only after the research lead confirms the gate's result.
 
 ## 6. Run report (filled by the person who ran it)
 

@@ -725,6 +725,19 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-03 (research lead; second amendment to the FBR study, committed before the gate
+  runs).** Applies only if the gate passes. The reading of the FBR-minus-control interval on
+  delta R is fixed for every case (contains 0 or wholly below 0: sampling-only; wholly above 0:
+  FBR), with the carried recipe's own row required to pass every gate item; carrying
+  sampling-only forward departs from the study's section 10 and is chosen after the pilot's
+  full-validation rows were seen. Required E2 + recipe reference (LoRA on the unpruned E2, a
+  memory smoke first); the recipe on the 7 B2 arms plus E2, thresholds from all of validation,
+  each tested once, every model saved as a hand-off for PolypGen; a CPU rebuild check for E6,
+  E5R and E7U; the framing (a second factor; the probe-task and format confounds). The
+  registered arms' validation outcomes come from RC-FBR cell (v-a), not the old RC-G2 outputs
+  and not the probe-answer margins. Follow-up code waits for the research lead's confirmation
+  after the gate. Pre-registration section 10; `docs/decisions/fbr_study_2026-11-22.md`,
+  section 15.
 - **2026-12-03 (agent; FBR pilot results and the gate's inputs, no setting changed).** The four
   FBR pilot runs (cell (iv); validation only) committed unchanged (SHA-256 checked):
   `fbr_metrics.csv` and `training.json` per arm; 157 updates, 154 effective in every arm (35,

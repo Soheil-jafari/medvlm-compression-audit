@@ -652,6 +652,38 @@ Addendum of 2026-11-29 (research lead): the dagger also marks these runs in ever
 that lists them (the updates and protected-layers tables), and E5 magnitude B3 if its benchmark
 peak lands above the bound as well.
 
+### Second amendment of 2026-12-03 (research lead) to the FBR study: the reading of the pilot and the follow-up, before the gate runs
+
+**Applies only if the FBR gate passes.** Recorded and committed on 2026-12-03, before the
+pilot's gate (RC-FBR cell (v-b)) has run: no cross-fitted gate quantity, interval or verdict has
+been computed or read. The pilot's full-validation rows had been read, so the recipe choice is
+made after seeing validation results and is reported as such.
+
+1. **Which recipe goes forward.** From the paired 95 % interval of FBR minus sampling-only on
+   delta R (E5 activation): contains 0, sampling-only (the locked rule); wholly below 0,
+   sampling-only (a fortiori); wholly above 0, FBR. The carried recipe's own row against the
+   registered recovery must pass every gate item; if not, nothing is carried forward and the
+   research lead decides. Carrying sampling-only forward departs from the study's section 10
+   ("FBR is applied to every B2 pruning arm"). FBR's results (margins closer to E2's, a higher
+   lesion-mask effect) stay as pilot findings.
+2. **Uncompressed reference (required):** E2 + the carried recipe, a new LoRA r16 on the
+   unpruned E2 seed 0 with E5's recovery section, the same 157 updates and probe schedule; a
+   smoke run measures its memory first. E2 + FBR only if FBR is the carried recipe (it is then
+   this reference).
+3. **Scope:** the carried recipe on the 7 B2 pruning arms (E5 x 3, E5R, E6, E7, E7U) plus the E2
+   reference, seed 0; a CPU rebuild check for E6, E5R and E7U first; thresholds fitted on all
+   validation images (specificity 0.95); each model evaluated once on the filtered and the
+   unfiltered test, and on PolypGen (polyp endpoints only) when it arrives; every model saved as
+   a hand-off (the adapter, with a reload check, or the merged model) so PolypGen needs no
+   retraining. About 28 T4 GPU hours (an estimate).
+4. **Framing:** the recipe is a second factor (the recovery data), not a fix of the audit;
+   quantization arms get no recovery, so cross-family comparisons stay on the registered
+   recovery; the probe-task and format confounds are stated plainly.
+
+No pre-registered metric, rule, threshold or weight changes. Follow-up code is written only
+after the research lead confirms the gate's result. `docs/decisions/fbr_study_2026-11-22.md`,
+section 15.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result
