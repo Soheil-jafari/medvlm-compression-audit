@@ -594,6 +594,28 @@ output; until then the readout is not computed. Observation (validation, explora
 leave 0 of 681 probe answers unparsed by the pre-registered parser, E2 415 and the generic arms
 296-501. `docs/decisions/native_readout_2026-11-25.md`.
 
+**Addition of 2026-12-02 to the note of 2026-11-25 (research lead; recorded 2026-12-03): the final
+native parser, before the readout touches any evaluation output.** The presence-question check
+(RC-EX1 cell (3f), training answers only) passed: on 4,531 presence answers the candidate read
+yes 202, no 4,311, unparsed 18 (0.4 %, at most 5 %). The final parser keeps the candidate's rules
+with matches there, negation first: `no_word` -> no (4,311); `evidence_or_yes` (64),
+`count_noun` (122), `noun_present` (16) -> yes. It adds **`presence_of`** -> yes (an answer
+starting "presence of", only without a negation word in its first clause), taken from training
+answers only: all 50 unparsed answers of the generic presence set (one-part yes/no questions about
+abnormalities in general) start "presence of ...", all affirmative, and no other unparsed pattern
+there has more than 2 answers. The six candidate rules with no match on the presence set are
+dropped. Coverage (training): presence set unparsed 0.4 % (presence_of adds no match there);
+generic presence set unparsed 1.3 % under the candidate (yes 2,137, no 1,774, unparsed 51),
+expected 0.03 % (1 of 3,962) with `presence_of` if none of the 50 holds a negation word in its
+first clause, exact counts from cell (3f)'s rerun. **Limitation:** the presence selection kept
+polyp questions only (polyp 4,531; oesophagitis 0; ulcerative colitis 0): the training data have
+no one-part yes/no presence questions about the two rare findings, so for oesophagitis and
+ulcerative colitis the parser's coverage rests on the generic presence answers ("evidence of
+..." / "no significant ..."), consistent with E2's decoded answers ("evidence of ulcerative
+colitis", "No evidence of oesophagitis"); both sets' coverage is reported side by side. The
+readout is unblocked; first use: FBR cell (i)'s validation answers. Pre-registered metrics and
+parser unchanged; exploratory. `docs/decisions/native_readout_2026-11-25.md`.
+
 ### Note of 2026-11-26 (research lead): FBR implementation fixes before the pilot
 
 Cell (iii)'s trial skipped updates 1-5: the paired term's margin gradient was taken at the full

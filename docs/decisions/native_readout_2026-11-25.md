@@ -151,3 +151,66 @@ validation split only; no verdict changes. For the discussion: **a pruning crite
 probe's readout can change the model's answer format.** The first-token table and, once the
 parser is recorded, the native readout list E7 and E7U next to the E5 arms (`READOUT_ORDER`).
 
+
+## Addition of 2026-12-02 (research lead; recorded 2026-12-03): the final parser
+
+Recorded **before** the readout is computed on any evaluation output (FBR cell (i)'s answers
+included).
+
+**The check passed.** RC-EX1 cell (3f) (account with `medcompress-data`, commit 4038a6bb of the
+shared data; training answers only): 106,627 training questions, 4,531 kept as presence
+questions (removed in order: names a finding 59,508; yes/no form 21,908; presence wording 968;
+not about removal 6,821; single part 12,891). On those answers the initial parser (2026-11-25)
+read yes 64, no 4,311, unparsed 156; the candidate yes 202, no 4,311, unparsed 18: **0.4 %, at or
+below 5 %.** Candidate rules with matches: `no_word` 4,311, `evidence_or_yes` 64, `count_noun`
+122, `noun_present` 16; the other six (`none`, `there_is_no`, `not_absent`, `there_is`,
+`image_shows`, `present_word`) matched nothing. The 18 left unparsed: "polyps not completely
+excised" 10, "polyps remaining in the" 4, "incomplete polyp removal noted" 2, "polyps remaining in
+colonic" 1, "incomplete removal of polyp" 1.
+
+**The generic presence set** (one-part yes/no presence questions about abnormalities in general,
+reported beside it, never mixed in): 3,962 answers; the candidate read yes 2,137, no 1,774,
+unparsed 51 (1.3 %). "evidence of" 1,940 -> yes; "no significant" 1,713 -> no. Of the 51 unparsed,
+50 begin "presence of ..." ("presence of colonic polyp" 26, "presence of a colonic" 19, "presence
+of a single" 2, "presence of a small" 2, "presence of a benign" 1), all affirmative; the other is
+"inflammation of the esophagus" (1).
+
+**The final parser** (`native_readout.parse_native`, `FINAL_RULES`), on the lower-cased answer with
+leading non-letters dropped, in this order:
+
+1. `no_word`: starts with the word "no" -> **no**;
+2. `evidence_or_yes`: starts with "evidence of" or the word "yes" -> **yes**;
+3. `count_noun`: a count or quantifier within four words of a finding noun -> **yes**;
+4. `noun_present`: a finding noun followed within three words by a presence word -> **yes**;
+5. **`presence_of`** (added here): starts with "presence of" -> **yes**;
+6. anything else -> unparsed (counted, wrong for positives and negatives).
+
+Rules 3-5 apply only when the first clause (up to the first . , ;) holds no negation word;
+otherwise the answer is unparsed, never "no" (negation checked first, as built). `presence_of`
+comes from training answers only (the 50 generic presence answers above), is decided before any
+readout, and is the only unparsed pattern with more than 2 answers there. The six rules without a
+match are dropped, as the rule of 2026-11-29 said ("its rules with matches"); dropping a rule
+that never decided an answer changes no reading.
+
+**Coverage with the final parser (training).** Presence set: unchanged from the candidate,
+unparsed 18 of 4,531 (0.4 %); `presence_of` matches none of them. Generic presence set: expected
+unparsed 1 of 3,962 (0.03 %; yes 2,187, no 1,774) if none of the 50 "presence of" answers holds a
+negation word in its first clause (the check printed their first four words only); at most 51
+(1.3 %). The rerun of cell (3f) prints the final parser's exact coverage and rule matches for both
+sets (`FINAL PARSER (addition of 2026-12-02): ...`); they are added here when it is committed.
+
+**Limitation.** The presence selection kept **polyp questions only** (per finding: polyp 4,531;
+oesophagitis 0; ulcerative colitis 0; the question classes: polyp removal status 2,098, polyp
+count 1,269, polyp size 1,164). The training data hold no one-part yes/no presence questions about
+the two rare findings. So for oesophagitis and ulcerative colitis the parser's coverage rests on
+the generic presence answers ("evidence of ..." / "no significant ..."), which is consistent with
+E2's decoded answers ("evidence of ulcerative colitis", "No evidence of oesophagitis"; section
+"What FBR cell (ii) showed"). Both sets' coverage is reported side by side wherever the parser's
+coverage is cited.
+
+**The readout is unblocked** (`PARSER_RECORDED = "2026-12-02"`). First use: FBR cell (i)'s
+validation answers (dataset `fbr-probe-answers-acc3`; E2, E5 magnitude / activation / Taylor, E6,
+E5R, E7, E7U), per finding and arm: yes-rate, sensitivity, specificity, balanced accuracy and
+unparsed count, next to the pre-registered plain and operating-point readouts (RC-EX1 cell (3g)).
+The FBR pilot's reported-only native item (`decoded_macro_ba_native`) uses the same parser; the
+gate verdict still uses the locked parser. Exploratory; validation only; no verdict changes.

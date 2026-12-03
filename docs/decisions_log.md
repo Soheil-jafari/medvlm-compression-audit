@@ -725,6 +725,16 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-02 (research lead; recorded 2026-12-03; addition to the note of 2026-11-25, before
+  the native readout is computed on anything).** The presence-question check passed (candidate
+  0.4 % unparsed on 4,531 presence answers). Final parser: `no_word` -> no; `evidence_or_yes`,
+  `count_noun`, `noun_present` and the new `presence_of` -> yes (the last three only without a
+  negation word in the first clause); the six candidate rules without a match dropped.
+  `presence_of` comes from training answers only (the 50 unparsed generic presence answers, all
+  "presence of ...", all affirmative). Limitation recorded: the presence set holds polyp questions
+  only, so the rare findings' coverage rests on the generic presence answers. Readout unblocked;
+  first on FBR cell (i)'s validation answers. Pre-registered metrics and parser unchanged.
+  `docs/decisions/native_readout_2026-11-25.md`.
 - **2026-12-01 (agent; no setting changed).** RC-FBR cell (iii-b) passed: the diagnosis trial
   logged `scale_overflow, pair_gradient` on updates 1-5 (the cause confirmed); the margin cache
   replaced 4 probes (updates 39, 40, 63, 86; schedule `f2209e77fd79f33c`); the fixed trial had 20
