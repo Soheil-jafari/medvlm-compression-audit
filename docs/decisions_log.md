@@ -725,6 +725,20 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-03 (agent; FBR pilot results and the gate's inputs, no setting changed).** The four
+  FBR pilot runs (cell (iv); validation only) committed unchanged (SHA-256 checked):
+  `fbr_metrics.csv` and `training.json` per arm; 157 updates, 154 effective in every arm (35,
+  47, 92 skipped, the same in FBR and the control); scale-only retries listed in the card. The
+  logs' `folds: 2` is the input check's fixed setting, not the gate's fold decision; from the
+  validation label counts the gate's rule gives 3 folds (card, cell (iv)). The locked gate needs
+  per-probe arrays the zips do not hold, and the registered recoveries' validation outcomes,
+  which no known dataset holds: RC-FBR cell (v-a) scores them again if the RC-G2 outputs were
+  not kept, and cell (v-b) runs the gate as written. The gate's per-finding report also carries
+  the native-format readout (reported only, never a gate input; note of 2026-11-25). The second
+  amendment is drafted for the research lead and not committed. P9's accidental second run
+  (RC-A6 layers_only, 2026-12-01, at 45884b9) reproduced every quality metric, the unit choice
+  and the footprint of the committed run (only timings differ); recorded as a repeat-run check
+  in the card and the methods text, not committed as a result.
 - **2026-12-03 (agent; results and infrastructure, no setting changed).** Committed unchanged
   (SHA-256 checked, no test number read): G5 (E5 Taylor B1: k = 12, 396 channel groups, the
   lowest Taylor scores per layer; inside the band; the E5 grid of seed 0 complete) and P5 (A4 n64

@@ -137,3 +137,15 @@ search footprint (6,063,998,624) and benchmark peak (6,063,672,992) equal E6 B2'
 decoder layer has the same size (77,076,992 parameters): 10 whole layers give one footprint,
 whichever they are. Hand-off `A6_seed0_layers_only_outcomes` (dataset `a6-layers-b2-seed0`).
 Report `docs/runs/reports/run_report_RC-A6_seed0_layers_only.md`.
+
+**Repeat-run check (2026-12-03; not committed as a result).** Amir's P9 ran a second time, by
+mistake in place of P1: 2026-12-01 19:47 UTC at 45884b9 (the first run: 2026-11-30 at cdb962e),
+another Kaggle session. Compared with the committed files: `metrics.csv` 134 rows, identical
+except `recovery_seconds` and `evaluation_seconds`, so the unit choice (`removed_layers`,
+`removed_kv_groups`, `removed_channel_groups`), the footprint and every validation quality metric
+reproduced exactly; `efficiency.csv` 13 rows, the footprint and peak memory identical, only the
+timing rows differ (`benchmark_seconds`, cold and warm latency, throughput, energy per sample);
+both test files 119 rows each, identical except `evaluation_seconds` (compared by key and
+equality only; no test number read). The rerun's files stay out of the repo; the committed run
+stands. Recorded in the methods text (`paper/sections/03_method.tex`, Repeatability). P1 is still
+to rerun.

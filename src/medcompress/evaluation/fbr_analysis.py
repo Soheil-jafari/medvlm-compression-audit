@@ -535,12 +535,19 @@ def paired_bootstrap(
 
 def report_rows(model: ModelArrays, plan: FoldPlan, order: Sequence[str]) -> list[dict[str, Any]]:
     """Per finding: counts with denominators, confusion matrices at the native threshold
-    (m >= 0) and at the cross-fitted operating point, AUROC, AP, NLL, Brier, ECE."""
+    (m >= 0) and at the cross-fitted operating point, AUROC, AP, NLL, Brier, ECE; with decoded
+    texts, the native-format readout too (``native_format_*``; reported only, never a gate
+    input)."""
     o = model.outcomes
     ids, findings = o["probe_sample_ids"], o["probe_findings"]
     truth, margin = o["probe_truth"].astype(bool), o["probe_margin"].astype(float)
     yes_op = crossfit(findings, truth, margin, plan.folds(ids), order, plan.k)
     p = _sigmoid(margin)
+    from medcompress.evaluation.native_readout import native_rates, parse_native, readout_allowed
+
+    readings = None  # the native-format readout, reported only (note of 2026-11-25)
+    if readout_allowed() and model.answers is not None and "probe_decoded_text" in model.answers:
+        readings = [parse_native(str(t)) for t in model.answers["probe_decoded_text"]]
     rows = []
     for f in order:
         r = findings == f
@@ -551,6 +558,10 @@ def report_rows(model: ModelArrays, plan: FoldPlan, order: Sequence[str]) -> lis
         if model.answers is not None:
             for key, value in decoded_rates(truth[r], model.answers["probe_decoded"][r]).items():
                 row[f"decoded_{key}"] = value
+        if readings is not None:
+            picked = [readings[i] for i in np.flatnonzero(r)]
+            for key, value in native_rates(truth[r], picked).items():
+                row[f"native_format_{key}"] = value
         row["auroc"] = auroc(truth[r], margin[r])
         row["ap"] = average_precision(truth[r], margin[r])
         row.update(calibration(truth[r], p[r]))

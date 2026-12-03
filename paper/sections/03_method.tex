@@ -176,6 +176,13 @@ the cached teacher outputs, on the same data subset, for the same number of step
 and with the same hyper-parameters, checked by a configuration fingerprint.
 \todo{recovery hyper-parameters once fixed}
 
+\paragraph{Repeatability.} One pruning run was repeated by accident, which serves as a check
+that a run is reproducible: the layers-only ablation (\expid{A6}, B2, seed 0) ran again in a
+different Kaggle session at a later code commit. It chose the same units, reached the same
+footprint and peak memory, and reproduced every quality metric exactly (all 134 validation
+metrics and every metric on both test splits). Only the wall-clock timings, and the latency,
+throughput and energy measured from them, differed.
+
 \paragraph{The yes/no readout.} The probes are read from the first answer position: the
 log-probability of every single-token spelling of ``yes'' against every spelling of ``no''.
 Our students answer in the dataset's descriptive style (``evidence of polypoid lesion'', ``No

@@ -140,6 +140,24 @@ def test_the_gate_and_the_paired_bootstrap() -> None:
     assert {r["finding"] for r in rows} == set(ORDER)
     assert all(r["native_tp"] + r["native_fn"] == r["operating_tp"] + r["operating_fn"]
                for r in rows)  # fmt: skip
+    assert not any(k.startswith("native_format_") for r in rows for k in r)  # no decoded texts
+
+
+def test_the_report_rows_carry_the_native_format_readout_per_finding() -> None:
+    a = _arrays(n_images=30)
+    plan = fa.assign_folds(a["probe_sample_ids"], a["probe_findings"], a["probe_truth"], ORDER,
+                           k=2, min_per_class=1)  # fmt: skip
+    texts = np.array(["Yes, there is." if t else "No." for t in a["probe_truth"]])
+    texts[0] = "Maybe."  # one unparsed answer
+    answers = {**_answers(a), "probe_decoded_text": texts}
+    rows = fa.report_rows(fa.ModelArrays("x", a, answers), plan, ORDER)
+    first = a["probe_findings"][0]
+    for row in rows:
+        r = a["probe_findings"] == row["finding"]
+        assert row["native_format_probes"] == int(r.sum())
+        assert row["native_format_unparsed"] == (1 if row["finding"] == first else 0)
+        if row["finding"] != first:
+            assert row["native_format_balanced_accuracy"] == 1.0
 
 
 def _save(folder, arrays, answers=None) -> None:  # noqa: ANN001

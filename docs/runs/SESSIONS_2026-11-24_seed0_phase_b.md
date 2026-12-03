@@ -94,7 +94,7 @@ E7 and E10 jobs they read) are in `smoke_passed.yaml`; every session below can r
 
 Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teacher-cache`.
 
-**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5, P6a (scores only; 2026-12-03). **Next for A4 n256:** P6b (its scores reused). **To rerun:** P1 (2026-12-02: GitHub answered 504 on the clone, nothing ran; rerun unchanged).
+**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5, P6a (scores only; 2026-12-03). **Next for A4 n256:** P6b (its scores reused). **To rerun:** P1 (2026-12-02: GitHub answered 504 on the clone, nothing ran; rerun unchanged; on 2026-12-01 Amir's notebook started P9 again by mistake instead of P1: a repeat-run check, recorded in the RC-A6 card, not a result).
 
 | # | Account | ARGS | Inputs | Estimate | Save handoff/ as |
 |---|---|---|---|---|---|

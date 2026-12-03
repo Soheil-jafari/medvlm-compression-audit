@@ -1656,3 +1656,9 @@ Append-only, newest at the bottom. One entry per iteration:
   on CPU); P6b's cell given. P1's log confirms the GitHub 504 at the clone (nothing ran).
 - Every Kaggle cell retries `git clone` three times and stops with a clear line (P1: GitHub 504);
   RC-EX1 cell (3f)'s stray quote fixed (why its zip was missing).
+- FBR pilot (four arms, validation) committed unchanged: 154 of 157 updates effective in each
+  (35, 47, 92 skipped in all). `folds: 2` in the logs is the input check's, not the gate's (3
+  folds from the label counts). The gate needs the `fbr-pilot-*` datasets, the registered
+  arms' validation outcomes (not in any known dataset: RC-FBR cell (v-a)) and
+  `fbr-probe-answers-acc3`; cell (v-b) runs it. Report rows carry the native-format readout.
+  Second amendment drafted, not committed. P9's repeat run recorded (RC-A6, methods text).

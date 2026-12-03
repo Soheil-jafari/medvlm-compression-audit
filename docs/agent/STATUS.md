@@ -12,7 +12,12 @@ to the note of 2026-11-25: the supported candidate rules plus `presence_of`; pol
 set, a limitation) and the readout unblocked; its first use, FBR cell (i)'s validation answers,
 is RC-EX1 cell (3g) (CPU, account 3), which also reruns the check with the final parser. G5,
 P5 and P6a (A4 n256 scores) committed; P6b next (scores reused). Cells retry the clone three times and stop
-clearly. Next: cell (3g)'s zip; the FBR pilot (cell (iv)); P1 rerun; the remaining phase-B runs.
+clearly. FBR pilot (cell (iv), four arms) committed: 154 of 157 updates effective in each. The
+gate (cell (v-b), CPU) waits for the `fbr-pilot-*` datasets and the registered arms' validation
+outcomes (the RC-G2 outputs if kept, else cell (v-a)); the second amendment is drafted for the
+research lead, not committed. P9's accidental repeat run reproduced every quality metric
+(recorded, not committed). Next: cell (3g)'s zip; the gate; P1 rerun; P6b; the remaining
+phase-B runs.
 
 **Before (2026-12-01, iteration 103).** G2, P2, P3, P9 committed (2026-11-30). RC-FBR cell (iii-b)
 passed; the pilot (cell (iv), four notebooks) runs next. `save_dataset.py` reads Kaggle's 403 for
