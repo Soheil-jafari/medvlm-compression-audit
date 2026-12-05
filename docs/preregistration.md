@@ -634,6 +634,7 @@ so the cause is inferred): E5 activation B3 updates 1 and 2, E5 Taylor B3 update
 2; E5 magnitude B1 none. This supersedes "only in E6 at B2". The results stand as registered.
 Addendum of 2026-11-29: E6 B3 (G8) updates 1, 2 and 3 as well.
 Addendum of 2026-11-30: E5 magnitude B3 (G2) updates 1, 2 and 5 as well.
+Addendum of 2026-12-05: A5 kl B2 (P8) update 6 and E6 B1 (G7) updates 1 and 2 as well.
 
 ### Note of 2026-11-28 (research lead): stage-07 benchmark peaks just above target x 1.03
 
@@ -651,6 +652,8 @@ them. An excess above 0.1 % goes to the research lead first.
 Addendum of 2026-11-29 (research lead): the dagger also marks these runs in every appendix table
 that lists them (the updates and protected-layers tables), and E5 magnitude B3 if its benchmark
 peak lands above the bound as well.
+Addendum of 2026-12-05: A5 kl B2 (P8) is flagged as well (benchmark peak 34,120 bytes, +0.0006 %,
+above target x 1.03; search footprint inside the band).
 
 ### Second amendment of 2026-12-03 (research lead) to the FBR study: the reading of the pilot and the follow-up, before the gate runs
 

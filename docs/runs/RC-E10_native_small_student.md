@@ -189,3 +189,9 @@ Reported by Soheil on 2026-11-14 (run on account 3). All steps ok.
   (uploaded on 2026-11-15 from the RC-E10 version's output: Kaggle attaches only a notebook's
   latest version).
 - Anything unusual: nothing reported.
+
+**X1: E10's test evaluation (session page cell X1; received 2026-12-05, committed unchanged,
+SHA-256 checked; no test number read).** Both splits written: `results/E10/nobudget/seed0/
+metrics_test.csv` and `metrics_test_unfiltered.csv`, 120 rows each (the non-finite drop list
+applied as for every arm). Outcomes saved as `e10-test-outcomes` (`DATASET OK`). The committed
+validation and benchmark were not measured again. The code commit is not in the log.

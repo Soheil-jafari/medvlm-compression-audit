@@ -121,3 +121,15 @@ Check before committing: `git status` shows no images, adapters, checkpoints or
 - Per run: wall time of scoring / search / recovery / evaluation, peak GPU memory:
 - Names of the private datasets with the `outcomes*.npz` files:
 - Anything unusual (errors, retries, changed settings):
+
+**P1: A1 at B2, seed 0 (commit 0796190; Amir; received 2026-12-05, committed unchanged, SHA-256
+checked; no test number read).** All steps ok: run 167.8 min (no scoring of its own: E7's
+per-finding effects re-weighted with w = 1, `scoring_reweighted_from_e7` 1), test 30.9 min,
+unfiltered test 49.3 min. 13 files: `results/A1/nobudget/seed0/` (unit scores of 3,204 units with
+their settings; `metrics.csv` 3 rows) and `results/A1/B2/seed0/` (`metrics.csv` 134 rows; both test
+files 119 rows). 885 units (874 channel groups, 11 KV groups, no whole layer; none in a protected
+layer); 879 of them are among E7 B2's 885 removed units and 6 differ. Search footprint 6,130,931,872, benchmark peak 6,130,586,272: inside the band on both
+measures, no flag. The shared recovery fingerprint a4c937ef3607ccad; level check -0.08 %; only the
+five non-finite steps (22, 30, 58, 106, 117) skipped. Hand-off `A1_seed0_outcomes` (dataset
+`a1-b2-seed0`: the earlier dataset of that name, which held P9's hand-off by mistake, was deleted
+and replaced by this run's). Report `docs/runs/reports/run_report_RC-A1_seed0.md`.

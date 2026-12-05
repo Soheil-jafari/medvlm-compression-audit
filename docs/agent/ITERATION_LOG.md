@@ -1664,3 +1664,15 @@ Append-only, newest at the bottom. One entry per iteration:
   P9's repeat run recorded (RC-A6, methods text). Second amendment (the reading of the pilot
   and the follow-up, applies only if the gate passes) committed before the gate runs. The
   pilot's missing 114th metric is `lesion_mask_margin_effect` (NaN, as in every 3B arm).
+
+## Iteration 105: 2026-12-04 to 2026-12-05 (interactive)
+
+- FBR gate report: the audit's sensitivity version of the note of 2026-11-25 (union over the
+  gate's arms dropped, recomputed beside the as-written audit; report only, verdict unchanged,
+  tested), committed before cell (v-b) runs.
+- P1 (A1 B2; the real run at 0796190), P4 (A4 n32), P8 (A5 kl), G7 (E6 B1), X1 (E10 test)
+  committed unchanged (SHA-256 checked; file lists and row counts only). P8's benchmark peak
+  flagged (+0.0006 %); the ablation table now marks flagged arms with the dagger. Scale-only
+  skips P8 update 6, G7 updates 1 and 2 added to the addendum. A5 kl's unit types recorded in
+  its card and the methods. The E4 resume wording fixed: from T2 on attach only the previous
+  session's dataset `e4-seed0-s<n-1>`; T2's cell in the session page.

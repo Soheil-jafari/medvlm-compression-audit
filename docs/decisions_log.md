@@ -725,6 +725,17 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-05 (research lead; five phase-B runs committed: P1, P4, P8, G7, X1).** Committed
+  unchanged, SHA-256 checked, no test number read. P1 is the A1 run at commit 0796190; the
+  earlier `a1-b2-seed0` dataset (P9's hand-off by mistake) was deleted and replaced. P8's (A5 kl
+  B2) stage-07 benchmark peak is 34,120 bytes (0.0006 %) above target x 1.03 and its search
+  footprint inside the band: kept and flagged with the dagger (note of 2026-11-28); the
+  ablation table now carries the dagger for a flagged arm, as the main and appendix tables do.
+  Scale-only skips (note of 2026-11-26, addendum of 2026-12-05): P8 update 6; G7 (E6 B1)
+  updates 1 and 2. A5 kl scores only the exactly scored unit types (layers and KV groups;
+  clarification of 2026-11-13) and removed 9 whole layers and 9 KV groups, so it differs from
+  E7 (874 channel groups, 11 KV groups at B2) in unit types as well as in its damage measure;
+  stated in the A5 card and the methods. No rule, metric, threshold or weight changed.
 - **2026-12-05 (research lead; the FBR gate report's audit sensitivity version, before cell
   (v-b) runs).** Not a new rule: the note of 2026-11-25 (`docs/decisions/audit_nonfinite_
   2026-11-25.md`, "Related paths checked") applies to the FBR pilot's audit, and the gate report

@@ -141,6 +141,18 @@ recovery fingerprint a4c937ef3607ccad; level check -0.08 %; only the five non-fi
 skipped. Hand-off `A4_seed0_n64_outcomes` (dataset `a4-n64-b2-seed0`). Report
 `docs/runs/reports/run_report_RC-A4_seed0_n64.md`. Pass criteria of section 5: all met.
 
+**P4: A4 n32 at B2, seed 0 (commit 0767a40; received 2026-12-05, committed unchanged, SHA-256
+checked; no test number read).** All steps ok: run 181.5 min (scoring included: 1,476 s on 32
+calibration images, 3,204 units, peak 8.27 GB), test 28.8 min, unfiltered test 46.0 min. 15 files:
+`results/A4/n32/nobudget/seed0/` (unit scores 3,204 rows and per-finding effects 9,612 rows with
+their settings; `metrics.csv` 4 rows: `scoring_calibration_images` 32) and
+`results/A4/n32/B2/seed0/` (`metrics.csv` 134 rows; both test files 119 rows). 879 units (867
+channel groups, 12 KV groups, no whole layer; none in a protected layer). Search footprint
+6,131,000,992, benchmark peak 6,132,164,768 (+1,163,776): inside the band on both measures, no
+flag. The shared recovery fingerprint a4c937ef3607ccad; level check -0.08 %; only the five
+non-finite steps skipped. Hand-off `A4_seed0_n32_outcomes` (dataset `a4-n32-b2-seed0`). Report
+`docs/runs/reports/run_report_RC-A4_seed0_n32.md`.
+
 **P6a: A4 n256 scoring only (session page cell; Amir; at 45884b9; received 2026-12-03 as
 `results_P6a.zip`, committed unchanged, SHA-256 checked).** Exit 0: 108 exact units plus 3,096
 first-order units, 3,204 scored in 10,204 s on 256 calibration images, peak 8.29 GB. 5 files under

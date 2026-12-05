@@ -205,10 +205,12 @@ def primary_table(summary: pd.DataFrame, name: str = PRIMARY_COMPARISON_NAME) ->
     )
 
 
-def ablation_table(summary: pd.DataFrame) -> str:
+def ablation_table(summary: pd.DataFrame, flagged: Collection[tuple[str, str]] = ()) -> str:
     """T4: E7 and A1-A6 at B2.
 
     An arm of ``SAME_AS_E7`` without runs of its own shows E7's numbers, labelled ``(= E7)``.
+    ``flagged``: the ``(arm, budget)`` pairs whose benchmark peak is above target x 1.03, marked
+    with the dagger as in the main table (notes of 2026-11-28 and 2026-11-29; A5 kl, P8).
     """
     look = lookup_summary(summary)
     metrics = (SMALL_RECALL, MASK_EFFECT)
@@ -218,6 +220,8 @@ def ablation_table(summary: pd.DataFrame) -> str:
         own = any((arm, PRIMARY_BUDGET, m) in look for m in metrics)
         if arm in SAME_AS_E7 and not own:
             source, label = "E7", f"{latex_escape(arm)} (= E7)"
+        elif (arm, PRIMARY_BUDGET) in flagged:
+            label += BENCHMARK_FLAG
         seeds = fmt_seeds(look, source, PRIMARY_BUDGET, metrics)
         values = [fmt_mean_sd(look.get((source, PRIMARY_BUDGET, m))) for m in metrics]
         rows.append([label, seeds, *values])
@@ -394,14 +398,15 @@ def write_tables(
     flagged: Collection[tuple[str, str]] = (),
 ) -> list[Path]:
     """Write every table and ``numbers.tex`` to ``tables_dir``; return the paths. ``flagged``:
-    the arms the main table marks (:func:`benchmark_excesses`, note of 2026-11-28)."""
+    the arms the main and ablation tables mark (:func:`benchmark_excesses`, note of 2026-11-28)."""
     tables_dir = Path(tables_dir)
     tables_dir.mkdir(parents=True, exist_ok=True)
     written = []
     primary = primary_rows(summary)  # the sensitivity analyses reach numbers.tex only
     for name, writer in TABLE_WRITERS.items():
         path = tables_dir / name
-        text = main_table(primary, flagged) if writer is main_table else writer(primary)
+        marked = writer in (main_table, ablation_table)  # the dagger of 2026-11-28
+        text = writer(primary, flagged) if marked else writer(primary)
         path.write_text(text, encoding="utf-8")
         written.append(path)
     setup = tables_dir / "setup_data.tex"

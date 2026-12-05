@@ -94,7 +94,7 @@ E7 and E10 jobs they read) are in `smoke_passed.yaml`; every session below can r
 
 Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teacher-cache`.
 
-**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5, P6a (scores only; 2026-12-03). **Next for A4 n256:** P6b (its scores reused). **To rerun:** P1 (2026-12-02: GitHub answered 504 on the clone, nothing ran; rerun unchanged; on 2026-12-01 Amir's notebook started P9 again by mistake instead of P1: a repeat-run check, recorded in the RC-A6 card, not a result).
+**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5, P6a (scores only; 2026-12-03); P8, P4, G7, X1, P1 (2026-12-05; P1 after the 504 of 2026-12-02 and P9's accidental repeat of 2026-12-01, a repeat-run check recorded in the RC-A6 card). **Next:** P6b (Amir; the n256 scores reused); P7, P10, Z1 (account 3); E4 T1-T4 (Soheil; T1 running).
 
 | # | Account | ARGS | Inputs | Estimate | Save handoff/ as |
 |---|---|---|---|---|---|
@@ -121,8 +121,22 @@ Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teac
 | P8 | Soheil (after S0) | `--card RC-A5 --seed 0 --variant kl` | D, A, C | 5.6 h (every unit scored exactly, about 1.6 h) | `a5-kl-b2-seed0` |
 | P9 | Amir (after S0) | `--card RC-A6 --seed 0 --variant layers_only` | D, A, C | 4.5 h | `a6-layers-b2-seed0` |
 | P10 | account 3 (after S0) | `--card RC-A6 --seed 0 --variant heads_channels` | D, A, C | 5.1 h | `a6-heads-b2-seed0` |
-| T1-T4 | Soheil, one after another (after S0) | `--card RC-E4 --seed 0`, with `export MEDCOMPRESS_STOP_AFTER_HOURS=3.8` before it; from T2 on also attach the previous session's `e4-seed0-resume-<n>` | D, C (+ the resume dataset) | about 4.2 h each; 2-4 sessions (training 7.1-14.1 h by estimate); the last adds export, validation, benchmark and the tests (about 2 h) | `e4-seed0-s<n>` for session n, as `SLUG` (2026-11-29: the name is set before the run; the report says PAUSED or done) |
+| T1-T4 | Soheil, one after another (after S0) | `--card RC-E4 --seed 0`, with `export MEDCOMPRESS_STOP_AFTER_HOURS=3.8` before it; from T2 on also attach **only** the previous session's dataset `e4-seed0-s<n-1>` (it holds `handoff/E4_seed0_resume`; two attached resume bundles would be two states) | D, C (+ the previous session's dataset) | about 4.2 h each; 2-4 sessions (training 7.1-14.1 h by estimate); the last adds export, validation, benchmark and the tests (about 2 h) | `e4-seed0-s<n>` for session n, as `SLUG` (2026-11-29: the name is set before the run; the report says PAUSED or done) |
 | Z1 | account 3 (after S0) | `--card RC-E10Q` | D, `e10-seed0-adapter` | 5.0 h (check, GPTQ, validation, benchmark, tests) | `e10q-seed0` |
+
+**E4, session T2 onwards (2026-12-05).** Soheil's account, GPU T4, Internet on, Secrets attached.
+Attach `medcompress-data` (D), `e0-teacher-cache` (C) and only the previous session's dataset:
+for T2 `e4-seed0-s1` (T1's `handoff/`, which holds `E4_seed0_resume` when T1's report says
+PAUSED). About 4.2 h. The card finds the resume state by its manifest and continues from it; if it
+pauses again it saves its own `handoff/` as `SLUG`, and the next session attaches that one only.
+For T3 and T4 change `SLUG` to `e4-seed0-s3` / `e4-seed0-s4` and attach `e4-seed0-s2` / `e4-seed0-s3`.
+The session cell above, with these lines in place of its `ARGS` and `SLUG` lines:
+
+```bash
+export MEDCOMPRESS_STOP_AFTER_HOURS=3.8                          # pause before the 12 h cut-off
+ARGS="--card RC-E4 --seed 0"
+SLUG=e4-seed0-s2                                                 # this session's dataset (T2)
+```
 
 The E5 / E6 B1 and B3 runs export their outcomes (validation and both tests; the analyses
 need the validation file too), not their pruned models (only B2's and E7's are read later).

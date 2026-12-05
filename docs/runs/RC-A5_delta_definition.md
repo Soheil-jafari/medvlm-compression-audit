@@ -140,3 +140,25 @@ Check before committing: `git status` shows no images, adapters, checkpoints or
 - Per run: wall time of scoring / search / recovery / evaluation, peak GPU memory:
 - Names of the private datasets with the `outcomes*.npz` files:
 - Anything unusual (errors, retries, changed settings):
+
+**P8: A5 kl at B2, seed 0 (commit 10d5414; received 2026-12-05, committed unchanged, SHA-256
+checked; no test number read).** All steps ok: run 215.4 min (scoring included: 5,333 s on 128
+calibration images, the 108 exactly scored units, peak 8.28 GB), test 26.6 min, unfiltered test
+42.4 min. 15 files: `results/A5/kl/nobudget/seed0/` (unit scores 108 rows, per-finding effects 324
+rows, with their settings; `metrics.csv` 4 rows) and `results/A5/kl/B2/seed0/` (`metrics.csv` 119
+rows; both test files 104 rows: fewer non-empty reliability bins, the same metric names
+otherwise).
+
+- **18 whole units:** 9 whole decoder layers (3, 4, 5, 7, 24, 28, 29, 32, 34) and 9 KV groups (one
+  in each of layers 6, 8, 9, 20, 25, 26, 30, 31, 33); no channel group and nothing in a protected
+  layer. A5 kl scores only the 108 exactly scored units (layers and KV groups; section 1,
+  2026-11-13), so **it differs from E7 in its unit types as well as in its damage measure** (E7 B2
+  removed 874 channel groups and 11 KV groups). The comparison on the same unit types is A5
+  logprob_drop (the same 108 units, E7's exact scores).
+- **Budget:** search footprint 6,132,129,952, inside the band. The benchmark peak 6,132,251,296 is
+  34,120 bytes (+0.0006 %) above target x 1.03 (6,132,217,176): flagged with the dagger in every
+  table that lists it (note of 2026-11-28; far below the 0.1 % rule).
+- The shared recovery fingerprint a4c937ef3607ccad; level check -0.08 %; skipped updates 6 (for
+  the scale alone, addendum to the note of 2026-11-26) and the five non-finite ones. Hand-off
+  `A5_seed0_kl_outcomes` (dataset `a5-kl-b2-seed0`). Report
+  `docs/runs/reports/run_report_RC-A5_seed0_kl.md`.

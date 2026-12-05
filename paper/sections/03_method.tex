@@ -146,7 +146,11 @@ is the drop in log-probability of the \emph{correct} answer $y_{c,x}$ when unit 
 is ablated (layer skipped, attention group or channel group zeroed). A variant
 (\expid{A5}) replaces $\Delta_j$ by the Kullback--Leibler divergence between the
 yes/no answer distributions before and after ablation, which measures change in
-prediction regardless of correctness. The finding weight is
+prediction regardless of correctness. The KL effect is computed exactly, and channel groups are
+scored only by a first-order estimate, which has no KL form, so \expid{A5} scores whole layers
+and key-value groups only; it therefore differs from \expid{E7} in the unit types it removes as
+well as in its damage measure (at B2: 9 whole layers and 9 key-value groups, against 874 channel
+groups and 11 key-value groups for \expid{E7}). The finding weight is
 \begin{equation}
   w_c = \min\!\left(\frac{1}{\pi_c}, \kappa\right) \tau(c),
 \end{equation}

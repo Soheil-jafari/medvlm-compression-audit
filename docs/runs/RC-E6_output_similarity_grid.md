@@ -142,3 +142,13 @@ level check -0.08 %; non-finite steps 22, 30, 58, 106, 117 skipped, and updates 
 alone (addendum to the note of 2026-11-26). Hand-off `E6_seed0_B3_outcomes` (dataset
 `e6-b3-seed0`). Report `docs/runs/reports/run_report_RC-E6_seed0_B3.md`.
 
+**G7: E6 at B1, seed 0 (commit 10d5414; received 2026-12-05, committed unchanged, SHA-256
+checked; no test number read).** All steps ok: run 136.4 min, test 32.4 min, unfiltered test
+51.5 min. 10 files under `results/E6/B1/seed0/` (`metrics.csv` 134 rows; both test files 119
+rows). 5 whole decoder layers (2-6; none protected), all from E6's committed scores; search
+footprint 6,837,343,904, benchmark peak 6,836,995,232, inside the band on both measures; the shared
+recovery fingerprint; level check -0.08 %; non-finite steps 22, 30, 58, 106, 117 skipped, and
+updates 1 and 2 for the scale alone (addendum to the note of 2026-11-26). Hand-off
+`E6_seed0_B1_outcomes` (dataset `e6-b1-seed0`). Report
+`docs/runs/reports/run_report_RC-E6_seed0_B1.md`.
+

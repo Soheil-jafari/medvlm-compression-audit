@@ -94,6 +94,18 @@ def test_arms_identical_to_e7_show_e7_only_without_runs_of_their_own(tmp_path: P
     assert "(= E7)" not in own and "0.500" in own
 
 
+def test_the_ablation_table_marks_a_flagged_arm_with_the_dagger(tmp_path: Path) -> None:
+    from medcompress.evaluation.report import BENCHMARK_FLAG
+
+    _tree(tmp_path / "results")
+    summary = summarise_over_seeds(load_results(tmp_path / "results"))
+    assert BENCHMARK_FLAG not in ablation_table(summary)  # nothing flagged, no dagger
+    lines = ablation_table(summary, {("A4:n64", "B2"), ("A4:n128", "B2")}).splitlines()
+    assert next(r for r in lines if r.startswith("A4:n64")).startswith(f"A4:n64{BENCHMARK_FLAG}")
+    reused = next(r for r in lines if r.startswith("A4:n128"))
+    assert BENCHMARK_FLAG not in reused  # E7's numbers shown: E7's own flag, not the arm's
+
+
 def test_fmt_and_macro_names() -> None:
     assert fmt_mean_sd({"mean": 0.5, "sd": float("nan")}) == "0.500"
     assert fmt_mean_sd(None) == MISSING
