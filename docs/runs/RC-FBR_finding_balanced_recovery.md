@@ -547,8 +547,29 @@ cd /kaggle/working && zip -qr fbr_gate.zip fbr fbr_gate.txt && ls -l fbr_gate.zi
 Send `fbr_gate.zip`: `PILOT.md`, `pilot_gate.csv` (every gate quantity, FBR and registered,
 the difference and its interval), `pilot_verdict.csv`, `pilot_report.csv` (per finding:
 counts, confusion matrices at m = 0 and at the cross-fitted point, AUROC, AP, NLL, Brier, ECE,
-the decoded and native-format readouts), `pilot_mask_audit.csv` and `folds.csv`. Aggregates
-only; no sample id. The cell stops before the analysis and names what is not attached.
+the decoded and native-format readouts), `pilot_mask_audit.csv`,
+`pilot_mask_audit_sensitivity.csv` and `folds.csv`. Aggregates only; no sample id. The cell
+stops before the analysis and names what is not attached.
+
+**The audit's sensitivity version (2026-12-05, before cell (v-b) runs; research lead).** The note
+of 2026-11-25 (`docs/decisions/audit_nonfinite_2026-11-25.md`, "Related paths checked") applies
+its rule to the FBR pilot's audit; the gate report now carries it out, beside the as-written
+audit and never replacing it, labelled "sensitivity: audit probes with a non-finite masked
+image dropped (union over arms)". The exclusion set is every audit probe whose original,
+lesion-masked or random-masked margin is non-finite in any arm of the gate (the 4 pilot models
+and the 3 registered recoveries; E2 is not in the gate's report); the same probes are dropped
+for every arm, lesion and random together. Recomputed: the lesion and random flip rates and the
+flip effect, the paired margin changes (`lesion_margin_change`, `random_margin_change`) and the
+margin effect, with the image-cluster bootstrap of the note (10,000 resamples, seed 0).
+`pilot_mask_audit_sensitivity.csv` gives per arm the number of probes dropped, its own
+non-finite counts and how many of them the as-written version counted as flips; `PILOT.md`
+names the arms of the union and any arm that is "not evaluable" (no audit margins, the note's
+point 5), never dropped silently. Every input is expected to have the margins: the pilot's
+outcomes (their input check computed the margin changes) and `fbr-registered-val-outcomes`
+(cell (v-a)'s validation pass saves them, as every evaluation since 2026-11-20); the audit
+reruns in `fbr-probe-answers-acc3` have them too. Report only: no gate item of section 7 uses
+the audit, so the verdict, `pilot_verdict.csv` and the recipe reading of section 15.1 do not
+change (a test checks). Cell (v-b) is unchanged.
 
 ## 4. What to commit back
 

@@ -215,7 +215,7 @@ def test_the_driver_finds_the_runs_and_writes_the_diagnostic_and_the_pilot(tmp_p
                                        ("E5_activation", "E5:activation", False, 0.9),
                                        ("E5_activation_sampling_only", "E5:activation", True,
                                         0.6)):  # fmt: skip
-        arrays = dict(base, probe_margin=base["probe_margin"] * scale)
+        arrays = dict(base, probe_margin=base["probe_margin"] * scale, **margins)
         folder = inputs / "fbr_runs" / "fbr" / label
         _save(folder, arrays, _answers(arrays))
         (folder / "fbr_run.json").write_text(json.dumps(
@@ -240,6 +240,34 @@ def test_the_driver_finds_the_runs_and_writes_the_diagnostic_and_the_pilot(tmp_p
     assert audits["E5:magnitude@B2"]["operating_effect"] != ""  # margins from the rerun
     assert float(audits["E5:magnitude@B2"]["lesion_margin_change"]) == pytest.approx(-1.0)
     assert audits["E5:activation@B2"]["operating_effect"] == ""  # no margins: plain only
+    # the sensitivity version of 2026-11-25 is a report only: a non-finite masked margin
+    # changes neither the verdict nor any gate quantity
+    verdict = (tmp_path / "out" / "pilot_verdict.csv").read_bytes()
+    gate = (tmp_path / "out" / "pilot_gate.csv").read_bytes()
+    with (tmp_path / "out" / "pilot_mask_audit_sensitivity.csv").open() as handle:
+        clean = {r["model"]: r for r in __import__("csv").DictReader(handle)}
+    assert clean["E5:magnitude@B2"]["union_dropped"] == "0"
+    nan_margins = dict(margins, audit_lesion_margin=margins["audit_lesion_margin"].copy())
+    nan_margins["audit_lesion_margin"][0] = np.nan
+    np.savez_compressed(rerun / "audit_val.npz", **audit, **nan_margins)
+    fbr_module.FBRSettings.load = classmethod(lambda cls, overrides=(): small)  # type: ignore
+    try:
+        again = fa.run_pilot([inputs], tmp_path / "out", ORDER, list(REGISTRY))
+    finally:
+        fbr_module.FBRSettings.load = original  # type: ignore
+    assert again["verdict"] == result["verdict"] and again["passed"] == result["passed"]
+    assert (tmp_path / "out" / "pilot_verdict.csv").read_bytes() == verdict
+    assert (tmp_path / "out" / "pilot_gate.csv").read_bytes() == gate
+    with (tmp_path / "out" / "pilot_mask_audit_sensitivity.csv").open() as handle:
+        rows = {r["model"]: r for r in __import__("csv").DictReader(handle)}
+    assert rows["E5:magnitude@B2"]["lesion_masked_nonfinite"] == "1"
+    assert all(r["union_dropped"] == "1" for r in rows.values())
+    assert rows["FBR:E5_magnitude"]["probes_dropped"] == "1"  # dropped for every arm
+    assert rows["E5:activation@B2"]["evaluable"] == "False"  # no audit margins
+    pilot_md = (tmp_path / "out" / "PILOT.md").read_text()
+    assert fa.SENSITIVITY in pilot_md and "E5:activation@B2" in pilot_md
+    assert "verdict, `pilot_verdict.csv` and the recipe reading" in pilot_md
+    np.savez_compressed(rerun / "audit_val.npz", **audit, **margins)
     # without the registered arms' probe answers the gate is not decidable, never "failed"
     for variant in ("magnitude", "activation"):
         (inputs / "ans" / "fbr" / "probe_answers" / "E5" / variant / "B2" / "seed0" /
@@ -259,3 +287,40 @@ def test_the_driver_finds_the_runs_and_writes_the_diagnostic_and_the_pilot(tmp_p
     for name in ("pilot_gate.csv", "pilot_verdict.csv", "pilot_report.csv",
                  "pilot_mask_audit.csv", "PILOT.md"):  # fmt: skip
         assert (tmp_path / "out" / name).is_file()
+
+
+def test_the_audit_sensitivity_drops_the_union_for_every_arm_and_reports_own_counts() -> None:
+    n = 10
+    ids = np.array([f"s{i}" for i in range(n)])
+    rng = np.random.default_rng(0)
+
+    def arm(lesion_nan: int | None, random_nan: int | None) -> dict:  # noqa: ANN202
+        o = {"audit_sample_ids": ids, "audit_findings": np.array(["polyp"] * n),
+             "audit_lesion_flip": rng.random(n) < 0.5, "audit_random_flip": rng.random(n) < 0.2,
+             "audit_original_margin": rng.normal(size=n)}  # fmt: skip
+        o["audit_lesion_margin"] = o["audit_original_margin"] - 1.0
+        o["audit_random_margin"] = o["audit_original_margin"] - 0.25
+        if lesion_nan is not None:
+            o["audit_lesion_margin"][lesion_nan] = np.nan
+        if random_nan is not None:
+            o["audit_random_margin"][random_nan] = np.inf
+            o["audit_random_flip"][random_nan] = True  # counted as a flip as written
+        return o
+
+    a = fa.ModelArrays("a", arm(0, None), None)
+    b = fa.ModelArrays("b", arm(None, 1), None)
+    flips_only = {k: v for k, v in arm(None, None).items() if k not in fa.AUDIT_MARGINS}
+    c = fa.ModelArrays("c", flips_only, None)
+    rows, info = fa.audit_sensitivity_rows([a, b, c], resamples=50, seed=0)
+    by = {r["model"]: r for r in rows}
+    assert info == {"arms": ["a", "b"], "dropped": 2, "not_evaluable": ["c"]}
+    assert by["a"]["lesion_masked_nonfinite"] == 1 and by["a"]["random_masked_nonfinite"] == 0
+    assert by["b"]["random_masked_nonfinite"] == 1
+    assert by["b"]["random_nonfinite_counted_as_flip"] == 1
+    for r in (by["a"], by["b"]):
+        assert r["probes_dropped"] == 2 and r["probes_kept"] == n - 2
+        assert r["lesion_margin_change"] == pytest.approx(-1.0)
+        assert r["random_margin_change"] == pytest.approx(-0.25)
+        assert r["lesion_mask_margin_effect"] == pytest.approx(0.75)
+        assert r["version"] == fa.SENSITIVITY
+    assert by["c"]["evaluable"] is False and "point 5" in by["c"]["note"]

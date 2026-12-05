@@ -725,6 +725,16 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-05 (research lead; the FBR gate report's audit sensitivity version, before cell
+  (v-b) runs).** Not a new rule: the note of 2026-11-25 (`docs/decisions/audit_nonfinite_
+  2026-11-25.md`, "Related paths checked") applies to the FBR pilot's audit, and the gate report
+  now carries it out beside the as-written audit: the union over the gate's arms (4 pilot
+  models, 3 registered recoveries) of audit probes with a non-finite original or masked
+  margin is dropped for every arm; flip rates, flip effect, paired margin changes and margin
+  effect recomputed with the same image-cluster bootstrap (10,000 resamples, seed 0); per arm
+  its own non-finite counts and how many the as-written version counted as flips; an arm
+  without audit margins is reported as not evaluable. Report only: the verdict and the recipe
+  reading of section 15.1 do not change (tested). Written without any pilot number.
 - **2026-12-03 (research lead; second amendment to the FBR study, committed before the gate
   runs).** Applies only if the gate passes. The reading of the FBR-minus-control interval on
   delta R is fixed for every case (contains 0 or wholly below 0: sampling-only; wholly above 0:
