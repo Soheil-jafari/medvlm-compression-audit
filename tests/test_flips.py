@@ -16,6 +16,13 @@ from medcompress.evaluation import compare_stage as cs
 from medcompress.evaluation import flips
 
 
+@pytest.fixture(autouse=True)
+def _few_arms_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These synthetic trees hold a few arms to test the comparisons themselves; the stop on a
+    missing arm (2026-12-06) is tested in ``tests/test_compared_arms.py``."""
+    monkeypatch.setattr(cs, "require_compared_arms", lambda output_root: None)
+
+
 def _items() -> flips.FlipItems:
     # 6 items on 4 images: findings polyp (0) / bleeding (1); strata of the positive polyps
     return flips.FlipItems(

@@ -56,6 +56,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from medcompress.comparison_arms import COMPARED_ARMS
 from medcompress.config import ConfigError, RunContext
 from medcompress.evaluation import flips as flips_mod
 from medcompress.evaluation.comparisons import add_holm_rows, compare_arms
@@ -144,6 +145,33 @@ class Arm:
             RunContext(experiment, seed=s, budget=self.budget or None, variant=variant or None)
             for s in seeds
         ]
+
+
+def compared_arms() -> list[Arm]:
+    """The arms of :data:`~medcompress.comparison_arms.COMPARED_ARMS` but E0, which the
+    secondary rows read on their own (E2 against E0, the flips)."""
+    return [Arm(a.label, a.budget) for a in COMPARED_ARMS if a.label != flips_mod.REFERENCE]
+
+
+def require_compared_arms(output_root: Path) -> None:
+    """Stop before anything is computed if an arm of RC-C1 has no seed-0 test outcomes,
+    filtered or unfiltered (2026-12-06: an arm is never left out without a word). Names each
+    missing arm, the missing files and the dataset to attach. There is no way to skip one."""
+    from medcompress.inputs import InputNotFound
+
+    missing = []
+    for arm in COMPARED_ARMS:
+        experiment, _, variant = arm.label.partition(":")
+        run = RunContext(experiment, seed=0, budget=arm.budget or None, variant=variant or None)
+        files = [f for f in (OUTCOMES_FILE, UNFILTERED_OUTCOMES_FILE)
+                 if not (run.run_dir(output_root) / f).is_file()]  # fmt: skip
+        if files:
+            missing.append(f"{arm.name} (missing {', '.join(files)}): attach {arm.where}")
+    if missing:
+        listed = "\n  ".join(missing)
+        raise InputNotFound(f"{len(missing)} of {len(COMPARED_ARMS)} compared arms have no "
+                            f"seed-0 test outcomes under {output_root}; nothing was computed:"
+                            f"\n  {listed}")  # fmt: skip
 
 
 def arms_of(experiment_id: str) -> list[Arm]:
@@ -738,6 +766,8 @@ def run_comparisons(
 
     Needs the frozen pre-registration (the test split), the evaluation settings and the
     committed results (validation rows for the comparator, efficiency and budget rows for H2).
+    Stops first, before anything is computed, if an arm of RC-C1 has no seed-0 test outcomes
+    (:func:`require_compared_arms`).
 
     Used by: S11 (after every arm is evaluated on the test split).
     """
@@ -747,10 +777,11 @@ def run_comparisons(
     if strict and unfiltered:
         raise ConfigError("the strict subset is taken within the filtered test: use one of "
                           "--strict and --unfiltered")  # fmt: skip
+    output_root = Path(output_root or config["paths"]["output_root"])
+    require_compared_arms(output_root)  # before anything is computed (2026-12-06)
     settings = _settings(config)
     headline = headline_metric(config)
     results_root = Path(results_root or config["paths"]["results_root"])
-    output_root = Path(output_root or config["paths"]["output_root"])
     resamples = int(n_resamples or settings.n_resamples)
     alpha = settings.alpha
     results = load_results(results_root)
@@ -787,9 +818,7 @@ def run_comparisons(
                 h2_choice["flag"] = (f"the matched budget is {budget}, not B2: "
                                      f"{ordered[0].label}@{budget} needs seeds 1 and 2 for a "
                                      "confirmatory H2")  # fmt: skip
-    wanted = [Arm(REFERENCE)] + [arm for e in COMPRESSED for arm in arms_of(e)]
-    wanted.append(Arm(UNIFORM_WEIGHTS, PRIMARY_BUDGET))  # the secondary comparison only
-    wanted += [Arm(NATIVE), Arm(NATIVE_4BIT)]  # exploratory (item 14.3); not in H1 or H4
+    wanted = compared_arms()  # E2, E3-E8, A1 at B2, E10 and E10Q (comparison_arms.py)
     outcomes_file = UNFILTERED_OUTCOMES_FILE if unfiltered else OUTCOMES_FILE
     found, notes = load_arms(output_root, wanted, comparator, outcomes_file, h2_arm)
     if Arm(REFERENCE) not in found:

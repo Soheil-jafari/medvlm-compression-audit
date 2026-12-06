@@ -725,6 +725,32 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-06 (research lead): RC-C1 stops on a missing arm; the E10 re-pack is checked
+  against the committed test rows.** Not a rule change (no pre-registered metric, rule,
+  threshold or weight is touched; no result read). (1) Stage 09 left out an arm without seed-0
+  test outcomes without a note. It now stops before computing anything (exit 5, "input check
+  failed") if any arm on RC-C1's list lacks `outcomes_test.npz` or
+  `outcomes_test_unfiltered.npz` at seed 0, naming each missing arm, the missing files and the
+  dataset to attach. The list is the 27 arms stage 09 already read, as registered (E2 and every
+  E3-E8 variant and budget, section 11, with E3 `awq_w4` from the amendment of 2026-11-20; A1 at
+  B2, amendment of 2026-11-08; E10, item 14.3; E10Q, clarification of 2026-11-14), plus E0 (the
+  secondary rows; the agent's addition, to be confirmed by the research lead), 28 in all, kept
+  once in `src/medcompress/comparison_arms.py`; the card's needs text is built from it
+  and `tests/test_compared_arms.py` checks it against the registry, the needs text and the table
+  in RC-C1 section 2a. There is no option to skip an arm: an arm that cannot be had needs the
+  research lead's decision, recorded here first. Main-tier seeds 1 and 2 (not run, the futility
+  stop) stay as before: read at seed 0 and listed under `incomplete`. Missing today, by the
+  committed results: E4 (T1-T4 running), E8 at B1 and B3 (planned, not run), E10Q (Z1) and E10's
+  hand-off (X1b). `run_stage` now reports a missing input (`InputNotFound`) with exit 5 instead
+  of 4. (2) `scripts/check_outcomes.py` (CPU) recomputes a run's probe-suite rows (clinical
+  with the operating point at the committed validation thresholds, small findings, rare
+  findings, calibration, blank image, as the settings enable them) from its saved test
+  outcomes and compares them with its committed `metrics_test.csv` and
+  `metrics_test_unfiltered.csv`; it prints the number of rows compared and the largest
+  difference only, and stops above 1e-9 (the tolerance of `scripts/rescore_probes.py`). The
+  image-reliance, mask-audit and free-text rows need the model and are not recomputed. The
+  evaluation's probe-suite code moved into `runner.probe_metrics` unchanged, so the check and the
+  evaluation share it. The re-pack cell X1b runs it before writing `E10_seed0_outcomes`.
 - **2026-12-06 (research lead asked for the card-level fix; the outcomes rule, the agent's
   proposal, was confirmed by the research lead on 2026-12-06): the card's input check uses the
   configs of the steps that read each hand-off.** Z1 (RC-E10Q at b82fbf9, 2026-12-05) stopped before step 1: `run_card.py` checked every

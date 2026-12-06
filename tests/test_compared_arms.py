@@ -1,0 +1,335 @@
+"""RC-C1's arms (2026-12-06): one list, a stop on a missing arm, and the saved-outcomes check.
+
+Stage 09 left out an arm without seed-0 test outcomes without a word; it now stops before
+computing anything and names each missing arm and its dataset. The list lives in
+``medcompress/comparison_arms.py``; the card's needs text and the RC-C1 card are checked
+against it. ``check_saved_outcomes`` recomputes a run's test rows from its saved outcomes
+(the E10 re-pack: X1 recorded no hashes) and prints counts and the largest difference only.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import shutil
+from pathlib import Path
+
+import numpy as np
+import pytest
+from test_compare_stage import _arrays, _config, _write_tree
+
+from medcompress.cards import build_plan
+from medcompress.comparison_arms import COMPARED_ARMS, needs_text
+from medcompress.config import ConfigError, RunContext
+from medcompress.evaluation import compare_stage as cs
+from medcompress.evaluation import runner
+from medcompress.evaluation.probe_suites import OP_THRESHOLD, fit_thresholds
+from medcompress.inputs import InputNotFound
+from medcompress.registry import PRIMARY_BUDGET
+from medcompress.utils.io import upsert_results
+
+REPO = Path(__file__).resolve().parents[1]
+CARD = REPO / "docs" / "runs" / "RC-C1_paired_comparisons.md"
+START, END = "<!-- compared arms", "<!-- end of compared arms -->"
+
+
+def _run(arm) -> RunContext:  # noqa: ANN001
+    experiment, _, variant = arm.label.partition(":")
+    return RunContext(experiment, seed=0, budget=arm.budget or None, variant=variant or None)
+
+
+def _script(name: str):  # noqa: ANN202
+    spec = importlib.util.spec_from_file_location(name.replace(".", "_"), REPO / "scripts" / name)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# ---------------------------------------------------------------- the one list
+
+
+def test_the_list_is_every_arm_stage_09_reads() -> None:
+    """E2, every E3-E8 variant and budget, A1 at B2, E10, E10Q (the registry), and E0."""
+    registered = [cs.Arm(cs.REFERENCE)]
+    registered += [arm for e in cs.COMPRESSED for arm in cs.arms_of(e)]
+    registered += [cs.Arm(cs.UNIFORM_WEIGHTS, PRIMARY_BUDGET), cs.Arm(cs.NATIVE),
+                   cs.Arm(cs.NATIVE_4BIT)]  # fmt: skip
+    assert cs.compared_arms() == registered  # the same arms, in the same order as before
+    names = [a.name for a in COMPARED_ARMS]
+    assert names == ["E0", *(a.name for a in registered)] and len(set(names)) == len(names) == 28
+    assert all(a.where for a in COMPARED_ARMS)
+
+
+def test_the_cards_needs_text_names_every_arm() -> None:
+    (need,) = build_plan("RC-C1").needs
+    assert need.kind == "outcomes" and need.text == needs_text()
+    listed = need.text.split(": ", 1)[1].split(", ")
+    assert listed == [a.name for a in COMPARED_ARMS]
+
+
+def test_the_rc_c1_card_lists_the_same_arms_and_datasets() -> None:
+    text = CARD.read_text(encoding="utf-8")
+    block = text[text.index(START) : text.index(END)].splitlines()
+    rows = [line for line in block if line.startswith("| ") and not line.startswith("| Arm ")]
+    table = [tuple(c.strip() for c in row.strip("|").split(" | ")) for row in rows]
+    assert table == [(f"`{a.name}`", a.where) for a in COMPARED_ARMS]
+    assert needs_text() in " ".join(text.split())  # the needs line, as section 2b gives it
+
+
+# ---------------------------------------------------------------- the stop
+
+
+def _every_arm(out: Path, skip: str | None = None, unfiltered_only: str | None = None) -> None:
+    for arm in COMPARED_ARMS:
+        folder = _run(arm).run_dir(out)
+        folder.mkdir(parents=True, exist_ok=True)
+        if arm.name == skip:
+            continue
+        if arm.name != unfiltered_only:
+            (folder / cs.OUTCOMES_FILE).write_bytes(b"x")
+        (folder / cs.UNFILTERED_OUTCOMES_FILE).write_bytes(b"x")
+
+
+@pytest.mark.parametrize("missing", ["E10", "E8@B1", "E0", "E5:taylor@B2"])
+def test_a_missing_arm_stops_before_anything_is_computed(tmp_path: Path, missing: str) -> None:
+    config = _config(tmp_path)
+    _every_arm(Path(config["paths"]["output_root"]), skip=missing)
+    where = next(a.where for a in COMPARED_ARMS if a.name == missing)
+    with pytest.raises(InputNotFound, match="nothing was computed") as stop:
+        cs.run_comparisons(config, n_resamples=20)
+    assert f"{missing} (missing outcomes_test.npz, outcomes_test_unfiltered.npz)" in str(stop.value)
+    assert where in str(stop.value) and "1 of 28" in str(stop.value)
+    assert not (Path(config["paths"]["results_root"]) / "comparisons").exists()
+
+
+def test_a_missing_unfiltered_file_stops_too(tmp_path: Path) -> None:
+    config = _config(tmp_path)
+    _every_arm(Path(config["paths"]["output_root"]), unfiltered_only="E10Q")
+    with pytest.raises(InputNotFound, match=r"E10Q \(missing outcomes_test\.npz\)"):
+        cs.run_comparisons(config, n_resamples=20, unfiltered=True)
+
+
+def test_every_missing_arm_is_named(tmp_path: Path) -> None:
+    config = _config(tmp_path)
+    with pytest.raises(InputNotFound) as stop:
+        cs.run_comparisons(config, n_resamples=20)
+    assert "28 of 28" in str(stop.value)
+    assert all(f"\n  {a.name} (missing" in str(stop.value) for a in COMPARED_ARMS)
+
+
+def test_the_script_exits_with_the_input_check_code(tmp_path: Path, capsys) -> None:  # noqa: ANN001
+    _every_arm(tmp_path / "outputs", skip="E10Q")
+    code = _script("09_compare_arms.py").main(
+        ["-o", f"paths.output_root={tmp_path / 'outputs'}",
+         "-o", f"paths.results_root={tmp_path / 'results'}"]
+    )  # fmt: skip
+    printed = capsys.readouterr().out
+    assert code == 5 and "input check failed" in printed and "E10Q (missing" in printed
+
+
+def test_a_complete_set_runs(tmp_path: Path) -> None:
+    config = _config(tmp_path)
+    _write_tree(tmp_path, config)  # the arms the comparisons test (seeds, validation rows)
+    out = Path(config["paths"]["output_root"])
+    for number, arm in enumerate(COMPARED_ARMS):
+        folder = _run(arm).run_dir(out)
+        folder.mkdir(parents=True, exist_ok=True)
+        filtered = folder / cs.OUTCOMES_FILE
+        if not filtered.is_file():
+            np.savez_compressed(filtered, **_arrays(0.7, seed=500 + number))
+        shutil.copyfile(filtered, folder / cs.UNFILTERED_OUTCOMES_FILE)
+    cs.run_comparisons(config, n_resamples=20)
+    import json
+
+    choices = json.loads(
+        (Path(config["paths"]["results_root"]) / "comparisons" / cs.CHOICES_FILE).read_text()
+    )
+    assert choices["arms"] == [a.name for a in cs.compared_arms()]
+    assert isinstance(choices["secondary_e2_vs_e0"], str)  # E0 read, not skipped
+
+
+# ---------------------------------------------------------------- the saved-outcomes check
+
+E10 = RunContext("E10", seed=0)
+
+
+def _committed_run(tmp_path: Path) -> dict:
+    """E10's validation thresholds and both test files, written as the evaluation writes
+    them, from synthetic outcomes saved under the output root."""
+    config = _config(tmp_path)
+    out, res = Path(config["paths"]["output_root"]), Path(config["paths"]["results_root"])
+    arrays = _arrays(0.75, seed=7)
+    settings = runner.resolve_settings(config)
+    fitted = fit_thresholds(runner.probe_outcomes_from_arrays(arrays), settings.findings)
+    upsert_results(
+        [{"experiment": "E10", "budget": "", "seed": 0, "metric": f"{OP_THRESHOLD}:{f}",
+          "value": v} for f, v in fitted.items()],
+        E10.run_dir(res) / "metrics.csv",
+    )  # fmt: skip
+    for split, seed in (("test", 7), ("test_unfiltered", 8)):
+        arrays = _arrays(0.75, seed=seed)
+        metrics_name, outcomes_name = runner.RUN_FILES_BY_SPLIT[split]
+        path = E10.run_dir(out) / outcomes_name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(path, **arrays)
+        split_config = {**config, "evaluation": {**config["evaluation"], "split": split}}
+        metrics, _ = runner.probe_metrics(
+            runner.probe_outcomes_from_file(path), runner.resolve_settings(split_config), 0, fitted
+        )
+        rows = runner.to_rows(metrics, "E10", "", 0)
+        rows.append({"experiment": "E10", "budget": "", "seed": 0, "metric": "test_seconds",
+                     "value": 123.0})  # fmt: skip
+        upsert_results(rows, E10.run_dir(res) / metrics_name)
+    return config
+
+
+def test_saved_outcomes_reproduce_the_committed_rows(tmp_path: Path) -> None:
+    config = _committed_run(tmp_path)
+    for split in ("test", "test_unfiltered"):
+        found = runner.check_saved_outcomes(config, E10, split)
+        assert found.compared > 20 and found.largest_difference == 0.0
+        assert found.line() == f"{split}: {found.compared} rows compared, largest difference 0"
+
+
+def test_a_difference_above_the_tolerance_stops_and_prints_no_value(tmp_path: Path) -> None:
+    import csv
+
+    config = _committed_run(tmp_path)
+    path = E10.run_dir(Path(config["paths"]["results_root"])) / "metrics_test.csv"
+    with path.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    target = next(r for r in rows if r["metric"] == "overall_accuracy")
+    original = target["value"]
+    target["value"] = repr(float(original) + 1e-6)
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    with pytest.raises(ConfigError, match="does not reproduce") as stop:
+        runner.check_saved_outcomes(config, E10, "test")
+    message = str(stop.value)
+    assert "largest difference 1e-06" in message
+    assert original not in message and target["value"] not in message
+    assert "overall_accuracy" not in message  # no metric named either
+
+
+def test_other_outcomes_are_refused(tmp_path: Path) -> None:
+    config = _committed_run(tmp_path)
+    path = E10.run_dir(Path(config["paths"]["output_root"])) / "outcomes_test.npz"
+    np.savez_compressed(path, **_arrays(0.6, seed=99))  # another run's answers
+    with pytest.raises(ConfigError, match="does not reproduce"):
+        runner.check_saved_outcomes(config, E10, "test")
+    path.unlink()
+    with pytest.raises(ConfigError, match="no saved outcomes"):
+        runner.check_saved_outcomes(config, E10, "test")
+
+
+def test_the_check_script_prints_counts_only(tmp_path: Path, capsys, monkeypatch) -> None:  # noqa: ANN001
+    config = _committed_run(tmp_path)
+    module = _script("check_outcomes.py")
+    monkeypatch.setattr(module, "resolve_config", lambda args: config)
+    assert module.main(["--exp", "E10", "--seed", "0"]) == 0
+    printed = capsys.readouterr().out.splitlines()
+    assert printed[0].startswith("E10 seed 0, test: ") and "rows compared" in printed[0]
+    assert printed[1].startswith("E10 seed 0, test_unfiltered: ")
+    assert printed[2] == "OK: the saved outcomes reproduce the committed test rows"
+    (E10.run_dir(Path(config["paths"]["output_root"])) / "outcomes_test_unfiltered.npz").unlink()
+    assert module.main(["--exp", "E10", "--seed", "0"]) == 5
+
+
+def test_the_rc_c1_card_stops_at_step_1_and_writes_no_tables(tmp_path: Path, monkeypatch) -> None:  # noqa: ANN001
+    """``run_card.py --card RC-C1`` with an arm missing: the real stage 09 exits 5 in step 1,
+    and "tables and figures" (step 3, which reads no outcomes) never runs."""
+    import os
+
+    from medcompress import card_runner
+
+    module = _script("run_card.py")
+    monkeypatch.setattr(module, "find_inputs", lambda args: None)  # no shared data here
+    monkeypatch.setattr(module, "_environment", lambda session: [])  # CPU card, nothing to check
+    commands: list[list[str]] = []
+
+    def runner(command, env, log):  # noqa: ANN001, ANN202
+        commands.append(list(command))
+        return card_runner.default_runner(command, env, log)
+
+    real = card_runner.run_steps
+    monkeypatch.setattr(module, "run_steps", lambda *a, **k: real(*a, runner=runner, **k),
+                        raising=False)  # fmt: skip
+    saved, cwd = dict(os.environ), Path.cwd()
+    try:
+        code = module.main(["--card", "RC-C1", "--out", str(tmp_path / "work"), "--allow-blocked"])
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
+        os.chdir(cwd)
+    assert code == 5
+    assert len(commands) == 1 and commands[0][1].endswith("09_compare_arms.py")
+    report = next((tmp_path / "work").glob("run_report_*.md")).read_text("utf-8")
+    assert "comparisons: exit code 5; the card stopped here" in report
+    log = next((tmp_path / "work" / "logs").glob("*.log")).read_text("utf-8")
+    assert "input check failed: 28 of 28 compared arms" in log
+    assert not list((tmp_path / "work").rglob("comparison.csv"))
+
+
+def test_rows_written_by_the_evaluation_itself_are_reproduced(tmp_path: Path) -> None:
+    """Not circular: stage 06 (every suite, a fake model) writes validation, test and
+    unfiltered-test files with its reliance, audit and free-text rows; the check recomputes
+    the probe-suite rows from the saved outcomes and finds no difference and no name clash."""
+    import yaml
+    from eval_fixtures import eval_config, write_dataset
+    from test_evaluation_runner import Detector
+
+    samples = write_dataset(tmp_path)
+    run = RunContext("E10", seed=0)
+    runner.run_evaluation(eval_config(tmp_path), run, model=Detector(min_pixels=20),
+                          samples=samples)  # fmt: skip
+    for split in ("test", "test_unfiltered"):
+        config = eval_config(tmp_path, split=split)
+        (tmp_path / "weights.yaml").write_text(
+            yaml.safe_dump({"preregistration": {"frozen_on": "2026-11-01"}})
+        )
+        runner.run_evaluation(config, run, model=Detector(min_pixels=20), samples=samples)
+        found = runner.check_saved_outcomes(config, run, split)
+        assert found.compared > 20 and found.largest_difference == 0.0
+        assert found.not_committed == 0
+
+
+def test_the_check_script_runs_with_the_real_e10_config(tmp_path: Path, capsys) -> None:  # noqa: ANN001
+    """The script unmocked: E10's own config (its findings, suites and settings) with the path
+    roots pointed at a synthetic tree, never at the committed test files."""
+    import copy
+
+    from medcompress.config import load_experiment
+
+    out, res = tmp_path / "outputs", tmp_path / "results"
+    overrides = [f"paths.output_root={out}", f"paths.results_root={res}",
+                 "evaluation.bootstrap_resamples=50"]  # fmt: skip
+    config, _ = load_experiment("E10", overrides)
+    rng = np.random.default_rng(3)
+    findings = runner.resolve_settings(config).findings
+    ids = np.repeat([f"s{i:03d}" for i in range(60)], len(findings))
+    names = np.tile(findings, 60)
+    truth = rng.random(len(ids)) < 0.4
+    arrays = {"probe_sample_ids": ids, "probe_findings": names, "probe_truth": truth,
+              "probe_yes": np.where(rng.random(len(ids)) < 0.8, truth, ~truth),
+              "probe_margin": rng.normal(size=len(ids)),
+              "probe_area": np.where(truth, rng.uniform(0.001, 0.05, len(ids)), np.nan),
+              "probe_has_mask": truth}  # fmt: skip
+    fitted = fit_thresholds(runner.probe_outcomes_from_arrays(arrays), findings)
+    thresholds = [{"experiment": "E10", "budget": "", "seed": 0, "metric": f"{OP_THRESHOLD}:{f}",
+                   "value": v} for f, v in fitted.items()]  # fmt: skip
+    upsert_results(thresholds, E10.run_dir(res) / "metrics.csv")
+    for split in ("test", "test_unfiltered"):
+        metrics_name, outcomes_name = runner.RUN_FILES_BY_SPLIT[split]
+        (E10.run_dir(out)).mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(E10.run_dir(out) / outcomes_name, **arrays)
+        split_config = copy.deepcopy(config)
+        split_config["evaluation"]["split"] = split
+        settings = runner.resolve_settings(split_config)
+        out_probes = runner.probe_outcomes_from_arrays(arrays)
+        metrics, _ = runner.probe_metrics(out_probes, settings, 0, fitted)
+        upsert_results(runner.to_rows(metrics, "E10", "", 0), E10.run_dir(res) / metrics_name)
+    argv = ["--exp", "E10", "--seed", "0"] + [x for o in overrides for x in ("-o", o)]
+    assert _script("check_outcomes.py").main(argv) == 0
+    printed = capsys.readouterr().out
+    assert "E10 seed 0, test: " in printed and "largest difference 0" in printed

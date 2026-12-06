@@ -3,8 +3,9 @@
 ## 1. What and why
 
 - Stage: S11
-- Experiments: none trained; reads the per-probe test answers of E2, E3-E8 (every variant,
-  budget and seed).
+- Experiments: none trained; reads the per-probe test answers of the 28 arms of section 2a
+  (E0, E2, every E3-E8 variant and budget, A1 at B2, E10, E10Q; seed 0, and the main tier's
+  seeds where they exist).
 - Purpose: compute the pre-registered paired comparisons (`scripts/09_compare_arms.py`), then
   the tables, figures and verdicts (`scripts/08_aggregate_results.py`).
 - Status: `blocked` (see section 2)
@@ -13,10 +14,12 @@
 
 Blocked until all of these are true; the agent sets the status to `ready` when they are:
 
-- Every run of E2 and E3-E8 has been evaluated on the **test** split (the cards RC-R1,
-  RC-E3, RC-E4 and RC-E5 to RC-E8 are `done`) and its `results/` files are committed.
-- The `outcomes_test.npz` files of all those runs are kept as private datasets (each card
-  says where). They hold per-probe answers, never images, but stay out of the repository.
+- Every arm of section 2a has been evaluated on both test splits at seed 0 (the cards RC-R1,
+  RC-E3, RC-E4, RC-E5 to RC-E8, RC-A1, RC-E10 and RC-E10Q) and its `results/` files are
+  committed. Missing on 2026-12-06: E4, E8 at B1 and B3, E10Q.
+- The `outcomes_test.npz` and `outcomes_test_unfiltered.npz` files of all those runs are kept as
+  private datasets with a manifest (section 2a says which); E10's needs the re-pack of session
+  cell X1b. They hold per-probe answers, never images, but stay out of the repository.
 
 Platform: a Kaggle **CPU** notebook (no GPU needed). No dataset access is needed: the step
 reads only the outcome files and the committed results.
@@ -25,11 +28,65 @@ Runtime: the bootstrap took about 2 minutes on the agent's CPU for a synthetic s
 (750 test images, 15 findings, 42 arms, 10,000 resamples). This is an **estimate**: the real
 number depends on the size of the test split, so allow up to 30 minutes on a slow CPU.
 
+## 2a. The compared arms (2026-12-06)
+
+`scripts/09_compare_arms.py` reads the seed-0 test outcomes, filtered
+(`outcomes_test.npz`) and unfiltered (`outcomes_test_unfiltered.npz`), of every arm below, and
+**stops before computing anything** (exit 5, "input check failed") if one is missing, naming
+each missing arm and the dataset to attach. Until 2026-12-06 a missing arm was left out without
+a note. There is no option to skip an arm: if one cannot be had, the research lead decides, and
+the decision is recorded (decisions log) before the list changes. The list is the arms stage
+09 already read, as registered: E2 and every E3-E8 variant and budget (section 11; E3
+`awq_w4` by the amendment of 2026-11-20, addition C), A1 at B2 (the secondary comparison,
+amendment of 2026-11-08), E10 (item 14.3) and E10Q (clarification of 2026-11-14); plus E0,
+which the secondary rows read (added 2026-12-06, to be confirmed by the research lead). E1,
+E9, E5R, E7U and A2-A6 are not compared by stage 09 and are not on it. It is kept in
+`src/medcompress/comparison_arms.py`; `tests/test_compared_arms.py` checks this table, the
+card's needs text and the registry against it. Each dataset is named as the run cards record
+it; every one is found by its manifest, not by its name.
+
+<!-- compared arms: kept equal to src/medcompress/comparison_arms.py by tests/test_compared_arms.py -->
+| Arm | Dataset to attach |
+|---|---|
+| `E0` | `r1-e0-test-outcomes` (RC-R1, `E0_test_outcomes`) |
+| `E2` | `r1-e1-e2-test-outcomes` (RC-R1, `E2_test_outcomes`) |
+| `E3:w8` | `e3-seed0-handoff` (account 3, `E3_seed0_outcomes`) |
+| `E3:w4` | `e3-seed0-handoff` (account 3, `E3_seed0_outcomes`) |
+| `E3:w8a8` | `e3-seed0-handoff` (account 3, `E3_seed0_outcomes`) |
+| `E3:awq_w4` | `e3-seed0-awq` (`E3_seed0_awq_w4_outcomes`) |
+| `E4` | the last RC-E4 session's `e4-seed0-s<n>` (`E4_seed0_outcomes`) |
+| `E5:magnitude@B1` | `e5-mag-b1-seed0` (`E5_seed0_magnitude_B1_outcomes`) |
+| `E5:magnitude@B2` | the RC-E5 B2 test session's `E5_seed0_outcomes` (Soheil: magnitude and activation) |
+| `E5:magnitude@B3` | `e5-mag-b3-seed0` (`E5_seed0_magnitude_B3_outcomes`) |
+| `E5:activation@B1` | `e5-act-b1-seed0` (`E5_seed0_activation_B1_outcomes`) |
+| `E5:activation@B2` | the RC-E5 B2 test session's `E5_seed0_outcomes` (Soheil: magnitude and activation) |
+| `E5:activation@B3` | `e5-act-b3-seed0` (`E5_seed0_activation_B3_outcomes`) |
+| `E5:taylor@B1` | `e5-tay-b1-seed0` (`E5_seed0_taylor_B1_outcomes`) |
+| `E5:taylor@B2` | the RC-E5 B2 test session's `E5_seed0_outcomes` (account 3: Taylor) |
+| `E5:taylor@B3` | `e5-tay-b3-seed0` (`E5_seed0_taylor_B3_outcomes`) |
+| `E6@B1` | `e6-b1-seed0` (`E6_seed0_B1_outcomes`) |
+| `E6@B2` | the RC-E6 B2 test session's `E6_seed0_outcomes` (account 3) |
+| `E6@B3` | `e6-b3-seed0` (`E6_seed0_B3_outcomes`) |
+| `E7@B1` | `e7-b1-seed0` (`E7_seed0_B1_outcomes`) |
+| `E7@B2` | RC-E7's seed-0 B2 test outcomes (Amir) |
+| `E7@B3` | `e7-b3-seed0` (`E7_seed0_B3_outcomes`) |
+| `E8@B1` | RC-E8 B1 seed 0, not run yet (`E8_seed0_B1_outcomes`) |
+| `E8@B2` | `e8-b2-seed0` (`E8_seed0_B2_outcomes`) |
+| `E8@B3` | RC-E8 B3 seed 0, not run yet (`E8_seed0_B3_outcomes`) |
+| `A1@B2` | `a1-b2-seed0` (`A1_seed0_outcomes`) |
+| `E10` | `e10-seed0-outcomes` (X1's files re-packed, `E10_seed0_outcomes`) |
+| `E10Q` | `e10q-seed0` (Z1, `E10Q_seed0_outcomes`) |
+<!-- end of compared arms -->
+
+Main-tier seeds: the stop covers seed 0. Seeds 1 and 2 of the main tier did not run (the
+futility rule, RC-E7 section 1); such an arm is read at seed 0 and listed under `incomplete`
+in `choices.json`, as before.
+
 ## 2b. Shared data, hand-offs and the unattended run (2026-10-17)
 
 - **Who:** Soheil (CPU).
 - **Kaggle settings:** no GPU (CPU); Internet off is fine.
-- **Attach (Add Input), all private datasets:** the shared data of RC-D1; outcomes of E0 and E2 (RC-R1) and of every E3-E8 session.
+- **Attach (Add Input), all private datasets:** the shared data of RC-D1; the seed-0 test outcomes, filtered and unfiltered, of all 28 compared arms: E0, E2, E3:w8, E3:w4, E3:w8a8, E3:awq_w4, E4, E5:magnitude@B1, E5:magnitude@B2, E5:magnitude@B3, E5:activation@B1, E5:activation@B2, E5:activation@B3, E5:taylor@B1, E5:taylor@B2, E5:taylor@B3, E6@B1, E6@B2, E6@B3, E7@B1, E7@B2, E7@B3, E8@B1, E8@B2, E8@B3, A1@B2, E10, E10Q (section 2a: the dataset of each).
 - **Checks before anything runs:** every stage command takes `--data-root $DATA` and one `--from` per hand-off, found by their manifests, never by fixed paths: `DATA=$(python scripts/find_inputs.py data) || exit 1` (the folder of a `bundle_manifest.json` with `private/` next to it) and `X=$(python scripts/find_inputs.py handoff <name>) || exit 1` (the folder of a `bundle_manifest.json` whose path contains the hand-off's name); a missing input stops the cell with a clear message. The SHA-256 of every file is compared with the dataset's manifest; if one differs, or a hand-off the card needs is missing, the run stops before a model is loaded.
 - **Unattended (Save & Run All):** `notebooks/run_card.ipynb` with `CARD = "RC-C1"` and `SEED = None` (`DATA` and `FROM` stay empty); it runs `python scripts/run_card.py --card RC-C1`, which finds the shared data and every attached hand-off by their manifests. The runner checks the library versions (torchao 0.16.0 or newer, optimum 1.24.0 or newer, the pins of `requirements/`) and the GPUs, runs the steps below, and prints section 6 (also saved as `/kaggle/working/run_report_<card>.md`). Steps:
   - comparisons

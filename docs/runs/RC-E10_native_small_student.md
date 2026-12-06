@@ -195,3 +195,7 @@ SHA-256 checked; no test number read).** Both splits written: `results/E10/nobud
 metrics_test.csv` and `metrics_test_unfiltered.csv`, 120 rows each (the non-finite drop list
 applied as for every arm). Outcomes saved as `e10-test-outcomes` (`DATASET OK`). The committed
 validation and benchmark were not measured again. The code commit is not in the log.
+`e10-test-outcomes` is the raw outputs folder, with no `bundle_manifest.json`, so RC-C1 cannot
+attach it (2026-12-06). Session cell X1b (CPU) checks its two test files against the committed
+rows (`scripts/check_outcomes.py`: counts and the largest difference only) and re-packs them as
+the outcomes hand-off `E10_seed0_outcomes`, saved as `e10-seed0-outcomes`.

@@ -94,7 +94,7 @@ E7 and E10 jobs they read) are in `smoke_passed.yaml`; every session below can r
 
 Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teacher-cache`.
 
-**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5, P6a (scores only; 2026-12-03); P8, P4, G7, X1, P1 (2026-12-05; P1 after the 504 of 2026-12-02 and P9's accidental repeat of 2026-12-01, a repeat-run check recorded in the RC-A6 card). **Next:** P6b (Amir; the n256 scores reused); P7, P10, Z1 (account 3); E4 T1-T4 (Soheil; T1 running).
+**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5, P6a (scores only; 2026-12-03); P8, P4, G7, X1, P1 (2026-12-05; P1 after the 504 of 2026-12-02 and P9's accidental repeat of 2026-12-01, a repeat-run check recorded in the RC-A6 card). **Next:** P6b (Amir; the n256 scores reused); P7, P10, Z1 (account 3); X1b (any, CPU: E10's test outcomes re-packed, cell below); E4 T1-T4 (Soheil; T1 running).
 
 | # | Account | ARGS | Inputs | Estimate | Save handoff/ as |
 |---|---|---|---|---|---|
@@ -109,6 +109,7 @@ Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teac
 | G9 | Soheil | `--card RC-E7 --seed 0 --budget B1` | D, A, C | 4.3 h | `e7-b1-seed0` (6-7 GB: E7's pruned model and outcomes) |
 | G10 | Soheil | `--card RC-E7 --seed 0 --budget B3` | D, A, C | 4.3 h | `e7-b3-seed0` |
 | X1 | any | E10's test evaluation (cell below) | D, `e10-seed0-adapter` | 1.8 h | `/kaggle/working/outputs/` as `e10-test-outcomes` |
+| X1b | any (CPU) | E10's test outcomes re-packed as a hand-off (cell below, 2026-12-06) | `e10-test-outcomes` only | a few minutes | `/kaggle/working/handoff/` as `e10-seed0-outcomes` |
 | Q1 | Amir (after S0) | `--card RC-E8 --seed 0 --budget B2` | D, A, `g2-b2-seed0-pruned-s4` | 3.5 h | `e8-b2-seed0` |
 | P1 | account 3 (after S0) | `--card RC-A1 --seed 0` | D, A, C | 4.0 h (E7's effects re-weighted) | `a1-b2-seed0` |
 | P2 | Soheil (after S0) | `--card RC-A2 --seed 0` | D, A, C | 4.0 h (re-weighted) | `a2-b2-seed0` |
@@ -186,6 +187,44 @@ python scripts/save_dataset.py --name e10-test-outcomes --src /kaggle/working/ou
   2>&1 | tee -a /kaggle/working/e10_test.txt                      # never stops the cell
 cd /kaggle/working && zip -qr results_X1_E10_test.zip results_to_commit e10_test.txt
 ```
+
+**X1b, E10's test outcomes re-packed (CPU; 2026-12-06).** X1 saved its outputs folder, which
+has no `bundle_manifest.json`, so RC-C1 cannot attach it. This cell first recomputes the
+probe-suite rows of both test files from X1's `outcomes_test*.npz` and compares them with the
+committed `metrics_test.csv` and `metrics_test_unfiltered.csv` (`scripts/check_outcomes.py`:
+it prints only the number of rows compared and the largest difference, never a metric, and
+stops above 1e-9), then writes the outcomes hand-off `E10_seed0_outcomes` and saves it. Any
+account, no GPU, Internet on, Secrets attached; attach only `e10-test-outcomes`.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
+FOUND=$(find /kaggle/input -path '*/E10/nobudget/seed0/outcomes_test.npz')
+[ "$(echo "$FOUND" | grep -c .)" = 1 ] || { echo "STOP: need exactly one E10 seed-0 outcomes_test.npz under /kaggle/input; found: $FOUND"; exit 1; }
+RUN_DIR=$(dirname "$FOUND")
+[ -f "$RUN_DIR/outcomes_test_unfiltered.npz" ] || { echo "STOP: outcomes_test_unfiltered.npz is missing in $RUN_DIR"; exit 1; }
+ls -l "$RUN_DIR"                                                 # names and sizes only
+mkdir -p "$MEDCOMPRESS_OUTPUT_ROOT/E10/nobudget" && cp -r "$RUN_DIR" "$MEDCOMPRESS_OUTPUT_ROOT/E10/nobudget/seed0"
+python scripts/check_outcomes.py --exp E10 --seed 0 || exit 1   # counts and the largest difference only
+python scripts/handoff.py export --kind outcomes --exp E10 --seed 0 --out /kaggle/working/handoff/E10_seed0_outcomes || exit 1
+python scripts/handoff.py verify /kaggle/working/handoff/E10_seed0_outcomes --kind outcomes || exit 1
+python scripts/save_dataset.py --name e10-seed0-outcomes --src /kaggle/working/handoff
+```
+
+Send back the cell's output (the two `rows compared` lines, `OK`, the export line and
+`DATASET OK`); nothing to commit.
 
 **P6a, A4 `n256` scoring only** (the card's run would take about 7.3 h; its scores are reused
 once committed):

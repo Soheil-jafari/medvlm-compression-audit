@@ -325,10 +325,13 @@ def run_stage(stage: str, func: Callable[..., Any], /, **kwargs: Any) -> int:
     """Call a stage function and turn expected stops into clean messages.
 
     Returns 0 on success, :data:`NOT_IMPLEMENTED_EXIT_CODE` if the stage is a stub and
-    :data:`CONFIG_INCOMPLETE_EXIT_CODE` if a setting it needs is still open. A stage of a
+    :data:`CONFIG_INCOMPLETE_EXIT_CODE` if a setting it needs is still open,
+    :data:`INPUT_CHECK_EXIT_CODE` if an input it reads is not attached. A stage of a
     compression arm (:data:`COMPRESSION_ARMS`) first checks that the pre-registration is
     frozen (:func:`require_frozen_preregistration`).
     """
+    from medcompress.inputs import InputNotFound
+
     try:
         run, config = kwargs.get("run"), kwargs.get("config")
         if config is not None and config.get("smoke"):
@@ -341,6 +344,10 @@ def run_stage(stage: str, func: Callable[..., Any], /, **kwargs: Any) -> int:
     except NotImplementedError as exc:
         print(f"[{stage}] not implemented yet: {exc}")
         return NOT_IMPLEMENTED_EXIT_CODE
+    except InputNotFound as exc:  # an input the stage reads is not attached (2026-12-06;
+        # before ConfigError, of which it is a kind)
+        print(f"[{stage}] input check failed: {exc}")
+        return INPUT_CHECK_EXIT_CODE
     except ConfigError as exc:
         print(f"[{stage}] configuration incomplete: {exc}")
         return CONFIG_INCOMPLETE_EXIT_CODE

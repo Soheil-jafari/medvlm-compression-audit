@@ -27,6 +27,13 @@ N_IMAGES = 80
 LABEL_SEED = 5
 
 
+@pytest.fixture(autouse=True)
+def _few_arms_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These synthetic trees hold a few arms to test the comparisons themselves; the stop on a
+    missing arm (2026-12-06) is tested in ``tests/test_compared_arms.py``."""
+    monkeypatch.setattr(cs, "require_compared_arms", lambda output_root: None)
+
+
 def _labels() -> dict[str, np.ndarray]:
     rng = np.random.default_rng(LABEL_SEED)
     ids = np.repeat([f"s{i:03d}" for i in range(N_IMAGES)], len(FINDINGS))

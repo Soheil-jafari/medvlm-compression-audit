@@ -1684,3 +1684,14 @@ Append-only, newest at the bottom. One entry per iteration:
   that read it; outcomes compare the student with their writer's pinned config (RC-C1). Card
   table generated from the plans: RC-E10 (resume) and RC-E10Q were affected, every 3B card
   unchanged. The smoke does not run the card check (recorded); `tests/test_handoff_readers.py`.
+
+## Iteration 107: 2026-12-06 (interactive)
+
+- The research lead confirmed the outcomes rule (84fb282). RC-C1's arms are one list in
+  `src/medcompress/comparison_arms.py` (28: E0, E2, E3-E8 by variant and budget, A1 B2, E10,
+  E10Q); stage 09 stops before computing anything if one lacks seed-0 test outcomes, naming it
+  and its dataset (exit 5). The card's needs text is built from the list; tests check it
+  against the registry, the needs text and RC-C1 section 2a.
+- `scripts/check_outcomes.py`: a run's probe-suite test rows recomputed from its saved outcomes
+  and compared with the committed files (counts and the largest difference only; stops above
+  1e-9). Cell X1b runs it, then re-packs X1's files as `E10_seed0_outcomes`.

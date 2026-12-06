@@ -16,6 +16,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from medcompress import comparison_arms
 from medcompress.config import RunContext
 
 SEEDS: tuple[int, ...] = (0, 1, 2)
@@ -765,8 +766,8 @@ def build_plan(
             (Step("comparisons", _script("09_compare_arms.py")),
              Step("comparisons, unfiltered test", _script("09_compare_arms.py", "--unfiltered")),
              Step("tables and figures", _script("08_aggregate_results.py"), inputs=False)),
-            needs=(Need("outcomes",
-                        text="outcomes of E0 and E2 (RC-R1) and of every E3-E8 session"),),
+            # the arms of comparison_arms.py; stage 09 stops if one is missing (2026-12-06)
+            needs=(Need("outcomes", text=comparison_arms.needs_text()),),
         )  # fmt: skip
     if card == "RC-X1":
         _no_seed(card, seed)
