@@ -725,6 +725,26 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-06 (research lead; Z1 and P6b committed; E0 on RC-C1's list confirmed; the
+  remaining seed-0 runs planned).** (1) E0 on RC-C1's list (the secondary rows, `E2_vs_E0`
+  next to the E3-E8 flips; the agent's addition of 2026-12-06) is **confirmed by the research
+  lead on 2026-12-06**: RC-C1 stops if `r1-e0-test-outcomes` is not attached. (2) Z1 (RC-E10Q,
+  Amir) and P6b (A4 n256 at B2, Amir) committed unchanged, SHA-256 checked, no test number read.
+  P6b's benchmark peak is 59,576 bytes under target x 1.03 (no flag); no scale-only skip (its 5
+  skipped updates are non-finite); RC-A4's pass criteria all met for seed 0. (3) Open: Z1's report
+  names b82fbf9, whose card check refuses E10's adapter deterministically (it did on 2026-12-05);
+  the report's commit is HEAD only, and ceabefc reached GitHub at 00:18:31 UTC, 66 minutes before
+  Z1 started. So Z1's clone predates the fix and its files or the attached adapter differed from
+  the refused attempt's; the log cannot tell which (RC-E10Q card, Z1 note). The steps run the same
+  code at both commits. Amir is asked for the notebook's `commit:` line and what was rerun. (4)
+  The runs still needed before RC-C1 and RC-EX1 can run completely at seed 0 are planned by
+  account with their cells in `docs/runs/SESSIONS_2026-12-06_seed0_completion.md`: E8 at B1 and
+  B3 must run (research lead), Soheil's or Amir's once `e7-b1-seed0` / `e7-b3-seed0` are shared
+  with him. Found while planning: decoding test answers (RC-EX1 section 3e) needs the saved
+  model, which the B1 / B3 grid of E5 and E6, the A-series and E8 at B1 and B3 do not keep; those
+  arms get no decoded test answers unless rerun, or decoded in their own session (E8 B1 / B3,
+  P7, P10, E4's last session, not run yet), which waits for the research lead. No rule, metric,
+  threshold or weight changed.
 - **2026-12-06 (research lead): RC-C1 stops on a missing arm; the E10 re-pack is checked
   against the committed test rows.** Not a rule change (no pre-registered metric, rule,
   threshold or weight is touched; no result read). (1) Stage 09 left out an arm without seed-0
@@ -734,7 +754,7 @@ must be logged here.
   dataset to attach. The list is the 27 arms stage 09 already read, as registered (E2 and every
   E3-E8 variant and budget, section 11, with E3 `awq_w4` from the amendment of 2026-11-20; A1 at
   B2, amendment of 2026-11-08; E10, item 14.3; E10Q, clarification of 2026-11-14), plus E0 (the
-  secondary rows; the agent's addition, to be confirmed by the research lead), 28 in all, kept
+  secondary rows; the agent's addition, confirmed by the research lead on 2026-12-06), 28 in all, kept
   once in `src/medcompress/comparison_arms.py`; the card's needs text is built from it
   and `tests/test_compared_arms.py` checks it against the registry, the needs text and the table
   in RC-C1 section 2a. There is no option to skip an arm: an arm that cannot be had needs the

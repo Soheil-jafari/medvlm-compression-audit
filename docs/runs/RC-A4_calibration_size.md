@@ -210,3 +210,21 @@ ls -l /kaggle/working/results_*.zip
 Download `/kaggle/working/results_RC-A4_seed0_n256.zip`. The card log should show "reusing
 .../results/A4/n256/nobudget/seed0/unit_scores.csv (same settings)"; if it scored instead (a
 `scoring_seconds` of about 10,000 s in `results/A4/n256/nobudget/seed0/metrics.csv`), say so.
+
+**P6b: A4 n256 at B2, seed 0 (Amir; commit 0796190, 2026-12-04; received 2026-12-06 and
+committed unchanged, SHA-256 of `results_RC-A4_seed0_n256.zip` checked; no test number read).**
+All steps ok: run 165.9 min (P6a's scores reused: the log prints "reusing ... (same
+settings)"), test 30.9 min, unfiltered test 49.3 min. 10 files under `results/A4/n256/B2/seed0/`:
+`metrics.csv` (134 rows), `metrics_test.csv` and `metrics_test_unfiltered.csv` (119 rows each),
+`budget_search.csv` (13 rows), `efficiency.csv` (13 rows), `efficiency_setup.json`,
+`environment.json`, `recovery_steps.json`, `removal.json`, `removal_by_layer.csv`; report
+`docs/runs/reports/run_report_RC-A4_seed0_n256.md`. 880 units (868 channel groups, 12 KV groups,
+no whole layer; layers 2-34, none protected); parameters 3,754,622,976 -> 3,015,361,536. Search
+footprint 6,130,201,760, benchmark peak 6,132,157,600, 59,576 bytes under target x 1.03: inside
+the band on both measures, no flag. The shared recovery fingerprint a4c937ef3607ccad; level check
+-0.08 %; 5 skipped updates (22, 30, 58, 106, 117), all non-finite, so no scale-only skip. The run's
+dataset save failed (no Kaggle Secrets); Amir saved `handoff/` by hand as `a4-n256-b2-seed0`.
+**Pass criteria of section 5: all met for seed 0** (`budget_within_tolerance` 1; weights
+removed; the shared fingerprint; no protected-layer unit; `scoring_calibration_images` 256).
+With P4, P5 and P6b, RC-A4's seed-0 runs are complete (`n128` is E7); seeds 1 and 2 do not run
+(the futility stop). Nothing in the card's pass criteria is open.

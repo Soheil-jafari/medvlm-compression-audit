@@ -1695,3 +1695,16 @@ Append-only, newest at the bottom. One entry per iteration:
 - `scripts/check_outcomes.py`: a run's probe-suite test rows recomputed from its saved outcomes
   and compared with the committed files (counts and the largest difference only; stops above
   1e-9). Cell X1b runs it, then re-packs X1's files as `E10_seed0_outcomes`.
+
+## Iteration 108: 2026-12-06 (interactive)
+
+- Z1 (RC-E10Q, Amir) and P6b (A4 n256 at B2, Amir) committed unchanged, SHA-256 checked, row
+  counts only; summaries and paper tables regenerated (byte-identical on both pandas versions).
+  P6b: no flag, no scale-only skip; RC-A4's pass criteria met for seed 0.
+- E0 on RC-C1's list confirmed by the research lead (decisions log, `comparison_arms.py`, RC-C1
+  card). E8 at B1 and B3 named by their planned datasets.
+- Z1's report names b82fbf9, whose card check refuses E10's adapter deterministically; recorded
+  as open in the RC-E10Q card (HEAD only is recorded; ceabefc was on GitHub 66 min before Z1
+  started).
+- `docs/runs/SESSIONS_2026-12-06_seed0_completion.md`: every remaining seed-0 run by account,
+  with inputs, estimates, dataset names and cells (a passes cell for RC-EX1 sections 3b and 3e).

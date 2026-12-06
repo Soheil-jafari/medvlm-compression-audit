@@ -39,7 +39,7 @@ the decision is recorded (decisions log) before the list changes. The list is th
 09 already read, as registered: E2 and every E3-E8 variant and budget (section 11; E3
 `awq_w4` by the amendment of 2026-11-20, addition C), A1 at B2 (the secondary comparison,
 amendment of 2026-11-08), E10 (item 14.3) and E10Q (clarification of 2026-11-14); plus E0,
-which the secondary rows read (added 2026-12-06, to be confirmed by the research lead). E1,
+which the secondary rows read (added 2026-12-06, confirmed by the research lead on 2026-12-06). E1,
 E9, E5R, E7U and A2-A6 are not compared by stage 09 and are not on it. It is kept in
 `src/medcompress/comparison_arms.py`; `tests/test_compared_arms.py` checks this table, the
 card's needs text and the registry against it. Each dataset is named as the run cards record
@@ -70,9 +70,9 @@ it; every one is found by its manifest, not by its name.
 | `E7@B1` | `e7-b1-seed0` (`E7_seed0_B1_outcomes`) |
 | `E7@B2` | RC-E7's seed-0 B2 test outcomes (Amir) |
 | `E7@B3` | `e7-b3-seed0` (`E7_seed0_B3_outcomes`) |
-| `E8@B1` | RC-E8 B1 seed 0, not run yet (`E8_seed0_B1_outcomes`) |
+| `E8@B1` | `e8-b1-seed0`, scheduled (`E8_seed0_B1_outcomes`) |
 | `E8@B2` | `e8-b2-seed0` (`E8_seed0_B2_outcomes`) |
-| `E8@B3` | RC-E8 B3 seed 0, not run yet (`E8_seed0_B3_outcomes`) |
+| `E8@B3` | `e8-b3-seed0`, scheduled (`E8_seed0_B3_outcomes`) |
 | `A1@B2` | `a1-b2-seed0` (`A1_seed0_outcomes`) |
 | `E10` | `e10-seed0-outcomes` (X1's files re-packed, `E10_seed0_outcomes`) |
 | `E10Q` | `e10q-seed0` (Z1, `E10Q_seed0_outcomes`) |

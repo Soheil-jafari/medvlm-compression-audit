@@ -360,6 +360,11 @@ answers found (`fbr-probe-answers-acc3` not attached).
 
 ### 3e. Decoded probe answers on the test splits (GPU; the native readout, note of 2026-11-25)
 
+**2026-12-06:** the remaining 3b and 3e passes are scheduled, with their cells, in
+`SESSIONS_2026-12-06_seed0_completion.md`. Decoding needs the saved model: E5 activation at
+B1 (in the list of 18 below), the rest of the B1 / B3 grid of E5 and E6, the A-series and E8 at
+B1 and B3 saved outcomes only, so they have no decoded test answers unless rerun.
+
 The same pass as FBR cell (i), per run and split, with `--any-split` (the non-finite drop list
 applies). Cost (estimates: generation of at most 8 tokens per probe dominates): about 0.25 h for
 a model's filtered test and 0.4 h for its unfiltered test, plus about 0.25 h for its validation

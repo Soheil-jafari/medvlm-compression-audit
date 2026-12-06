@@ -6,13 +6,13 @@ without a word. The list is the arms stage 09 already read, as registered: E2 an
 variant and budget (section 11; E3 ``awq_w4`` by the amendment of 2026-11-20, addition C), A1 at
 B2 (the secondary comparison, amendment of 2026-11-08), E10 (item 14.3) and E10Q (clarification
 of 2026-11-14); plus E0, which the secondary rows read (E2 against E0, the flips; added
-2026-12-06, to be confirmed by the research lead). It is the one list in the code; the card's
-needs text is built from it, and a test checks it against the registry, the RC-C1 card and the
-card's needs text. There is no way to skip an arm: if one cannot be had, the research lead
-decides, and that decision is recorded before this list changes.
+2026-12-06, confirmed by the research lead on 2026-12-06). It is the one list in the code;
+the card's needs text is built from it, and a test checks it against the registry, the RC-C1
+card and the card's needs text. There is no way to skip an arm: if one cannot be had, the
+research lead decides, and that decision is recorded before this list changes.
 
 ``where`` names the private dataset as the run cards record it (a hand-off is found by its
-manifest, so its folder name only helps a person find it); "not run yet" marks a planned run.
+manifest, so its folder name only helps a person find it); "scheduled" marks a run not made yet.
 """
 
 from __future__ import annotations
@@ -60,9 +60,9 @@ COMPARED_ARMS: tuple[ComparedArm, ...] = (
     ComparedArm("E7", "B1", "`e7-b1-seed0` (`E7_seed0_B1_outcomes`)"),
     ComparedArm("E7", "B2", "RC-E7's seed-0 B2 test outcomes (Amir)"),
     ComparedArm("E7", "B3", "`e7-b3-seed0` (`E7_seed0_B3_outcomes`)"),
-    ComparedArm("E8", "B1", "RC-E8 B1 seed 0, not run yet (`E8_seed0_B1_outcomes`)"),
+    ComparedArm("E8", "B1", "`e8-b1-seed0`, scheduled (`E8_seed0_B1_outcomes`)"),
     ComparedArm("E8", "B2", "`e8-b2-seed0` (`E8_seed0_B2_outcomes`)"),
-    ComparedArm("E8", "B3", "RC-E8 B3 seed 0, not run yet (`E8_seed0_B3_outcomes`)"),
+    ComparedArm("E8", "B3", "`e8-b3-seed0`, scheduled (`E8_seed0_B3_outcomes`)"),
     ComparedArm("A1", "B2", "`a1-b2-seed0` (`A1_seed0_outcomes`)"),
     ComparedArm("E10", "", "`e10-seed0-outcomes` (X1's files re-packed, `E10_seed0_outcomes`)"),
     ComparedArm("E10Q", "", "`e10q-seed0` (Z1, `E10Q_seed0_outcomes`)"),

@@ -94,7 +94,7 @@ E7 and E10 jobs they read) are in `smoke_passed.yaml`; every session below can r
 
 Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teacher-cache`.
 
-**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5, P6a (scores only; 2026-12-03); P8, P4, G7, X1, P1 (2026-12-05; P1 after the 504 of 2026-12-02 and P9's accidental repeat of 2026-12-01, a repeat-run check recorded in the RC-A6 card). **Next:** P6b (Amir; the n256 scores reused); P7, P10, Z1 (account 3); X1b (any, CPU: E10's test outcomes re-packed, cell below); E4 T1-T4 (Soheil; T1 running).
+**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5, P6a (scores only; 2026-12-03); P8, P4, G7, X1, P1 (2026-12-05; P1 after the 504 of 2026-12-02 and P9's accidental repeat of 2026-12-01, a repeat-run check recorded in the RC-A6 card). Z1 (RC-E10Q, Amir), P6b (2026-12-06). **Next (2026-12-06): every remaining seed-0 run, by account, with cells: `SESSIONS_2026-12-06_seed0_completion.md`** (X1b, E4 T2 onwards, E8 B1 and B3, P7, P10, the RC-EX1 passes, FBR cells (v-a) and (v-b), then RC-C1 and RC-EX1).
 
 | # | Account | ARGS | Inputs | Estimate | Save handoff/ as |
 |---|---|---|---|---|---|
@@ -123,7 +123,7 @@ Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teac
 | P9 | Amir (after S0) | `--card RC-A6 --seed 0 --variant layers_only` | D, A, C | 4.5 h | `a6-layers-b2-seed0` |
 | P10 | account 3 (after S0) | `--card RC-A6 --seed 0 --variant heads_channels` | D, A, C | 5.1 h | `a6-heads-b2-seed0` |
 | T1-T4 | Soheil, one after another (after S0) | `--card RC-E4 --seed 0`, with `export MEDCOMPRESS_STOP_AFTER_HOURS=3.8` before it; from T2 on also attach **only** the previous session's dataset `e4-seed0-s<n-1>` (it holds `handoff/E4_seed0_resume`; two attached resume bundles would be two states) | D, C (+ the previous session's dataset) | about 4.2 h each; 2-4 sessions (training 7.1-14.1 h by estimate); the last adds export, validation, benchmark and the tests (about 2 h) | `e4-seed0-s<n>` for session n, as `SLUG` (2026-11-29: the name is set before the run; the report says PAUSED or done) |
-| Z1 | account 3 (after S0) | `--card RC-E10Q` | D, `e10-seed0-adapter` | 5.0 h (check, GPTQ, validation, benchmark, tests) | `e10q-seed0` |
+| Z1 | account 3 (after S0); ran on Amir's | `--card RC-E10Q` | D, `e10-seed0-adapter` | 5.0 h (check, GPTQ, validation, benchmark, tests); took 1.4 h | `e10q-seed0` (the quantized model and the outcomes) |
 
 **E4, session T2 onwards (2026-12-05).** Soheil's account, GPU T4, Internet on, Secrets attached.
 Attach `medcompress-data` (D), `e0-teacher-cache` (C) and only the previous session's dataset:

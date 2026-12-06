@@ -29,15 +29,15 @@
 
 ## 2b. Shared data, hand-offs and the unattended run (2026-11-14)
 
-- **Who:** account 3 (where `e10-seed0-adapter` was saved), or any account it is shared with.
+- **Who:** any account `e10-seed0-adapter` is shared with (Z1 ran on Amir's, 2026-12-06).
 - **Kaggle settings:** GPU T4 x2 (the card uses one T4); Internet on (the 2B is downloaded at its
   pinned revision 89644892).
 - **Attach (Add Input), all private datasets:** `medcompress-data`, `e10-seed0-adapter`.
 - **Unattended:** `python scripts/run_card.py --card RC-E10Q` runs, each in its own process: the
   2B's calibration check, the quantization (skipped when `E10Q_seed0_quantized` is attached), the
   validation pass and the benchmark.
-- **Hand-offs it writes** (each folder under `/kaggle/working/handoff/` becomes one private
-  dataset): `E10Q_seed0_quantized` (save it as `e10q-seed0-quantized`).
+- **Hand-offs it writes:** `E10Q_seed0_quantized` and `E10Q_seed0_outcomes`; the run saves
+  `handoff/` as one private dataset (Z1: `e10q-seed0`, holding both).
 - **Results to commit:** the copies under `/kaggle/working/results_to_commit/`, among them
   `results/calibration/seed0_replaced.csv` with the 2B's rows, `results/E10Q/nobudget/seed0/`.
 
@@ -109,3 +109,32 @@ Z1 reruns unchanged on the fix commit: the same cell, the same two inputs.
 - GPTQ wall time, damping retries, peak GPU memory:
 - Name of the private dataset with the quantized model:
 - Anything unusual:
+
+**Z1: E10Q seed 0 (Amir; started 2026-12-06 01:24 UTC; report commit b82fbf9; received and
+committed unchanged 2026-12-06, SHA-256 of `results_RC-E10Q.zip` checked; no test number
+read).** All six steps ok: the 2B's calibration check 1.7 min, quantization 13.3 min,
+validation 18.9 min, benchmark 6.9 min, test 18.4 min, unfiltered test 27.0 min. Files:
+`results/E10Q/nobudget/seed0/` `metrics.csv` (121 rows: the evaluation's 115 and the 6
+quantization rows), `metrics_test.csv` and `metrics_test_unfiltered.csv` (120 rows each),
+`efficiency.csv` (14 rows), `efficiency_setup.json`, `environment.json`;
+`results/calibration/seed0_replaced.csv` gains one row (the 2B, `e10`; the 7 earlier rows are
+byte-identical); report `docs/runs/reports/run_report_RC-E10Q.md`. Quantization: 128
+calibration images, 196 matrices at 4 bits, 0 damping retries, weight bytes 726,663,168, 762 s.
+Hand-offs `E10Q_seed0_quantized` (0.75 GB) and `E10Q_seed0_outcomes`, saved by the run as
+`e10q-seed0` (Amir's account), shared with Soheil and account 3.
+
+**Open: which files the card check ran with.** The report gives b82fbf9, whose card check
+compares E10's adapter with `base.yaml` (the 3B) and refused it on 2026-12-05 at 21:49 UTC. The
+check is deterministic (code, `base.yaml` and the manifest; no shortcut), and the test that
+reproduces that refusal message runs b82fbf9's check on the manifest as the refusal quoted it.
+So the passing run did not run b82fbf9's files unchanged with that manifest. The report's commit
+is `git rev-parse HEAD` only, taken at the start (01:24 UTC); ceabefc, the fix, reached GitHub at
+00:18:31 UTC (GitHub's push record), so a fresh clone at 01:24 would have been at ceabefc. Most
+likely the clone was older than 00:18 and its files were changed after it (for example the fix's
+files checked out over it, which leaves HEAD at b82fbf9), or the attached `e10-seed0-adapter`
+was a different version. The log cannot tell: every line it holds prints the same at both
+commits. The steps themselves run the same code at both commits (ceabefc changed only the
+card-level check and the outcomes-bundle comparison; E10Q's steps read an adapter, whose check is
+unchanged). Asked of Amir: the notebook output's first line `commit: ...`, whether the whole cell
+ran or only the `run_card.py` line, whether any file was edited, and the version of
+`e10-seed0-adapter` attached.
