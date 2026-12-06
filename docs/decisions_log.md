@@ -725,9 +725,9 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
-- **2026-12-06 (research lead asked for the card-level fix; the outcomes rule is the agent's
-  proposal, to be confirmed by the research lead): the card's input check uses the configs of
-  the steps that read each hand-off.** Z1 (RC-E10Q at b82fbf9, 2026-12-05) stopped before step 1: `run_card.py` checked every
+- **2026-12-06 (research lead asked for the card-level fix; the outcomes rule, the agent's
+  proposal, was confirmed by the research lead on 2026-12-06): the card's input check uses the
+  configs of the steps that read each hand-off.** Z1 (RC-E10Q at b82fbf9, 2026-12-05) stopped before step 1: `run_card.py` checked every
   attached hand-off against `base.yaml` (the 3B student), and E10's adapter records the 2B. Not
   a rule change (no pre-registered metric, rule, threshold or weight is touched; no result
   read): the input check is code. The rule now: before step 1 the card checks each selected
@@ -752,8 +752,13 @@ must be logged here.
   a resumed RC-E10Q (its quantized hand-off). The smoke runs stage scripts directly and reads
   mostly its own session's outputs, so this class is outside it (recorded in the RC-SMOKE card);
   `tests/test_handoff_readers.py` covers every card that reads a hand-off. Open for RC-C1: X1's
-  `e10-test-outcomes` was saved from the raw outputs folder, not as a card hand-off; whether
-  it carries a manifest the check can read is not known here.
+  `e10-test-outcomes` was saved from the raw outputs folder, not as a card hand-off. From the
+  code (2026-12-06): it holds `outputs/E10/nobudget/seed0/outcomes_test.npz` and
+  `outcomes_test_unfiltered.npz` and no `bundle_manifest.json` (stage 06 and `save_dataset.py`
+  write none), so `find_handoffs` does not list it and RC-C1 cannot attach it; and
+  `09_compare_arms.py` leaves out an arm without seed-0 outcomes without a note. To be
+  re-packaged on CPU as the hand-off `E10_seed0_outcomes` (`scripts/handoff.py export --kind
+  outcomes --exp E10 --seed 0` with the output root set to X1's folder); no GPU rerun.
 - **2026-12-05 (research lead; five phase-B runs committed: P1, P4, P8, G7, X1).** Committed
   unchanged, SHA-256 checked, no test number read. P1 is the A1 run at commit 0796190; the
   earlier `a1-b2-seed0` dataset (P9's hand-off by mistake) was deleted and replaced. P8's (A5 kl
