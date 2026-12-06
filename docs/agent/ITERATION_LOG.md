@@ -1676,3 +1676,11 @@ Append-only, newest at the bottom. One entry per iteration:
   skips P8 update 6, G7 updates 1 and 2 added to the addendum. A5 kl's unit types recorded in
   its card and the methods. The E4 resume wording fixed: from T2 on attach only the previous
   session's dataset `e4-seed0-s<n-1>`; T2's cell in the session page.
+
+## Iteration 106: 2026-12-06 (interactive)
+
+- Z1 (RC-E10Q, 2026-12-05) stopped at the card's input check: `run_card.py` checked attached hand-offs
+  against `base.yaml` (the 3B). Now each hand-off is checked against the configs of the steps
+  that read it; outcomes compare the student with their writer's pinned config (RC-C1). Card
+  table generated from the plans: RC-E10 (resume) and RC-E10Q were affected, every 3B card
+  unchanged. The smoke does not run the card check (recorded); `tests/test_handoff_readers.py`.

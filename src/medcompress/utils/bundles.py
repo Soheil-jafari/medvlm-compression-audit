@@ -110,6 +110,15 @@ outcomes of E0 and E9) compare :data:`TEACHER_COMPAT_KEYS` (2026-11-13: E9's val
 refused because its quantized hand-off recorded the student fields)."""
 
 
+STUDENT_KEYS: tuple[str, ...] = ("student", "student_revision")
+"""For an outcomes hand-off of a student run, these are compared with the config the repository
+pins for the run that wrote it, and every other setting with the reader's (2026-12-06).
+Outcomes are records of answers: the comparisons and analyses read them across arms of
+different students (E10 and E10Q, the 2B, against the 3B arms), while ``09_compare_arms.py``
+reads them under ``base.yaml``, which names the 3B. A 3B record labelled as an E10 run, or a 2B
+record labelled as a 3B run, is still refused."""
+
+
 def compat_keys(bundle: Bundle) -> tuple[str, ...]:
     """The settings compared for ``bundle``: by its kind, then by the run that wrote it."""
     if bundle.kind in COMPAT_KEYS_BY_KIND:
@@ -371,12 +380,33 @@ def verified_token(bundle: Bundle) -> str:
     return f"{bundle.root.resolve()}|{_listing_sha256(dict(bundle.files))}"
 
 
-def check_compat(bundle: Bundle, config: Mapping[str, Any]) -> None:
+def registered_values(bundle: Bundle) -> dict[str, Any]:
+    """The compared settings of the config the repository pins for the run that wrote
+    ``bundle`` (its manifest's ``experiment``). Stops when that config cannot be read: a check
+    never falls back to another config silently."""
+    from medcompress.config import load_experiment
+
+    experiment = bundle.meta.get("experiment")
+    if not experiment:
+        raise BundleError(f"{bundle.root}: its manifest names no experiment, so the run that "
+                          "wrote it cannot be checked")  # fmt: skip
+    try:
+        config, _parsed = load_experiment(str(experiment))
+    except Exception as exc:  # noqa: BLE001 - any unreadable config stops the check
+        raise BundleError(f"{bundle.label}: the config of {experiment}, the run that wrote it, "
+                          f"cannot be read: {exc}") from exc  # fmt: skip
+    return compat_values(config)
+
+
+def check_compat(bundle: Bundle, config: Mapping[str, Any], *, reader: str | None = None) -> None:
     """Stop if a compared setting differs between the writer and this run.
 
     The compared settings depend on the hand-off's kind (:data:`COMPAT_KEYS_BY_KIND`; the
     teacher's hand-offs ignore the student). A setting that one side does not have (``None``)
     or still has open (a ``TODO`` placeholder) is not compared: it is no value to clash with.
+    For a student run's outcomes the student is compared with the writer's pinned config
+    (:data:`STUDENT_KEYS`). ``reader`` names the config in the message (a card checks each
+    hand-off against the config of every step that reads it, 2026-12-06).
     """
     from medcompress.config import find_todos
 
@@ -386,6 +416,12 @@ def check_compat(bundle: Bundle, config: Mapping[str, Any]) -> None:
     theirs = bundle.meta.get("compat") or {}
     ours = compat_values(config)
     keys = compat_keys(bundle)
+    note = f" ({reader}'s config)" if reader else ""
+    recorded = any(known(theirs.get(key)) for key in STUDENT_KEYS)
+    if bundle.kind == "outcomes" and keys == COMPAT_KEYS and recorded:
+        pinned = registered_values(bundle)
+        ours = {**ours, **{key: pinned.get(key) for key in STUDENT_KEYS}}
+        note += f" (student: {bundle.meta.get('experiment')}'s pinned config)"
     clashes = [
         f"{key}: {theirs.get(key)!r} there, {ours.get(key)!r} here"
         for key in keys
@@ -394,7 +430,8 @@ def check_compat(bundle: Bundle, config: Mapping[str, Any]) -> None:
         and str(theirs.get(key)) != str(ours.get(key))
     ]
     if clashes:
-        raise BundleError(f"{bundle.label} was made with other settings: " + "; ".join(clashes))
+        raise BundleError(f"{bundle.label} was made with other settings{note}: "
+                          + "; ".join(clashes))  # fmt: skip
 
 
 # ------------------------------------------------------------------ the shared data
@@ -519,17 +556,27 @@ def export_handoff(
 
 
 def attach_handoff(
-    config: Mapping[str, Any], path: Path, *, kind: str | Iterable[str] | None = None
+    config: Mapping[str, Any],
+    path: Path,
+    *,
+    kind: str | Iterable[str] | None = None,
+    readers: Sequence[tuple[str, Mapping[str, Any]]] = (),
 ) -> Bundle:
     """Verify a hand-off and link each of its items into this run's path roots.
 
-    The link ``<path root>/<relative path>`` points at the (read-only) item in the dataset.
+    The settings are checked against ``config`` or, when ``readers`` is given, against each
+    ``(name, config)`` of it: a card passes the configs of the steps that read the hand-off,
+    since the session's ``base.yaml`` names the 3B for every run (Z1, 2026-12-05: E10's adapter,
+    made with the 2B, was refused by RC-E10Q's card although E10Q's steps read it). The files
+    are verified once; the links always go to ``config``'s path roots. The link
+    ``<path root>/<relative path>`` points at the (read-only) item in the dataset.
     An existing path that is the same link is kept; anything else there stops the run, so a
     local result is never hidden by a hand-off. A ``resume`` hand-off is copied instead,
     because the training run writes into it.
     """
     bundle = verify_bundle(path, kind=kind or HANDOFF_KINDS)
-    check_compat(bundle, config)
+    for name, settings in readers or ((None, config),):
+        check_compat(bundle, settings, reader=name)
     paths = config.get("paths") or {}
     for item in bundle.items:
         root_key, rel = item["root"], item["path"]

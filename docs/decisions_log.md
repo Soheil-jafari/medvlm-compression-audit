@@ -725,6 +725,35 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-06 (research lead asked for the card-level fix; the outcomes rule is the agent's
+  proposal, to be confirmed by the research lead): the card's input check uses the configs of
+  the steps that read each hand-off.** Z1 (RC-E10Q at b82fbf9, 2026-12-05) stopped before step 1: `run_card.py` checked every
+  attached hand-off against `base.yaml` (the 3B student), and E10's adapter records the 2B. Not
+  a rule change (no pre-registered metric, rule, threshold or weight is touched; no result
+  read): the input check is code. The rule now: before step 1 the card checks each selected
+  hand-off against the config of every step that takes inputs, as that step's script resolves
+  it (`--config`, else `--exp`'s experiment config, else `base.yaml`, with the step's `-o`
+  overrides); every step gets every selected hand-off with `--from` and checks it the same
+  way, so the card refuses what a step would refuse (every step script that can receive a
+  hand-off resolves its config through `resolve_config`). Files are verified once; links
+  still go to the session's path roots. Outcomes of a student run compare the student and its
+  revision with the config the repository pins for the run that wrote them (the manifest's
+  experiment; a config that cannot be read stops the check), and every other setting with the
+  reader's: RC-C1's `09_compare_arms.py` reads every arm's outcomes under `base.yaml` and
+  would have refused E10's and E10Q's in the same way. It loosens one case, harmless: a 2B
+  reader now accepts a 3B run's outcomes, as a 3B reader accepts the 2B's. Strict as before: a 3B hand-off under
+  E10's or E10Q's name and a 2B hand-off under a 3B run's name are refused (tested per card).
+  Every 3B card's steps resolve base.yaml's student, so their student check is unchanged; the
+  card now also compares `training.data_subset` where a step's config sets it (E1, E2, E4 and
+  E10 readers), which the steps already did, so nothing new is refused. The check of b82fbf9,
+  rerun over every card's plan, refused only E10's adapter and resume state (RC-E10), E10's
+  adapter and E10Q's quantized hand-off (RC-E10Q) and E10's and E10Q's outcomes (RC-C1). Before
+  the fix the same refusal would also have hit a resumed RC-E10 (its adapter and resume state) and
+  a resumed RC-E10Q (its quantized hand-off). The smoke runs stage scripts directly and reads
+  mostly its own session's outputs, so this class is outside it (recorded in the RC-SMOKE card);
+  `tests/test_handoff_readers.py` covers every card that reads a hand-off. Open for RC-C1: X1's
+  `e10-test-outcomes` was saved from the raw outputs folder, not as a card hand-off; whether
+  it carries a manifest the check can read is not known here.
 - **2026-12-05 (research lead; five phase-B runs committed: P1, P4, P8, G7, X1).** Committed
   unchanged, SHA-256 checked, no test number read. P1 is the A1 run at commit 0796190; the
   earlier `a1-b2-seed0` dataset (P9's hand-off by mistake) was deleted and replaced. P8's (A5 kl

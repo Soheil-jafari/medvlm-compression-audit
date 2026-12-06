@@ -93,6 +93,15 @@ The arms chosen and their peak memories are in `results/comparisons/choices.json
 by Soheil and Amir on 2026-11-14 (pre-registration section 10, clarification of 2026-11-14). Both
 rows are descriptive, outside H1-H4.
 
+**Z1, 2026-12-05 (Amir, commit b82fbf9): stopped at the input check, nothing ran (exit 5).**
+Attached `medcompress-data` and `e10-seed0-adapter`; the card refused the adapter: "E10 seed 0
+adapter was made with other settings: student: 'models/qwen3_vl_2b_student.yaml' there,
+'models/qwen2_5_vl_3b_student.yaml' here" (and the revisions). Cause: `run_card.py` checked every
+attached hand-off against `base.yaml`, which names the 3B; E10's and E10Q's configs both name
+the 2B, so each step of this card would have accepted it. Fixed on 2026-12-06: the card checks
+each hand-off against the config of every step that reads it (decisions log of that date).
+Z1 reruns unchanged on the fix commit: the same cell, the same two inputs.
+
 ## 6. Run report (filled by the person who ran it)
 
 - Run by / date / commit:
