@@ -38,10 +38,27 @@ stage 06 does, so it needs the saved model (a pruned arm also replays the commit
 | E5 x 3, E6, E7, E5R, E7U at B2 (`g2-b2-seed0-pruned-s1`, `-s1b`, `-s2`, `-s2b`, `-s4`, `-s5`, `-s5b`) | E8 at B1 and B3 (RC-E8 exports the quantized model of B2 only) |
 | E7 at B1 and B3 (`e7-b1-seed0`, `e7-b3-seed0`), E8 at B2 (`e8-b2-seed0`), E10Q (`e10q-seed0`), E4 (its last session's dataset) | |
 
-RC-EX1 section 3e's list of 18 runs included E5 activation at B1; its model was not saved. For
-the runs not yet made (E8 B1 / B3, P7, P10, E4's last session) the decoding could run in the same
-session while the model is still on disk (about 0.7 h each). That is not in the cells below: it
-waits for the research lead.
+RC-EX1 section 3e's list of 18 runs included E5 activation at B1; its model was not saved.
+
+**Waiting for the research lead: decoding in the same session.** E8 B1 / B3, P7 and P10 keep no
+model, but the card leaves it on disk at the end of the session (only an exported model is
+moved into `handoff/`; `card_runner.export_handoffs`). Their test answers can be decoded there,
+about 0.7 h more each, by these lines after the `run_card.py` line of the session cell (shown for
+E8 B1; P7 `--exp A5 --variant logprob_drop --budget B2`, P10 `--exp A6 --variant heads_channels
+--budget B2`, E8 B3 `--budget B3`):
+
+```bash
+DATA=$(python scripts/find_inputs.py data) || exit 1
+FROM=$(python scripts/find_inputs.py handoffs | sed 's/^/--from /' | tr '\n' ' ')
+for SPLIT in test test_unfiltered; do
+  CUDA_VISIBLE_DEVICES=0 HF_HOME=/kaggle/temp/hf python scripts/fbr_probe_answers.py --exp E8 --budget B1 \
+    --seed 0 --data-root "$DATA" $FROM --any-split -o evaluation.split=$SPLIT 2>&1 | tail -3 | sed -E 's/, [0-9]+ parse failures//'
+done
+python scripts/save_dataset.py --name ex1-passes-e8-b1 --src /kaggle/working/outputs/fbr
+```
+
+Once these sessions run without it, the option is lost for them (a rerun would repeat the whole
+compression). E4 is not affected: its last session exports its model (row PS3).
 
 ## 2. The runs, by account
 
@@ -93,6 +110,15 @@ test outcomes, `e5-mag-b1-seed0`, `e5-mag-b3-seed0`, `e5-act-b1-seed0`, `e5-act-
 `a1-b2-seed0`, `e10q-seed0` (shared by the run), and `e8-b1-seed0` / `e8-b3-seed0` if Amir runs
 them. The names of the B2 test-outcome datasets of E5, E6 and E7 are not recorded here.
 
+**Datasets whose names are not recorded here; their owners confirm they still exist.**
+- The B2 test outcomes of E5 magnitude and activation (Soheil), E5 Taylor and E6 (account 3) and
+  E7 (Amir): RC-C1 stops without them. If one is gone: the arm's two test passes again from its
+  pruned dataset (`06_evaluate.py ... -o evaluation.split=test` and `test_unfiltered`, as in
+  cell X1 with that arm's `--exp`), about 1.4 h per arm (32 + 50 min measured).
+- RC-E9's outputs dataset (Amir; E9's outcomes of all three splits, read by RC-EX1): if it is
+  gone, PA1's three E9 lines drop `--audit-only` (the full passes then write the outcomes and
+  the audit margins), about 3 h more (E9's validation pass took 56 min).
+
 **Not in this plan:** the FBR follow-up (only if the gate passes and the research lead confirms;
 no code before); PolypGen (RC-X2, blocked on the download).
 
@@ -103,7 +129,8 @@ then put the row's lines (below) in place of the marked block. Each pass runs in
 the first that fails stops the loop (so a problem costs one pass, not the session). Validation
 passes print "largest difference" against the committed rows (expected about 0); audit-only
 passes print "audit flips equal the saved ones" when the saved outcomes are attached; decoding
-prints "wrote ... probes, ... parse failures". No metric is printed.
+prints "wrote ... probes". The summary at the end shows no metric and no count from a test split
+(the parse-failure counts are cut from it); the full log stays on Kaggle.
 
 ```bash
 %%bash
@@ -151,7 +178,8 @@ for JOB in "${JOBS[@]}"; do
   CODE=${PIPESTATUS[0]}; echo "exit code: $CODE" | tee -a $LOG
   [ "$CODE" = 0 ] || { echo "STOP: this pass failed; the passes after it did not run" | tee -a $LOG; break; }
 done
-grep -E "^==|wrote|largest difference|audit flips|exit code|STOP|Error" $LOG
+grep -E "^==|wrote|largest difference|audit flips|exit code|STOP|Error" $LOG \
+  | sed -E 's/, [0-9]+ parse failures//'                          # no test-split count in the summary
 mkdir -p /kaggle/working/passes                                  # only the files the passes wrote
 for SUB in rescored fbr; do
   [ -d "$MEDCOMPRESS_OUTPUT_ROOT/$SUB" ] && cp -r "$MEDCOMPRESS_OUTPUT_ROOT/$SUB" /kaggle/working/passes/
@@ -161,7 +189,8 @@ python scripts/save_dataset.py --name "$SLUG" --src /kaggle/working/passes \
   2>&1 | tee -a $LOG                                               # never stops the cell
 ```
 
-Send `passes.txt`. Nothing to commit (the files stay in the dataset; the CPU passes read them).
+Send the summary the cell prints (from the first `==` line to the `DATASET` line), not
+`passes.txt`. Nothing to commit (the files stay in the dataset; the CPU passes read them).
 
 **The rows' lines.** The cell above carries PS2's. For the others, replace the block with:
 
@@ -287,8 +316,11 @@ done
 ## 4. Order
 
 1. Now: X1b (Soheil, CPU); PS2 (Soheil, about 1.1 h: the first decoding of a test split on
-   Kaggle; the other decoding rows wait for its log); T2 (Soheil); P7, P10, V-A (account 3).
-2. After PS2's log: PS1, PA1-PA3, PC1-PC3; E8-B1 and E8-B3 (Soheil, or Amir once the E7 datasets
-   are shared with him); T3, T4 while E4 pauses; 3g and V-B (account 3, CPU).
+   Kaggle; the other decoding rows wait for its summary); T2 (Soheil); V-A (account 3).
+2. After PS2's summary: PS1, PA1-PA3, PC1-PC3; T3, T4 while E4 pauses; 3g and V-B (account 3,
+   CPU).
+   P7, P10 (account 3), E8-B1 and E8-B3 (Soheil, or Amir once the E7 datasets are shared with
+   him) run once the research lead has said whether they also decode their test answers (section
+   1); run before that, the option is lost for them.
 3. After E4's last session: PS3.
 4. Last, on CPU: C1 (RC-C1), then EX1 (RC-EX1's full pass).
