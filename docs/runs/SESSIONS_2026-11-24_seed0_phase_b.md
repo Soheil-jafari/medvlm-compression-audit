@@ -94,7 +94,7 @@ E7 and E10 jobs they read) are in `smoke_passed.yaml`; every session below can r
 
 Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teacher-cache`.
 
-**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5, P6a (scores only; 2026-12-03); P8, P4, G7, X1, P1 (2026-12-05; P1 after the 504 of 2026-12-02 and P9's accidental repeat of 2026-12-01, a repeat-run check recorded in the RC-A6 card). Z1 (RC-E10Q, Amir), P6b (2026-12-06). **Next (2026-12-06): every remaining seed-0 run, by account, with cells: `SESSIONS_2026-12-06_seed0_completion.md`** (X1b, E4 T2 onwards, E8 B1 and B3, P7, P10, the RC-EX1 passes, FBR cells (v-a) and (v-b), then RC-C1 and RC-EX1).
+**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5, P6a (scores only; 2026-12-03); P8, P4, G7, X1, P1 (2026-12-05; P1 after the 504 of 2026-12-02 and P9's accidental repeat of 2026-12-01, a repeat-run check recorded in the RC-A6 card). Z1 (RC-E10Q, Amir), P6b (2026-12-06). P7, P10 (account 3, 2026-12-05; committed 2026-12-07). **Next (2026-12-06): every remaining seed-0 run, by account, with cells: `SESSIONS_2026-12-06_seed0_completion.md`** (X1b, E4 T2 onwards, E8 B1 and B3, P7, P10, the RC-EX1 passes, FBR cells (v-a) and (v-b), then RC-C1 and RC-EX1).
 
 | # | Account | ARGS | Inputs | Estimate | Save handoff/ as |
 |---|---|---|---|---|---|

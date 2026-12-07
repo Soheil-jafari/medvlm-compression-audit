@@ -162,3 +162,23 @@ otherwise).
   the scale alone, addendum to the note of 2026-11-26) and the five non-finite ones. Hand-off
   `A5_seed0_kl_outcomes` (dataset `a5-kl-b2-seed0`). Report
   `docs/runs/reports/run_report_RC-A5_seed0_kl.md`.
+
+**P7: A5 logprob_drop at B2, seed 0 (commit a6741a3, account 3, 2026-12-05; received 2026-12-07,
+committed unchanged, SHA-256 checked; no test number read).** All steps ok: run 123.4 min (E7 seed
+0's exact scores of the 108 layers and KV groups taken, no scoring pass), test 26.7 min,
+unfiltered test 42.5 min. 13 files: `results/A5/logprob_drop/nobudget/seed0/` (unit scores 108
+rows, with their settings; `metrics.csv` 3 rows) and `results/A5/logprob_drop/B2/seed0/`
+(`metrics.csv` 131 rows; test files 107 and 110 rows).
+
+- **19 whole units:** 9 whole decoder layers (11, 12, 15, 17, 25, 29, 30, 33, 34) and 10 KV groups
+  (one in each of layers 3, 5, 6, 7, 9, 10, 19, 27, 31, 32); nothing in a protected layer;
+  parameters 3,754,622,976 to 3,013,731,328. The 9 layers are 9 of the 10 that A6 layers only
+  (P9) removes (P9 also removes layer 9).
+- **Budget:** inside the band (`budget_within_tolerance` 1). Benchmark peak 6,122,811,552, 9,405,624
+  bytes under target x 1.03: no flag.
+- The shared recovery fingerprint a4c937ef3607ccad; level check -0.08 %; skipped updates 22, 30,
+  58, 106 and 117, all non-finite (no scale-only skip). Hand-off `A5_seed0_logprob_drop_outcomes`;
+  the cell could not save the dataset (no Kaggle login), so `a5-logprob-b2-seed0` was saved by
+  hand (research lead). The recovered model was not kept and no test answers were decoded in the
+  session, so this arm has no decoded test answers (RC-EX1 section 3e) unless it is rerun
+  (research lead, 2026-12-07). Report `docs/runs/reports/run_report_RC-A5_seed0_logprob_drop.md`.

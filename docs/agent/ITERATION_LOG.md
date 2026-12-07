@@ -1708,3 +1708,15 @@ Append-only, newest at the bottom. One entry per iteration:
   started).
 - `docs/runs/SESSIONS_2026-12-06_seed0_completion.md`: every remaining seed-0 run by account,
   with inputs, estimates, dataset names and cells (a passes cell for RC-EX1 sections 3b and 3e).
+
+## Iteration 109: 2026-12-07 (interactive)
+
+- P7 (A5 logprob_drop B2), P10 (A6 heads and channels B2) and E4 T1 committed unchanged, SHA-256
+  checked, row counts only; summaries and paper tables regenerated (byte-identical on both pandas
+  versions). No flag, no scale-only skip in P7 / P10. P10's removal is E7 B2's minus one channel
+  group.
+- E4: skipped updates (at least 8 of 9 for the scale alone), pace (about 2 min per update) and
+  saving answered in the RC-E4 card; corrected estimate about 19 more GPU h.
+- FBR gate committed (validation only; passed); sampling-only carried forward; the follow-up
+  confirmed with margin coefficient 0 (pre-registration section 10, confirmation of 2026-12-07;
+  decision file section 16), committed before the follow-up code.

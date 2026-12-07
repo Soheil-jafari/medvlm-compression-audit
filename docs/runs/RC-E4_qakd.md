@@ -133,6 +133,43 @@ passed for it.
 
 ## 6. Run report (filled by the person who ran it)
 
+**T1 (Soheil, 2026-12-05, commit a6741a3; received 2026-12-07).** Paused after update 113 of 625
+on the session limit (stage 231.4 min, exit code 8, the expected pause); state saved and exported
+as `E4_seed0_resume` (5 files, 0.62 GB), saved as `e4-seed0-s1` (6 files, names and sizes
+checked). E4 starts from the pretrained checkpoint; the attached `e2-seed0-adapter` was ignored
+(not read by RC-E4). Committed: `results/E4/nobudget/seed0/environment.json` and the report
+`docs/runs/reports/run_report_RC-E4_seed0.md`. Loss 3.68, 2.03, 1.43, 1.21 at updates 25, 50,
+75, 100. T2 runs the same cell unchanged (3.8 h) with `e4-seed0-s1` attached.
+
+- **Skipped updates (2026-12-07; addendum to the note of 2026-11-26).** The log reads 9 skipped
+  updates and 1 non-finite step at update 25, unchanged at 50, 75 and 100. The loop counts an
+  update as skipped when the fp16 loss scale drops (`offline_kd.py`: the scaler's scale after the
+  step is below the scale before) and as non-finite when the loss is not finite. So at least 8
+  of the 9 were skipped for the loss scale alone, all within updates 1-25: the scaler starts at
+  2^16 and halves on each overflow until it fits, the warm-up seen in the recoveries. The log and
+  the results do not name the updates; `progress.json` in `E4_seed0_resume` lists them
+  (`skipped_steps`, `nonfinite_steps`) and T2's hand-off carries the same lists on. No rule
+  limits skipped updates (RC-E4's pass criteria: `train_steps` equal to `training.steps`, every
+  matrix exported, kernels ok, final loss finite). The update numbers are to be read from
+  `progress.json` and added here and to the addendum.
+- **Pace (2026-12-07).** About 2 min per update (113 updates in 231.4 min including setup), about
+  4.4 times E2's 27.2 s. The estimate above (1.5 to 3 times E2) was written before the memory fix
+  of 2026-11-13, which builds each layer's 4-bit weight under `no_grad` in the forward pass and
+  builds it again in the backward pass: 196 matrices, twice, in each of the 16 micro-batches of an
+  update. Nothing in the log points to a fault. The second T4 is unused by design (the card runs
+  on one GPU; using both would need new code). **Corrected estimate:** 625 updates at about 2 min,
+  about 20.7 h of training; after T1, 512 updates (about 17 h) plus about 2 h for the export, the
+  validation pass, the benchmark and the two tests, so about 19 GPU h, at 3.8 h per session about
+  5 more training sessions (T2-T6) and the final one.
+- **Saving and a longer stop (2026-12-07).** The training state (adapter, optimizer, scaler, random
+  states, data position) is saved every 50 updates and when the run pauses, and the resume is
+  exact; `MEDCOMPRESS_STOP_AFTER_HOURS` is not part of the recipe's fingerprint, so a longer stop
+  changes nothing in the recipe. A crash loses at most 49 updates of the saved state, but
+  `run_card` exports the resume hand-off and saves the dataset only when the run pauses or
+  finishes: after a crash or a session timeout nothing is exported, so the whole session is lost
+  unless its `/kaggle/working` survives (not checked here). About 9.5 h for a middle session
+  leaves room for setup, the last update, the export and the upload within Kaggle's 12 h.
+
 - Run by / date / seeds:
 - Commit actually used:
 - Hardware and library versions:

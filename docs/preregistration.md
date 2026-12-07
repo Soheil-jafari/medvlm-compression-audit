@@ -635,6 +635,10 @@ so the cause is inferred): E5 activation B3 updates 1 and 2, E5 Taylor B3 update
 Addendum of 2026-11-29: E6 B3 (G8) updates 1, 2 and 3 as well.
 Addendum of 2026-11-30: E5 magnitude B3 (G2) updates 1, 2 and 5 as well.
 Addendum of 2026-12-05: A5 kl B2 (P8) update 6 and E6 B1 (G7) updates 1 and 2 as well.
+Addendum of 2026-12-07: A5 logprob_drop B2 (P7) and A6 heads and channels B2 (P10) none. E4
+seed 0 (QAT training, not a recovery; T1): at least 8 of its 9 skipped updates in updates 1-25
+were for the scale alone (9 skipped, 1 non-finite); the update numbers are in the resume
+state's `progress.json` and are added when read. No rule limits them.
 
 ### Note of 2026-11-28 (research lead): stage-07 benchmark peaks just above target x 1.03
 
@@ -686,6 +690,31 @@ made after seeing validation results and is reported as such.
 No pre-registered metric, rule, threshold or weight changes. Follow-up code is written only
 after the research lead confirms the gate's result. `docs/decisions/fbr_study_2026-11-22.md`,
 section 15.
+
+### Confirmation of 2026-12-07 (research lead): the FBR gate passed; sampling-only goes forward; the follow-up is confirmed
+
+Recorded and committed before any follow-up code or run. **The gate passed** (RC-FBR cell (v-b),
+validation only): E5 magnitude and E5 activation pass every item of the decision file's section
+7; all four pilot runs pass, each decidable, no probe answers missing. **Item 1 of the second
+amendment of 2026-12-03:** the paired 95 % interval of FBR minus sampling-only on delta R (E5
+activation) is [-30.2, -10.8] points, wholly below 0, so **sampling-only is carried forward (a
+fortiori)**; its own row against E5 activation's registered recovery passes every gate item (the
+extra condition). The mask audit's sensitivity version (1 probe dropped, none not evaluable) is
+a report only. **Stated plainly:** carrying sampling-only forward departs from the study's section
+10 wording ("FBR is applied to every B2 pruning arm"), and the reading of item 1 was written after
+the pilot's full-validation rows had been seen. FBR's own results stay pilot findings.
+
+**The follow-up (items 2-4) is confirmed with margin coefficient 0 (sampling-only):** the E2
+reference and the 7 B2 pruning arms (E5 magnitude, activation, Taylor; E5R; E6; E7; E7U), seed 0,
+exploratory, reported with the recovery data as a second factor. The code written after this
+entry: the E2 path of the recovery script (a new LoRA r16 on the unpruned E2 seed 0, E5's recovery
+section, schedule `f2209e77fd79f33c`, 157 updates, 10 ordinary examples and 3 probe pairs per
+update); the test evaluation of a recipe model with thresholds fitted on all of validation
+(specificity 0.95, `fit_thresholds`), applied unchanged to both tests; the adapter hand-off with a
+reload check (it must reproduce the validation margins), the merged model as the fallback; the
+CPU rebuild check for E6, E5R and E7U. Each model is evaluated once on each test; nothing is
+retrained or re-thresholded after a test result is read. No pre-registered metric, rule,
+threshold or weight changes. `docs/decisions/fbr_study_2026-11-22.md`, section 16.
 
 ## 11. Amendments before the freeze
 

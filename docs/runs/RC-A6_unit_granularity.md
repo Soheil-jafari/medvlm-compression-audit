@@ -149,3 +149,25 @@ both test files 119 rows each, identical except `evaluation_seconds` (compared b
 equality only; no test number read). The rerun's files stay out of the repo; the committed run
 stands. Recorded in the methods text (`paper/sections/03_method.tex`, Repeatability). P1 is still
 to rerun.
+
+**P10: A6 heads and channels at B2, seed 0 (commit a6741a3, account 3, 2026-12-05; received
+2026-12-07, committed unchanged, SHA-256 checked; no test number read).** All steps ok: run 241.8
+min, test 29.9 min, unfiltered test 47.7 min. 15 files: `results/A6/heads_channels/nobudget/seed0/`
+(unit scores 3,168 rows, unit effects 9,504 rows, with their settings; `metrics.csv` 4 rows) and
+`results/A6/heads_channels/B2/seed0/` (`metrics.csv` 134 rows; both test files 119 rows).
+
+- **884 units, no whole layer:** 873 MLP channel groups (layers 2-34) and 11 KV groups (one in each
+  of layers 3, 5, 7, 9, 10, 15, 19, 25, 27, 29, 32); nothing in a protected layer; parameters
+  3,754,622,976 to 3,016,149,248.
+- **Against E7 B2** (885 units: 874 channel groups and 11 KV groups, no whole layer): all 884 of
+  P10's units are in E7 B2's set; E7 B2 removes one more channel group (layer 31, group 40). E7's
+  criterion removed no whole layer at B2, so restricting it to heads and channels changes its B2
+  removal by one channel group: at B2 this ablation is close to a repeat of E7 and separates
+  little (read from the committed `removal.json` files; no result read).
+- **Budget:** inside the band (`budget_within_tolerance` 1). Benchmark peak 6,131,622,560, 594,616
+  bytes under target x 1.03: no flag.
+- The shared recovery fingerprint a4c937ef3607ccad; level check -0.08 %; skipped updates 22, 30,
+  58, 106 and 117, all non-finite (no scale-only skip). Hand-off `A6_seed0_heads_channels_outcomes`;
+  the cell could not save the dataset (no Kaggle login), so `a6-heads-b2-seed0` was saved by hand
+  (research lead). No decoded test answers (as P7; research lead, 2026-12-07). Report
+  `docs/runs/reports/run_report_RC-A6_seed0_heads_channels.md`.

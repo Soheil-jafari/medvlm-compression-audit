@@ -598,3 +598,24 @@ follow-up's scope; its code is written only after the research lead confirms the
   hand. The logs' `folds: 2` comes from the input check, not from the gate (cell (iv)). The gate
   (cell (v-b)) has not run: it needs the per-probe datasets and the registered recoveries'
   validation outcomes.
+
+**Cell (v-a) (Soheil, 2026-12-05, `registered_val.txt`).** The registered recoveries' validation
+outcomes were rebuilt from their pruned datasets (`g2-b2-seed0-pruned-s1a`, E5 magnitude;
+`g2-b2-seed0-pruned-s1b`, E5 activation; `g2-b2-seed0-pruned-s4`, E7) and compared with the
+committed rows: 113, 98 and 113 rows, largest difference 0. Saved as
+`fbr-registered-val-outcomes` (3 files, DATASET OK; not shared). The notebook also had
+`1-seed0-adapter` (E1) and `e0-teacher-adapter` attached; both were verified and linked under
+their own names and never read (the outcomes are built from E2 and each pruned model only), so
+they change nothing: the largest difference is 0 in all three.
+
+**Cell (v-b), the gate (account 3; received 2026-12-07).** `fbr_gate.txt` reads "gate passed:
+True". Committed unchanged (SHA-256 checked) in `results/exploratory/fbr/`: `PILOT.md`,
+`folds.csv`, `pilot_gate.csv` (44 rows), `pilot_verdict.csv` (4 rows), `pilot_report.csv`,
+`pilot_mask_audit.csv`, `pilot_mask_audit_sensitivity.csv`, `fbr_gate.txt`. Validation only, 3
+folds, every finding with an operating point. All four runs pass every item, each decidable,
+no probe answers missing. The paired interval of FBR minus sampling-only on delta R (E5
+activation) is [-30.2, -10.8] points, wholly below 0. Mask-audit sensitivity version: 1 audit
+probe dropped (union over the 7 models), none not evaluable; report only. The research lead's
+reading under the decision file's section 15 (sampling-only carried forward; the follow-up
+confirmed with margin coefficient 0) is in section 16 and pre-registration section 10
+(confirmation of 2026-12-07).

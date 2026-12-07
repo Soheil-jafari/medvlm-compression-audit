@@ -1,0 +1,5 @@
+run,arm,control,collapsed,delta_R,rare_sensitivity,rare_specificity,decoded_macro_ba,macro_brier,polyp_recall,decidable,missing_probe_answers,pass
+E5_activation,E5:activation,False,True,True,True,True,True,True,True,True,,True
+E5_activation_sampling_only,E5:activation,True,True,True,True,True,True,True,True,True,,True
+E5_magnitude,E5:magnitude,False,True,True,True,True,True,True,True,True,,True
+E7,E7,False,False,True,True,True,True,True,True,True,,True

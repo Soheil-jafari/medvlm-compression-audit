@@ -1,0 +1,32 @@
+{
+  "criterion": "clinical",
+  "recovery_fingerprint": "a4c937ef3607ccad",
+  "removal_settings": {
+    "allocation": "global",
+    "protected_first": 2,
+    "protected_last": 1,
+    "schedule": "one_shot",
+    "score_normalisation": "per_parameter"
+  },
+  "units": [
+    "lm.layer9.kv_group0",
+    "lm.layer27.kv_group1",
+    "lm.layer10.kv_group0",
+    "lm.layer7.kv_group0",
+    "lm.layer5.kv_group1",
+    "lm.layer19.kv_group0",
+    "lm.layer3.kv_group0",
+    "lm.layer32.kv_group0",
+    "lm.layer12",
+    "lm.layer17",
+    "lm.layer6.kv_group0",
+    "lm.layer11",
+    "lm.layer34",
+    "lm.layer25",
+    "lm.layer30",
+    "lm.layer31.kv_group0",
+    "lm.layer33",
+    "lm.layer15",
+    "lm.layer29"
+  ]
+}

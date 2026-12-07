@@ -725,6 +725,43 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-07 (research lead; the FBR gate passed; sampling-only goes forward; the follow-up
+  confirmed; pre-registration section 10, confirmation of 2026-12-07, committed before any
+  follow-up code).** The gate outputs (RC-FBR cell (v-b)) committed unchanged, SHA-256 checked, in
+  `results/exploratory/fbr/` (`PILOT.md`, `folds.csv`, `pilot_gate.csv`, `pilot_verdict.csv`,
+  `pilot_report.csv`, `pilot_mask_audit.csv`, `pilot_mask_audit_sensitivity.csv`,
+  `fbr_gate.txt`); validation only. E5 magnitude and E5 activation pass every item; all four runs
+  pass, decidable, nothing missing. FBR minus sampling-only on delta R (E5 activation) [-30.2,
+  -10.8] points, wholly below 0: sampling-only carried forward (a fortiori, decision file 15.1);
+  its row passes every item (the extra condition). Mask-audit sensitivity: 1 probe dropped, none
+  not evaluable; report only. Stated plainly: this departs from the study's section 10 wording
+  ("FBR is applied to every B2 pruning arm"), and the reading was written after the
+  full-validation rows had been seen. FBR's own results stay pilot findings. The follow-up is
+  confirmed with margin coefficient 0: the 7 B2 pruning arms and the E2 reference, seed 0,
+  exploratory, the recovery data as a second factor; each model evaluated once on each test with
+  thresholds fitted on all of validation; adapter hand-offs with a reload check. Decision file
+  section 16.
+- **2026-12-07 (research lead; P7, P10 and E4 T1 committed; cell (v-a) recorded; plan
+  corrections).** P7 (A5 logprob_drop B2) and P10 (A6 heads and channels B2), account 3,
+  2026-12-05, a6741a3: committed unchanged, SHA-256 checked, no test number read; both benchmark
+  peaks inside target x 1.03 (9,405,624 and 594,616 bytes under), no flag; level check -0.08 %;
+  no scale-only skip (5 non-finite each). The datasets `a5-logprob-b2-seed0` and
+  `a6-heads-b2-seed0` were saved by hand (no Kaggle login in the cell). Their decoding option is
+  gone: the models were not kept, so neither arm has decoded test answers unless rerun. P10's 884
+  units are all in E7 B2's 885 (E7 B2 removes no whole layer at B2), so at B2 the heads-and-channels
+  ablation is close to a repeat of E7 (RC-A6 card). E4 T1 (Soheil, 2026-12-05, a6741a3): paused
+  at update 113 of 625 as expected, `e4-seed0-s1`; `environment.json` and the report committed.
+  E4's skipped updates: at least 8 of 9 for the loss scale alone, in updates 1-25 (addendum of
+  2026-12-07 to the note of 2026-11-26; the update numbers are in the resume state's
+  `progress.json`, to be added); no rule limits them. E4's pace is about 2 min per update (the QAT
+  weight is built twice per micro-batch since the memory fix of 2026-11-13); the corrected
+  estimate is about 19 more GPU h, about 5 training sessions and the final one at 3.8 h, fewer
+  at about 9.5 h per session; the state is saved every 50 updates and on pause, but a crash or
+  timeout exports nothing (RC-E4 card). Cell (v-a) (Soheil, 2026-12-05): largest difference 0 in
+  all three (113, 98, 113 rows); `fbr-registered-val-outcomes` saved; the extra attached E1 and E0
+  adapters were verified but never read and change nothing. Plan: P7, P10, V-A and V-B are done
+  and off the plan; E8 B1 and B3 decode their test answers in the same session (research lead),
+  after PS2's summary shows decoding works on Kaggle.
 - **2026-12-06 (research lead; Z1 and P6b committed; E0 on RC-C1's list confirmed; the
   remaining seed-0 runs planned).** (1) E0 on RC-C1's list (the secondary rows, `E2_vs_E0`
   next to the E3-E8 flips; the agent's addition of 2026-12-06) is **confirmed by the research
