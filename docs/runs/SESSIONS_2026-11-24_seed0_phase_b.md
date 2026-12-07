@@ -131,6 +131,11 @@ for T2 `e4-seed0-s1` (T1's `handoff/`, which holds `E4_seed0_resume` when T1's r
 PAUSED). About 4.2 h. The card finds the resume state by its manifest and continues from it; if it
 pauses again it saves its own `handoff/` as `SLUG`, and the next session attaches that one only.
 For T3 and T4 change `SLUG` to `e4-seed0-s3` / `e4-seed0-s4` and attach `e4-seed0-s2` / `e4-seed0-s3`.
+**From T3 on (research lead, 2026-12-07): `export MEDCOMPRESS_STOP_AFTER_HOURS=9.5`** (the stop
+is not part of the recipe's fingerprint; RC-E4 card). T3 (attach `e4-seed0-s2`, `SLUG=e4-seed0-s3`)
+then trains to about update 512; the final session (attach `e4-seed0-s3`, `SLUG=e4-seed0-s4`,
+the same 9.5) finishes training, exports the model, and runs validation, the benchmark and the
+tests (about 6 h). T2 keeps 3.8.
 The session cell above, with these lines in place of its `ARGS` and `SLUG` lines:
 
 ```bash

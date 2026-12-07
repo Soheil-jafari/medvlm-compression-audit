@@ -1723,3 +1723,13 @@ Append-only, newest at the bottom. One entry per iteration:
 - The follow-up's code (the E2 path, tests with the validation thresholds, the adapter hand-off
   with its reload check, the CPU rebuild check) with tests; its cells and the corrected plan in
   `docs/runs/SESSIONS_2026-12-06_seed0_completion.md`.
+
+## Iteration 110: 2026-12-07 (interactive)
+
+- abcfa39 and 6a11d3b accepted; the follow-up's reload tolerance approved by the research lead
+  (decision file 16.4, code, page).
+- A6 heads and channels labelled "nearly repeats E7" in the ablation table
+  (`report.NEAR_REPEATS_OF_E7`, a test) and the results text; tables regenerated, identical on
+  both pandas versions (only the label changed).
+- Schedule and E4 changes on the completion page, the 2026-11-24 page and the RC-E4 card: E8 B1 /
+  B3 to Amir; F1 on account 3 now; Soheil's order PS2 + T2, F0, T3; E4 stop 9.5 h from T3 on.

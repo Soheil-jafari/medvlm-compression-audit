@@ -638,7 +638,8 @@ Addendum of 2026-12-05: A5 kl B2 (P8) update 6 and E6 B1 (G7) updates 1 and 2 as
 Addendum of 2026-12-07: A5 logprob_drop B2 (P7) and A6 heads and channels B2 (P10) none. E4
 seed 0 (QAT training, not a recovery; T1): at least 8 of its 9 skipped updates in updates 1-25
 were for the scale alone (9 skipped, 1 non-finite); the update numbers are in the resume
-state's `progress.json` and are added when read. No rule limits them.
+state's `progress.json` (of `e4-seed0-s2`, after T2) and are added when read. No rule limits
+them.
 
 ### Note of 2026-11-28 (research lead): stage-07 benchmark peaks just above target x 1.03
 

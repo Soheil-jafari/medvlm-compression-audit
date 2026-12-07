@@ -151,7 +151,8 @@ checked). E4 starts from the pretrained checkpoint; the attached `e2-seed0-adapt
   (`skipped_steps`, `nonfinite_steps`) and T2's hand-off carries the same lists on. No rule
   limits skipped updates (RC-E4's pass criteria: `train_steps` equal to `training.steps`, every
   matrix exported, kernels ok, final loss finite). The update numbers are to be read from
-  `progress.json` and added here and to the addendum.
+  `progress.json` of `e4-seed0-s2` after T2 (Soheil prints it; research lead, 2026-12-07) and
+  added here and to the addendum.
 - **Pace (2026-12-07).** About 2 min per update (113 updates in 231.4 min including setup), about
   4.4 times E2's 27.2 s. The estimate above (1.5 to 3 times E2) was written before the memory fix
   of 2026-11-13, which builds each layer's 4-bit weight under `no_grad` in the forward pass and
@@ -169,6 +170,13 @@ checked). E4 starts from the pretrained checkpoint; the attached `e2-seed0-adapt
   finishes: after a crash or a session timeout nothing is exported, so the whole session is lost
   unless its `/kaggle/working` survives (not checked here). About 9.5 h for a middle session
   leaves room for setup, the last update, the export and the upload within Kaggle's 12 h.
+- **Stop changed from T3 on (research lead, 2026-12-07).** T2 runs with
+  `MEDCOMPRESS_STOP_AFTER_HOURS=3.8` (unchanged); from T3 on `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`.
+  The recipe is unchanged (the stop is not in the fingerprint). T3 attaches `e4-seed0-s2` and
+  saves `e4-seed0-s3` (to about update 512); the final session attaches `e4-seed0-s3`, saves
+  `e4-seed0-s4` and runs the export, validation, benchmark and tests. Soheil's order: PS2
+  alongside T2, then the FBR follow-up's smoke F0, then T3. The skipped-update numbers: Soheil
+  prints `progress.json` from `e4-seed0-s2` after T2; the addendum is filled in then.
 
 - Run by / date / seeds:
 - Commit actually used:

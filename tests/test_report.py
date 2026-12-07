@@ -106,6 +106,25 @@ def test_the_ablation_table_marks_a_flagged_arm_with_the_dagger(tmp_path: Path) 
     assert BENCHMARK_FLAG not in reused  # E7's numbers shown: E7's own flag, not the arm's
 
 
+def test_the_heads_and_channels_ablation_is_labelled_a_near_repeat_of_e7(tmp_path: Path) -> None:
+    from medcompress.evaluation.report import BENCHMARK_FLAG, NEAR_REPEATS_OF_E7
+
+    _tree(tmp_path / "results")
+    summary = summarise_over_seeds(load_results(tmp_path / "results"))
+    assert "nearly repeats E7" not in ablation_table(summary)  # no run of its own yet
+    append_results(
+        [{"experiment": "A6:heads_channels", "budget": "B2", "seed": 0,
+          "metric": "op_small_finding_recall", "value": 0.5}],
+        tmp_path / "results" / "A6" / "heads_channels" / "B2" / "seed0" / "metrics.csv",
+    )  # fmt: skip
+    summary = summarise_over_seeds(load_results(tmp_path / "results"))
+    lines = ablation_table(summary, {("A6:heads_channels", "B2")}).splitlines()
+    row = next(r for r in lines if r.startswith("A6:heads"))
+    assert row.startswith(f"A6:heads\\_channels{BENCHMARK_FLAG} (nearly repeats E7)")
+    assert NEAR_REPEATS_OF_E7 == {"A6:heads_channels": "(nearly repeats E7)"}
+    assert "nearly repeats" not in next(r for r in lines if r.startswith("A6:layers"))
+
+
 def test_fmt_and_macro_names() -> None:
     assert fmt_mean_sd({"mean": 0.5, "sd": float("nan")}) == "0.500"
     assert fmt_mean_sd(None) == MISSING

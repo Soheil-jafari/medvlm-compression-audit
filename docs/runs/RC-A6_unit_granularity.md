@@ -171,3 +171,7 @@ min, test 29.9 min, unfiltered test 47.7 min. 15 files: `results/A6/heads_channe
   the cell could not save the dataset (no Kaggle login), so `a6-heads-b2-seed0` was saved by hand
   (research lead). No decoded test answers (as P7; research lead, 2026-12-07). Report
   `docs/runs/reports/run_report_RC-A6_seed0_heads_channels.md`.
+
+**Ablation table (research lead, 2026-12-07).** The A6 heads-and-channels row is labelled "nearly
+repeats E7" (`report.NEAR_REPEATS_OF_E7`) and the results text says so: at B2 it removes 884 of E7's
+885 units (seed 0).

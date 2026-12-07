@@ -725,6 +725,17 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-07 (research lead; abcfa39 and 6a11d3b accepted; the reload tolerance approved; the
+  schedule and E4 changes).** The follow-up's reload tolerance (0.05 on the yes-minus-no margin,
+  the same non-finite probes on both sides, NaN fails; decision file 16.4) is **approved by the
+  research lead**, before F0 runs. The A6 heads-and-channels row of the ablation table and the
+  results text say plainly that at B2 it nearly repeats E7 (884 of E7's 885 units, seed 0).
+  Schedule: E8 B1 and B3 with decoding go to Amir after PS2's summary (Soheil shares
+  `e7-b1-seed0` and `e7-b3-seed0` with him); Soheil shares `fbr-e2-margins-v2` with Amir and
+  `alexbd79`; F1 runs on account 3 now (CPU), alongside cell (3g); Soheil's order is PS2 with E4
+  T2, then F0, then T3. E4 runs with `MEDCOMPRESS_STOP_AFTER_HOURS=9.5` from T3 on (not part of
+  the recipe's fingerprint, so the recipe is unchanged); T3 saves `e4-seed0-s3`, then the final
+  session. E4's skipped-update numbers come from `progress.json` of `e4-seed0-s2` after T2.
 - **2026-12-07 (agent; the FBR follow-up's code, after the confirmation of 2026-12-07 was
   committed; no pre-registered setting changed).** `compression/fbr_followup.py`,
   `scripts/fbr_followup.py`, `scripts/fbr_rebuild_check.py` with their tests: the E2 path (E5's

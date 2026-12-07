@@ -63,7 +63,8 @@ ARMS: Mapping[str, tuple[str | None, ...]] = {
 MARGIN_COEFFICIENT = 0.0
 """Sampling-only, the carried recipe (section 16.2). Not an option."""
 RELOAD_TOLERANCE = 0.05
-"""The reload check (set by the agent, 2026-12-07, before any follow-up run): the largest
+"""The reload check (set by the agent and approved by the research lead, 2026-12-07, before any
+follow-up run): the largest
 absolute difference between a validation probe's yes-minus-no log-probability margin from the
 trained, merged model and from the model rebuilt with the saved adapter. The same weights and
 kernels give equal margins; fp16 rounding at margins near 10 is about 0.008."""

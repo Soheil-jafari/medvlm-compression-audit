@@ -61,6 +61,11 @@ def arm_labels(experiment_id: str) -> list[str]:
 
 
 BENCHMARK_FLAG = "$^\\dagger$"
+NEAR_REPEATS_OF_E7: Mapping[str, str] = {"A6:heads_channels": "(nearly repeats E7)"}
+"""Ablation arms whose B2 removal nearly repeats E7's, labelled so in the ablation table
+(research lead, 2026-12-07; read from the committed seed-0 ``removal.json`` files: A6 heads and
+channels removes 884 of the 885 units E7 removes at B2, because E7 removes no whole layer
+there)."""
 """Marks an arm whose stage-07 benchmark peak is above target x 1.03 although its search
 footprint, on which the band is defined, is inside (note of 2026-11-28)."""
 BENCHMARK_EXCESS_LIMIT = 0.001
@@ -210,7 +215,8 @@ def ablation_table(summary: pd.DataFrame, flagged: Collection[tuple[str, str]] =
 
     An arm of ``SAME_AS_E7`` without runs of its own shows E7's numbers, labelled ``(= E7)``.
     ``flagged``: the ``(arm, budget)`` pairs whose benchmark peak is above target x 1.03, marked
-    with the dagger as in the main table (notes of 2026-11-28 and 2026-11-29; A5 kl, P8).
+    with the dagger as in the main table (notes of 2026-11-28 and 2026-11-29; A5 kl, P8). An arm
+    of :data:`NEAR_REPEATS_OF_E7` with runs of its own is labelled so (2026-12-07).
     """
     look = lookup_summary(summary)
     metrics = (SMALL_RECALL, MASK_EFFECT)
@@ -222,6 +228,8 @@ def ablation_table(summary: pd.DataFrame, flagged: Collection[tuple[str, str]] =
             source, label = "E7", f"{latex_escape(arm)} (= E7)"
         elif (arm, PRIMARY_BUDGET) in flagged:
             label += BENCHMARK_FLAG
+        if own and arm in NEAR_REPEATS_OF_E7:
+            label += f" {NEAR_REPEATS_OF_E7[arm]}"
         seeds = fmt_seeds(look, source, PRIMARY_BUDGET, metrics)
         values = [fmt_mean_sd(look.get((source, PRIMARY_BUDGET, m))) for m in metrics]
         rows.append([label, seeds, *values])

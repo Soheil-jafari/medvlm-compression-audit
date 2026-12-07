@@ -5,6 +5,13 @@
 decode their test answers in the same session, after PS2's summary; E4's estimate corrected
 (T1 paused at update 113 of 625); the FBR follow-up added as section 5 (exploratory).
 
+**Schedule of 2026-12-07 (research lead):** E8 B1 and B3 (with decoding) go to Amir, after PS2's
+summary (Soheil shares `e7-b1-seed0` and `e7-b3-seed0` with him); Soheil shares
+`fbr-e2-margins-v2` with Amir and `alexbd79` (account 3); F1 runs on account 3 now (CPU),
+alongside cell (3g); Soheil's order: PS2 alongside E4 T2, then F0, then T3; E4 runs with
+`MEDCOMPRESS_STOP_AFTER_HOURS=9.5` from T3 on (T3 saves `e4-seed0-s3`; the final session
+follows).
+
 Follows `SESSIONS_2026-11-24_seed0_phase_b.md` (its cell, section 2, is the one the card runs
 below use). **Every hour here is an estimate**, from the measured passes named in each row. The
 weekly quota is about 30 T4 hours per account and a session stops at 12 h; every row here is
@@ -76,9 +83,9 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 | # | Account | What | Inputs | Estimate | Save as |
 |---|---|---|---|---|---|
 | X1b | Soheil (CPU) | E10's test outcomes checked and re-packed (2026-11-24 page, X1b cell) | `e10-test-outcomes` only | minutes | `e10-seed0-outcomes` |
-| T2 onward | Soheil, one after another | `--card RC-E4 --seed 0` with `MEDCOMPRESS_STOP_AFTER_HOURS=3.8` (2026-11-24 page, "E4, session T2 onwards"; T2 running since 2026-12-07); the next only if the previous report says PAUSED | D, C and only the previous session's `e4-seed0-s<n-1>` | corrected 2026-12-07 (RC-E4 card): about 2 min per update, so after T1 about 17 h of training plus about 2 h for the last session's export, validation, benchmark and tests, about 19 h: at 3.8 h per session T2-T6 and a final one; at about 9.5 h (safe, if the research lead raises the stop) T2, T3 and a final one | `e4-seed0-s<n>` |
-| E8-B1 | Soheil (or Amir, see below), after PS2's summary | `--card RC-E8 --seed 0 --budget B1`, then the decoding lines of section 1 | D, A, `e7-b1-seed0` | about 4.2 h (Q1, E8 at B2, took about 3.5 h; decoding about 0.7 h) | `e8-b1-seed0`, `ex1-passes-e8-b1` |
-| E8-B3 | Soheil (or Amir), after PS2's summary | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h | `e8-b3-seed0`, `ex1-passes-e8-b3` |
+| T2, T3, final | Soheil, one after another | `--card RC-E4 --seed 0` (2026-11-24 page, "E4, session T2 onwards"): T2 with `MEDCOMPRESS_STOP_AFTER_HOURS=3.8` (running since 2026-12-07); **from T3 on `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`** (research lead, 2026-12-07; the stop is not part of the recipe's fingerprint); the next only if the previous report says PAUSED | D, C and only the previous session's dataset (T3: `e4-seed0-s2`; final: `e4-seed0-s3`) | corrected 2026-12-07 (RC-E4 card): about 2 min per update; after T1 about 17 h of training plus about 2 h for the final session's export, validation, benchmark and tests, about 19 h: T2 3.8 h (to about update 227), T3 about 9.5 h (to about update 512), the final session about 6 h | `e4-seed0-s2` (T2), `e4-seed0-s3` (T3), `e4-seed0-s4` (final) |
+| E8-B1 | Amir, after PS2's summary (research lead, 2026-12-07) | `--card RC-E8 --seed 0 --budget B1`, then the decoding lines of section 1 | D, A, `e7-b1-seed0` | about 4.2 h (Q1, E8 at B2, took about 3.5 h; decoding about 0.7 h) | `e8-b1-seed0`, `ex1-passes-e8-b1` |
+| E8-B3 | Amir, after PS2's summary | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h | `e8-b3-seed0`, `ex1-passes-e8-b3` |
 | PS1 | Soheil | passes: validation E1, E2; decoded tests E1, E2, E7 B1, E7 B3 | D, A, `e1-seed0-adapter`, `e7-b1-seed0`, `e7-b3-seed0` | about 4.0 h (validation about 0.6 h per arm; decoding about 0.25 h filtered + 0.4 h unfiltered per model) | `ex1-passes-soheil-a` |
 | PS2 | Soheil (run first: the first decoding of a test split on Kaggle) | passes: validation E10; decoded tests E10 | D, `e10-seed0-adapter` only (a 2B row: never attach a 3B arm's hand-off with it) | about 1.1 h | `ex1-passes-soheil-e10` |
 | PS3 | Soheil (after E4's last session) | passes: decoded tests E4 | D, A, the last `e4-seed0-s<n>` | about 0.8 h | `ex1-passes-soheil-e4` |
@@ -92,11 +99,11 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 | C1 | Soheil (CPU), last | RC-C1 (its card) | D and the 28 datasets of its section 2a | CPU | nothing; send the zip |
 | EX1 | any account that reads every dataset (CPU), last | RC-EX1 cell (3d), the full pass | its section 3d list plus every `ex1-passes-*`, `fbr-registered-val-outcomes`, `e10-seed0-outcomes`, `e10q-seed0`, `e8-b1-seed0`, `e8-b2-seed0`, `e8-b3-seed0`, the B1 / B3 grid datasets, the A-series datasets, the last `e4-seed0-s<n>` | 15-30 min | nothing; send the zip |
 
-**Hours per account (GPU, estimates; corrected 2026-12-07; the FBR follow-up of section 5 not
-included).** Soheil: E4 about 19 after T1, E8 8.4, passes 5.9 = about 33 h, over more than one
-week. Amir: about 5.9 h. Account 3: about 12.1 h (PC1-PC3). If Soheil shares `e7-b1-seed0` and
-`e7-b3-seed0` with Amir (read), Amir runs E8-B1 and E8-B3 (he owns the RC-E8 card): Soheil about
-24.9 h, Amir about 14.3 h. Their reports (G9, G10 of 2026-11-25) predate `--save-dataset` and have no "Saved
+**Hours per account (GPU, estimates; schedule of 2026-12-07; the FBR follow-up of section 5
+not included).** Soheil: E4 about 19 after T1, passes 5.9 = about 24.9 h, over more than one
+week. Amir: passes 5.9, E8-B1 and E8-B3 8.4 = about 14.3 h (Soheil shares `e7-b1-seed0` and
+`e7-b3-seed0` with him, read). Account 3: about 12.1 h (PC1-PC3). With section 5: Soheil about
+28.9 h, Amir about 24.8 h, account 3 about 26.1 h, plus F1 on CPU. Their reports (G9, G10 of 2026-11-25) predate `--save-dataset` and have no "Saved
 as a dataset" line, so whether they are shared is not recorded; Soheil checks the datasets'
 Sharing tab.
 
@@ -317,12 +324,13 @@ done
 
 ## 4. Order
 
-1. Now: X1b (Soheil, CPU); PS2 (Soheil, about 1.1 h: the first decoding of a test split on
-   Kaggle; the other decoding rows wait for its summary); T2 (Soheil, running); the FBR
-   follow-up's smoke F0 and rebuild check F1 (section 5).
-2. After PS2's summary: PS1, PA1-PA3, PC1-PC3; E8-B1 and E8-B3 with their decoding lines
-   (Soheil, or Amir once the E7 datasets are shared with him); E4 sessions while E4 pauses; 3g
-   (account 3, CPU). After F0 and F1: the follow-up runs F2-F9 (section 5).
+1. Now: X1b (Soheil, CPU); Soheil's order: PS2 (about 1.1 h: the first decoding of a test split
+   on Kaggle; the other decoding rows wait for its summary) alongside E4 T2 (running), then F0
+   (section 5), then T3 (`MEDCOMPRESS_STOP_AFTER_HOURS=9.5`). Account 3, CPU: F1 alongside cell
+   (3g). After T2, Soheil prints `progress.json` from `e4-seed0-s2` (RC-E4 card) and sends it.
+2. After PS2's summary: PS1, PA1-PA3, PC1-PC3; E8-B1 and E8-B3 with their decoding lines (Amir;
+   Soheil shares `e7-b1-seed0` and `e7-b3-seed0` with him first). After F0 and F1: the follow-up
+   runs F2-F9 (section 5). After T3: E4's final session.
 3. After E4's last session: PS3.
 4. Last, on CPU: C1 (RC-C1), then EX1 (RC-EX1's full pass). The follow-up does not hold them up
    (it is exploratory and read by neither).
@@ -344,7 +352,7 @@ adapter saved before merging; the merged model's validation margins scored, the 
 saved to a scratch folder; the adapter reloaded onto a freshly built start model, the full
 validation pass run on it (thresholds fitted on all of validation, specificity 0.95,
 `fit_thresholds`), and its margins compared with the trained model's (largest difference at most
-0.05; else the merged model is evaluated and saved instead); the hand-off `FBRF_<label>_seed0_model`
+0.05, approved by the research lead on 2026-12-07; else the merged model is evaluated and saved instead); the hand-off `FBRF_<label>_seed0_model`
 exported **before** any test; then the filtered and the unfiltered test, each once, with the
 validation thresholds unchanged; their outcomes as `FBRF_<label>_seed0_tests`. The log prints row
 counts for the tests, never a metric.
@@ -362,14 +370,14 @@ committed `removal.json`, as in the pilot. For the record, their owners as recor
 `g2-b2-seed0-pruned-s1a` (E5 magnitude), `-s1b` (E5 activation) and `-s4` (E7) are Soheil's
 (`soheiljafarifard`, cell (v-a)'s log); `-s2` (E5 Taylor) is account 3's (`alexbd79`); the owners
 of `-s2b` (E6), `-s5` (E5R) and `-s5b` (E7U) are not recorded here. **To share:** Soheil shares
-`fbr-e2-margins-v2` with Amir and account 3 (RC-FBR card, cell (iv)); D, A and C are already read
+`fbr-e2-margins-v2` with Amir and `alexbd79` (account 3) (research lead, 2026-12-07); D, A and C are already read
 by those accounts (RC-G2, the pilot), checked on each dataset's Sharing tab. Each run saves its
 own dataset; nothing else needs sharing until PolypGen.
 
 | # | Account | What | ARM / LABEL | Estimate | Save as |
 |---|---|---|---|---|---|
 | F0 | Soheil, one T4, **first** | the E2 reference's memory smoke: 10 updates, the save, the reload and the validation margins; reports both peaks; no rows | cell F0 | about 0.5 h | nothing; send the summary |
-| F1 | any account (CPU notebook) | the rebuild check of E6, E5R and E7U | cell F1 | about 0.3 h, CPU | nothing; send the summary |
+| F1 | account 3, now (CPU notebook), alongside cell (3g) | the rebuild check of E6, E5R and E7U | cell F1 | about 0.3 h, CPU | nothing; send the summary |
 | F2 | Soheil, after F0 fits | the E2 reference | `E2` / `e2` | about 3.5 h | `fbrf-e2-seed0` |
 | F3 | Amir | E5 activation | `E5 --variant activation --budget B2` / `e5-activation` | about 3.5 h | `fbrf-e5-activation-seed0` |
 | F4 | Amir | E5 Taylor | `E5 --variant taylor --budget B2` / `e5-taylor` | about 3.5 h | `fbrf-e5-taylor-seed0` |
@@ -407,7 +415,7 @@ pilot's pruned arms peaked at 10.23-10.36 GB of a T4's about 15.6 GB. **If it do
 out-of-memory error or a non-zero exit code), stop: nothing else of section 5 runs, and the
 research lead is told before anything changes.
 
-**Cell F1, the rebuild check** (any account; a CPU notebook, no accelerator, Internet on; attach
+**Cell F1, the rebuild check** (account 3; a CPU notebook, no accelerator, Internet on; attach
 A only). The cell of section 3 up to and including the `pip install -q -e . --no-deps` line,
 then:
 
