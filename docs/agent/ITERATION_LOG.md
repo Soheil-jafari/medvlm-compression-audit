@@ -1720,3 +1720,6 @@ Append-only, newest at the bottom. One entry per iteration:
 - FBR gate committed (validation only; passed); sampling-only carried forward; the follow-up
   confirmed with margin coefficient 0 (pre-registration section 10, confirmation of 2026-12-07;
   decision file section 16), committed before the follow-up code.
+- The follow-up's code (the E2 path, tests with the validation thresholds, the adapter hand-off
+  with its reload check, the CPU rebuild check) with tests; its cells and the corrected plan in
+  `docs/runs/SESSIONS_2026-12-06_seed0_completion.md`.

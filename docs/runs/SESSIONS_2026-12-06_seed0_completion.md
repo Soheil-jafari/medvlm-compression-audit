@@ -1,5 +1,10 @@
 # Seed 0: every run still needed before RC-C1 and RC-EX1 can run completely (2026-12-06)
 
+**Corrected 2026-12-07 (research lead):** P7, P10 (account 3, 2026-12-05) and FBR cells (v-a)
+(Soheil, 2026-12-05) and (v-b) (the gate, passed) have run and are off the plan; E8 B1 and B3
+decode their test answers in the same session, after PS2's summary; E4's estimate corrected
+(T1 paused at update 113 of 625); the FBR follow-up added as section 5 (exploratory).
+
 Follows `SESSIONS_2026-11-24_seed0_phase_b.md` (its cell, section 2, is the one the card runs
 below use). **Every hour here is an estimate**, from the measured passes named in each row. The
 weekly quota is about 30 T4 hours per account and a session stops at 12 h; every row here is
@@ -16,16 +21,16 @@ are saved.
 **RC-EX1** (CPU; reads whatever is attached and lists what is missing):
 
 - validation outcomes not in any known dataset (the old notebook outputs are not searched, as the
-  research lead decided for FBR on 2026-12-03): E5 magnitude, E5 activation and E7 at B2 (FBR
-  cell (v-a)); E5 Taylor, E6 and E7U at B2, E5R at B2 unless its resume's file is in
-  `e5r-b2-test-outcomes`; E1 and E2; E10. E0's is in `r1-e0-test-outcomes`; E3, E9, E10Q, E8 B2,
-  the B1 / B3 grid and the A-series saved theirs;
+  research lead decided for FBR on 2026-12-03): E5 Taylor, E6 and E7U at B2, E5R at B2 unless its resume's file is in
+  `e5r-b2-test-outcomes`; E1 and E2; E10. E0's is in `r1-e0-test-outcomes`; E5 magnitude, E5
+  activation and E7 at B2 are in `fbr-registered-val-outcomes` (cell (v-a), 2026-12-05); E3, E9,
+  E10Q, E8 B2, the B1 / B3 grid and the A-series saved theirs;
 - the mask audit's margins of the runs evaluated before 2026-11-20: E3 `w4`, `w8`, `w8a8` and
   E9, all three splits (audit-only reruns). The B2 arms' new validation passes save theirs;
 - decoded probe answers on the test splits (section 3e): only for arms whose model was saved,
   table below;
-- the phase-B arms still to run: E8 B1 and B3, P7 (A5 `logprob_drop`), P10 (A6
-  `heads_channels`), E4.
+- the phase-B arms still to run: E8 B1 and B3, E4 (P7 and P10 ran on 2026-12-05, committed
+  2026-12-07).
 
 **Decoded test answers: which models exist.** `fbr_probe_answers.py` loads the run's model as
 stage 06 does, so it needs the saved model (a pruned arm also replays the committed
@@ -34,18 +39,19 @@ stage 06 does, so it needs the saved model (a pruned arm also replays the commit
 | Model saved (section 3e can run) | Model not saved (section 3e cannot run without repeating the run) |
 |---|---|
 | E0 (`e0-teacher-adapter`), E1 (`e1-seed0-adapter`), E2 (`e2-seed0-adapter`), E10 (`e10-seed0-adapter`) | E5 x 3 and E6 at B1 and B3 (their sessions export outcomes only) |
-| E3 `w4`, `w8`, `w8a8` (`e3-seed0-handoff`), E3 `awq_w4` (`e3-seed0-awq`), E9 (`e9-seed0-quantized`) | A1-A6 (outcomes only; the cards write no model hand-off) |
-| E5 x 3, E6, E7, E5R, E7U at B2 (`g2-b2-seed0-pruned-s1`, `-s1b`, `-s2`, `-s2b`, `-s4`, `-s5`, `-s5b`) | E8 at B1 and B3 (RC-E8 exports the quantized model of B2 only) |
+| E3 `w4`, `w8`, `w8a8` (`e3-seed0-handoff`), E3 `awq_w4` (`e3-seed0-awq`), E9 (`e9-seed0-quantized`) | A1-A6 (outcomes only; the cards write no model hand-off; P7 and P10 ran without decoding, so their option is gone, research lead 2026-12-07) |
+| E5 x 3, E6, E7, E5R, E7U at B2 (`g2-b2-seed0-pruned-s1a`, `-s1b`, `-s2`, `-s2b`, `-s4`, `-s5`, `-s5b`) | E8 at B1 and B3 (RC-E8 exports the quantized model of B2 only) |
 | E7 at B1 and B3 (`e7-b1-seed0`, `e7-b3-seed0`), E8 at B2 (`e8-b2-seed0`), E10Q (`e10q-seed0`), E4 (its last session's dataset) | |
 
 RC-EX1 section 3e's list of 18 runs included E5 activation at B1; its model was not saved.
 
-**Waiting for the research lead: decoding in the same session.** E8 B1 / B3, P7 and P10 keep no
-model, but the card leaves it on disk at the end of the session (only an exported model is
-moved into `handoff/`; `card_runner.export_handoffs`). Their test answers can be decoded there,
+**Decoding in the same session: yes for E8 B1 and B3 (research lead, 2026-12-07).** E8 B1 / B3
+keep no model, but the card leaves it on disk at the end of the session (only an exported model
+is moved into `handoff/`; `card_runner.export_handoffs`). Their test answers are decoded there,
 about 0.7 h more each, by these lines after the `run_card.py` line of the session cell (shown for
-E8 B1; P7 `--exp A5 --variant logprob_drop --budget B2`, P10 `--exp A6 --variant heads_channels
---budget B2`, E8 B3 `--budget B3`):
+E8 B1; E8 B3: `--budget B3` and `ex1-passes-e8-b3`). E8 runs only after PS2's summary shows that
+decoding a test split works on Kaggle. P7 and P10 ran on 2026-12-05 without these lines: their
+option is gone (a rerun would repeat the whole compression).
 
 ```bash
 DATA=$(python scripts/find_inputs.py data) || exit 1
@@ -57,8 +63,7 @@ done
 python scripts/save_dataset.py --name ex1-passes-e8-b1 --src /kaggle/working/outputs/fbr
 ```
 
-Once these sessions run without it, the option is lost for them (a rerun would repeat the whole
-compression). E4 is not affected: its last session exports its model (row PS3).
+E4 is not affected: its last session exports its model (row PS3).
 
 ## 2. The runs, by account
 
@@ -71,30 +76,27 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 | # | Account | What | Inputs | Estimate | Save as |
 |---|---|---|---|---|---|
 | X1b | Soheil (CPU) | E10's test outcomes checked and re-packed (2026-11-24 page, X1b cell) | `e10-test-outcomes` only | minutes | `e10-seed0-outcomes` |
-| T2, T3, T4 | Soheil, one after another | `--card RC-E4 --seed 0` with `MEDCOMPRESS_STOP_AFTER_HOURS=3.8` (2026-11-24 page, "E4, session T2 onwards"); T3 / T4 only if the previous report says PAUSED | D, C and only the previous session's `e4-seed0-s<n-1>` | about 4.2 h each, at most 12.6 h | `e4-seed0-s<n>` |
-| E8-B1 | Soheil (or Amir, see below) | `--card RC-E8 --seed 0 --budget B1` | D, A, `e7-b1-seed0` | about 3.5 h (Q1, E8 at B2, took about 3.5 h) | `e8-b1-seed0` |
-| E8-B3 | Soheil (or Amir) | `--card RC-E8 --seed 0 --budget B3` | D, A, `e7-b3-seed0` | about 3.5 h | `e8-b3-seed0` |
+| T2 onward | Soheil, one after another | `--card RC-E4 --seed 0` with `MEDCOMPRESS_STOP_AFTER_HOURS=3.8` (2026-11-24 page, "E4, session T2 onwards"; T2 running since 2026-12-07); the next only if the previous report says PAUSED | D, C and only the previous session's `e4-seed0-s<n-1>` | corrected 2026-12-07 (RC-E4 card): about 2 min per update, so after T1 about 17 h of training plus about 2 h for the last session's export, validation, benchmark and tests, about 19 h: at 3.8 h per session T2-T6 and a final one; at about 9.5 h (safe, if the research lead raises the stop) T2, T3 and a final one | `e4-seed0-s<n>` |
+| E8-B1 | Soheil (or Amir, see below), after PS2's summary | `--card RC-E8 --seed 0 --budget B1`, then the decoding lines of section 1 | D, A, `e7-b1-seed0` | about 4.2 h (Q1, E8 at B2, took about 3.5 h; decoding about 0.7 h) | `e8-b1-seed0`, `ex1-passes-e8-b1` |
+| E8-B3 | Soheil (or Amir), after PS2's summary | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h | `e8-b3-seed0`, `ex1-passes-e8-b3` |
 | PS1 | Soheil | passes: validation E1, E2; decoded tests E1, E2, E7 B1, E7 B3 | D, A, `e1-seed0-adapter`, `e7-b1-seed0`, `e7-b3-seed0` | about 4.0 h (validation about 0.6 h per arm; decoding about 0.25 h filtered + 0.4 h unfiltered per model) | `ex1-passes-soheil-a` |
 | PS2 | Soheil (run first: the first decoding of a test split on Kaggle) | passes: validation E10; decoded tests E10 | D, `e10-seed0-adapter` only (a 2B row: never attach a 3B arm's hand-off with it) | about 1.1 h | `ex1-passes-soheil-e10` |
 | PS3 | Soheil (after E4's last session) | passes: decoded tests E4 | D, A, the last `e4-seed0-s<n>` | about 0.8 h | `ex1-passes-soheil-e4` |
 | PA1 | Amir, **T4 x2** | passes: E9 audit-only (val, test, unfiltered); decoded tests E0, E9 (both on two T4s) | D, `e0-teacher-adapter`, `e9-seed0-quantized`; RC-E9's outputs dataset if Amir still has it (its name is not recorded; with it the audit flips are checked against the saved ones) | about 3.6 h (E9's validation pass took 56 min in full; the teacher's decoding about twice a student's, an estimate) | `ex1-passes-amir-teacher` |
 | PA2 | Amir | passes: decoded tests E7 B2, E8 B2 | D, A, `g2-b2-seed0-pruned-s4`, `e8-b2-seed0` | about 1.5 h | `ex1-passes-amir-e8` |
 | PA3 | Amir | passes: decoded tests E10Q (a 2B row) | D, `e10-seed0-adapter`, `e10q-seed0` | about 0.8 h | `ex1-passes-amir-e10q` |
-| V-A | account 3 (the FBR card; STATUS said Soheil, with no recorded reason: either account that reads the three pruned datasets) | FBR cell (v-a): validation E5 magnitude, E5 activation, E7 at B2 (RC-FBR card) | D, A, `g2-b2-seed0-pruned-s1`, `-s1b`, `-s4` | about 2 h | `fbr-registered-val-outcomes` |
 | PC1 | account 3 | passes: validation E5 Taylor, E6, E7U, E5R (skipped if its file is attached); decoded tests E5R, E7U | D, A, `g2-b2-seed0-pruned-s2`, `-s2b`, `-s5`, `-s5b`, `e5r-b2-test-outcomes` | about 3.8 h | `ex1-passes-acc3-b2a` |
-| PC2 | account 3 | passes: decoded tests E5 magnitude, activation, Taylor, E6 at B2 | D, A, `g2-b2-seed0-pruned-s1`, `-s1b`, `-s2`, `-s2b` | about 2.8 h | `ex1-passes-acc3-b2b` |
+| PC2 | account 3 | passes: decoded tests E5 magnitude, activation, Taylor, E6 at B2 | D, A, `g2-b2-seed0-pruned-s1a`, `-s1b`, `-s2`, `-s2b` | about 2.8 h | `ex1-passes-acc3-b2b` |
 | PC3 | account 3 | passes: E3 `w4`, `w8`, `w8a8` audit-only (val, test, unfiltered); decoded tests E3 x 4 | D, A, `e3-seed0-handoff`, `e3-seed0-awq` | about 5.5 h (9 audit passes about 10 min each; `awq_w4` decodes about 3x slower, its kernel) | `ex1-passes-acc3-e3` |
-| P7 | account 3 | `--card RC-A5 --seed 0 --variant logprob_drop` | D, A, C | 4.0 h | `a5-logprob-b2-seed0` |
-| P10 | account 3 | `--card RC-A6 --seed 0 --variant heads_channels` | D, A, C | 5.1 h | `a6-heads-b2-seed0` |
 | 3g | account 3 (CPU) | RC-EX1 cell (3g): the native readout on validation | D, `fbr-probe-answers-acc3` | 10-15 min | nothing; send the zip |
-| V-B | account 3 (CPU) | FBR cell (v-b), the gate, after V-A | the four `fbr-pilot-*`, `fbr-probe-answers-acc3`, `fbr-registered-val-outcomes` | 20-30 min | nothing; send the zip |
 | C1 | Soheil (CPU), last | RC-C1 (its card) | D and the 28 datasets of its section 2a | CPU | nothing; send the zip |
 | EX1 | any account that reads every dataset (CPU), last | RC-EX1 cell (3d), the full pass | its section 3d list plus every `ex1-passes-*`, `fbr-registered-val-outcomes`, `e10-seed0-outcomes`, `e10q-seed0`, `e8-b1-seed0`, `e8-b2-seed0`, `e8-b3-seed0`, the B1 / B3 grid datasets, the A-series datasets, the last `e4-seed0-s<n>` | 15-30 min | nothing; send the zip |
 
-**Hours per account (GPU, estimates).** Soheil: E4 up to 12.6, E8 7.0, passes 5.9 = about 25.5
-h. Amir: about 5.9 h. Account 3: about 23.2 h. If Soheil shares `e7-b1-seed0` and `e7-b3-seed0`
-with Amir (read), Amir runs E8-B1 and E8-B3 (he owns the RC-E8 card): Soheil about 18.5 h, Amir
-about 12.9 h. Their reports (G9, G10 of 2026-11-25) predate `--save-dataset` and have no "Saved
+**Hours per account (GPU, estimates; corrected 2026-12-07; the FBR follow-up of section 5 not
+included).** Soheil: E4 about 19 after T1, E8 8.4, passes 5.9 = about 33 h, over more than one
+week. Amir: about 5.9 h. Account 3: about 12.1 h (PC1-PC3). If Soheil shares `e7-b1-seed0` and
+`e7-b3-seed0` with Amir (read), Amir runs E8-B1 and E8-B3 (he owns the RC-E8 card): Soheil about
+24.9 h, Amir about 14.3 h. Their reports (G9, G10 of 2026-11-25) predate `--save-dataset` and have no "Saved
 as a dataset" line, so whether they are shared is not recorded; Soheil checks the datasets'
 Sharing tab.
 
@@ -119,8 +121,8 @@ them. The names of the B2 test-outcome datasets of E5, E6 and E7 are not recorde
   gone, PA1's three E9 lines drop `--audit-only` (the full passes then write the outcomes and
   the audit margins), about 3 h more (E9's validation pass took 56 min).
 
-**Not in this plan:** the FBR follow-up (only if the gate passes and the research lead confirms;
-no code before); PolypGen (RC-X2, blocked on the download).
+**Not in this plan:** PolypGen (RC-X2, blocked on the download). The FBR follow-up (confirmed
+2026-12-07) is section 5.
 
 ## 3. The passes cell (RC-EX1 sections 3b and 3e)
 
@@ -316,11 +318,151 @@ done
 ## 4. Order
 
 1. Now: X1b (Soheil, CPU); PS2 (Soheil, about 1.1 h: the first decoding of a test split on
-   Kaggle; the other decoding rows wait for its summary); T2 (Soheil); V-A (account 3).
-2. After PS2's summary: PS1, PA1-PA3, PC1-PC3; T3, T4 while E4 pauses; 3g and V-B (account 3,
-   CPU).
-   P7, P10 (account 3), E8-B1 and E8-B3 (Soheil, or Amir once the E7 datasets are shared with
-   him) run once the research lead has said whether they also decode their test answers (section
-   1); run before that, the option is lost for them.
+   Kaggle; the other decoding rows wait for its summary); T2 (Soheil, running); the FBR
+   follow-up's smoke F0 and rebuild check F1 (section 5).
+2. After PS2's summary: PS1, PA1-PA3, PC1-PC3; E8-B1 and E8-B3 with their decoding lines
+   (Soheil, or Amir once the E7 datasets are shared with him); E4 sessions while E4 pauses; 3g
+   (account 3, CPU). After F0 and F1: the follow-up runs F2-F9 (section 5).
 3. After E4's last session: PS3.
-4. Last, on CPU: C1 (RC-C1), then EX1 (RC-EX1's full pass).
+4. Last, on CPU: C1 (RC-C1), then EX1 (RC-EX1's full pass). The follow-up does not hold them up
+   (it is exploratory and read by neither).
+
+## 5. The FBR follow-up (exploratory; the recovery data as a second factor)
+
+**Exploratory, not part of the registered audit.** Pre-registration section 10, confirmation of
+2026-12-07; decision file `docs/decisions/fbr_study_2026-11-22.md`, sections 15 and 16. The
+carried recipe is sampling-only (margin coefficient 0, fixed in the code). Its effect is reported
+beside the registered recovery's, within the pruning family and against the E2 reference, never
+across families (the quantization arms get no recovery); the probe-task and format confounds
+are stated wherever its results appear (section 15.4). RC-C1 and RC-EX1 do not read it.
+
+**What one run does** (`scripts/fbr_followup.py`, `compression/fbr_followup.py`): the arm's pruned
+model rebuilt from E2 seed 0 and its committed `removal.json` (checked against the committed
+parameter count; E2 itself for the reference, trained with E5's recovery section); a new LoRA r16,
+schedule `f2209e77fd79f33c`, 157 updates, 10 ordinary examples and 3 probe pairs per update; the
+adapter saved before merging; the merged model's validation margins scored, the merged model
+saved to a scratch folder; the adapter reloaded onto a freshly built start model, the full
+validation pass run on it (thresholds fitted on all of validation, specificity 0.95,
+`fit_thresholds`), and its margins compared with the trained model's (largest difference at most
+0.05; else the merged model is evaluated and saved instead); the hand-off `FBRF_<label>_seed0_model`
+exported **before** any test; then the filtered and the unfiltered test, each once, with the
+validation thresholds unchanged; their outcomes as `FBRF_<label>_seed0_tests`. The log prints row
+counts for the tests, never a metric.
+
+**Evaluated once.** The script refuses a model that has any rows file, and a test whose rows file
+exists. Every session is a fresh clone, so the guard holds across sessions only once the rows are
+committed: send each zip as soon as its session ends, and do not run a model's cell again before
+its rows are in the repository. Nothing is retrained or re-thresholded after a test result is
+read.
+
+**Inputs.** Every run attaches **D** `medcompress-data`, **A** `e2-seed0-adapter`, **C**
+`e0-teacher-cache` and **M** `fbr-e2-margins-v2`; the rebuild check attaches A only. **No
+`g2-b2-seed0-pruned-*` dataset is an input**: the start model is rebuilt from E2 seed 0 and the
+committed `removal.json`, as in the pilot. For the record, their owners as recorded:
+`g2-b2-seed0-pruned-s1a` (E5 magnitude), `-s1b` (E5 activation) and `-s4` (E7) are Soheil's
+(`soheiljafarifard`, cell (v-a)'s log); `-s2` (E5 Taylor) is account 3's (`alexbd79`); the owners
+of `-s2b` (E6), `-s5` (E5R) and `-s5b` (E7U) are not recorded here. **To share:** Soheil shares
+`fbr-e2-margins-v2` with Amir and account 3 (RC-FBR card, cell (iv)); D, A and C are already read
+by those accounts (RC-G2, the pilot), checked on each dataset's Sharing tab. Each run saves its
+own dataset; nothing else needs sharing until PolypGen.
+
+| # | Account | What | ARM / LABEL | Estimate | Save as |
+|---|---|---|---|---|---|
+| F0 | Soheil, one T4, **first** | the E2 reference's memory smoke: 10 updates, the save, the reload and the validation margins; reports both peaks; no rows | cell F0 | about 0.5 h | nothing; send the summary |
+| F1 | any account (CPU notebook) | the rebuild check of E6, E5R and E7U | cell F1 | about 0.3 h, CPU | nothing; send the summary |
+| F2 | Soheil, after F0 fits | the E2 reference | `E2` / `e2` | about 3.5 h | `fbrf-e2-seed0` |
+| F3 | Amir | E5 activation | `E5 --variant activation --budget B2` / `e5-activation` | about 3.5 h | `fbrf-e5-activation-seed0` |
+| F4 | Amir | E5 Taylor | `E5 --variant taylor --budget B2` / `e5-taylor` | about 3.5 h | `fbrf-e5-taylor-seed0` |
+| F5 | Amir | E7 | `E7 --budget B2` / `e7` | about 3.5 h | `fbrf-e7-seed0` |
+| F6 | account 3 | E5 magnitude | `E5 --variant magnitude --budget B2` / `e5-magnitude` | about 3.5 h | `fbrf-e5-magnitude-seed0` |
+| F7 | account 3, after F1 | E5R | `E5R --budget B2` / `e5r` | about 3.5 h | `fbrf-e5r-seed0` |
+| F8 | account 3, after F1 | E6 | `E6 --budget B2` / `e6` | about 3.5 h | `fbrf-e6-seed0` |
+| F9 | account 3, after F1 | E7U | `E7U --budget B2` / `e7u` | about 3.5 h | `fbrf-e7u-seed0` |
+
+**Hours (estimates, section 15.5: 3.5 h per model as the planning figure).** About 28 GPU h for
+F2-F9 plus about 0.5 h for F0: Soheil about 4 h, Amir about 10.5 h, account 3 about 14 h. One
+model per notebook (at most three notebooks at once per account), each under the 12 h limit.
+The accounts are a proposal: any account can run any row once M is shared with it.
+
+**Cell F0, the smoke** (Soheil, GPU T4, Internet on, Kaggle Secrets attached; attach D, A, C, M).
+The cell of section 3 up to and including the `pip install -q "kaggle==2.2.5" six` line, then:
+
+```bash
+python scripts/find_inputs.py data > /dev/null || exit 1
+DATA=$(python scripts/find_inputs.py data) || exit 1
+FROM=$(python scripts/find_inputs.py handoffs | sed 's/^/--from /' | tr '\n' ' ')
+MARGINS=$(find /kaggle/input -path "*fbr-e2-margins-v2*" -name fbr_e2_margins.json | head -1)
+[ -n "$MARGINS" ] || { echo "STOP: fbr-e2-margins-v2 is not attached"; exit 1; }
+export HF_HOME=/kaggle/temp/hf CUDA_VISIBLE_DEVICES=0 PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+python scripts/fbr_followup.py --exp E2 --seed 0 --data-root "$DATA" $FROM --margins "$MARGINS" \
+  --smoke 10 2>&1 | tee /kaggle/working/followup_smoke.txt
+echo "exit code: ${PIPESTATUS[0]}"
+grep -E "start model|recipe:|smoke E2|Error|out of memory" /kaggle/working/followup_smoke.txt
+cat results/exploratory/fbr_followup/E2/smoke.json
+```
+
+Send the grep lines and `smoke.json` (validation only: peaks, seconds per update, the reload
+check). **It fits** if the cell ends with exit code 0 and `smoke E2: training peak ...`; the
+pilot's pruned arms peaked at 10.23-10.36 GB of a T4's about 15.6 GB. **If it does not fit** (an
+out-of-memory error or a non-zero exit code), stop: nothing else of section 5 runs, and the
+research lead is told before anything changes.
+
+**Cell F1, the rebuild check** (any account; a CPU notebook, no accelerator, Internet on; attach
+A only). The cell of section 3 up to and including the `pip install -q -e . --no-deps` line,
+then:
+
+```bash
+FROM=$(python scripts/find_inputs.py handoffs | sed 's/^/--from /' | tr '\n' ' ')
+export HF_HOME=/kaggle/temp/hf PYTHONUNBUFFERED=1 CUDA_VISIBLE_DEVICES=
+for ARM in "E6 --budget B2" "E5R --budget B2" "E7U --budget B2"; do
+  echo "== $ARM" | tee -a /kaggle/working/rebuild_check.txt
+  python scripts/fbr_rebuild_check.py --exp $ARM --seed 0 $FROM 2>&1 | tee -a /kaggle/working/rebuild_check.txt
+  echo "exit code: ${PIPESTATUS[0]}" | tee -a /kaggle/working/rebuild_check.txt
+done
+grep -E "^==|rebuild check|Error|exit code" /kaggle/working/rebuild_check.txt
+```
+
+Send the grep lines: each arm prints `rebuild check <arm> B2: {... 'parameters_after': ...,
+'committed_parameters_after': ..., 'layers_checked': ...}` and exit code 0. The CPU path loads the
+3B in fp16 into host memory (about 7.6 GB, three times); it is tested here on the tiny model only,
+so whether a CPU notebook runs it is known only on Kaggle. If it fails for memory or time, the
+same cell on a GPU notebook (drop `CUDA_VISIBLE_DEVICES=`) gives the same check.
+
+**Cells F2-F9, one model per notebook** (GPU T4, Internet on, Kaggle Secrets attached; attach D,
+A, C, M). The cell of section 3 up to and including the `pip install -q "kaggle==2.2.5" six`
+line, then, with the row's `ARM` and `LABEL`:
+
+```bash
+python scripts/find_inputs.py data > /dev/null || exit 1
+ARM="E5 --variant magnitude --budget B2"    # the row's ARM (F2: ARM="E2")
+LABEL=e5-magnitude                           # the row's LABEL
+DATA=$(python scripts/find_inputs.py data) || exit 1
+FROM=$(python scripts/find_inputs.py handoffs | sed 's/^/--from /' | tr '\n' ' ')
+MARGINS=$(find /kaggle/input -path "*fbr-e2-margins-v2*" -name fbr_e2_margins.json | head -1)
+[ -n "$MARGINS" ] || { echo "STOP: fbr-e2-margins-v2 is not attached"; exit 1; }
+export HF_HOME=/kaggle/temp/hf CUDA_VISIBLE_DEVICES=0 PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+python scripts/fbr_followup.py --exp $ARM --seed 0 --data-root "$DATA" $FROM --margins "$MARGINS" \
+  --handoff-dir /kaggle/working/handoff 2>&1 | tee /kaggle/working/fbr_followup.txt
+echo "exit code: ${PIPESTATUS[0]}"
+mkdir -p /kaggle/working/results_to_commit/results/exploratory
+cp -r results/exploratory/fbr_followup /kaggle/working/results_to_commit/results/exploratory/
+ls /kaggle/working/handoff                                       # the model, then the tests
+python scripts/save_dataset.py --name "fbrf-$LABEL-seed0" --src /kaggle/working/handoff \
+  2>&1 | tee -a /kaggle/working/fbr_followup.txt                  # never stops the cell
+grep -E "start model|recipe:|reload check|validation pass|hand-off|^test|exit code|DATASET|Error" \
+  /kaggle/working/fbr_followup.txt
+cd /kaggle/working && zip -qr "results_FBRF_$LABEL.zip" results_to_commit fbr_followup.txt
+ls -l "/kaggle/working/results_FBRF_$LABEL.zip"
+```
+
+Send `results_FBRF_<label>.zip` and the grep lines. The save step runs even if a test failed, so
+the model hand-off exported before the tests is kept. **A session that stops after the hand-off
+but before both tests** (the grep shows `hand-off FBRF_<label>_seed0_model` but not both `test`
+lines): send the zip first (its validation rows get committed); then a new notebook attaches D, A
+and `fbrf-<label>-seed0` and runs the same cell with `--tests-only` in place of `--margins
+"$MARGINS"` (no retraining: it reloads the adapter, checks the validation margins and scores only
+the missing test), saving as `fbrf-<label>-seed0-tests`.
+
+**Committed back** (agent): `results/exploratory/fbr_followup/<label>/` (`followup_metrics.csv`,
+`followup_metrics_test.csv`, `followup_metrics_test_unfiltered.csv`, `training.json`) unchanged,
+SHA-256 checked, test rows by count only. Never the `.npz` files, the adapter or the model.

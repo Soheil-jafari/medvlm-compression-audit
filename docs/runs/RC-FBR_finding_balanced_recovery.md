@@ -571,12 +571,21 @@ reruns in `fbr-probe-answers-acc3` have them too. Report only: no gate item of s
 the audit, so the verdict, `pilot_verdict.csv` and the recipe reading of section 15.1 do not
 change (a test checks). Cell (v-b) is unchanged.
 
+### (vi) The follow-up (exploratory; confirmed 2026-12-07)
+
+Sampling-only on the 7 B2 pruning arms and the E2 reference, seed 0: the smoke (F0), the CPU
+rebuild check (F1) and one notebook per model (F2-F9) are in
+`docs/runs/SESSIONS_2026-12-06_seed0_completion.md`, section 5, with inputs, accounts and dataset
+names. Code and the values set by the agent: decision file, section 16.4.
+
 ## 4. What to commit back
 
 - `results/exploratory/fbr/fbr_e2_diagnosis.json` (cell (ii); counts and token strings).
 - `results/exploratory/fbr/`: `diagnostic.csv`, `folds.csv`, `DIAGNOSTIC.md`; per run
   `<label>/fbr_metrics.csv`, `training.json` (or `trial.json`); `pilot_*.csv`, `PILOT.md`.
-- Never: `fbr_e2_margins.json`, any `.npz`, decoded answer texts.
+- The follow-up: `results/exploratory/fbr_followup/<label>/` (`followup_metrics*.csv`,
+  `training.json`; the smoke's `smoke.json`), test rows by count only.
+- Never: `fbr_e2_margins.json`, any `.npz`, decoded answer texts, an adapter or a model.
 
 ## 5. How the result is read
 

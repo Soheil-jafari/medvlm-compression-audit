@@ -725,6 +725,17 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-07 (agent; the FBR follow-up's code, after the confirmation of 2026-12-07 was
+  committed; no pre-registered setting changed).** `compression/fbr_followup.py`,
+  `scripts/fbr_followup.py`, `scripts/fbr_rebuild_check.py` with their tests: the E2 path (E5's
+  recovery section, no rebuild), the test evaluation with thresholds fitted on all of validation
+  and applied unchanged, the adapter hand-off with its reload check (tolerance 0.05 on the
+  validation margins, set by the agent; the merged model as the fallback), exported before any
+  test, and the CPU rebuild check for E6, E5R and E7U. A model with rows is refused; a test whose
+  rows exist is not scored again. The pilot's code is unchanged. Decision file section 16.4; the
+  cells (F0 smoke, F1 rebuild check, F2-F9 one model per notebook) in
+  `docs/runs/SESSIONS_2026-12-06_seed0_completion.md` section 5, with the plan corrected (P7,
+  P10, V-A, V-B off; E8 B1 / B3 decode in the same session after PS2; E4 about 19 more GPU h).
 - **2026-12-07 (research lead; the FBR gate passed; sampling-only goes forward; the follow-up
   confirmed; pre-registration section 10, confirmation of 2026-12-07, committed before any
   follow-up code).** The gate outputs (RC-FBR cell (v-b)) committed unchanged, SHA-256 checked, in

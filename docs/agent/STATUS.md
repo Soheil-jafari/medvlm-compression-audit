@@ -13,8 +13,10 @@ points); the follow-up is confirmed with margin coefficient 0 (pre-registration 
 confirmation of 2026-12-07; decision file section 16). P7 (A5 logprob_drop B2), P10 (A6 heads
 and channels B2) and E4 T1 (paused at update 113 of 625) committed unchanged, SHA-256 checked,
 no test number read; no flag, no scale-only skip in P7 / P10; E4's corrected estimate about 19
-more GPU h. Next: the follow-up code (the E2 path, tests with validation thresholds, the adapter
-hand-off with its reload check, the CPU rebuild check), then its cells.
+more GPU h. The follow-up's code is written (decision file 16.4; reload tolerance 0.05, set by
+the agent) and its cells are in `docs/runs/SESSIONS_2026-12-06_seed0_completion.md` section 5:
+F0 (the E2 smoke, Soheil, first), F1 (the CPU rebuild check), then F2-F9 (about 28 GPU h). The
+plan page is corrected (P7, P10, V-A, V-B off; E8 B1 / B3 decode in the same session after PS2).
 
 **Before (2026-12-06, iteration 108).** Z1 (RC-E10Q, Amir) and P6b (A4 n256 B2, Amir) committed
 unchanged, SHA-256 checked, no test number read; P6b inside the band, no flag; RC-A4 complete
