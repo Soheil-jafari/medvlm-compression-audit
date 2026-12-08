@@ -136,10 +136,17 @@ is not part of the recipe's fingerprint; RC-E4 card). T3 (attach `e4-seed0-s2`, 
 then trains to about update 512; the final session (attach `e4-seed0-s3`, `SLUG=e4-seed0-s4`,
 the same 9.5) finishes training, exports the model, and runs validation, the benchmark and the
 tests (about 6 h). T2 keeps 3.8.
+**Corrected 2026-12-08 (research lead): T2 is the long session.** T2's first attempt (at b3947b1)
+stopped before training: the card copied the resume state and stage 02 refused the copy (a bug,
+fixed 2026-12-08; RC-E4 card). T2 reruns on the fix with `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`,
+attaching only `e4-seed0-s1`, `SLUG=e4-seed0-s2`; then the final session (attach `e4-seed0-s2`,
+`SLUG=e4-seed0-s3`, the same 9.5); one more (`e4-seed0-s3`, `e4-seed0-s4`) only if the final
+session's report says PAUSED. Run each as a fresh session (Save & Run All), so `/kaggle/working`
+starts empty.
 The session cell above, with these lines in place of its `ARGS` and `SLUG` lines:
 
 ```bash
-export MEDCOMPRESS_STOP_AFTER_HOURS=3.8                          # pause before the 12 h cut-off
+export MEDCOMPRESS_STOP_AFTER_HOURS=9.5                          # the long session (2026-12-08)
 ARGS="--card RC-E4 --seed 0"
 SLUG=e4-seed0-s2                                                 # this session's dataset (T2)
 ```
@@ -192,6 +199,12 @@ python scripts/save_dataset.py --name e10-test-outcomes --src /kaggle/working/ou
   2>&1 | tee -a /kaggle/working/e10_test.txt                      # never stops the cell
 cd /kaggle/working && zip -qr results_X1_E10_test.zip results_to_commit e10_test.txt
 ```
+
+**X1b ran (Soheil, 2026-12-08, at b3947b1):** `check_outcomes.py` passed (test and
+test_unfiltered: 92 rows compared each, largest difference 0; the rows recomputable without the
+model, not the image-reliance, mask-audit, free-text or timing rows); `E10_seed0_outcomes`
+exported and verified (2 files). Only the save failed (`DATASET ERROR: no Kaggle login`: the
+notebook's Secrets were not switched on); Soheil reruns it with them on, no code change.
 
 **X1b, E10's test outcomes re-packed (CPU; 2026-12-06).** X1 saved its outputs folder, which
 has no `bundle_manifest.json`, so RC-C1 cannot attach it. This cell first recomputes the

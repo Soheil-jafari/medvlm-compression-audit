@@ -1733,3 +1733,15 @@ Append-only, newest at the bottom. One entry per iteration:
   both pandas versions (only the label changed).
 - Schedule and E4 changes on the completion page, the 2026-11-24 page and the RC-E4 card: E8 B1 /
   B3 to Amir; F1 on account 3 now; Soheil's order PS2 + T2, F0, T3; E4 stop 9.5 h from T3 on.
+
+## Iteration 111: 2026-12-08 (interactive)
+
+- E4 T2's failure (exit code 5 before training: the card copied the resume hand-off and stage 02
+  refused the copy) fixed: steps do not copy a resume hand-off the card attached in the same
+  session (`bundles.attach_handoff`, `bundles.attached_in_session`); tests through `run_card.py`
+  and the steps' own input check (`tests/test_resume_attach.py`); RC-E4 card, both session pages.
+- T2 is now the long session (9.5 h), then a final session; X1b recorded (check passed, save to
+  rerun with the Secrets on).
+- Cell (3g)'s native readout on validation committed unchanged (20 files; 32 readout rows, 48
+  first-token rows); RC-EX1 card notes (format effect, UC uninformative in the native format in
+  E2 already, E6's collapse on oesophagitis).

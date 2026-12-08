@@ -343,7 +343,34 @@ models, with the native yes-rate, sensitivity, specificity, balanced accuracy an
 the pre-registered parser's unparsed count, and the committed plain and operating-point readouts.
 It ends with `probes differing from the committed ones: none` (otherwise it names the runs whose
 probe counts differ from their committed `metrics.csv`; report them). Exit code 2: no decoded
-answers found (`fbr-probe-answers-acc3` not attached).
+Answer found (`fbr-probe-answers-acc3` not attached).
+
+**Done 2026-12-08** (account 3; the zip committed unchanged:
+`results/exploratory/native_readout_val/` (`native_readout_val.csv` 32 rows, `first_tokens_val.csv`
+48 rows, `SUMMARY.md`) and the check's 17 `results/exploratory/native_*.csv` files, which count
+training answers; validation only, no sample id). The check repeats 2026-12-02's result with the
+final parser (presence set 0.4 % of 4,531 unparsed; generic presence set 0.0 % of 3,962). The
+readout ends with "probes differing from the committed ones: none". On validation, seed 0:
+
+- **0 unparsed in every arm** (0 / 681 probes) with the native parser. The pre-registered parser
+  leaves 415 of 681 of E2's probes unparsed, and 296-501 for the E5, E6 and E5R arms; E7 and
+  E7U leave 0, since their answers are plain yes / no, so their native readout is close to the
+  plain one (macro balanced accuracy 0.690 and 0.688 for E7, 0.683 and 0.694 for E7U). This is
+  the criterion's format effect, now on the full validation set.
+- **Ulcerative colitis is uninformative in the native format already in the uncompressed
+  parent.** E2 answers "evidence of ..." to every UC question (native yes-rate 1.000, balanced
+  accuracy 0.500); E5 activation, E5 Taylor and E5R do the same, and E5 magnitude nearly (yes-rate
+  0.978). A compression effect on UC cannot be measured in that format. The operating-point
+  readout is where UC is measurable at all (E2: balanced accuracy 0.611, sensitivity 0.271 at
+  specificity 0.951). Wherever the native readout is used, say this plainly; it also bears on
+  how the rare-finding deficit is framed, since E2's own UC sensitivity at the operating point is
+  low.
+- **E6 collapses on oesophagitis in the native format:** it answers "no" almost always
+  (sensitivity 0.000, specificity 0.921), an arm-specific format collapse (its operating-point
+  readout is also near chance there: balanced accuracy 0.476).
+- Macro native balanced accuracy: E2 0.731; E5 magnitude 0.670, activation 0.749, Taylor 0.718;
+  E6 0.619; E5R 0.696; E7 0.690; E7U 0.683 (operating point: 0.836; 0.721, 0.784, 0.747; 0.632;
+  0.706; 0.744; 0.767). Exploratory, validation only; not a registered readout.
 
 **Still missing for a complete first pass (2026-11-25):**
 

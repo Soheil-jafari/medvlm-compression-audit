@@ -177,6 +177,31 @@ checked). E4 starts from the pretrained checkpoint; the attached `e2-seed0-adapt
   `e4-seed0-s4` and runs the export, validation, benchmark and tests. Soheil's order: PS2
   alongside T2, then the FBR follow-up's smoke F0, then T3. The skipped-update numbers: Soheil
   prints `progress.json` from `e4-seed0-s2` after T2; the addendum is filled in then.
+- **T2 failed before training (Soheil, 2026-12-08, at b3947b1).** Inputs D, C and only
+  `e4-seed0-s1`. Stage 02 stopped at once (exit code 5, about 13 min of setup, no update):
+  `[inputs] check failed: .../checkpoints/E4/nobudget/seed0/resume already exists here`. Cause (a
+  bug, since 2026-10-16): `run_card.py` attaches every hand-off before step 1, and a `resume`
+  hand-off is copied, not linked, because training writes into it; each step then attached the
+  same hand-off again with `--from`, found the copy, and refused it (a linked hand-off passes,
+  being the same link). T1 started without a resume hand-off, so no card had resumed from an
+  attached one before. The `E4_seed0_resume` listed in T2's report is the untouched copy of
+  `e4-seed0-s1`'s state, exported again after the failure; a failed card saves no dataset, and
+  `e4-seed0-s1` is intact. **Fixed 2026-12-08** (`bundles.attach_handoff`): the card copies the
+  state once; the steps it starts verify and check the hand-off again but do not copy it, so
+  training starts from the copy, and the tests after a finished training do not bring back the
+  state training removed. Anything already at the resume path when the card attaches (a foreign
+  folder, or an earlier session's state) still stops the card (exit code 5). Tests:
+  `tests/test_resume_attach.py`.
+- **T2 reruns as the long session (research lead, 2026-12-08).** T2 now runs with
+  `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`, attaches only `e4-seed0-s1` and saves `e4-seed0-s2`; the
+  failed attempt had no training in it, so the plan is T2 long, then a final session (attaches
+  `e4-seed0-s2`, saves `e4-seed0-s3`, the same 9.5). By estimate (about 2 min per update) T2
+  reaches about update 390; the final session then trains the remaining about 235 updates
+  (about 7.8 h, under the 9.5 h stop, which counts training time only) and runs the export,
+  validation, benchmark and tests (about 2 h), about 10 h with setup. If T2 ends earlier, the
+  final session pauses at 9.5 h and one more session (attach `e4-seed0-s3`, save
+  `e4-seed0-s4`) finishes. This replaces "T2 3.8 h, T3 9.5 h" above. The skipped-update numbers
+  come from `progress.json` of `e4-seed0-s2`, as before.
 
 - Run by / date / seeds:
 - Commit actually used:

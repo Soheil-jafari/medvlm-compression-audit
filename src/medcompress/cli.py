@@ -178,7 +178,12 @@ def attach_inputs(config: dict[str, Any], data_root: Path | None, handoffs: Any 
     set to it); each of ``handoffs`` is the output of an earlier run, linked into the path
     roots. Every file's SHA-256 is checked against the dataset's manifest first.
     """
-    from medcompress.utils.bundles import BundleError, attach_data, attach_handoff
+    from medcompress.utils.bundles import (
+        BundleError,
+        attach_data,
+        attach_handoff,
+        attached_in_session,
+    )
 
     try:
         if data_root is not None:
@@ -188,7 +193,10 @@ def attach_inputs(config: dict[str, Any], data_root: Path | None, handoffs: Any 
             )
         for path in handoffs or ():
             bundle = attach_handoff(config, Path(path))
-            print(f"[inputs] {bundle.label} verified and linked: {bundle.root}")
+            if bundle.kind == "resume" and attached_in_session(bundle):  # 2026-12-08
+                print(f"[inputs] {bundle.label} verified; the card copied it: {bundle.root}")
+            else:
+                print(f"[inputs] {bundle.label} verified and linked: {bundle.root}")
     except BundleError as exc:
         print(f"[inputs] check failed: {exc}", file=sys.stderr)
         sys.exit(INPUT_CHECK_EXIT_CODE)

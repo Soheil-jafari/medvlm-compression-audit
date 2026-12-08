@@ -1,0 +1,6 @@
+rule,reading,matches
+no_word,no,4311
+evidence_or_yes,yes,64
+count_noun,yes,122
+noun_present,yes,16
+presence_of,yes,0

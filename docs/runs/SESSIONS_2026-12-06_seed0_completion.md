@@ -12,6 +12,12 @@ alongside cell (3g); Soheil's order: PS2 alongside E4 T2, then F0, then T3; E4 r
 `MEDCOMPRESS_STOP_AFTER_HOURS=9.5` from T3 on (T3 saves `e4-seed0-s3`; the final session
 follows).
 
+**2026-12-08 (research lead):** E4 T2 failed before training (a resume hand-off attached twice;
+fixed, RC-E4 card) and reruns as the long session (`MEDCOMPRESS_STOP_AFTER_HOURS=9.5`, attach
+only `e4-seed0-s1`, `SLUG=e4-seed0-s2`), then a final session. X1b's check passed; its save
+waits for a rerun with the Secrets on. Cell (3g) ran and is committed
+(`results/exploratory/native_readout_val/`; RC-EX1 card).
+
 Follows `SESSIONS_2026-11-24_seed0_phase_b.md` (its cell, section 2, is the one the card runs
 below use). **Every hour here is an estimate**, from the measured passes named in each row. The
 weekly quota is about 30 T4 hours per account and a session stops at 12 h; every row here is
@@ -82,8 +88,8 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 
 | # | Account | What | Inputs | Estimate | Save as |
 |---|---|---|---|---|---|
-| X1b | Soheil (CPU) | E10's test outcomes checked and re-packed (2026-11-24 page, X1b cell) | `e10-test-outcomes` only | minutes | `e10-seed0-outcomes` |
-| T2, T3, final | Soheil, one after another | `--card RC-E4 --seed 0` (2026-11-24 page, "E4, session T2 onwards"): T2 with `MEDCOMPRESS_STOP_AFTER_HOURS=3.8` (running since 2026-12-07); **from T3 on `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`** (research lead, 2026-12-07; the stop is not part of the recipe's fingerprint); the next only if the previous report says PAUSED | D, C and only the previous session's dataset (T3: `e4-seed0-s2`; final: `e4-seed0-s3`) | corrected 2026-12-07 (RC-E4 card): about 2 min per update; after T1 about 17 h of training plus about 2 h for the final session's export, validation, benchmark and tests, about 19 h: T2 3.8 h (to about update 227), T3 about 9.5 h (to about update 512), the final session about 6 h | `e4-seed0-s2` (T2), `e4-seed0-s3` (T3), `e4-seed0-s4` (final) |
+| X1b | Soheil (CPU) | E10's test outcomes checked and re-packed (2026-11-24 page, X1b cell); **ran 2026-12-08: check passed, export verified; the save failed (Secrets off), rerun with them on** | `e10-test-outcomes` only | minutes | `e10-seed0-outcomes` |
+| T2, final | Soheil, one after another | `--card RC-E4 --seed 0` (2026-11-24 page, "E4, session T2 onwards"), each with `MEDCOMPRESS_STOP_AFTER_HOURS=9.5` (research lead, 2026-12-08: T2's first attempt failed before training, a bug fixed the same day; the stop is not part of the recipe's fingerprint); the final only if T2's report says PAUSED, one more only if the final's does | D, C and only the previous session's dataset (T2: `e4-seed0-s1`; final: `e4-seed0-s2`) | corrected 2026-12-08 (RC-E4 card): about 2 min per update; T2 9.5 h of training (to about update 390), the final session about 7.8 h of training plus about 2 h for the export, validation, benchmark and tests, about 10 h with setup | `e4-seed0-s2` (T2), `e4-seed0-s3` (final) |
 | E8-B1 | Amir, after PS2's summary (research lead, 2026-12-07) | `--card RC-E8 --seed 0 --budget B1`, then the decoding lines of section 1 | D, A, `e7-b1-seed0` | about 4.2 h (Q1, E8 at B2, took about 3.5 h; decoding about 0.7 h) | `e8-b1-seed0`, `ex1-passes-e8-b1` |
 | E8-B3 | Amir, after PS2's summary | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h | `e8-b3-seed0`, `ex1-passes-e8-b3` |
 | PS1 | Soheil | passes: validation E1, E2; decoded tests E1, E2, E7 B1, E7 B3 | D, A, `e1-seed0-adapter`, `e7-b1-seed0`, `e7-b3-seed0` | about 4.0 h (validation about 0.6 h per arm; decoding about 0.25 h filtered + 0.4 h unfiltered per model) | `ex1-passes-soheil-a` |
@@ -95,12 +101,13 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 | PC1 | account 3 | passes: validation E5 Taylor, E6, E7U, E5R (skipped if its file is attached); decoded tests E5R, E7U | D, A, `g2-b2-seed0-pruned-s2`, `-s2b`, `-s5`, `-s5b`, `e5r-b2-test-outcomes` | about 3.8 h | `ex1-passes-acc3-b2a` |
 | PC2 | account 3 | passes: decoded tests E5 magnitude, activation, Taylor, E6 at B2 | D, A, `g2-b2-seed0-pruned-s1a`, `-s1b`, `-s2`, `-s2b` | about 2.8 h | `ex1-passes-acc3-b2b` |
 | PC3 | account 3 | passes: E3 `w4`, `w8`, `w8a8` audit-only (val, test, unfiltered); decoded tests E3 x 4 | D, A, `e3-seed0-handoff`, `e3-seed0-awq` | about 5.5 h (9 audit passes about 10 min each; `awq_w4` decodes about 3x slower, its kernel) | `ex1-passes-acc3-e3` |
-| 3g | account 3 (CPU) | RC-EX1 cell (3g): the native readout on validation | D, `fbr-probe-answers-acc3` | 10-15 min | nothing; send the zip |
+| 3g | account 3 (CPU) | RC-EX1 cell (3g): the native readout on validation; **done, committed 2026-12-08** | D, `fbr-probe-answers-acc3` | 10-15 min | nothing; send the zip |
 | C1 | Soheil (CPU), last | RC-C1 (its card) | D and the 28 datasets of its section 2a | CPU | nothing; send the zip |
 | EX1 | any account that reads every dataset (CPU), last | RC-EX1 cell (3d), the full pass | its section 3d list plus every `ex1-passes-*`, `fbr-registered-val-outcomes`, `e10-seed0-outcomes`, `e10q-seed0`, `e8-b1-seed0`, `e8-b2-seed0`, `e8-b3-seed0`, the B1 / B3 grid datasets, the A-series datasets, the last `e4-seed0-s<n>` | 15-30 min | nothing; send the zip |
 
 **Hours per account (GPU, estimates; schedule of 2026-12-07; the FBR follow-up of section 5
-not included).** Soheil: E4 about 19 after T1, passes 5.9 = about 24.9 h, over more than one
+not included).** Soheil: E4 about 19 after T1 (2026-12-08: T2 about 9.5 h, the final session
+about 10 h), passes 5.9 = about 24.9 h, over more than one
 week. Amir: passes 5.9, E8-B1 and E8-B3 8.4 = about 14.3 h (Soheil shares `e7-b1-seed0` and
 `e7-b3-seed0` with him, read). Account 3: about 12.1 h (PC1-PC3). With section 5: Soheil about
 28.9 h, Amir about 24.8 h, account 3 about 26.1 h, plus F1 on CPU. Their reports (G9, G10 of 2026-11-25) predate `--save-dataset` and have no "Saved
@@ -324,13 +331,14 @@ done
 
 ## 4. Order
 
-1. Now: X1b (Soheil, CPU); Soheil's order: PS2 (about 1.1 h: the first decoding of a test split
-   on Kaggle; the other decoding rows wait for its summary) alongside E4 T2 (running), then F0
-   (section 5), then T3 (`MEDCOMPRESS_STOP_AFTER_HOURS=9.5`). Account 3, CPU: F1 alongside cell
-   (3g). After T2, Soheil prints `progress.json` from `e4-seed0-s2` (RC-E4 card) and sends it.
+1. Now: X1b's save again, with the Secrets on (Soheil, CPU); Soheil's order: PS2 (about 1.1 h:
+   the first decoding of a test split on Kaggle; the other decoding rows wait for its summary)
+   alongside E4 T2 (rerun on the fix of 2026-12-08, `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`), then F0
+   (section 5), then E4's final session. Account 3, CPU: F1 (cell (3g) is done). After T2,
+   Soheil prints `progress.json` from `e4-seed0-s2` (RC-E4 card) and sends it.
 2. After PS2's summary: PS1, PA1-PA3, PC1-PC3; E8-B1 and E8-B3 with their decoding lines (Amir;
    Soheil shares `e7-b1-seed0` and `e7-b3-seed0` with him first). After F0 and F1: the follow-up
-   runs F2-F9 (section 5). After T3: E4's final session.
+   runs F2-F9 (section 5).
 3. After E4's last session: PS3.
 4. Last, on CPU: C1 (RC-C1), then EX1 (RC-EX1's full pass). The follow-up does not hold them up
    (it is exploratory and read by neither).

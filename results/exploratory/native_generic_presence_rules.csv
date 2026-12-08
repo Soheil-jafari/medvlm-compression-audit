@@ -1,0 +1,11 @@
+rule,reading,matches
+no_word,no,1774
+none,no,0
+there_is_no,no,0
+not_absent,no,0
+evidence_or_yes,yes,1940
+count_noun,yes,197
+noun_present,yes,0
+there_is,yes,0
+image_shows,yes,0
+present_word,yes,0

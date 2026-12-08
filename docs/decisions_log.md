@@ -725,6 +725,32 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-08 (research lead and agent; E4 T2's failure fixed; T2 the long session; X1b; cell
+  (3g) committed; no pre-registered setting changed).** E4 T2 (at b3947b1) stopped before
+  training with exit code 5: `run_card.py` attaches every hand-off before step 1 and copies a
+  `resume` hand-off (training writes into it); each step then attached it again with `--from`
+  and refused the copy. Both attaches date from 2026-10-16, so no card had resumed from an
+  attached resume hand-off on Kaggle (T1 started without one; the phase-B smoke did not attach
+  one). Fix (`bundles.attach_handoff`, the agent's design): a step does not copy a `resume`
+  hand-off that the card attached in the same session (its token in `VERIFIED_ENV`, which only
+  `run_card.py` sets, after its own attach); it still verifies and checks it. Training starts
+  from the card's copy; the steps after a finished training do not bring back the state it
+  removed; a resume state advanced by training is never overwritten; anything at the resume path
+  when the card attaches still stops the card; linked kinds and steps run on their own are
+  unchanged (`tests/test_resume_attach.py`). Cards that can take a `resume` hand-off: RC-E4 (its
+  need; affected, T2); RC-E1, RC-E2 and RC-E10 (their training step's resume state is selected
+  with the adapter; the same failure would have stopped them, but no card exports one for them
+  and none was attached); no other card selects one (RC-R1's resumed sessions attach outcomes,
+  which are linked; RC-B0 reads only E2's adapter; the pruning and FBR recoveries keep a resume
+  state but no card reads it as a hand-off). T2 reruns on the fix as the long session
+  (`MEDCOMPRESS_STOP_AFTER_HOURS=9.5`, attach only `e4-seed0-s1`, save `e4-seed0-s2`), then a
+  final session (`e4-seed0-s3`). X1b: the outcome check passed (92 rows compared in each test
+  split, largest difference 0) and the hand-off verified; the save failed for want of the
+  Secrets and is rerun with them, no code change. Cell (3g)'s zip committed unchanged
+  (`results/exploratory/native_readout_val/`, the check's `native_*.csv`); the RC-EX1 card
+  records that UC is uninformative in the native format already in E2 (yes-rate 1.000), so a
+  compression effect on UC is measurable only at the operating point, and E6's native collapse
+  on oesophagitis.
 - **2026-12-07 (research lead; abcfa39 and 6a11d3b accepted; the reload tolerance approved; the
   schedule and E4 changes).** The follow-up's reload tolerance (0.05 on the yes-minus-no margin,
   the same non-finite probes on both sides, NaN fails; decision file 16.4) is **approved by the

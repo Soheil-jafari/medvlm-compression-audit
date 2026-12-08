@@ -1,13 +1,21 @@
 # Status
 
-**Last updated:** 2026-12-07, iteration 110 (interactive run mode)
+**Last updated:** 2026-12-08, iteration 111 (interactive run mode)
 **Overall:** IN PROGRESS (not `DONE`)
 **Current stage:** S07 done: **the pre-registration is frozen** (2026-11-08, Soheil and Amir, commit `18f1b47`); every change now needs a dated amendment. RC-B0 done 2026-11-11 (B1 / B2 / B3 = 6,786,040,422.4 / 5,953,608,908.8 / 5,121,177,395.2 bytes). Amendment of 2026-11-20 (exploratory additions A, B, C, fixed before any test-split result of a pruned arm; `docs/decisions/exploratory_additions_2026-11-20.md`): built: A and B (`scripts/exploratory_analysis.py`, card RC-EX1), the mask-audit margins (`scripts/save_outcomes.py` for earlier runs), E3 `awq_w4` (GPTQModel 7.6.0's AWQ, `AwqTorchLinear`; checked on CPU). Next: the AWQ smoke and scale check, then its run; the outcome completions; session 5's resume. Now (2026-11-20): RC-G2's five B2 runs and the 30-group check are committed; Gate 2 read (`docs/results/GATE2.md`): comparator E5 magnitude, and E7 ranks below it, so **the futility rule stopped the main tier after seed 0** (no seed-1/2 runs; seed 0 exploratory; article shape B by Gate 2); next the seed-0 B2 test evaluations (RC-E5, RC-E6, RC-E7 set `ready` for seed 0), RC-G2 session 5's resume (E5R's `removal.json` still to come), then the seed-0 rest (schedule phase B). Before (2026-11-19): E5 magnitude's and E5R's stage-05 files are committed (E5R's `removal.json` still to come; its resume waits for it); RC-G2 sessions 2 and 4 run at 3aa4ecb as full runs; next the session-1 resume (E5 magnitude 06-07, E5 activation in full) and, with E5R's `removal.json`, session 5's. Before (2026-11-18): the pruned-model load ran out of GPU memory in stage 06 (RC-G2 session 5 at 5aa8c69); fixed (the surgery frees what it replaces, the weights stream one tensor at a time); first the full-size stage-06 check on the saved E5R model, then commit each session's `results_to_commit/` and run the four resume sessions (saved first arms do 06 and 07 only; E5 activation, E6, E7:check and E7U run in full; RC-G2 section 3). Before (2026-11-17, amendment: the pruning design is locked: E5 removes the same k MLP channel groups from every unprotected layer, E5R and E7U added as exploratory arms at B2, E7 unchanged; `docs/decisions/pruning_design_2026-11-17.md`): the stage-05 smoke of E5 magnitude, E5R and E7U, then RC-G2 sessions 1, 2 and 4 at the same time on three accounts and session 5 (E5R, E7U) on any; the offline replay estimates k = 29 of 86 at B2 (`results/replay/`); session 1's first runs superseded (`results/superseded/`, the original pre-registered E5); RC-E9 done (benchmark re-measured: 7.35 GB); RC-E3 seed 0 done; kernel kept; the non-finite recovery steps to check on CPU; `ready` (2026-11-14): RC-E3 seed 0 (Amir, full rerun after the Hessian fix), RC-E9 (resume from attempt 3's quantized hand-off) then RC-E4 seed 0 (account 3); agent code still to come: the `external_test` split (E10's 4-bit run, `E10Q` / RC-E10Q, and its two comparisons written 2026-11-14; RC-E10Q waits for RC-SMOKE).
 **Article shape:** not yet known (decided by Gate 2 and H3; see `docs/FINAL_GOAL.md`)
 
 ## Next agent action
 
-**Now (2026-12-07, iteration 110).** abcfa39 and 6a11d3b accepted; the reload tolerance (0.05)
+**Now (2026-12-08, iteration 111).** E4 T2 failed before training (a resume hand-off attached
+twice: the card copies it, the step refused the copy; a bug since 2026-10-16); fixed in
+`bundles.attach_handoff` with tests (`tests/test_resume_attach.py`). T2 reruns on the fix as the
+long session (`MEDCOMPRESS_STOP_AFTER_HOURS=9.5`, attach `e4-seed0-s1`, save `e4-seed0-s2`), then
+a final session. X1b: check passed (92 rows each, largest difference 0), export verified; the
+save is rerun with the Secrets on. Cell (3g) committed (native readout on validation; RC-EX1
+card). Waiting for: PS2's summary, F0, F1, T2 and its `progress.json`, X1b's DATASET line.
+
+**Before (2026-12-07, iteration 110).** abcfa39 and 6a11d3b accepted; the reload tolerance (0.05)
 approved by the research lead. The ablation table and results text say A6 heads and channels
 nearly repeats E7 at B2. Schedule (completion page): E8 B1 / B3 to Amir after PS2; F1 on account
 3 now with (3g); Soheil: PS2 with T2, then F0, then T3 with `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`.

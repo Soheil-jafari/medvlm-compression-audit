@@ -35,9 +35,9 @@ from medcompress.config import ConfigError
 
 MANIFEST_NAME = "bundle_manifest.json"
 VERIFIED_ENV = "MEDCOMPRESS_VERIFIED_BUNDLES"
-"""Set by ``scripts/run_card.py`` after it hashed every file of a bundle in this session: the
-steps it starts then check only the manifest of that bundle, not every file again (the
-dataset is read-only)."""
+"""Set by ``scripts/run_card.py`` after it hashed every file of a bundle in this session and
+attached it: the steps it starts then check only the manifest of that bundle, not every file
+again (the dataset is read-only), and do not copy a ``resume`` hand-off the card copied."""
 FORMAT_VERSION = 1
 DATA_KIND = "data"
 EMBED_KIND = "near_duplicates"
@@ -349,7 +349,7 @@ def verify_bundle(path: Path, *, kind: str | Iterable[str] | None = None) -> Bun
     wanted = {kind} if isinstance(kind, str) else set(kind or ())
     if wanted and bundle.kind not in wanted:
         raise BundleError(f"{bundle.root} holds {bundle.kind!r}, this run needs {sorted(wanted)}")
-    if verified_token(bundle) in os.environ.get(VERIFIED_ENV, "").split(os.pathsep):
+    if attached_in_session(bundle):
         return bundle
     missing, changed = [], []
     for name, digest in bundle.files.items():
@@ -378,6 +378,12 @@ def verify_bundle(path: Path, *, kind: str | Iterable[str] | None = None) -> Bun
 def verified_token(bundle: Bundle) -> str:
     """How :data:`VERIFIED_ENV` names a bundle verified in this session."""
     return f"{bundle.root.resolve()}|{_listing_sha256(dict(bundle.files))}"
+
+
+def attached_in_session(bundle: Bundle) -> bool:
+    """True when ``scripts/run_card.py`` verified and attached ``bundle`` in this session (it
+    sets :data:`VERIFIED_ENV` for the steps it starts, after its own attach)."""
+    return verified_token(bundle) in os.environ.get(VERIFIED_ENV, "").split(os.pathsep)
 
 
 def registered_values(bundle: Bundle) -> dict[str, Any]:
@@ -573,10 +579,19 @@ def attach_handoff(
     An existing path that is the same link is kept; anything else there stops the run, so a
     local result is never hidden by a hand-off. A ``resume`` hand-off is copied instead,
     because the training run writes into it.
+
+    A ``resume`` hand-off the card already attached in this session (its token in
+    :data:`VERIFIED_ENV`) is verified and checked again by each step but not copied again
+    (2026-12-08, E4 T2 at b3947b1: the card copied the state before step 1, and stage 02 found
+    the copy and stopped). By then the copy is the run's own: training writes into it and
+    removes it once the model is saved, so a second copy would stop the run or bring back a
+    state already used. Anything at that path when the card attaches still stops the card.
     """
     bundle = verify_bundle(path, kind=kind or HANDOFF_KINDS)
     for name, settings in readers or ((None, config),):
         check_compat(bundle, settings, reader=name)
+    if bundle.kind == "resume" and attached_in_session(bundle):
+        return bundle  # the card copied it before step 1; the copy is the run's now
     paths = config.get("paths") or {}
     for item in bundle.items:
         root_key, rel = item["root"], item["path"]
