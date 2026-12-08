@@ -294,9 +294,17 @@ def test_rows_written_by_the_evaluation_itself_are_reproduced(tmp_path: Path) ->
         assert found.not_committed == 0
 
 
-def test_the_check_script_runs_with_the_real_e10_config(tmp_path: Path, capsys) -> None:  # noqa: ANN001
-    """The script unmocked: E10's own config (its findings, suites and settings) with the path
-    roots pointed at a synthetic tree, never at the committed test files."""
+@pytest.mark.parametrize(("experiment", "budget"), [("E10", None), ("E5R", "B2"), ("E7U", "B2")])
+def test_the_check_script_runs_with_the_real_config(
+    tmp_path: Path,
+    capsys,  # noqa: ANN001
+    experiment: str,
+    budget: str | None,
+) -> None:
+    """The script unmocked: the arm's own config (its findings, suites and settings) with the
+    path roots pointed at a synthetic tree, never at the committed test files. 2026-12-08: E5R
+    and E7U at B2 too (a budgeted run dir; their test outcomes are re-packed from the RC-EX1
+    section 3c output), and the outcomes hand-off the cell exports from them verifies."""
     import copy
 
     from medcompress.config import load_experiment
@@ -304,7 +312,9 @@ def test_the_check_script_runs_with_the_real_e10_config(tmp_path: Path, capsys) 
     out, res = tmp_path / "outputs", tmp_path / "results"
     overrides = [f"paths.output_root={out}", f"paths.results_root={res}",
                  "evaluation.bootstrap_resamples=50"]  # fmt: skip
-    config, _ = load_experiment("E10", overrides)
+    config, _ = load_experiment(experiment, overrides)
+    run = RunContext(experiment, seed=0, budget=budget)
+    tag = budget or ""
     rng = np.random.default_rng(3)
     findings = runner.resolve_settings(config).findings
     ids = np.repeat([f"s{i:03d}" for i in range(60)], len(findings))
@@ -316,20 +326,31 @@ def test_the_check_script_runs_with_the_real_e10_config(tmp_path: Path, capsys) 
               "probe_area": np.where(truth, rng.uniform(0.001, 0.05, len(ids)), np.nan),
               "probe_has_mask": truth}  # fmt: skip
     fitted = fit_thresholds(runner.probe_outcomes_from_arrays(arrays), findings)
-    thresholds = [{"experiment": "E10", "budget": "", "seed": 0, "metric": f"{OP_THRESHOLD}:{f}",
-                   "value": v} for f, v in fitted.items()]  # fmt: skip
-    upsert_results(thresholds, E10.run_dir(res) / "metrics.csv")
+    thresholds = [
+        {"experiment": experiment, "budget": tag, "seed": 0, "metric": f"{OP_THRESHOLD}:{f}",
+         "value": v}
+        for f, v in fitted.items()
+    ]  # fmt: skip
+    upsert_results(thresholds, run.run_dir(res) / "metrics.csv")
     for split in ("test", "test_unfiltered"):
         metrics_name, outcomes_name = runner.RUN_FILES_BY_SPLIT[split]
-        (E10.run_dir(out)).mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(E10.run_dir(out) / outcomes_name, **arrays)
+        (run.run_dir(out)).mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(run.run_dir(out) / outcomes_name, **arrays)
         split_config = copy.deepcopy(config)
         split_config["evaluation"]["split"] = split
         settings = runner.resolve_settings(split_config)
         out_probes = runner.probe_outcomes_from_arrays(arrays)
         metrics, _ = runner.probe_metrics(out_probes, settings, 0, fitted)
-        upsert_results(runner.to_rows(metrics, "E10", "", 0), E10.run_dir(res) / metrics_name)
-    argv = ["--exp", "E10", "--seed", "0"] + [x for o in overrides for x in ("-o", o)]
+        upsert_results(runner.to_rows(metrics, experiment, tag, 0), run.run_dir(res) / metrics_name)
+    argv = ["--exp", experiment, "--seed", "0"] + (["--budget", budget] if budget else [])
+    argv += [x for o in overrides for x in ("-o", o)]
     assert _script("check_outcomes.py").main(argv) == 0
     printed = capsys.readouterr().out
-    assert "E10 seed 0, test: " in printed and "largest difference 0" in printed
+    assert f"{run.experiment_tag} seed 0, test: " in printed
+    assert sum(line.endswith("largest difference 0") for line in printed.splitlines()) == 2
+    bundle = tmp_path / "handoff" / f"{experiment}_seed0_{budget or 'nobudget'}_outcomes"
+    handoff = _script("handoff.py")
+    assert handoff.main(["export", "--kind", "outcomes", *argv, "--out", str(bundle)]) == 0
+    assert handoff.main(["verify", str(bundle), "--kind", "outcomes"]) == 0
+    saved = sorted(p.name for p in bundle.rglob("*.npz"))
+    assert saved == ["outcomes_test.npz", "outcomes_test_unfiltered.npz"]

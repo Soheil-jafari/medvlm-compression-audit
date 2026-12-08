@@ -725,6 +725,20 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-08 (research lead and agent; E5R's test outcomes, option (a); no pre-registered
+  setting changed).** E5R's two test outcome files are re-packed from the output of the notebook
+  version that ran RC-EX1 section 3c, as X1b re-packed E10's: downloaded with `kaggle kernels
+  output` (only `outputs/E5R/B2/seed0/`), checked against the committed `metrics_test.csv` and
+  `metrics_test_unfiltered.csv` with `check_outcomes.py` (counts and the largest difference
+  only), exported as an outcomes hand-off of the test files only and saved as
+  `e5r-b2-test-outcomes` (cell X3c, completion page). E7U the same (`e7u-b2-test-outcomes`). The
+  rerun of the two test passes from `g2-b2-seed0-pruned-s5` (option (b), about 1.4 h) only if the
+  version cannot be found. The test files only, since PC1 makes E5R's validation file and two
+  different copies of one run's file stop RC-EX1's analysis. The check script's test now also
+  runs E5R and E7U at B2 with their own configs and exports and verifies the hand-off. No record
+  names the account that ran section 3c. Recorded from the lead's message: X1b saved
+  (`e10-seed0-outcomes`; its check 92 rows each, largest difference 0) and PS2's dataset
+  (`ex1-passes-soheil-e10`, re-saved on CPU).
 - **2026-12-08 (research lead and agent; chained notebooks reviewed; plan corrections; no
   pre-registered setting changed).** Amir runs his five rows as two chained notebooks written by
   the research lead (E8-B1 then E8-B3; PA1, PA2, PA3), each row with its own folders, path

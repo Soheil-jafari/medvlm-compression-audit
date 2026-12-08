@@ -1755,3 +1755,14 @@ Append-only, newest at the bottom. One entry per iteration:
 - Plan corrections: no `g2-b2-seed0-pruned-s2b`; owners from the logs; PC1 without
   `e5r-b2-test-outcomes`; `e7-b1-seed0` rebuilt from G9's notebook version (RC-E7 card); the rule
   "one notebook per run" in the team setup; a note on RC-G2's cell (c).
+
+## Iteration 113: 2026-12-08 (interactive)
+
+- E5R's test outcomes: option (a) (research lead), (b) as the fallback. Cell X3c on the
+  completion page: downloads the section 3c notebook version's `outputs/<EXP>/B2/seed0/`, checks
+  both test files against the committed rows (`check_outcomes.py`), exports and verifies the
+  outcomes hand-off (test files only) and saves `e5r-b2-test-outcomes`; two lines changed for
+  `e7u-b2-test-outcomes`. Dry run with a fake Kaggle client (three download layouts, E7U, and the
+  stop paths); the check-script test now covers E5R and E7U at B2 and the hand-off export.
+- The account that ran section 3c is not recorded (card, logs, results files); the page names
+  where to look first, as an inference. X1b's and PS2's `DATASET OK` lines recorded.

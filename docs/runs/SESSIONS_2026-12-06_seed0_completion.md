@@ -76,10 +76,102 @@ saved as `e5r-b2-test-outcomes` (`kaggle kernels output <owner>/<notebook>/<vers
 --file-pattern "^outputs/E5R/" --page-size 200`, then `save_dataset.py`); or (b) E5R's two test
 passes again from `g2-b2-seed0-pruned-s5` (`06_evaluate.py --exp E5R --budget B2` with
 `-o evaluation.split=test` and `test_unfiltered`, about 1.4 h: 32 and 50 min measured), checked
-against the committed files as X1b checked E10's (`check_outcomes.py`). The research lead
-decides. `e7u-b2-test-outcomes`, saved by the same section, is not checked either; its owner
+against the committed files as X1b checked E10's (`check_outcomes.py`). **Decided (research
+lead, 2026-12-08): (a), with (b) only if the section 3c notebook version cannot be found**: cell
+X3c below, rows X3c-E5R and X3c-E7U. `e7u-b2-test-outcomes`, saved by the same section, is not checked either; its owner
 looks for it the same way. E5R's validation file: PC1 makes it (its validation pass runs, since
 nothing of E5R's is attached).
+
+**Cell X3c: E5R's (or E7U's) test outcomes re-packed from the section 3c notebook version (CPU;
+2026-12-08).** Same provenance as X1b: the original run's own files, checked against the
+committed rows, no GPU. The cell downloads only the files under `outputs/<EXP>/B2/seed0/` of that
+notebook version (`kaggle kernels output`, with the notebook's Kaggle Secrets), recomputes the
+probe-suite rows of both test files and compares them with the committed `metrics_test.csv` and
+`metrics_test_unfiltered.csv` (`check_outcomes.py`: the number of rows compared and the largest
+difference only, never a metric; it stops above 1e-9), then exports and verifies the outcomes
+hand-off `<EXP>_seed0_B2_outcomes` and saves it as `e5r-b2-test-outcomes` (or
+`e7u-b2-test-outcomes`). It keeps the test files only (`outcomes_test*.npz`, and `audit_test*.npz`
+if present): PC1 makes E5R's validation file, and two different copies of one run's file stop
+RC-EX1's analysis.
+
+- **Which account.** No record names the account that ran section 3c: the card says "any
+  account", the results came without a run report (the cells did not use `run_card.py`), and the
+  results files record no account. Where to look first (an inference from the inputs, not a
+  record): E5R's cell needed `g2-b2-seed0-pruned-s5` (alexbd79's), E7U's `-s5b`
+  (soheiljafarifard's); RC-R1 part 1, committed with them, ran on soheiljafarifard's datasets.
+  The 3c log names the version only if it was kept. Run the cell on the account that owns the
+  notebook (`kaggle kernels output` reads only notebooks this login can open); the dataset then
+  belongs to that account, so share it with whoever runs RC-EX1 (`MEDCOMPRESS_SHARE_WITH` or the
+  Sharing tab).
+- **Two lines** change between E5R and E7U: `SRC=` (that version) and `EXP=`.
+- **How it ends.** `STOP: need exactly one outcomes_test.npz ... found: none`: the version did not
+  keep the files (or the version number is not taken by the client and another version came):
+  try another version, else option (b). A `check_outcomes.py` stop is a finding for the research
+  lead, not a switch to (b) (the evaluation code these rows use is unchanged since the 3c
+  results were committed, 2026-11-25). `DATASET ERROR ... already exists`: the dataset was saved
+  after all, on that account; send that line. Not tested here: the client's handling of the
+  version in `SRC` and of `--file-pattern` (the cell stops if `--file-pattern` is missing and
+  passes `--page-size` only if offered); the rest ran in a dry run with a fake client and the
+  check and export ran on synthetic E5R and E7U files (`tests/test_compared_arms.py`).
+
+Any account that can open the notebook; no GPU; Internet on; Secrets attached; no input needed.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
+SRC=OWNER/NOTEBOOK/VERSION        # the notebook version that ran section 3c (i) for E5R, or (ii) for E7U
+EXP=E5R                           # E5R, or E7U
+NAME=$(echo "$EXP" | tr 'A-Z' 'a-z')-b2-test-outcomes
+DL=/kaggle/working/download_$EXP; rm -rf "$DL"; mkdir -p "$DL"
+python - "$SRC" "$DL" ".*outputs/$EXP/B2/seed0/" <<'PY' || exit 1
+import subprocess, sys
+sys.path.insert(0, "src")
+from medcompress.utils.kaggle_dataset import DatasetError, load_credentials
+src, out, pattern = sys.argv[1:4]
+try:
+    load_credentials()   # the Kaggle Secrets, into this process only; never printed
+except DatasetError as exc:
+    sys.exit(f"STOP: {exc}")
+help = subprocess.run(["kaggle", "kernels", "output", "-h"], capture_output=True, text=True)
+usage = help.stdout + help.stderr
+if "--file-pattern" not in usage:
+    sys.exit("STOP: this Kaggle client has no --file-pattern for 'kernels output'; nothing downloaded")
+cmd = ["kaggle", "kernels", "output", src, "-p", out, "--file-pattern", pattern]
+cmd += ["--page-size", "200"] if "--page-size" in usage else []
+code = subprocess.call(cmd)
+if code:
+    sys.exit(f"STOP: kaggle kernels output exited {code} (is {src} this account's, with that version?)")
+PY
+FOUND=$(find "$DL" -name outcomes_test.npz)
+[ "$(echo "$FOUND" | grep -c .)" = 1 ] || { echo "STOP: need exactly one outcomes_test.npz from $SRC under outputs/$EXP/B2/seed0; found: ${FOUND:-none} (none: the version did not keep it; use option (b))"; exit 1; }
+RUN_DIR=$(dirname "$FOUND")
+[ -f "$RUN_DIR/outcomes_test_unfiltered.npz" ] || { echo "STOP: outcomes_test_unfiltered.npz is missing in $RUN_DIR"; exit 1; }
+ls -l "$RUN_DIR"                                                 # names and sizes only
+RUN=$MEDCOMPRESS_OUTPUT_ROOT/$EXP/B2/seed0; rm -rf "$RUN"; mkdir -p "$RUN"
+for F in outcomes_test.npz outcomes_test_unfiltered.npz audit_test.npz audit_test_unfiltered.npz; do
+  [ -f "$RUN_DIR/$F" ] && cp "$RUN_DIR/$F" "$RUN/"   # the test files only: PC1 makes E5R's validation file
+done
+python scripts/check_outcomes.py --exp "$EXP" --budget B2 --seed 0 || exit 1   # counts and the largest difference only
+OUT=/kaggle/working/handoff/${EXP}_seed0_B2_outcomes; rm -rf /kaggle/working/handoff
+python scripts/handoff.py export --kind outcomes --exp "$EXP" --budget B2 --seed 0 --out "$OUT" || exit 1
+python scripts/handoff.py verify "$OUT" --kind outcomes || exit 1
+python scripts/save_dataset.py --name "$NAME" --src /kaggle/working/handoff
+```
+
+Send back the `ls -l` lines (names and sizes), the two `rows compared` lines, `OK`, the export
+line and the `DATASET` line; nothing to commit.
 
 **Decoding in the same session: yes for E8 B1 and B3 (research lead, 2026-12-07).** E8 B1 / B3
 keep no model, but the card leaves it on disk at the end of the session (only an exported model
@@ -111,7 +203,8 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 
 | # | Account | What | Inputs | Estimate | Save as |
 |---|---|---|---|---|---|
-| X1b | Soheil (CPU) | E10's test outcomes checked and re-packed (2026-11-24 page, X1b cell); **ran 2026-12-08: check passed, export verified; the save failed (Secrets off), rerun with them on** | `e10-test-outcomes` only | minutes | `e10-seed0-outcomes` |
+| X3c-E5R, X3c-E7U | the account that owns each section 3c notebook version (CPU; research lead, 2026-12-08: option (a)) | E5R's and E7U's test outcomes checked and re-packed from that version's output (cell X3c, section 1); option (b) for a version that cannot be found | none (the version's output is downloaded) | minutes each | `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` |
+| X1b | Soheil (CPU) | E10's test outcomes checked and re-packed (2026-11-24 page, X1b cell); **ran 2026-12-08: check passed, export verified; saved on the rerun with the Secrets on (`DATASET OK soheiljafarifard/e10-seed0-outcomes`)** | `e10-test-outcomes` only | minutes | `e10-seed0-outcomes` |
 | T2, final | Soheil, one after another | `--card RC-E4 --seed 0` (2026-11-24 page, "E4, session T2 onwards"), each with `MEDCOMPRESS_STOP_AFTER_HOURS=9.5` (research lead, 2026-12-08: T2's first attempt failed before training, a bug fixed the same day; the stop is not part of the recipe's fingerprint); the final only if T2's report says PAUSED, one more only if the final's does | D, C and only the previous session's dataset (T2: `e4-seed0-s1`; final: `e4-seed0-s2`) | corrected 2026-12-08 (RC-E4 card): about 2 min per update; T2 9.5 h of training (to about update 390), the final session about 7.8 h of training plus about 2 h for the export, validation, benchmark and tests, about 10 h with setup | `e4-seed0-s2` (T2), `e4-seed0-s3` (final) |
 | E8-B1 | Amir, after PS2's summary (research lead, 2026-12-07); chained, notebook A (section 6) | `--card RC-E8 --seed 0 --budget B1`, then the decoding lines of section 1 | D, A, `e7-b1-seed0` | about 4.2 h (Q1, E8 at B2, took about 3.5 h; decoding about 0.7 h) | `e8-b1-seed0`, `ex1-passes-e8-b1` |
 | E8-B3 | Amir, after PS2's summary; chained, notebook A | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h | `e8-b3-seed0`, `ex1-passes-e8-b3` |
@@ -369,7 +462,7 @@ done
 
 ## 4. Order
 
-1. Now: X1b's save again, with the Secrets on (Soheil, CPU); Soheil's order: PS2 (about 1.1 h:
+1. Now: X3c-E5R and X3c-E7U (CPU; once Soheil has found the section 3c notebook versions); X1b is saved (2026-12-08); Soheil's order: PS2 (about 1.1 h:
    the first decoding of a test split on Kaggle; the other decoding rows wait for its summary)
    alongside E4 T2 (rerun on the fix of 2026-12-08, `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`), then F0
    (section 5), then E4's final session. Account 3, CPU: F1 (cell (3g) is done). After T2,

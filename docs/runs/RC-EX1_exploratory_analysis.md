@@ -166,7 +166,10 @@ chosen subset names its bundles by it (`E5_seed0_magnitude_activation_B2_outcome
 Both arms are exploratory (B2, seed 0). Their test outcomes are saved with the audit margins. The
 cells copy the new `metrics_test*.csv` into `results_to_commit/`. Save
 `/kaggle/working/outputs/` as a private dataset afterwards (`e5r-b2-test-outcomes`,
-`e7u-b2-test-outcomes`); send `results_to_commit/` and the log.
+`e7u-b2-test-outcomes`); send `results_to_commit/` and the log. (2026-12-08: no log shows these
+datasets; they are made now as outcome hand-offs of the test files, re-packed from the section 3c
+notebook versions' output and checked against the committed rows: cell X3c of
+`SESSIONS_2026-12-06_seed0_completion.md`.)
 
 (i) **E5R** (any account). 2026-11-24: E5R's resume is committed (validation and benchmark), so the
 `run_card.py --card RC-G2 --only E5R` line now only verifies and skips; keep it or drop it, and
@@ -231,7 +234,7 @@ have, a run found twice stops the analysis only if the copies differ):
 | `e3-seed0-awq` | E3 `awq_w4`: the quantized model and its outcomes (validation and both tests) |
 | RC-E9's outputs dataset (as saved) | E9: validation and both tests |
 | the two `E5_seed0_outcomes` datasets (Soheil: magnitude and activation; account 3: Taylor), `E6_seed0_outcomes` (account 3), RC-E7's B2 test outcomes (Amir) | the B2 tests of E5 x 3, E6, E7 |
-| `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` (as saved by RC-EX1 3c) | E5R and E7U: both tests (and E5R's validation from its resume, if in it) |
+| `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` (cell X3c of the 2026-12-06 completion page, 2026-12-08) | E5R and E7U: both tests (E5R's validation: PC1's passes) |
 | `e5-act-b1-seed0` (G3), `e7-b1-seed0` (G9: its outcomes bundle) | E5 activation and E7 at B1: validation and both tests |
 | the RC-G2 notebook versions' outputs (Soheil, account 3, Amir), where kept | the B2 arms' validation `outcomes.npz` (section 3b's table) |
 | any `fbr-probe-answers-*` (FBR cell (i)) | decoded probe answers: the native readout and the first tokens |
