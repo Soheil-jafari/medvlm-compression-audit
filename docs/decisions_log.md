@@ -725,6 +725,21 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-08 (research lead and agent; chained notebooks reviewed; plan corrections; no
+  pre-registered setting changed).** Amir runs his five rows as two chained notebooks written by
+  the research lead (E8-B1 then E8-B3; PA1, PA2, PA3), each row with its own folders, path
+  roots, `--from` list (the hand-offs inside its own datasets), zip and dataset, a time check per
+  row, and a failed row not stopping the next. Review against the code: one fault, fixed in
+  notebook A: `collect_results` copies every changed results file of the clone, so E8-B1's results
+  would have reached E8-B3's zip and report; each row now starts from the clone's committed state.
+  A hard stop 10 min before the 12 h was added to notebook A. Notebook B is right as written.
+  The pattern is the chained option for the other accounts' rows (completion page, section 6).
+  Plan corrections (research lead): `g2-b2-seed0-pruned-s2b` does not exist (`-s2` holds E5
+  Taylor and E6); owners from the logs' input paths (`-s1a`, `-s1b`, `-s4`, `-s5b`
+  soheiljafarifard; `-s2`, `-s5` alexbd79); `e5r-b2-test-outcomes` never seen, so PC1 runs
+  without it and E5R's test outcomes are in no recorded dataset (what is needed is listed; the
+  research lead decides); `e7-b1-seed0` did not exist and is rebuilt from G9's notebook version;
+  rule: one notebook per run (team setup, section 4).
 - **2026-12-08 (research lead and agent; E4 T2's failure fixed; T2 the long session; X1b; cell
   (3g) committed; no pre-registered setting changed).** E4 T2 (at b3947b1) stopped before
   training with exit code 5: `run_card.py` attaches every hand-off before step 1 and copies a

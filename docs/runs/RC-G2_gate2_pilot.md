@@ -817,7 +817,9 @@ python scripts/run_card.py --card RC-G2 --only E5:taylor --out /kaggle/working/r
 echo "exit code: ${PIPESTATUS[0]}"
 ```
 
-(c) E6 in full; save `/kaggle/working/new/handoff/` as `g2-b2-seed0-pruned-s2b`:
+(c) E6 in full; save `/kaggle/working/new/handoff/` as `g2-b2-seed0-pruned-s2b`
+(2026-12-08, research lead: no `-s2b` was made; `g2-b2-seed0-pruned-s2` holds both
+`G2_B2_seed0_pruned_E5_taylor` and `G2_B2_seed0_pruned_E6`, as the input paths in later logs show):
 
 ```bash
 %%bash

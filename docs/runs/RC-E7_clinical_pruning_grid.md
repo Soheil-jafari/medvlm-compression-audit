@@ -149,6 +149,13 @@ files under `results/E7/B1/seed0/` (`metrics.csv` 134 rows; both test files 119 
 (366 channel groups, 5 KV groups; layers 3-34, none of the protected ones), all from E7's committed
 scores; within the band; the shared recovery fingerprint. Hand-offs `E7_seed0_B1_pruned` (6.89
 GB) and `E7_seed0_B1_outcomes`. Report `docs/runs/reports/run_report_RC-E7_seed0_B1.md`.
+**2026-12-08 (research lead): the dataset `e7-b1-seed0` did not exist.** G9 ran as version 27 of
+`soheiljafarifard/notebook26cc517c8a`; the notebook was later reused for E4 T1, so attaching the
+notebook gave E4's output, not G9's. Soheil rebuilds the dataset from version 27's output
+(`kaggle kernels output soheiljafarifard/notebook26cc517c8a/27 --file-pattern "^handoff/"
+--page-size 200`, then `save_dataset.py --name e7-b1-seed0`) and sends the `DATASET` line. E8 at
+B1 (notebook A of the completion page, section 6) and PS1 wait for it. The results committed
+from G9 are not affected. Rule since: one notebook per run (team setup, section 4).
 
 **G10: E7 at B3, seed 0 (commit 0d8feb1; received 2026-11-28, committed unchanged, SHA-256
 checked; no test number read).** All steps ok: run 137.8 min, test 26.3 min, unfiltered test 41.8

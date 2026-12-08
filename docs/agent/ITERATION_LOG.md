@@ -1745,3 +1745,13 @@ Append-only, newest at the bottom. One entry per iteration:
 - Cell (3g)'s native readout on validation committed unchanged (20 files; 32 readout rows, 48
   first-token rows); RC-EX1 card notes (format effect, UC uninformative in the native format in
   E2 already, E6's collapse on oesophagitis).
+
+## Iteration 112: 2026-12-08 (interactive)
+
+- Reviewed the research lead's two chained cells for Amir against the code; notebook A corrected
+  (the clone's results reset at each row's start, shown with a stub dry run; a hard stop 10 min
+  before the 12 h; the decoding's status in the summary); notebook B unchanged. Both cells and the
+  chained option for the other rows on the completion page, section 6.
+- Plan corrections: no `g2-b2-seed0-pruned-s2b`; owners from the logs; PC1 without
+  `e5r-b2-test-outcomes`; `e7-b1-seed0` rebuilt from G9's notebook version (RC-E7 card); the rule
+  "one notebook per run" in the team setup; a note on RC-G2's cell (c).

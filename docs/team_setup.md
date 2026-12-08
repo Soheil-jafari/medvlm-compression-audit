@@ -98,6 +98,12 @@ python scripts/handoff.py verify "$(python scripts/find_inputs.py handoff E2_see
    - prints the report.
 5. When the version has finished, open it and its **Output** tab.
 
+**One notebook per run, never a new version of an old run's notebook (2026-12-08).** A
+notebook's output is that of its latest version: G9 (E7 B1) ran as version 27 of a notebook later
+reused for E4 T1, so attaching the notebook gave E4's output and `e7-b1-seed0` had to be rebuilt
+from version 27 (`kaggle kernels output <owner>/<notebook>/<version>`). Start each run in a new
+notebook and save its hand-offs as their own dataset (`--save-dataset` or `save_dataset.py`).
+
 ## 5. What to take from the output
 
 | Output | What to do with it |

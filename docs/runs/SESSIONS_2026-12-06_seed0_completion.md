@@ -18,6 +18,14 @@ only `e4-seed0-s1`, `SLUG=e4-seed0-s2`), then a final session. X1b's check passe
 waits for a rerun with the Secrets on. Cell (3g) ran and is committed
 (`results/exploratory/native_readout_val/`; RC-EX1 card).
 
+**2026-12-08 (research lead), b:** Amir runs his five rows as two chained notebooks at the same
+time (section 6: notebook A, E8-B1 then E8-B3; notebook B, PA1, PA2, PA3). Plan corrections:
+`g2-b2-seed0-pruned-s2b` does not exist (`-s2` holds both E5 Taylor and E6); the owners of the B2
+pruned datasets are recorded from the input paths in the logs; `e5r-b2-test-outcomes` was never
+seen in a log, so PC1 runs without it (section 1, "E5R's test outcomes"); `e7-b1-seed0` did not
+exist (G9 ran as version 27 of a notebook later reused for E4 T1): Soheil rebuilds it before
+notebook A and PS1.
+
 Follows `SESSIONS_2026-11-24_seed0_phase_b.md` (its cell, section 2, is the one the card runs
 below use). **Every hour here is an estimate**, from the measured passes named in each row. The
 weekly quota is about 30 T4 hours per account and a session stops at 12 h; every row here is
@@ -34,8 +42,8 @@ are saved.
 **RC-EX1** (CPU; reads whatever is attached and lists what is missing):
 
 - validation outcomes not in any known dataset (the old notebook outputs are not searched, as the
-  research lead decided for FBR on 2026-12-03): E5 Taylor, E6 and E7U at B2, E5R at B2 unless its resume's file is in
-  `e5r-b2-test-outcomes`; E1 and E2; E10. E0's is in `r1-e0-test-outcomes`; E5 magnitude, E5
+  research lead decided for FBR on 2026-12-03): E5 Taylor, E6, E7U and E5R at B2 (PC1 makes
+  them; `e5r-b2-test-outcomes` was never seen in a log, 2026-12-08); E1 and E2; E10. E0's is in `r1-e0-test-outcomes`; E5 magnitude, E5
   activation and E7 at B2 are in `fbr-registered-val-outcomes` (cell (v-a), 2026-12-05); E3, E9,
   E10Q, E8 B2, the B1 / B3 grid and the A-series saved theirs;
 - the mask audit's margins of the runs evaluated before 2026-11-20: E3 `w4`, `w8`, `w8a8` and
@@ -53,10 +61,25 @@ stage 06 does, so it needs the saved model (a pruned arm also replays the commit
 |---|---|
 | E0 (`e0-teacher-adapter`), E1 (`e1-seed0-adapter`), E2 (`e2-seed0-adapter`), E10 (`e10-seed0-adapter`) | E5 x 3 and E6 at B1 and B3 (their sessions export outcomes only) |
 | E3 `w4`, `w8`, `w8a8` (`e3-seed0-handoff`), E3 `awq_w4` (`e3-seed0-awq`), E9 (`e9-seed0-quantized`) | A1-A6 (outcomes only; the cards write no model hand-off; P7 and P10 ran without decoding, so their option is gone, research lead 2026-12-07) |
-| E5 x 3, E6, E7, E5R, E7U at B2 (`g2-b2-seed0-pruned-s1a`, `-s1b`, `-s2`, `-s2b`, `-s4`, `-s5`, `-s5b`) | E8 at B1 and B3 (RC-E8 exports the quantized model of B2 only) |
+| E5 x 3, E6, E7, E5R, E7U at B2 (`g2-b2-seed0-pruned-s1a`, `-s1b`, `-s2` (E5 Taylor and E6), `-s4`, `-s5`, `-s5b`) | E8 at B1 and B3 (RC-E8 exports the quantized model of B2 only) |
 | E7 at B1 and B3 (`e7-b1-seed0`, `e7-b3-seed0`), E8 at B2 (`e8-b2-seed0`), E10Q (`e10q-seed0`), E4 (its last session's dataset) | |
 
 RC-EX1 section 3e's list of 18 runs included E5 activation at B1; its model was not saved.
+
+**E5R's test outcomes (2026-12-08).** RC-EX1 reads E5R's two test outcome files from
+`e5r-b2-test-outcomes` (its card, section 3c and the input table), the dataset section 3c was to
+save from `/kaggle/working/outputs/`. Section 3c ran (E5R's `metrics_test.csv` and
+`metrics_test_unfiltered.csv` were committed on 2026-11-25), but no log shows the dataset, so it
+was probably never saved, and E5R's test outcomes are then in no recorded dataset. What is
+needed, one of: (a) the output of the notebook version that ran section 3c, if it still exists,
+saved as `e5r-b2-test-outcomes` (`kaggle kernels output <owner>/<notebook>/<version>
+--file-pattern "^outputs/E5R/" --page-size 200`, then `save_dataset.py`); or (b) E5R's two test
+passes again from `g2-b2-seed0-pruned-s5` (`06_evaluate.py --exp E5R --budget B2` with
+`-o evaluation.split=test` and `test_unfiltered`, about 1.4 h: 32 and 50 min measured), checked
+against the committed files as X1b checked E10's (`check_outcomes.py`). The research lead
+decides. `e7u-b2-test-outcomes`, saved by the same section, is not checked either; its owner
+looks for it the same way. E5R's validation file: PC1 makes it (its validation pass runs, since
+nothing of E5R's is attached).
 
 **Decoding in the same session: yes for E8 B1 and B3 (research lead, 2026-12-07).** E8 B1 / B3
 keep no model, but the card leaves it on disk at the end of the session (only an exported model
@@ -90,16 +113,16 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 |---|---|---|---|---|---|
 | X1b | Soheil (CPU) | E10's test outcomes checked and re-packed (2026-11-24 page, X1b cell); **ran 2026-12-08: check passed, export verified; the save failed (Secrets off), rerun with them on** | `e10-test-outcomes` only | minutes | `e10-seed0-outcomes` |
 | T2, final | Soheil, one after another | `--card RC-E4 --seed 0` (2026-11-24 page, "E4, session T2 onwards"), each with `MEDCOMPRESS_STOP_AFTER_HOURS=9.5` (research lead, 2026-12-08: T2's first attempt failed before training, a bug fixed the same day; the stop is not part of the recipe's fingerprint); the final only if T2's report says PAUSED, one more only if the final's does | D, C and only the previous session's dataset (T2: `e4-seed0-s1`; final: `e4-seed0-s2`) | corrected 2026-12-08 (RC-E4 card): about 2 min per update; T2 9.5 h of training (to about update 390), the final session about 7.8 h of training plus about 2 h for the export, validation, benchmark and tests, about 10 h with setup | `e4-seed0-s2` (T2), `e4-seed0-s3` (final) |
-| E8-B1 | Amir, after PS2's summary (research lead, 2026-12-07) | `--card RC-E8 --seed 0 --budget B1`, then the decoding lines of section 1 | D, A, `e7-b1-seed0` | about 4.2 h (Q1, E8 at B2, took about 3.5 h; decoding about 0.7 h) | `e8-b1-seed0`, `ex1-passes-e8-b1` |
-| E8-B3 | Amir, after PS2's summary | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h | `e8-b3-seed0`, `ex1-passes-e8-b3` |
+| E8-B1 | Amir, after PS2's summary (research lead, 2026-12-07); chained, notebook A (section 6) | `--card RC-E8 --seed 0 --budget B1`, then the decoding lines of section 1 | D, A, `e7-b1-seed0` | about 4.2 h (Q1, E8 at B2, took about 3.5 h; decoding about 0.7 h) | `e8-b1-seed0`, `ex1-passes-e8-b1` |
+| E8-B3 | Amir, after PS2's summary; chained, notebook A | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h | `e8-b3-seed0`, `ex1-passes-e8-b3` |
 | PS1 | Soheil | passes: validation E1, E2; decoded tests E1, E2, E7 B1, E7 B3 | D, A, `e1-seed0-adapter`, `e7-b1-seed0`, `e7-b3-seed0` | about 4.0 h (validation about 0.6 h per arm; decoding about 0.25 h filtered + 0.4 h unfiltered per model) | `ex1-passes-soheil-a` |
 | PS2 | Soheil (run first: the first decoding of a test split on Kaggle) | passes: validation E10; decoded tests E10 | D, `e10-seed0-adapter` only (a 2B row: never attach a 3B arm's hand-off with it) | about 1.1 h | `ex1-passes-soheil-e10` |
 | PS3 | Soheil (after E4's last session) | passes: decoded tests E4 | D, A, the last `e4-seed0-s<n>` | about 0.8 h | `ex1-passes-soheil-e4` |
-| PA1 | Amir, **T4 x2** | passes: E9 audit-only (val, test, unfiltered); decoded tests E0, E9 (both on two T4s) | D, `e0-teacher-adapter`, `e9-seed0-quantized`; RC-E9's outputs dataset if Amir still has it (its name is not recorded; with it the audit flips are checked against the saved ones) | about 3.6 h (E9's validation pass took 56 min in full; the teacher's decoding about twice a student's, an estimate) | `ex1-passes-amir-teacher` |
-| PA2 | Amir | passes: decoded tests E7 B2, E8 B2 | D, A, `g2-b2-seed0-pruned-s4`, `e8-b2-seed0` | about 1.5 h | `ex1-passes-amir-e8` |
-| PA3 | Amir | passes: decoded tests E10Q (a 2B row) | D, `e10-seed0-adapter`, `e10q-seed0` | about 0.8 h | `ex1-passes-amir-e10q` |
-| PC1 | account 3 | passes: validation E5 Taylor, E6, E7U, E5R (skipped if its file is attached); decoded tests E5R, E7U | D, A, `g2-b2-seed0-pruned-s2`, `-s2b`, `-s5`, `-s5b`, `e5r-b2-test-outcomes` | about 3.8 h | `ex1-passes-acc3-b2a` |
-| PC2 | account 3 | passes: decoded tests E5 magnitude, activation, Taylor, E6 at B2 | D, A, `g2-b2-seed0-pruned-s1a`, `-s1b`, `-s2`, `-s2b` | about 2.8 h | `ex1-passes-acc3-b2b` |
+| PA1 | Amir, **T4 x2**; chained, notebook B (section 6) | passes: E9 audit-only (val, test, unfiltered); decoded tests E0, E9 (both on two T4s) | D, `e0-teacher-adapter`, `e9-seed0-quantized`; RC-E9's outputs dataset if Amir still has it (its name is not recorded; with it the audit flips are checked against the saved ones) | about 3.6 h (E9's validation pass took 56 min in full; the teacher's decoding about twice a student's, an estimate) | `ex1-passes-amir-teacher` |
+| PA2 | Amir; chained, notebook B | passes: decoded tests E7 B2, E8 B2 | D, A, `g2-b2-seed0-pruned-s4`, `e8-b2-seed0` | about 1.5 h | `ex1-passes-amir-e8` |
+| PA3 | Amir; chained, notebook B | passes: decoded tests E10Q (a 2B row) | D, `e10-seed0-adapter`, `e10q-seed0` | about 0.8 h | `ex1-passes-amir-e10q` |
+| PC1 | account 3 | passes: validation E5 Taylor, E6, E7U, E5R (skipped if its file is attached); decoded tests E5R, E7U | D, A, `g2-b2-seed0-pruned-s2` (E5 Taylor and E6), `-s5`, `-s5b` (corrected 2026-12-08: no `-s2b` exists; `e5r-b2-test-outcomes` was never seen, so E5R's validation pass runs) | about 3.8 h | `ex1-passes-acc3-b2a` |
+| PC2 | account 3 | passes: decoded tests E5 magnitude, activation, Taylor, E6 at B2 | D, A, `g2-b2-seed0-pruned-s1a`, `-s1b`, `-s2` (E5 Taylor and E6) | about 2.8 h | `ex1-passes-acc3-b2b` |
 | PC3 | account 3 | passes: E3 `w4`, `w8`, `w8a8` audit-only (val, test, unfiltered); decoded tests E3 x 4 | D, A, `e3-seed0-handoff`, `e3-seed0-awq` | about 5.5 h (9 audit passes about 10 min each; `awq_w4` decodes about 3x slower, its kernel) | `ex1-passes-acc3-e3` |
 | 3g | account 3 (CPU) | RC-EX1 cell (3g): the native readout on validation; **done, committed 2026-12-08** | D, `fbr-probe-answers-acc3` | 10-15 min | nothing; send the zip |
 | C1 | Soheil (CPU), last | RC-C1 (its card) | D and the 28 datasets of its section 2a | CPU | nothing; send the zip |
@@ -113,6 +136,21 @@ week. Amir: passes 5.9, E8-B1 and E8-B3 8.4 = about 14.3 h (Soheil shares `e7-b1
 28.9 h, Amir about 24.8 h, account 3 about 26.1 h, plus F1 on CPU. Their reports (G9, G10 of 2026-11-25) predate `--save-dataset` and have no "Saved
 as a dataset" line, so whether they are shared is not recorded; Soheil checks the datasets'
 Sharing tab.
+
+**`e7-b1-seed0` did not exist (2026-12-08).** G9 ran as version 27 of
+`soheiljafarifard/notebook26cc517c8a`, a notebook later reused for E4 T1, so attaching the
+notebook gave E4's output. Soheil rebuilds the dataset from that version's output before
+notebook A and PS1 run:
+
+```bash
+kaggle kernels output soheiljafarifard/notebook26cc517c8a/27 --file-pattern "^handoff/" --page-size 200
+python scripts/save_dataset.py --name e7-b1-seed0 --src <the downloaded handoff/ folder>
+```
+
+and sends the `DATASET` line. G10 (E7 B3) also predates `--save-dataset`: before notebook A,
+Soheil opens `e7-b3-seed0` and checks that it holds `handoff/E7_seed0_B3_pruned` and
+`handoff/E7_seed0_B3_outcomes`. Rule from now on (team setup, section 4): one notebook per run,
+never a new version of an old run's notebook.
 
 **The E7 B1 / B3 hand-offs hold the pruned models:** G9's report lists `E7_seed0_B1_pruned`
 (6.89 GB) and `E7_seed0_B1_outcomes`, G10's `E7_seed0_B3_pruned` (5.12 GB) and
@@ -336,8 +374,9 @@ done
    alongside E4 T2 (rerun on the fix of 2026-12-08, `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`), then F0
    (section 5), then E4's final session. Account 3, CPU: F1 (cell (3g) is done). After T2,
    Soheil prints `progress.json` from `e4-seed0-s2` (RC-E4 card) and sends it.
-2. After PS2's summary: PS1, PA1-PA3, PC1-PC3; E8-B1 and E8-B3 with their decoding lines (Amir;
-   Soheil shares `e7-b1-seed0` and `e7-b3-seed0` with him first). After F0 and F1: the follow-up
+2. After PS2's summary: PS1, PC1-PC3. Amir: notebooks A and B of section 6 at the same time
+   (research lead, 2026-12-08); A needs `e7-b1-seed0` rebuilt and `e7-b3-seed0` checked (section
+   2) and shared with him. After F0 and F1: the follow-up
    runs F2-F9 (section 5).
 3. After E4's last session: PS3.
 4. Last, on CPU: C1 (RC-C1), then EX1 (RC-EX1's full pass). The follow-up does not hold them up
@@ -377,7 +416,9 @@ read.
 committed `removal.json`, as in the pilot. For the record, their owners as recorded:
 `g2-b2-seed0-pruned-s1a` (E5 magnitude), `-s1b` (E5 activation) and `-s4` (E7) are Soheil's
 (`soheiljafarifard`, cell (v-a)'s log); `-s2` (E5 Taylor) is account 3's (`alexbd79`); the owners
-of `-s2b` (E6), `-s5` (E5R) and `-s5b` (E7U) are not recorded here. **To share:** Soheil shares
+of `-s5` (E5R) and `-s5b` (E7U) are not recorded here. **Corrected 2026-12-08 (research lead,
+from the input paths in the logs):** `-s1a`, `-s1b`, `-s4` and `-s5b` are `soheiljafarifard`'s;
+`-s2` (E5 Taylor and E6; there is no `-s2b`) and `-s5` are `alexbd79`'s. **To share:** Soheil shares
 `fbr-e2-margins-v2` with Amir and `alexbd79` (account 3) (research lead, 2026-12-07); D, A and C are already read
 by those accounts (RC-G2, the pilot), checked on each dataset's Sharing tab. Each run saves its
 own dataset; nothing else needs sharing until PolypGen.
@@ -482,3 +523,247 @@ the missing test), saving as `fbrf-<label>-seed0-tests`.
 **Committed back** (agent): `results/exploratory/fbr_followup/<label>/` (`followup_metrics.csv`,
 `followup_metrics_test.csv`, `followup_metrics_test_unfiltered.csv`, `training.json`) unchanged,
 SHA-256 checked, test rows by count only. Never the `.npz` files, the adapter or the model.
+
+## 6. Chained notebooks: several rows in one notebook (2026-12-08)
+
+Written by the research lead for Amir's five rows (`amir_5_chained.md`), reviewed against the code
+on 2026-12-08. Two notebooks run at the same time; each runs its rows one after another. Each
+row gets its own folder `/kaggle/working/rows/<row>` with its own output, checkpoint and cache
+roots, its own hand-off folder, `results_to_commit/`, passes folder, zip and dataset. Each row's
+`--from` list holds only the hand-offs inside its own datasets (a path containing
+`/<dataset name>/` in `find_inputs.py handoffs`; PA3, the 2B, gets only `e10-seed0-adapter` and
+`e10q-seed0`). A failed row does not stop the next one. A row is skipped when its estimate plus
+45 min is more than what is left of the 12 h (bash's `$SECONDS`, from the start of the cell).
+
+**What the review found (2026-12-08).**
+
+- **Fixed in notebook A: a row's results files reached the next row's zip.** `run_card.py`
+  copies every changed file of the clone's `results/`, `paper/` and `docs/results/` into
+  `results_to_commit/` (`card_runner.collect_results`, by `git status`). E8-B1's results stayed
+  in the clone, so E8-B3's zip and report would have held them too (shown in a dry run with a
+  stub python). `row_env` now puts the clone back to its commit before each row; the reset comes
+  before the card, so E8's decoding still finds what its card wrote. Notebook B is right as
+  written (its passes never write a results file).
+- **Added in notebook A: a hard stop 10 min before the 12 h** (`timeout` on the card and the
+  decoding). E8-B3 can start as late as about 7 h, and a session cut off at 12 h may not keep its
+  output (not checked here), which would lose E8-B1's zip. A stopped card exits with 124 and the
+  summary says so. Notebook B (about 6 h) needs none. The summary line also gives the decoding's
+  status.
+- **Checked, right:**
+  - `run_card.py` with an explicit `--from` list and no `--data-root` finds the shared data by its
+    manifest and reads no other hand-off. `select_handoffs` ignores the E7 outcomes bundle (RC-E8
+    reads the E2 adapter and E7's pruned model of the row's budget only), and the other budget's
+    E7 is never in the list. `--save-dataset` saves `<out>/handoff` and the results zip is
+    `<out>/results_<label>.zip`.
+  - The card leaves E8's model in the row's checkpoint root, where the decoding finds it.
+    Deleting that root after both `DATASET OK` lines is safe: exported hand-offs are hard links in
+    `<out>/handoff`, and the only symlinks there point into `/kaggle/input`, so `rm -rf` removes
+    the links, not the datasets.
+  - The estimates match section 2 (E8 4.2 h; PA1 3.6 h; PA2 1.5 h; PA3 0.8 h). The cell's install
+    lines are those of both single cells, so one environment serves every row.
+  - The summaries cut the parse-failure counts as the single cells do, and the passes rows zip
+    only the cut summary, never `passes.txt`.
+- **Only Kaggle shows:** the mount paths, the two GPUs, how long each row takes, and the disk.
+
+**Notebook A: E8-B1, then E8-B3 (Amir, T4 x2, about 8.4 h).** Attach `medcompress-data`,
+`e2-seed0-adapter`, `e7-b1-seed0` (rebuilt, section 2) and `e7-b3-seed0`. Saves `e8-b1-seed0`,
+`ex1-passes-e8-b1`, `e8-b3-seed0`, `ex1-passes-e8-b3`; zips `E8-B1_results_<label>.zip`,
+`E8-B3_results_<label>.zip`.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+DATA=$(python scripts/find_inputs.py data) || exit 1
+ALL=$(python scripts/find_inputs.py handoffs)                   # every attached hand-off; each row takes only its own
+echo "$ALL"
+export HF_HOME=/kaggle/temp/hf PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+LIMIT=43200; MARGIN=2700                                         # Kaggle's 12 h; keep 45 min spare
+SUMMARY=/kaggle/working/chain_summary.txt; : > "$SUMMARY"
+from_list() {   # the row's dataset names -> its --from arguments (only hand-offs inside those datasets)
+  local pat; pat=$(printf '%s|' "$@"); pat="/(${pat%|})/"
+  echo "$ALL" | grep -E "$pat" | sed 's/^/--from /' | tr '\n' ' '
+}
+row_env() {     # each row gets its own output, checkpoint and cache roots: nothing is shared between rows
+  R=/kaggle/working/rows/$1; rm -rf "$R"; mkdir -p "$R"
+  export MEDCOMPRESS_OUTPUT_ROOT=$R/outputs MEDCOMPRESS_CHECKPOINT_ROOT=$R/checkpoints MEDCOMPRESS_CACHE_ROOT=$R/cache
+  for D in results paper docs/results; do          # the clone back to its commit: run_card copies every
+    git checkout -q -- "$D"; git clean -fdq -- "$D" # changed file there, so a row's results_to_commit
+  done                                              # would also get the rows before it
+}
+time_ok() { [ $(( $1 + MARGIN )) -le $(( LIMIT - SECONDS )) ]; }
+stop_in() { local s=$(( LIMIT - SECONDS - 600 )); [ $s -gt 60 ] || s=60; echo "${s}s"; }  # hard stop 10 min before the 12 h
+note() { echo "$1" | tee -a "$SUMMARY"; }
+e8_row() {      # $1 = B1 or B3: RC-E8 at that budget, then its test answers decoded while the model is on disk
+  local B=$1 b; b=$(echo "$1" | tr 'A-Z' 'a-z'); local ROW=E8-$1
+  time_ok 15120 || { note "$ROW: skipped (not enough of the 12 h left)"; return; }
+  row_env "$ROW"
+  local FROM; FROM=$(from_list e2-seed0-adapter "e7-$b-seed0")
+  echo "== $ROW: $FROM"
+  timeout -k 60 "$(stop_in)" python scripts/run_card.py --card RC-E8 --seed 0 --budget "$B" --out "$R" $FROM \
+    --save-dataset "e8-$b-seed0" 2>&1 | tee "$R/card.txt"
+  local CODE=${PIPESTATUS[0]}
+  for Z in "$R"/results_*.zip; do [ -f "$Z" ] && cp "$Z" "/kaggle/working/${ROW}_$(basename "$Z")"; done
+  [ "$CODE" = 0 ] || { note "$ROW: card failed (exit $CODE; 124 = stopped before the 12 h); decoding not run; see rows/$ROW/card.txt"; return; }
+  local DEC=ok
+  for SPLIT in test test_unfiltered; do
+    CUDA_VISIBLE_DEVICES=0 timeout -k 60 "$(stop_in)" python scripts/fbr_probe_answers.py --exp E8 --budget "$B" \
+      --seed 0 --data-root "$DATA" $FROM --any-split -o evaluation.split=$SPLIT 2>&1 | tail -3 | sed -E 's/, [0-9]+ parse failures//'
+    [ "${PIPESTATUS[0]}" = 0 ] || DEC="failed ($SPLIT)"
+  done
+  python scripts/save_dataset.py --name "ex1-passes-e8-$b" --src "$MEDCOMPRESS_OUTPUT_ROOT/fbr" 2>&1 | tee "$R/passes_dataset.txt"
+  local D1 D2; D1=$(grep -o "DATASET [A-Z]*" "$R/card.txt" | tail -1); D2=$(grep -o "DATASET [A-Z]*" "$R/passes_dataset.txt" | tail -1)
+  note "$ROW: card ok; decoding $DEC; e8-$b-seed0: ${D1:-no DATASET line}; ex1-passes-e8-$b: ${D2:-no DATASET line}"
+  if [ "$D1" = "DATASET OK" ] && [ "$D2" = "DATASET OK" ]; then rm -rf "$MEDCOMPRESS_CHECKPOINT_ROOT"; fi   # saved: free the disk
+}
+e8_row B1
+e8_row B3
+echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>/dev/null
+```
+
+**Notebook B: PA1, PA2, PA3 (Amir, T4 x2, about 6 h).** Attach `medcompress-data`,
+`e0-teacher-adapter`, `e9-seed0-quantized`, `e2-seed0-adapter`, `g2-b2-seed0-pruned-s4`,
+`e8-b2-seed0`, `e10-seed0-adapter`, `e10q-seed0` (and RC-E9's outputs dataset if Amir still has
+it). Saves `ex1-passes-amir-teacher`, `ex1-passes-amir-e8`, `ex1-passes-amir-e10q`; zips
+`results_PA1.zip`, `results_PA2.zip`, `results_PA3.zip` (each holds only its row's cut summary).
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+DATA=$(python scripts/find_inputs.py data) || exit 1
+ALL=$(python scripts/find_inputs.py handoffs)                   # every attached hand-off; each row takes only its own
+echo "$ALL"
+export HF_HOME=/kaggle/temp/hf PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+LIMIT=43200; MARGIN=2700                                         # Kaggle's 12 h; keep 45 min spare
+SUMMARY=/kaggle/working/chain_summary.txt; : > "$SUMMARY"
+from_list() {   # the row's dataset names -> its --from arguments (only hand-offs inside those datasets)
+  local pat; pat=$(printf '%s|' "$@"); pat="/(${pat%|})/"
+  echo "$ALL" | grep -E "$pat" | sed 's/^/--from /' | tr '\n' ' '
+}
+row_env() {     # each row gets its own output, checkpoint and cache roots: nothing is shared between rows
+  R=/kaggle/working/rows/$1; rm -rf "$R"; mkdir -p "$R"
+  export MEDCOMPRESS_OUTPUT_ROOT=$R/outputs MEDCOMPRESS_CHECKPOINT_ROOT=$R/checkpoints MEDCOMPRESS_CACHE_ROOT=$R/cache
+}
+time_ok() { [ $(( $1 + MARGIN )) -le $(( LIMIT - SECONDS )) ]; }
+note() { echo "$1" | tee -a "$SUMMARY"; }
+run_passes() {  # uses ROW, SLUG, EST (seconds), DSETS (array), JOBS (array), PRE (optional line)
+  time_ok "$EST" || { note "$ROW: skipped (not enough of the 12 h left)"; return; }
+  row_env "$ROW"
+  local FROM; FROM=$(from_list "${DSETS[@]}")
+  [ -n "$FROM" ] || { note "$ROW: failed (none of ${DSETS[*]} attached)"; return; }
+  echo "== $ROW: $FROM"
+  [ -n "$PRE" ] && eval "$PRE"
+  local LOG=$R/passes.txt STATUS=ok JOB GPUS CMD CODE
+  for JOB in "${JOBS[@]}"; do
+    [ -n "$JOB" ] || continue
+    GPUS=${JOB%%|*}; CMD=${JOB#*|}
+    echo "== $CMD (GPUs $GPUS)" | tee -a "$LOG"
+    CUDA_VISIBLE_DEVICES=$GPUS python scripts/$CMD --seed 0 --data-root "$DATA" $FROM 2>&1 | tee -a "$LOG"
+    CODE=${PIPESTATUS[0]}; echo "exit code: $CODE" | tee -a "$LOG"
+    [ "$CODE" = 0 ] || { echo "STOP: this pass failed; the passes after it did not run" | tee -a "$LOG"; STATUS="failed at: $CMD"; break; }
+  done
+  mkdir -p "$R/passes"
+  for SUB in rescored fbr; do
+    [ -d "$MEDCOMPRESS_OUTPUT_ROOT/$SUB" ] && cp -r "$MEDCOMPRESS_OUTPUT_ROOT/$SUB" "$R/passes/"
+  done
+  python scripts/save_dataset.py --name "$SLUG" --src "$R/passes" 2>&1 | tee -a "$LOG"
+  local D; D=$(grep -o "DATASET [A-Z]*" "$LOG" | tail -1)
+  note "$ROW: $STATUS; $SLUG: ${D:-no DATASET line}"
+  grep -E "^==|wrote|largest difference|audit flips|exit code|STOP|Error|DATASET" "$LOG" \
+    | sed -E 's/, [0-9]+ parse failures//' > "$R/summary_$ROW.txt"   # no test-split count in it
+  echo "----- $ROW summary -----"; cat "$R/summary_$ROW.txt"
+  (cd "$R" && zip -q "/kaggle/working/results_$ROW.zip" "summary_$ROW.txt")
+  rm -rf "$MEDCOMPRESS_CHECKPOINT_ROOT"                         # the passes keep nothing there
+}
+# ---- PA1: E9 audit-only, decoded tests E0 and E9 (two GPUs) ----
+ROW=PA1; SLUG=ex1-passes-amir-teacher; EST=13000
+DSETS=(e0-teacher-adapter e9-seed0-quantized)
+PRE='F=$(find /kaggle/input -path "*/E9/nobudget/seed0/outcomes_test.npz" | head -1); [ -n "$F" ] && mkdir -p "$MEDCOMPRESS_OUTPUT_ROOT/E9/nobudget" && cp -r "$(dirname "$F")" "$MEDCOMPRESS_OUTPUT_ROOT/E9/nobudget/seed0"'
+JOBS=(
+  "0,1|save_outcomes.py --exp E9 -o evaluation.split=val --audit-only"
+  "0,1|save_outcomes.py --exp E9 -o evaluation.split=test --audit-only"
+  "0,1|save_outcomes.py --exp E9 -o evaluation.split=test_unfiltered --audit-only"
+  "0,1|fbr_probe_answers.py --exp E0 --any-split -o evaluation.split=test"
+  "0,1|fbr_probe_answers.py --exp E0 --any-split -o evaluation.split=test_unfiltered"
+  "0,1|fbr_probe_answers.py --exp E9 --any-split -o evaluation.split=test"
+  "0,1|fbr_probe_answers.py --exp E9 --any-split -o evaluation.split=test_unfiltered"
+)
+run_passes
+# ---- PA2: decoded tests E7 B2, E8 B2 ----
+ROW=PA2; SLUG=ex1-passes-amir-e8; EST=5400; PRE=
+DSETS=(e2-seed0-adapter g2-b2-seed0-pruned-s4 e8-b2-seed0)
+JOBS=(
+  "0|fbr_probe_answers.py --exp E7 --budget B2 --any-split -o evaluation.split=test"
+  "0|fbr_probe_answers.py --exp E7 --budget B2 --any-split -o evaluation.split=test_unfiltered"
+  "0|fbr_probe_answers.py --exp E8 --budget B2 --any-split -o evaluation.split=test"
+  "0|fbr_probe_answers.py --exp E8 --budget B2 --any-split -o evaluation.split=test_unfiltered"
+)
+run_passes
+# ---- PA3: decoded tests E10Q (the 2B: only its own two datasets) ----
+ROW=PA3; SLUG=ex1-passes-amir-e10q; EST=2900; PRE=
+DSETS=(e10-seed0-adapter e10q-seed0)
+JOBS=(
+  "0|fbr_probe_answers.py --exp E10Q --any-split -o evaluation.split=test"
+  "0|fbr_probe_answers.py --exp E10Q --any-split -o evaluation.split=test_unfiltered"
+)
+run_passes
+echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>/dev/null
+```
+
+Both: a new notebook, GPU T4 x2, Internet on, the Secrets `KAGGLE_USERNAME`, `KAGGLE_KEY` and
+`MEDCOMPRESS_SHARE_WITH` on; the cell as the only cell; Save Version, then Save & Run All. Send
+every zip at the top level of the output and the `===== SUMMARY =====` block (with the
+`----- PA... summary -----` blocks in B); never `passes.txt` or the full log.
+
+**The chained option for Soheil's and account 3's rows.** The same cell, with the row calls
+changed: a card row as notebook A's `e8_row` (`run_card.py ... --out "$R" $FROM
+--save-dataset <slug>`, the zip copied to the top level), a passes row as notebook B's
+`run_passes` (its `ROW`, `SLUG`, `EST` in seconds, `DSETS`, `JOBS`, `PRE`). Keep `row_env` with the
+clone's reset in every chained cell that has a card row, and the hard stop when a row can start
+late in the 12 h. List each row's own datasets in its `from_list` / `DSETS` (a 2B row never
+lists a 3B dataset). Chain only rows whose estimates plus 45 min each fit in 12 h. PC1's line
+that skips E5R's validation pass searches all of `/kaggle/input` for E5R's outcomes; keep only
+PC1's own datasets attached with it, or give it its own notebook.
