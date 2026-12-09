@@ -470,12 +470,13 @@ done
 1. Now: X3c-E5R and X3c-E7U (CPU; once Soheil has found the section 3c notebook versions); X1b is saved (2026-12-08); Soheil's order: PS2 (about 1.1 h:
    the first decoding of a test split on Kaggle; the other decoding rows wait for its summary)
    alongside E4 T2 (rerun on the fix of 2026-12-08, `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`), then F0
-   (section 5), then E4's final session. Account 3, CPU: F1 (cell (3g) is done). After T2,
+   (section 5), then E4's final session; notebook S of section 7 (F2, F3). Account 3: notebook C of
+section 7 (F6-F8, F1 inside it) alongside PC3. After T2,
    Soheil prints `progress.json` from `e4-seed0-s2` (RC-E4 card) and sends it.
 2. After PS2's summary: PS1, PC1-PC3. Amir: notebooks A and B of section 6 at the same time
    (research lead, 2026-12-08); A needs `e7-b1-seed0` rebuilt and `e7-b3-seed0` checked (section
-   2) and shared with him. After F0 and F1: the follow-up
-   runs F2-F9 (section 5).
+   2) and shared with him; then notebook A of section 7 (F4, F5, F9). The follow-up's chained
+   notebooks are in section 7.
 3. After E4's last session: PS3.
 4. Last, on CPU: C1 (RC-C1), then EX1 (RC-EX1's full pass). The follow-up does not hold them up
    (it is exploratory and read by neither).
@@ -524,15 +525,15 @@ own dataset; nothing else needs sharing until PolypGen.
 | # | Account | What | ARM / LABEL | Estimate | Save as |
 |---|---|---|---|---|---|
 | F0 | Soheil, one T4, **first** | the E2 reference's memory smoke: 10 updates, the save, the reload and the validation margins; reports both peaks; no rows; **ran 2026-12-09: passed (below)** | cell F0 | about 0.5 h | nothing; send the summary |
-| F1 | account 3, now (CPU notebook), alongside cell (3g) | the rebuild check of E6, E5R and E7U | cell F1 | about 0.3 h, CPU | nothing; send the summary |
-| F2 | Soheil (F0 fits, 2026-12-09) | the E2 reference | `E2` / `e2` | about 3.5 h | `fbrf-e2-seed0` |
-| F3 | Amir, after his chained notebooks (research lead, 2026-12-09) | E5 activation | `E5 --variant activation --budget B2` / `e5-activation` | about 3.5 h | `fbrf-e5-activation-seed0` |
-| F4 | Amir, after his chained notebooks (research lead, 2026-12-09) | E5 Taylor | `E5 --variant taylor --budget B2` / `e5-taylor` | about 3.5 h | `fbrf-e5-taylor-seed0` |
-| F5 | Amir, after his chained notebooks (research lead, 2026-12-09) | E7 | `E7 --budget B2` / `e7` | about 3.5 h | `fbrf-e7-seed0` |
-| F6 | account 3 | E5 magnitude | `E5 --variant magnitude --budget B2` / `e5-magnitude` | about 3.5 h | `fbrf-e5-magnitude-seed0` |
-| F7 | account 3, after F1 | E5R | `E5R --budget B2` / `e5r` | about 3.5 h | `fbrf-e5r-seed0` |
-| F8 | account 3, after F1 | E6 | `E6 --budget B2` / `e6` | about 3.5 h | `fbrf-e6-seed0` |
-| F9 | account 3, after F1 | E7U | `E7U --budget B2` / `e7u` | about 3.5 h | `fbrf-e7u-seed0` |
+| F1 | inside notebooks A and C of section 7 (research lead, 2026-12-09), on the CPU | the rebuild check of E6, E5R and E7U, each before its own model | section 7 | not measured (CPU of a GPU notebook) | nothing; in the summaries |
+| F2 | Soheil (F0 fits, 2026-12-09); chained notebook S (section 7) | the E2 reference | `E2` / `e2` | about 3.5 h | `fbrf-e2-seed0` |
+| F3 | Soheil, notebook S (section 7) | E5 activation | `E5 --variant activation --budget B2` / `e5-activation` | about 3.5 h | `fbrf-e5-activation-seed0` |
+| F4 | Amir, notebook A (section 7) | E5 Taylor | `E5 --variant taylor --budget B2` / `e5-taylor` | about 3.5 h | `fbrf-e5-taylor-seed0` |
+| F5 | Amir, notebook A (section 7) | E7 | `E7 --budget B2` / `e7` | about 3.5 h | `fbrf-e7-seed0` |
+| F6 | account 3, notebook C (section 7) | E5 magnitude | `E5 --variant magnitude --budget B2` / `e5-magnitude` | about 3.5 h | `fbrf-e5-magnitude-seed0` |
+| F7 | account 3, notebook C (section 7; its rebuild check first) | E5R | `E5R --budget B2` / `e5r` | about 3.5 h | `fbrf-e5r-seed0` |
+| F8 | account 3, notebook C (section 7; its rebuild check first) | E6 | `E6 --budget B2` / `e6` | about 3.5 h | `fbrf-e6-seed0` |
+| F9 | Amir, notebook A (section 7; its rebuild check first) | E7U | `E7U --budget B2` / `e7u` | about 3.5 h | `fbrf-e7u-seed0` |
 
 **F0 ran (Soheil, one T4; 2026-12-09): it fits.** `start model E2: {'units': 0,
 'parameters_after': 3754622976}`; 10 updates, 10 effective, none skipped (update 1: a loss-scale
@@ -545,12 +546,14 @@ training peak 12171885568 bytes, reload peak 8913780224 bytes, GPU total 1563603
 pruned); reload check `{'ok': True, 'probes': 681, 'nonfinite_mismatched': 0,
 'max_abs_difference': 0.0, 'tolerance': 0.05}`. So F2-F9 go ahead as planned (research lead,
 2026-12-09): F2 Soheil; F3-F5 Amir after his chained notebooks; F6 account 3; F7-F9 account 3
-after F1. Estimate check: 157 updates at about 21 s is about 55 min of training (the pilot's
+after F1; then made three chained notebooks (section 7, 2026-12-09): S (Soheil) F2, F3; A
+(Amir, after his section 6 notebooks) F4, F5, F9; C (account 3) F6, F7, F8. Estimate check: 157 updates at about 21 s is about 55 min of training (the pilot's
 training took 0.81-1.01 h); the 3.5 h planning figure per model is kept.
 
 **Hours (estimates, section 15.5: 3.5 h per model as the planning figure).** About 28 GPU h for
-F2-F9 plus about 0.5 h for F0: Soheil about 4 h, Amir about 10.5 h, account 3 about 14 h. One
-model per notebook (at most three notebooks at once per account), each under the 12 h limit.
+F2-F9 plus about 0.5 h for F0. Since 2026-12-09 three chained notebooks (section 7): Soheil about
+7 h (S), Amir about 10.5 h (A), account 3 about 10.5 h (C), each under the 12 h limit; the single
+cells below serve a model that a chain skipped or that failed.
 The accounts are a proposal: any account can run any row once M is shared with it.
 
 **Cell F0, the smoke** (Soheil, GPU T4, Internet on, Kaggle Secrets attached; attach D, A, C, M).
@@ -576,7 +579,8 @@ pilot's pruned arms peaked at 10.23-10.36 GB of a T4's about 15.6 GB. **If it do
 out-of-memory error or a non-zero exit code), stop: nothing else of section 5 runs, and the
 research lead is told before anything changes.
 
-**Cell F1, the rebuild check** (account 3; a CPU notebook, no accelerator, Internet on; attach
+**Cell F1, the rebuild check** (2026-12-09: folded into notebooks A and C of section 7; this
+cell only if an arm's check is wanted on its own) (account 3; a CPU notebook, no accelerator, Internet on; attach
 A only). The cell of section 3 up to and including the `pip install -q -e . --no-deps` line,
 then:
 
@@ -879,3 +883,371 @@ late in the 12 h. List each row's own datasets in its `from_list` / `DSETS` (a 2
 lists a 3B dataset). Chain only rows whose estimates plus 45 min each fit in 12 h. PC1's line
 that skips E5R's validation pass searches all of `/kaggle/input` for E5R's outcomes; keep only
 PC1's own datasets attached with it, or give it its own notebook.
+
+## 7. The follow-up F2-F9 as three chained notebooks (2026-12-09)
+
+Written by the research lead (`followup_chained.md`) after section 6's pattern, reviewed against
+the code on 2026-12-09. One notebook per account, its models one after another; each model has
+its own path roots under `/kaggle/working/rows/<row>`, starts from the clone's committed
+`results/`, `paper/` and `docs/results/`, passes `--handoff-dir <row>/handoff`, saves its own
+`fbrf-<label>-seed0` and zips `results_FBRF_<label>.zip` (its `results_to_commit/` and its log).
+Each `--from` is `e2-seed0-adapter` and `e0-teacher-cache` only. A failed model does not stop
+the next; a model starts only if 3.5 h plus 45 min is left of the 12 h; a hard stop 10 min before
+the 12 h. F1 (the rebuild check of E6, E5R and E7U) runs inside notebooks A and C, before each
+of those arms, and a failed check skips that arm: F1 does not run on its own.
+
+| Notebook | Account | Models | Estimate |
+|---|---|---|---|
+| S | Soheil, now (alongside E4 T2) | F2 (E2) then F3 (E5 activation) | about 7 h |
+| A | Amir, after his two chained notebooks of section 6 | F4 (E5 Taylor), F5 (E7), F9 (E7U, with its rebuild check) | about 10.5 h |
+| C | account 3, alongside PC3 | F6 (E5 magnitude), F7 (E5R), F8 (E6; both with their rebuild check) | about 10.5 h |
+
+Every notebook: new, GPU T4, Internet on, Secrets switched on; attach exactly `medcompress-data`,
+`e2-seed0-adapter`, `e0-teacher-cache`, `fbr-e2-margins-v2`; the cell is the only cell. Send every
+`results_FBRF_<label>.zip`, the `===== SUMMARY =====` block and the `----- F<n> summary -----`
+blocks.
+
+**What the review found (2026-12-09).**
+
+- **Checked, right:**
+  - The guard against a second evaluation (`fbr_followup._refuse_existing`) looks for
+    `results/exploratory/fbr_followup/<label>/followup_metrics*.csv` in the clone. The reset at
+    each row (`git checkout` and `git clean` of the three folders) keeps every committed file and
+    removes only the earlier rows' new files, and each row has its own label, so the guard sees
+    exactly what the single cell sees. The dry run (a stub python and a fake clone) gave each zip
+    its own model's rows only.
+  - The model folder is `<checkpoint_root>/fbr_followup/<label>/seed0`, the merged model is saved
+    to `<checkpoint_root>/fbr_followup/<label>/merged_scratch` for the reload check and removed
+    after it (moved into the model folder only when the reloaded margins differ by more than
+    0.05). Both are in the row's own checkpoint root. Deleting that root after `DATASET OK` is
+    safe: the hand-off's files are hard links (`export_handoff`), and the only symlinks in the
+    root point into `/kaggle/input` (the attached E2 adapter), so `rm -rf` removes links, never
+    the datasets.
+  - `fbr_rebuild_check.py --exp E6 --budget B2 --seed 0` (and E5R, E7U) is accepted: run here
+    with a folder that is no hand-off, all three reach the input check and stop with exit 5 (a
+    wrong argument would exit 2). The rebuild reads the E2 adapter from `--from`, the base model
+    and the committed `removal.json`, `metrics.csv` and `removal_by_layer.csv`, never the shared
+    data, so no `--data-root` is needed; it writes nothing.
+- **Changed (notebooks A and C; S may run as written):**
+  - **The check runs inside the row**, after the time check and after `row_env`, so it uses the
+    row's own path roots and is not run for a row that would be skipped for time. As written, it
+    ran in the previous row's roots (seen in the dry run), before the time check.
+  - **After `DATASET OK` the row's `handoff/` is removed too.** Since the hand-off holds hard
+    links, deleting the checkpoint root frees nothing while the hand-off still links the model.
+    The adapter is small; but when the reload check falls back to the merged model (about 6-7.5
+    GB), three rows would pass Kaggle's 20 GB working disk. Notebook S (two rows) stays under it
+    even then.
+  - **The input check asks for both datasets** (`e2-seed0-adapter` and `e0-teacher-cache`), each
+    by name, not either one.
+- **The rebuild check stays on the CPU, as decision file section 15.3 records it ("a CPU rebuild
+  check first").** How long it takes on the CPU of a GPU notebook, and whether its host memory
+  holds the 3B in fp16 (about 7.6 GB), is not known: it has run only on the tiny model here and
+  never on Kaggle (F1 did not run). A check that fails for memory or time skips its arm (the
+  summary says `rebuild check <arm>: failed`); the arm then gets a notebook of its own. Option
+  for the research lead, not taken here: run it on the idle GPU (`CUDA_VISIBLE_DEVICES=0` in
+  `rebuild_check`); it is the same check `fbr_followup.py` runs first on the GPU (`start_model`
+  calls `fbr.rebuild_pruned`, which stops on a different parameter count or per-layer removal),
+  so even without the separate check a failed rebuild stops its model within minutes, before any
+  training.
+- **Evaluated once, for a chain.** A model's rows reach the repository only when its zip is
+  committed, so running a chain again would train and test its finished models again (the guard
+  sees no rows in a fresh clone). Never run a chain twice: a skipped or failed model gets a new
+  notebook with only its own `ROWS` line; a model stopped after its hand-off and before both
+  tests uses `--tests-only` (section 5).
+- **Timing:** notebook A's F9 starts only if F4 and F5 together leave 4.25 h (at the latest
+  about 7.75 h into the session). F0 measured about 55 min of training per model; the 3.5 h
+  planning figure includes the evaluation and both tests. If a model runs long, F9 (or F8) is
+  skipped and runs in a notebook of its own.
+- **Only Kaggle shows:** the run times, the disk, and the rebuild check's time on the GPU.
+
+**Notebook S (Soheil): F2, then F3.** (The research lead's cell, unchanged in behaviour for these
+two rows, is also fine if it is already running.)
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
+ROWS=(
+  "F2|E2|e2"
+  "F3|E5 --variant activation --budget B2|e5-activation"
+)
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+DATA=$(python scripts/find_inputs.py data) || exit 1
+ALL=$(python scripts/find_inputs.py handoffs); echo "$ALL"
+FROM=$(echo "$ALL" | grep -E "/(e2-seed0-adapter|e0-teacher-cache)/" | sed 's/^/--from /' | tr '\n' ' ')
+CHECK_FROM=$(echo "$ALL" | grep -E "/e2-seed0-adapter/" | sed 's/^/--from /' | tr '\n' ' ')
+MARGINS=$(find /kaggle/input -path "*fbr-e2-margins-v2*" -name fbr_e2_margins.json | head -1)
+[ -n "$MARGINS" ] || { echo "STOP: fbr-e2-margins-v2 is not attached"; exit 1; }
+for NEED in e2-seed0-adapter e0-teacher-cache; do
+  echo "$FROM" | grep -q "/$NEED/" || { echo "STOP: $NEED is not attached"; exit 1; }
+done
+export HF_HOME=/kaggle/temp/hf PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+LIMIT=43200; MARGIN=2700; EST=12600                              # 12 h; 45 min spare; about 3.5 h per model
+SUMMARY=/kaggle/working/chain_summary.txt; : > "$SUMMARY"
+note() { echo "$1" | tee -a "$SUMMARY"; }
+time_ok() { [ $(( $1 + MARGIN )) -le $(( LIMIT - SECONDS )) ]; }
+stop_in() { local s=$(( LIMIT - SECONDS - 600 )); [ $s -gt 60 ] || s=60; echo "${s}s"; }  # hard stop 10 min before 12 h
+row_env() {     # own roots per row, and the clone's results back to its commit (keeps the committed-rows guard)
+  R=/kaggle/working/rows/$1; rm -rf "$R"; mkdir -p "$R"
+  export MEDCOMPRESS_OUTPUT_ROOT=$R/outputs MEDCOMPRESS_CHECKPOINT_ROOT=$R/checkpoints MEDCOMPRESS_CACHE_ROOT=$R/cache
+  for D in results paper docs/results; do git checkout -q -- "$D"; git clean -fdq -- "$D"; done
+}
+declare -A REBUILT
+rebuild_check() {   # $1 = E6 | E5R | E7U: the CPU rebuild check (cell F1; decision file 15.3), once per arm, in its row
+  local A=$1
+  [ -n "${REBUILT[$A]:-}" ] && return
+  echo "== rebuild check $A" | tee -a /kaggle/working/rebuild_check.txt
+  CUDA_VISIBLE_DEVICES= timeout -k 60 "$(stop_in)" python scripts/fbr_rebuild_check.py --exp $A --budget B2 --seed 0 $CHECK_FROM \
+    2>&1 | tee -a /kaggle/working/rebuild_check.txt
+  local C=${PIPESTATUS[0]}; echo "exit code: $C" | tee -a /kaggle/working/rebuild_check.txt
+  if [ "$C" = 0 ]; then REBUILT[$A]=ok; else REBUILT[$A]=failed; fi
+  note "rebuild check $A: ${REBUILT[$A]} (exit $C)"
+}
+followup_row() {    # "ROW|ARM|LABEL": one follow-up model, its own hand-off, dataset and zip
+  local ROW ARM LABEL; IFS='|' read -r ROW ARM LABEL <<< "$1"
+  local BASE=${ARM%% *}
+  time_ok "$EST" || { note "$ROW ($LABEL): skipped (not enough of the 12 h left)"; return; }
+  row_env "$ROW"
+  case "$BASE" in E6|E5R|E7U)
+    rebuild_check "$BASE"
+    [ "${REBUILT[$BASE]}" = ok ] || { note "$ROW ($LABEL): skipped (rebuild check failed)"; return; } ;;
+  esac
+  local LOG=$R/fbr_followup.txt
+  echo "== $ROW: $ARM ($LABEL)" | tee "$LOG"
+  CUDA_VISIBLE_DEVICES=0 timeout -k 60 "$(stop_in)" python scripts/fbr_followup.py --exp $ARM --seed 0 \
+    --data-root "$DATA" $FROM --margins "$MARGINS" --handoff-dir "$R/handoff" 2>&1 | tee -a "$LOG"
+  local CODE=${PIPESTATUS[0]}; echo "exit code: $CODE" | tee -a "$LOG"
+  mkdir -p "$R/results_to_commit/results/exploratory"
+  [ -d results/exploratory/fbr_followup ] && cp -r results/exploratory/fbr_followup "$R/results_to_commit/results/exploratory/"
+  ls "$R/handoff" 2>/dev/null
+  local D="no hand-off to save"
+  if [ -n "$(ls -A "$R/handoff" 2>/dev/null)" ]; then
+    python scripts/save_dataset.py --name "fbrf-$LABEL-seed0" --src "$R/handoff" 2>&1 | tee -a "$LOG"
+    D=$(grep -o "DATASET [A-Z]*" "$LOG" | tail -1)
+  fi
+  (cd "$R" && zip -qr "/kaggle/working/results_FBRF_$LABEL.zip" results_to_commit fbr_followup.txt)
+  local WHY=""; [ "$CODE" = 124 ] && WHY=" (stopped before the 12 h)"
+  note "$ROW ($LABEL): exit $CODE$WHY; fbrf-$LABEL-seed0: ${D:-no DATASET line}"
+  echo "----- $ROW summary -----"
+  grep -E "start model|recipe:|reload check|validation pass|hand-off|^test|exit code|DATASET|Error" "$LOG"
+  if [ "$D" = "DATASET OK" ]; then rm -rf "$MEDCOMPRESS_CHECKPOINT_ROOT" "$R/handoff"; fi   # saved: free the disk (the hand-off holds hard links to the model)
+}
+for ROWSPEC in "${ROWS[@]}"; do followup_row "$ROWSPEC"; done
+echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>/dev/null
+```
+
+**Notebook A (Amir): F4, F5, then F9.**
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
+ROWS=(
+  "F4|E5 --variant taylor --budget B2|e5-taylor"
+  "F5|E7 --budget B2|e7"
+  "F9|E7U --budget B2|e7u"
+)
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+DATA=$(python scripts/find_inputs.py data) || exit 1
+ALL=$(python scripts/find_inputs.py handoffs); echo "$ALL"
+FROM=$(echo "$ALL" | grep -E "/(e2-seed0-adapter|e0-teacher-cache)/" | sed 's/^/--from /' | tr '\n' ' ')
+CHECK_FROM=$(echo "$ALL" | grep -E "/e2-seed0-adapter/" | sed 's/^/--from /' | tr '\n' ' ')
+MARGINS=$(find /kaggle/input -path "*fbr-e2-margins-v2*" -name fbr_e2_margins.json | head -1)
+[ -n "$MARGINS" ] || { echo "STOP: fbr-e2-margins-v2 is not attached"; exit 1; }
+for NEED in e2-seed0-adapter e0-teacher-cache; do
+  echo "$FROM" | grep -q "/$NEED/" || { echo "STOP: $NEED is not attached"; exit 1; }
+done
+export HF_HOME=/kaggle/temp/hf PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+LIMIT=43200; MARGIN=2700; EST=12600                              # 12 h; 45 min spare; about 3.5 h per model
+SUMMARY=/kaggle/working/chain_summary.txt; : > "$SUMMARY"
+note() { echo "$1" | tee -a "$SUMMARY"; }
+time_ok() { [ $(( $1 + MARGIN )) -le $(( LIMIT - SECONDS )) ]; }
+stop_in() { local s=$(( LIMIT - SECONDS - 600 )); [ $s -gt 60 ] || s=60; echo "${s}s"; }  # hard stop 10 min before 12 h
+row_env() {     # own roots per row, and the clone's results back to its commit (keeps the committed-rows guard)
+  R=/kaggle/working/rows/$1; rm -rf "$R"; mkdir -p "$R"
+  export MEDCOMPRESS_OUTPUT_ROOT=$R/outputs MEDCOMPRESS_CHECKPOINT_ROOT=$R/checkpoints MEDCOMPRESS_CACHE_ROOT=$R/cache
+  for D in results paper docs/results; do git checkout -q -- "$D"; git clean -fdq -- "$D"; done
+}
+declare -A REBUILT
+rebuild_check() {   # $1 = E6 | E5R | E7U: the CPU rebuild check (cell F1; decision file 15.3), once per arm, in its row
+  local A=$1
+  [ -n "${REBUILT[$A]:-}" ] && return
+  echo "== rebuild check $A" | tee -a /kaggle/working/rebuild_check.txt
+  CUDA_VISIBLE_DEVICES= timeout -k 60 "$(stop_in)" python scripts/fbr_rebuild_check.py --exp $A --budget B2 --seed 0 $CHECK_FROM \
+    2>&1 | tee -a /kaggle/working/rebuild_check.txt
+  local C=${PIPESTATUS[0]}; echo "exit code: $C" | tee -a /kaggle/working/rebuild_check.txt
+  if [ "$C" = 0 ]; then REBUILT[$A]=ok; else REBUILT[$A]=failed; fi
+  note "rebuild check $A: ${REBUILT[$A]} (exit $C)"
+}
+followup_row() {    # "ROW|ARM|LABEL": one follow-up model, its own hand-off, dataset and zip
+  local ROW ARM LABEL; IFS='|' read -r ROW ARM LABEL <<< "$1"
+  local BASE=${ARM%% *}
+  time_ok "$EST" || { note "$ROW ($LABEL): skipped (not enough of the 12 h left)"; return; }
+  row_env "$ROW"
+  case "$BASE" in E6|E5R|E7U)
+    rebuild_check "$BASE"
+    [ "${REBUILT[$BASE]}" = ok ] || { note "$ROW ($LABEL): skipped (rebuild check failed)"; return; } ;;
+  esac
+  local LOG=$R/fbr_followup.txt
+  echo "== $ROW: $ARM ($LABEL)" | tee "$LOG"
+  CUDA_VISIBLE_DEVICES=0 timeout -k 60 "$(stop_in)" python scripts/fbr_followup.py --exp $ARM --seed 0 \
+    --data-root "$DATA" $FROM --margins "$MARGINS" --handoff-dir "$R/handoff" 2>&1 | tee -a "$LOG"
+  local CODE=${PIPESTATUS[0]}; echo "exit code: $CODE" | tee -a "$LOG"
+  mkdir -p "$R/results_to_commit/results/exploratory"
+  [ -d results/exploratory/fbr_followup ] && cp -r results/exploratory/fbr_followup "$R/results_to_commit/results/exploratory/"
+  ls "$R/handoff" 2>/dev/null
+  local D="no hand-off to save"
+  if [ -n "$(ls -A "$R/handoff" 2>/dev/null)" ]; then
+    python scripts/save_dataset.py --name "fbrf-$LABEL-seed0" --src "$R/handoff" 2>&1 | tee -a "$LOG"
+    D=$(grep -o "DATASET [A-Z]*" "$LOG" | tail -1)
+  fi
+  (cd "$R" && zip -qr "/kaggle/working/results_FBRF_$LABEL.zip" results_to_commit fbr_followup.txt)
+  local WHY=""; [ "$CODE" = 124 ] && WHY=" (stopped before the 12 h)"
+  note "$ROW ($LABEL): exit $CODE$WHY; fbrf-$LABEL-seed0: ${D:-no DATASET line}"
+  echo "----- $ROW summary -----"
+  grep -E "start model|recipe:|reload check|validation pass|hand-off|^test|exit code|DATASET|Error" "$LOG"
+  if [ "$D" = "DATASET OK" ]; then rm -rf "$MEDCOMPRESS_CHECKPOINT_ROOT" "$R/handoff"; fi   # saved: free the disk (the hand-off holds hard links to the model)
+}
+for ROWSPEC in "${ROWS[@]}"; do followup_row "$ROWSPEC"; done
+echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>/dev/null
+```
+
+**Notebook C (account 3): F6, F7, then F8.**
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
+ROWS=(
+  "F6|E5 --variant magnitude --budget B2|e5-magnitude"
+  "F7|E5R --budget B2|e5r"
+  "F8|E6 --budget B2|e6"
+)
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+DATA=$(python scripts/find_inputs.py data) || exit 1
+ALL=$(python scripts/find_inputs.py handoffs); echo "$ALL"
+FROM=$(echo "$ALL" | grep -E "/(e2-seed0-adapter|e0-teacher-cache)/" | sed 's/^/--from /' | tr '\n' ' ')
+CHECK_FROM=$(echo "$ALL" | grep -E "/e2-seed0-adapter/" | sed 's/^/--from /' | tr '\n' ' ')
+MARGINS=$(find /kaggle/input -path "*fbr-e2-margins-v2*" -name fbr_e2_margins.json | head -1)
+[ -n "$MARGINS" ] || { echo "STOP: fbr-e2-margins-v2 is not attached"; exit 1; }
+for NEED in e2-seed0-adapter e0-teacher-cache; do
+  echo "$FROM" | grep -q "/$NEED/" || { echo "STOP: $NEED is not attached"; exit 1; }
+done
+export HF_HOME=/kaggle/temp/hf PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+LIMIT=43200; MARGIN=2700; EST=12600                              # 12 h; 45 min spare; about 3.5 h per model
+SUMMARY=/kaggle/working/chain_summary.txt; : > "$SUMMARY"
+note() { echo "$1" | tee -a "$SUMMARY"; }
+time_ok() { [ $(( $1 + MARGIN )) -le $(( LIMIT - SECONDS )) ]; }
+stop_in() { local s=$(( LIMIT - SECONDS - 600 )); [ $s -gt 60 ] || s=60; echo "${s}s"; }  # hard stop 10 min before 12 h
+row_env() {     # own roots per row, and the clone's results back to its commit (keeps the committed-rows guard)
+  R=/kaggle/working/rows/$1; rm -rf "$R"; mkdir -p "$R"
+  export MEDCOMPRESS_OUTPUT_ROOT=$R/outputs MEDCOMPRESS_CHECKPOINT_ROOT=$R/checkpoints MEDCOMPRESS_CACHE_ROOT=$R/cache
+  for D in results paper docs/results; do git checkout -q -- "$D"; git clean -fdq -- "$D"; done
+}
+declare -A REBUILT
+rebuild_check() {   # $1 = E6 | E5R | E7U: the CPU rebuild check (cell F1; decision file 15.3), once per arm, in its row
+  local A=$1
+  [ -n "${REBUILT[$A]:-}" ] && return
+  echo "== rebuild check $A" | tee -a /kaggle/working/rebuild_check.txt
+  CUDA_VISIBLE_DEVICES= timeout -k 60 "$(stop_in)" python scripts/fbr_rebuild_check.py --exp $A --budget B2 --seed 0 $CHECK_FROM \
+    2>&1 | tee -a /kaggle/working/rebuild_check.txt
+  local C=${PIPESTATUS[0]}; echo "exit code: $C" | tee -a /kaggle/working/rebuild_check.txt
+  if [ "$C" = 0 ]; then REBUILT[$A]=ok; else REBUILT[$A]=failed; fi
+  note "rebuild check $A: ${REBUILT[$A]} (exit $C)"
+}
+followup_row() {    # "ROW|ARM|LABEL": one follow-up model, its own hand-off, dataset and zip
+  local ROW ARM LABEL; IFS='|' read -r ROW ARM LABEL <<< "$1"
+  local BASE=${ARM%% *}
+  time_ok "$EST" || { note "$ROW ($LABEL): skipped (not enough of the 12 h left)"; return; }
+  row_env "$ROW"
+  case "$BASE" in E6|E5R|E7U)
+    rebuild_check "$BASE"
+    [ "${REBUILT[$BASE]}" = ok ] || { note "$ROW ($LABEL): skipped (rebuild check failed)"; return; } ;;
+  esac
+  local LOG=$R/fbr_followup.txt
+  echo "== $ROW: $ARM ($LABEL)" | tee "$LOG"
+  CUDA_VISIBLE_DEVICES=0 timeout -k 60 "$(stop_in)" python scripts/fbr_followup.py --exp $ARM --seed 0 \
+    --data-root "$DATA" $FROM --margins "$MARGINS" --handoff-dir "$R/handoff" 2>&1 | tee -a "$LOG"
+  local CODE=${PIPESTATUS[0]}; echo "exit code: $CODE" | tee -a "$LOG"
+  mkdir -p "$R/results_to_commit/results/exploratory"
+  [ -d results/exploratory/fbr_followup ] && cp -r results/exploratory/fbr_followup "$R/results_to_commit/results/exploratory/"
+  ls "$R/handoff" 2>/dev/null
+  local D="no hand-off to save"
+  if [ -n "$(ls -A "$R/handoff" 2>/dev/null)" ]; then
+    python scripts/save_dataset.py --name "fbrf-$LABEL-seed0" --src "$R/handoff" 2>&1 | tee -a "$LOG"
+    D=$(grep -o "DATASET [A-Z]*" "$LOG" | tail -1)
+  fi
+  (cd "$R" && zip -qr "/kaggle/working/results_FBRF_$LABEL.zip" results_to_commit fbr_followup.txt)
+  local WHY=""; [ "$CODE" = 124 ] && WHY=" (stopped before the 12 h)"
+  note "$ROW ($LABEL): exit $CODE$WHY; fbrf-$LABEL-seed0: ${D:-no DATASET line}"
+  echo "----- $ROW summary -----"
+  grep -E "start model|recipe:|reload check|validation pass|hand-off|^test|exit code|DATASET|Error" "$LOG"
+  if [ "$D" = "DATASET OK" ]; then rm -rf "$MEDCOMPRESS_CHECKPOINT_ROOT" "$R/handoff"; fi   # saved: free the disk (the hand-off holds hard links to the model)
+}
+for ROWSPEC in "${ROWS[@]}"; do followup_row "$ROWSPEC"; done
+echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>/dev/null
+```
+
+Committed back per model as in section 5: `results/exploratory/fbr_followup/<label>/` unchanged,
+SHA-256 checked, test rows by count only. A chain cloned after earlier follow-up rows were
+committed puts their folders in every zip too; only the row's own label folder is committed.

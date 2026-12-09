@@ -725,6 +725,17 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-09 (research lead and agent; the follow-up as three chained notebooks; no
+  pre-registered setting changed).** F2-F9 run as three chained notebooks written by the
+  research lead (S: F2, F3; A: F4, F5, F9; C: F6, F7, F8), after section 6's pattern; F1 folded
+  in before each of E6, E5R, E7U. Review against the code: the evaluate-once guard, the model
+  and scratch folders, the deletion after `DATASET OK` and the rebuild check's arguments are
+  right. Changed: the rebuild check runs inside its row (its own roots, after the time check),
+  still on the CPU as section 15.3 records (the GPU, where `fbr_followup.py` runs the same check
+  first, is offered to the research lead, not taken); the row's hand-off is removed with its
+  checkpoint root after `DATASET OK` (hard links, so the disk is freed only then); both input
+  datasets required by name; a chain is never run twice (a skipped or failed model gets its own
+  notebook). Same recipe, inputs and outputs as the single cell (completion page, section 7).
 - **2026-12-09 (research lead and agent; results recorded, no pre-registered setting changed).**
   F0, the follow-up's memory smoke on the E2 reference, passed on one T4 (training peak
   12,171,885,568 bytes, 78% of the GPU; reload check passed; 20.8 s per update); the step-10 loss

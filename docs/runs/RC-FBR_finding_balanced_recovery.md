@@ -576,7 +576,9 @@ change (a test checks). Cell (v-b) is unchanged.
 Sampling-only on the 7 B2 pruning arms and the E2 reference, seed 0: the smoke (F0), the CPU
 rebuild check (F1) and one notebook per model (F2-F9) are in
 `docs/runs/SESSIONS_2026-12-06_seed0_completion.md`, section 5, with inputs, accounts and dataset
-names. Code and the values set by the agent: decision file, section 16.4.
+names. Code and the values set by the agent: decision file, section 16.4. Since 2026-12-09 F2-F9
+run as three chained notebooks, with F1's CPU check inside them before E6, E5R and E7U (section
+7 of that page).
 
 **F0, the smoke (Soheil, one T4; received 2026-12-09): passed.** E2 as the start model (0 units
 removed, 3,754,622,976 parameters); 10 updates, all effective, none skipped (update 1 retried at

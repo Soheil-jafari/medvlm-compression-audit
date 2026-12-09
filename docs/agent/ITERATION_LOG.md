@@ -1773,3 +1773,12 @@ Append-only, newest at the bottom. One entry per iteration:
   Huber term's absence from the loss checked against `fbr.py`); F2-F9 assigned as the research
   lead set them; PS1, PC1, PC2, PS2 done (validation largest difference 0; PC1 / PC2 datasets
   being re-saved); `e7-b1-seed0` and `e7-b3-seed0` confirmed complete by PS1's input check.
+
+## Iteration 115: 2026-12-09 (interactive)
+
+- Reviewed the research lead's three chained follow-up notebooks against `fbr_followup.py`,
+  `fbr_rebuild_check.py` and `export_handoff`: guard, folders and arguments right (the check's
+  arguments run here to the input check, exit 5); changed: rebuild check inside its row (CPU
+  kept, GPU offered), hand-off removed after `DATASET OK`, both input datasets required by name,
+  never run a chain twice. Section 5, the order and the FBR card brought in line. Dry run with a stub python and a fake clone (all three cells,
+  a failed rebuild check, a failed model). Completion page, section 7.
