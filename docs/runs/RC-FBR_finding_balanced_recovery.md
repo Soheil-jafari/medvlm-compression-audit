@@ -578,6 +578,16 @@ rebuild check (F1) and one notebook per model (F2-F9) are in
 `docs/runs/SESSIONS_2026-12-06_seed0_completion.md`, section 5, with inputs, accounts and dataset
 names. Code and the values set by the agent: decision file, section 16.4.
 
+**F0, the smoke (Soheil, one T4; received 2026-12-09): passed.** E2 as the start model (0 units
+removed, 3,754,622,976 parameters); 10 updates, all effective, none skipped (update 1 retried at
+loss scale 32768 after an overflow); 20.8 s per update. The step-10 loss equals ordinary plus
+probe CE (0.1769 + 0.3117 = 0.4886): the Huber term (0.0143) is logged, not added, with the
+margin coefficient 0 of the carried recipe. Training peak 12,171,885,568 bytes (78% of the T4's
+15,636,037,632), reload peak 8,913,780,224 bytes; the reload check passed (681 probes, largest
+margin difference 0.0, tolerance 0.05, no non-finite mismatch). F2-F9 go ahead as planned
+(completion page, section 5). Estimate: 157 updates at about 21 s, about 55 min of training.
+Validation only; `smoke.json` was not sent and is not committed (its values are the ones above).
+
 ## 4. What to commit back
 
 - `results/exploratory/fbr/fbr_e2_diagnosis.json` (cell (ii); counts and token strings).

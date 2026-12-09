@@ -1766,3 +1766,10 @@ Append-only, newest at the bottom. One entry per iteration:
   stop paths); the check-script test now covers E5R and E7U at B2 and the hand-off export.
 - The account that ran section 3c is not recorded (card, logs, results files); the page names
   where to look first, as an inference. X1b's and PS2's `DATASET OK` lines recorded.
+
+## Iteration 114: 2026-12-09 (interactive)
+
+- Recorded (validation and exit codes only): F0 passed (FBR card and completion page; the
+  Huber term's absence from the loss checked against `fbr.py`); F2-F9 assigned as the research
+  lead set them; PS1, PC1, PC2, PS2 done (validation largest difference 0; PC1 / PC2 datasets
+  being re-saved); `e7-b1-seed0` and `e7-b3-seed0` confirmed complete by PS1's input check.

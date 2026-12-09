@@ -725,6 +725,15 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-09 (research lead and agent; results recorded, no pre-registered setting changed).**
+  F0, the follow-up's memory smoke on the E2 reference, passed on one T4 (training peak
+  12,171,885,568 bytes, 78% of the GPU; reload check passed; 20.8 s per update); the step-10 loss
+  shows the Huber term logged but not added (margin coefficient 0, checked in `fbr.py`). F2-F9
+  go ahead as planned: F2 Soheil, F3-F5 Amir after his chained notebooks, F6 account 3, F7-F9
+  account 3 after F1. PS1, PC1, PC2 and PS2 ran with every pass at exit 0; their validation
+  checks reproduce the committed rows (largest difference 0); PC1's and PC2's datasets are
+  re-saved on CPU (no Secrets on account 3). `e7-b1-seed0` and `e7-b3-seed0` hold both bundles
+  each (PS1's input check). Card notes only; nothing committed from Kaggle.
 - **2026-12-08 (research lead and agent; E5R's test outcomes, option (a); no pre-registered
   setting changed).** E5R's two test outcome files are re-packed from the output of the notebook
   version that ran RC-EX1 section 3c, as X1b re-packed E10's: downloaded with `kaggle kernels
