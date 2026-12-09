@@ -58,7 +58,12 @@ One cell (Kaggle settings and inputs of section 2b; **Save Version -> Save & Run
 %%bash
 SEED=0   # this session's seed: 0, 1 or 2 (section 2b says who runs which)
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -116,3 +121,15 @@ Check before committing: `git status` shows no images, adapters, checkpoints or
 - Per run: wall time of scoring / search / recovery / evaluation, peak GPU memory:
 - Names of the private datasets with the `outcomes*.npz` files:
 - Anything unusual (errors, retries, changed settings):
+
+**P1: A1 at B2, seed 0 (commit 0796190; Amir; received 2026-12-05, committed unchanged, SHA-256
+checked; no test number read).** All steps ok: run 167.8 min (no scoring of its own: E7's
+per-finding effects re-weighted with w = 1, `scoring_reweighted_from_e7` 1), test 30.9 min,
+unfiltered test 49.3 min. 13 files: `results/A1/nobudget/seed0/` (unit scores of 3,204 units with
+their settings; `metrics.csv` 3 rows) and `results/A1/B2/seed0/` (`metrics.csv` 134 rows; both test
+files 119 rows). 885 units (874 channel groups, 11 KV groups, no whole layer; none in a protected
+layer); 879 of them are among E7 B2's 885 removed units and 6 differ. Search footprint 6,130,931,872, benchmark peak 6,130,586,272: inside the band on both
+measures, no flag. The shared recovery fingerprint a4c937ef3607ccad; level check -0.08 %; only the
+five non-finite steps (22, 30, 58, 106, 117) skipped. Hand-off `A1_seed0_outcomes` (dataset
+`a1-b2-seed0`: the earlier dataset of that name, which held P9's hand-off by mistake, was deleted
+and replaced by this run's). Report `docs/runs/reports/run_report_RC-A1_seed0.md`.

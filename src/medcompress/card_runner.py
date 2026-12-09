@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from medcompress.cards import CardPlan, Need
+from medcompress.config import experiment_config_path
 from medcompress.handoffs import handoff_items
 from medcompress.utils import bundles
 
@@ -182,6 +183,68 @@ def select_handoffs(
         else:
             ignored.append(f"{bundle.label} at {path}: not read by {plan.card}; ignored")
     return needed, ignored
+
+
+def _option(argv: Sequence[str], *names: str) -> list[str]:
+    """The values given to any of ``names`` in ``argv`` (``--exp E10Q`` or ``--exp=E10Q``)."""
+    values = []
+    for i, token in enumerate(argv):
+        for name in names:
+            if token == name and i + 1 < len(argv):
+                values.append(argv[i + 1])
+            elif token.startswith(name + "="):
+                values.append(token.split("=", 1)[1])
+    return values
+
+
+def step_config_source(step: Any) -> tuple[str, tuple[str, ...]]:
+    """``(config, overrides)`` a step's script resolves, as ``medcompress.cli.resolve_config``
+    does: ``--config`` if given, else the config of ``--exp``, else ``base.yaml``."""
+    argv = list(step.argv[1:])
+    overrides = tuple(_option(argv, "-o", "--override"))
+    named = _option(argv, "--config")
+    if named:
+        return named[-1], overrides
+    exp = _option(argv, "--exp")
+    if exp:
+        return str(experiment_config_path(exp[-1])), overrides
+    return "base.yaml", overrides
+
+
+def reader_configs(plan: CardPlan) -> list[tuple[str, Mapping[str, Any]]]:
+    """``(name, config)`` of every config the card's steps read their hand-offs under.
+
+    Every step that takes inputs gets each attached hand-off with ``--from`` and checks it
+    against the config it resolves; the card checks them against the same configs before step
+    1, so it refuses what a step would refuse (2026-12-06; Z1 of 2026-12-05: the card had checked
+    against ``base.yaml``, which names the 3B, and refused E10's adapter for RC-E10Q, whose
+    steps all resolve the 2B). A config that cannot be read stops the check (ConfigError).
+    """
+    from medcompress.config import load_config
+
+    seen: dict[str, Mapping[str, Any]] = {}
+    for step in plan.steps:
+        if not step.inputs:
+            continue
+        path, overrides = step_config_source(step)
+        name = _reader_name(path, overrides)  # E10's --config and --exp: one config
+        if name not in seen:
+            seen[name] = load_config(path, list(overrides))
+    return list(seen.items())
+
+
+def attach_card_handoffs(
+    plan: CardPlan, config: Mapping[str, Any], paths: Sequence[Path]
+) -> list[bundles.Bundle]:
+    """Verify each selected hand-off, check it against :func:`reader_configs` and link it
+    into ``config``'s path roots (BundleError or ConfigError stops the card)."""
+    readers = reader_configs(plan) if paths else []
+    return [bundles.attach_handoff(config, path, readers=readers) for path in paths]
+
+
+def _reader_name(path: str, overrides: Sequence[str]) -> str:
+    name = Path(path).stem if Path(path).parent.name in ("experiments", "ablations") else path
+    return name + (f" with {', '.join(overrides)}" if overrides else "")
 
 
 def missing_needs(plan: CardPlan, config: Mapping[str, Any]) -> list[str]:

@@ -60,7 +60,12 @@ One cell (Kaggle settings and inputs of section 2b; **Save Version -> Save & Run
 %%bash
 SEED=0   # this session's seed: 0, 1 or 2 (section 2b says who runs which)
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -136,4 +141,14 @@ benchmark peak 5,138,684,064, inside the band on both measures; the shared recov
 level check -0.08 %; non-finite steps 22, 30, 58, 106, 117 skipped, and updates 1-3 for the scale
 alone (addendum to the note of 2026-11-26). Hand-off `E6_seed0_B3_outcomes` (dataset
 `e6-b3-seed0`). Report `docs/runs/reports/run_report_RC-E6_seed0_B3.md`.
+
+**G7: E6 at B1, seed 0 (commit 10d5414; received 2026-12-05, committed unchanged, SHA-256
+checked; no test number read).** All steps ok: run 136.4 min, test 32.4 min, unfiltered test
+51.5 min. 10 files under `results/E6/B1/seed0/` (`metrics.csv` 134 rows; both test files 119
+rows). 5 whole decoder layers (2-6; none protected), all from E6's committed scores; search
+footprint 6,837,343,904, benchmark peak 6,836,995,232, inside the band on both measures; the shared
+recovery fingerprint; level check -0.08 %; non-finite steps 22, 30, 58, 106, 117 skipped, and
+updates 1 and 2 for the scale alone (addendum to the note of 2026-11-26). Hand-off
+`E6_seed0_B1_outcomes` (dataset `e6-b1-seed0`). Report
+`docs/runs/reports/run_report_RC-E6_seed0_B1.md`.
 

@@ -3,22 +3,32 @@
 
 The students answer in the dataset's style ("evidence of polypoid lesion" / "No evidence of
 polypoid lesion"), not with yes or no, so the pre-registered parser (``clinical.parse_yes_no``)
-leaves most of their answers unparsed and the plain answer's sign is not a yes/no answer. This
-parser reads the decoded free answer threshold-free:
+leaves most of their answers unparsed and the plain answer's sign is not a yes/no answer. The
+parser reads the decoded free answer threshold-free.
 
-* starts with the word "no" ("no evidence ...", "no ...", "no" alone) -> ``"no"``;
-* starts with "evidence of", or with the word "yes" -> ``"yes"``;
+**The final parser (addition of 2026-12-02 to the note; ``parse_native``).** Recorded after the
+presence-question check of 2026-11-29 passed (0.4 % of the presence answers unparsed) and before
+the readout touched any evaluation output. Its rules, in order, on the lower-cased answer with
+leading non-letters dropped (``FINAL_RULES``):
+
+* ``no_word``: starts with the word "no" -> ``"no"``;
+* ``evidence_or_yes``: starts with "evidence of" or the word "yes" -> ``"yes"``;
+* ``count_noun``: a count or quantifier within four words of a finding noun -> ``"yes"``;
+* ``noun_present``: a finding noun followed within three words by is / are / remain(s) /
+  present / visible / ... -> ``"yes"``;
+* ``presence_of``: starts with "presence of" -> ``"yes"`` (added 2026-12-02 from training
+  answers only: the 50 unparsed generic presence answers, all affirmative);
 * anything else -> ``None`` (unparsed: counted and reported, wrong for positives and negatives).
 
-The pre-registered parser and metrics are unchanged; this readout is reported beside them.
+The last three apply only when the answer's first clause (up to the first . , ;) holds no
+negation word; otherwise the answer is unparsed, never "no". The candidate's six rules with no
+match on the presence set are dropped. The pre-registered parser and metrics are unchanged;
+this readout is reported beside them.
 
-**Blocked until recorded (2026-11-29).** The training check found 44.9 % of the answers to
-finding questions unparsed. Until the final parser is recorded as a dated addition to the note
-(``PARSER_RECORDED``), the readout is not computed on any evaluation output: the exploratory
-analysis and the FBR pilot skip it with a printed line (the first-token table does not depend on
-the parser and is still written). ``parse_native_candidate`` is the extension under check: its
-rules come from training answers only (the research lead's list of 2026-11-29), and the check
-on the training answers to presence questions (``presence_question``) decides which rules stay.
+History, kept so the check reproduces its earlier numbers: ``parse_native_initial`` is the parser
+of 2026-11-25 ("no" -> no; "evidence of" / "yes" -> yes); ``parse_native_candidate`` the
+candidate of 2026-11-29 checked on the training answers to presence questions
+(``presence_question``). The readout was blocked until ``PARSER_RECORDED`` was set.
 """
 
 from __future__ import annotations
@@ -26,12 +36,13 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 
 import numpy as np
 
-PARSER_RECORDED: str | None = None
+PARSER_RECORDED: str | None = "2026-12-02"
 """The date of the dated addition that records the final parser (note of 2026-11-25); ``None``
-until then, and the native readout is not computed on evaluation outputs."""
+would block the native readout on evaluation outputs (as it was until 2026-12-02)."""
 
 
 def readout_allowed() -> bool:
@@ -50,8 +61,10 @@ def normalise(answer: str) -> str:
     return _LEAD.sub("", answer.strip().lower())
 
 
-def parse_native(answer: str) -> str | None:
-    """``"yes"``, ``"no"`` or ``None`` (unparsed), by the rule of the module docstring."""
+def parse_native_initial(answer: str) -> str | None:
+    """The parser of 2026-11-25: ``"no"`` when the answer starts with the word "no", ``"yes"``
+    when it starts with "evidence of" or the word "yes", else ``None``. Kept for the training
+    check's first set and its history; the readout uses ``parse_native``."""
     text = normalise(answer)
     if _NO.match(text):
         return "no"
@@ -109,19 +122,52 @@ on the training answers to presence questions, and the final parser keeps the su
 _GUARDED = {"count_noun", "noun_present", "there_is", "image_shows", "present_word"}
 
 
-def parse_native_candidate(answer: str) -> tuple[str | None, str | None]:
-    """``(reading, rule)`` under the candidate rules (``(None, None)`` when unparsed). An
-    affirmative rule of the 2026-11-29 list applies only when the answer's first clause holds no
-    negation word; such an answer is left unparsed (ambiguous), never read as "no"."""
+def _first_match(
+    answer: str, rules: Sequence[tuple[str, str, re.Pattern[str]]], guarded: set[str]
+) -> tuple[str | None, str | None]:
     text = normalise(answer)
     clause = re.split(r"[.,;]", text, maxsplit=1)[0]
     negated = bool(_NEGATION.search(clause))
-    for rule, reading, pattern in CANDIDATE_RULES:
-        if rule in _GUARDED and negated:
+    for rule, reading, pattern in rules:
+        if rule in guarded and negated:
             continue
         if pattern.match(text):
             return reading, rule
     return None, None
+
+
+def parse_native_candidate(answer: str) -> tuple[str | None, str | None]:
+    """``(reading, rule)`` under the candidate rules (``(None, None)`` when unparsed). An
+    affirmative rule of the 2026-11-29 list applies only when the answer's first clause holds no
+    negation word; such an answer is left unparsed (ambiguous), never read as "no"."""
+    return _first_match(answer, CANDIDATE_RULES, _GUARDED)
+
+
+# ------------------------------------------------------ the final parser (recorded 2026-12-02)
+
+_CANDIDATE = {rule: (reading, pattern) for rule, reading, pattern in CANDIDATE_RULES}
+FINAL_RULES: tuple[tuple[str, str, re.Pattern[str]], ...] = (
+    *((r, *_CANDIDATE[r]) for r in ("no_word", "evidence_or_yes", "count_noun", "noun_present")),
+    ("presence_of", "yes", re.compile(r"^presence\s+of\b")),
+)
+"""``(rule, reading, pattern)`` of the final parser, in order: the candidate's rules with matches
+on the presence set, then ``presence_of`` (addition of 2026-12-02)."""
+_FINAL_GUARDED = {"count_noun", "noun_present", "presence_of"}
+DROPPED_RULES: tuple[str, ...] = tuple(
+    r for r, _reading, _p in CANDIDATE_RULES if r not in {f for f, _x, _y in FINAL_RULES}
+)
+"""The candidate's rules with no match on the presence set, left out of the final parser."""
+
+
+def parse_native_final(answer: str) -> tuple[str | None, str | None]:
+    """``(reading, rule)`` under the final parser (``(None, None)`` when unparsed); the
+    affirmatives after ``evidence_or_yes`` need a first clause without negation."""
+    return _first_match(answer, FINAL_RULES, _FINAL_GUARDED)
+
+
+def parse_native(answer: str) -> str | None:
+    """``"yes"``, ``"no"`` or ``None`` (unparsed) under the final parser (module docstring)."""
+    return parse_native_final(answer)[0]
 
 
 # ------------------------------------------------- the training questions closest to the probe
@@ -188,14 +234,25 @@ def generic_presence_question(question: str, complexity: object) -> bool:
 
 
 def candidate_coverage(answers: Sequence[str], *, top: int = 40) -> dict[str, object]:
-    """The check of 2026-11-29 on one set of training answers: coverage under the recorded
-    parser and under the candidate, each candidate rule's matches, the top two-word patterns
-    with the readings of their full answers (a pattern such as "there is" holds both "there is
-    a polyp" and "there is no polyp"), and the top four-word patterns of the answers the
-    candidate leaves unparsed (phrases and counts only)."""
+    """The check of 2026-11-29 on one set of training answers: coverage under the initial parser
+    (2026-11-25) and under the candidate, each candidate rule's matches, the top two-word
+    patterns with the readings of their full answers (a pattern such as "there is" holds both
+    "there is a polyp" and "there is no polyp"), and the top four-word patterns of the answers
+    the candidate leaves unparsed (phrases and counts only). Since 2026-12-02 also the final
+    parser's coverage and rule matches, and the four-word patterns it leaves unparsed."""
     from collections import Counter, defaultdict
 
-    recorded = Counter(parse_native(a) or "unparsed" for a in answers)
+    initial = Counter(parse_native_initial(a) or "unparsed" for a in answers)
+    final: Counter[str] = Counter()
+    final_rules: Counter[str] = Counter()
+    final_unparsed: Counter[str] = Counter()
+    for a in answers:
+        reading, rule = parse_native_final(a)
+        final[reading or "unparsed"] += 1
+        if rule is None:
+            final_unparsed[leading_pattern(a, 4)] += 1
+        else:
+            final_rules[rule] += 1
     rules: Counter[str] = Counter()
     readings: Counter[str] = Counter()
     unparsed: Counter[str] = Counter()
@@ -212,9 +269,18 @@ def candidate_coverage(answers: Sequence[str], *, top: int = 40) -> dict[str, ob
     common = sorted(by_pattern.items(), key=lambda kv: (-sum(kv[1].values()), kv[0]))[:top]
     return {
         "answers": n,
-        "recorded": {k: recorded.get(k, 0) for k in ("yes", "no", "unparsed")},
+        "initial": {k: initial.get(k, 0) for k in ("yes", "no", "unparsed")},
         "candidate": {k: readings.get(k, 0) for k in ("yes", "no", "unparsed")},
         "candidate_unparsed_share": readings.get("unparsed", 0) / n if n else math.nan,
+        "final": {k: final.get(k, 0) for k in ("yes", "no", "unparsed")},
+        "final_unparsed_share": final.get("unparsed", 0) / n if n else math.nan,
+        "final_rules": [
+            {"rule": r, "reading": reading, "matches": final_rules.get(r, 0)}
+            for r, reading, _p in FINAL_RULES
+        ],  # fmt: skip
+        "final_unparsed_patterns": [
+            {"pattern": p, "count": c} for p, c in final_unparsed.most_common(top)
+        ],
         "rules": [
             {"rule": r, "reading": reading, "matches": rules.get(r, 0)}
             for r, reading, _p in CANDIDATE_RULES
@@ -341,14 +407,169 @@ def answer_patterns(
     answers: Sequence[str], *, top: int = 40
 ) -> tuple[list[dict[str, object]], dict[str, int]]:
     """``(patterns, coverage)`` of training answers: the ``top`` most frequent leading
-    two-word patterns with their counts and native reading, and how many answers the native
-    parser reads as yes, no or unparsed (phrases and counts only; no sample id)."""
+    two-word patterns with their counts and reading, and how many answers the initial parser
+    (2026-11-25) reads as yes, no or unparsed: the first check, unchanged (phrases and counts
+    only; no sample id)."""
     from collections import Counter
 
     counts = Counter(leading_pattern(a) for a in answers)
-    readings = Counter(parse_native(a) or "unparsed" for a in answers)
-    rows = [{"pattern": p, "count": n, "native_reading": parse_native(p) or "unparsed"}
+    readings = Counter(parse_native_initial(a) or "unparsed" for a in answers)
+    rows = [{"pattern": p, "count": n, "native_reading": parse_native_initial(p) or "unparsed"}
             for p, n in counts.most_common(top)]  # fmt: skip
     coverage = {"answers": len(answers), "yes": readings.get("yes", 0),
                 "no": readings.get("no", 0), "unparsed": readings.get("unparsed", 0)}  # fmt: skip
     return rows, coverage
+
+
+# ------------------------------------- the validation readout next to the registered readouts
+
+VALIDATION_ANSWERS = "probe_answers_val.npz"
+
+
+def committed_metrics(results: Path, experiment: str, variant: str | None, budget: str,
+                      seed: int) -> dict[str, float] | None:  # fmt: skip
+    """The committed validation ``metrics.csv`` of a run (``results/<ID>[/<variant>]/<budget>/
+    seed<k>/``) as metric -> value, or None when it is not committed."""
+    import csv
+
+    folder = Path(results) / experiment
+    if variant:
+        folder = folder / variant
+    path = folder / budget / f"seed{seed}" / "metrics.csv"
+    if not path.is_file():
+        return None
+    out: dict[str, float] = {}
+    with path.open(encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            try:
+                out[row["metric"]] = float(row["value"])
+            except (TypeError, ValueError):
+                continue
+    return out
+
+
+def _registered(metrics: Mapping[str, float] | None, finding: str) -> dict[str, float]:
+    """The pre-registered plain and operating-point readouts of one finding (validation)."""
+    nan = math.nan
+    m = metrics or {}
+    plain_s, plain_p = m.get(f"sensitivity:{finding}", nan), m.get(f"specificity:{finding}", nan)
+    op_s, op_p = m.get(f"op_sensitivity:{finding}", nan), m.get(f"op_specificity:{finding}", nan)
+    return {
+        "plain_yes_rate": m.get(f"yes_rate:{finding}", nan),
+        "plain_sensitivity": plain_s,
+        "plain_specificity": plain_p,
+        "plain_balanced_accuracy": (plain_s + plain_p) / 2,
+        "op_yes_rate": m.get(f"op_yes_rate:{finding}", nan),
+        "op_sensitivity": op_s,
+        "op_specificity": op_p,
+        "op_balanced_accuracy": (op_s + op_p) / 2,
+    }
+
+
+def validation_readout(
+    roots: Sequence[Path | str], results: Path | str, order: Sequence[str], known: Sequence[str]
+) -> tuple[list[dict[str, object]], list[dict[str, object]], list[str]]:
+    """``(readout rows, first-token rows, notes)`` from every ``probe_answers_val.npz`` under
+    ``roots`` (FBR cell (i)): per run and finding (and macro), the native readout (final parser)
+    beside the pre-registered plain and operating-point readouts from the run's committed
+    validation ``metrics.csv``, the pre-registered parser's unparsed count, and whether the
+    probes match the committed ones (positives and negatives per finding). Validation only: no
+    other split's answers are read. Aggregates only; no sample id."""
+    from medcompress.evaluation.exploratory import ArmRun, load, parse_run
+
+    if not readout_allowed():
+        raise RuntimeError("the final parser is not recorded (note of 2026-11-25)")
+    rows: list[dict[str, object]] = []
+    tokens: list[dict[str, object]] = []
+    notes: list[str] = []
+    seen: set[str] = set()
+    for root in roots:
+        for path in sorted(Path(root).rglob(VALIDATION_ANSWERS)):
+            parsed = parse_run(path, known)
+            if parsed is None or "probe_answers" not in path.parts:
+                continue
+            run = ArmRun(*parsed)
+            if run.label in seen:
+                notes.append(f"{run.label}: also at {path}; the first kept")
+                continue
+            seen.add(run.label)
+            answers = load(path)
+            readout, first = readout_rows(run.label, "val", answers, order)
+            tokens += first
+            metrics = committed_metrics(Path(results), *parsed)
+            if metrics is None:
+                notes.append(f"{run.label}: no committed validation metrics.csv")
+            findings = answers["probe_findings"]
+            truth = answers["probe_truth"].astype(bool)
+            decoded = answers.get("probe_decoded")
+            per: list[dict[str, float]] = []
+            for row in readout:
+                f = str(row["finding"])
+                if f == "macro":
+                    continue
+                r = findings == f
+                registered = _registered(metrics, f)
+                per.append(registered)
+                match = (
+                    metrics is not None
+                    and int((r & truth).sum()) == int(metrics.get(f"n_positives:{f}", -1))
+                    and int((r & ~truth).sum()) == int(metrics.get(f"n_negatives:{f}", -1))
+                )
+                rows.append({
+                    **row,
+                    "preregistered_parser_unparsed": (int((decoded[r] < 0).sum())
+                                                      if decoded is not None else ""),
+                    **registered,
+                    "probes_match_committed": int(match),
+                })  # fmt: skip
+            macro = next((row for row in readout if row["finding"] == "macro"), None)
+            if macro is not None:
+                m = metrics or {}
+                means = {k: float(np.nanmean([p[k] for p in per])) if per else math.nan
+                         for k in ("plain_yes_rate", "plain_sensitivity", "plain_specificity",
+                                   "op_yes_rate", "op_sensitivity", "op_specificity")}  # fmt: skip
+                rows.append({
+                    **macro,
+                    "preregistered_parser_unparsed": (int((decoded < 0).sum())
+                                                      if decoded is not None else ""),
+                    "plain_yes_rate": means["plain_yes_rate"],
+                    "plain_sensitivity": means["plain_sensitivity"],
+                    "plain_specificity": means["plain_specificity"],
+                    "plain_balanced_accuracy": m.get("macro_balanced_accuracy", math.nan),
+                    "op_yes_rate": means["op_yes_rate"],
+                    "op_sensitivity": means["op_sensitivity"],
+                    "op_specificity": means["op_specificity"],
+                    "op_balanced_accuracy": m.get("op_macro_balanced_accuracy", math.nan),
+                    "probes_match_committed": int(all(r["probes_match_committed"] for r in rows
+                                                      if r["run"] == run.label
+                                                      and r["finding"] != "macro")),
+                })  # fmt: skip
+    rows.sort(key=lambda row: readout_rank(str(row["run"])))
+    tokens.sort(key=lambda row: readout_rank(str(row["run"])))
+    if not seen:
+        notes.append(f"no {VALIDATION_ANSWERS} found (attach fbr-probe-answers-*)")
+    return rows, tokens, notes
+
+
+def readout_table(rows: Sequence[Mapping[str, object]]) -> str:
+    """A Markdown table of the validation readout (balanced accuracy per readout, the native
+    yes-rate, sensitivity, specificity and unparsed count)."""
+
+    def fmt(value: object) -> str:
+        return f"{value:.3f}" if isinstance(value, float) else str(value)
+
+    lines = [
+        "| Run | Finding | Native yes-rate | Native sens | Native spec | Native BA | Native "
+        "unparsed / probes | Pre-reg. parser unparsed | Plain yes-rate | Plain BA | Op yes-rate | "
+        "Op BA |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        lines.append(
+            f"| {r['run']} | {r['finding']} | {fmt(r['yes_rate'])} | {fmt(r['sensitivity'])} | "
+            f"{fmt(r['specificity'])} | {fmt(r['balanced_accuracy'])} | {r['unparsed']} / "
+            f"{r['probes']} | {r['preregistered_parser_unparsed']} | {fmt(r['plain_yes_rate'])} | "
+            f"{fmt(r['plain_balanced_accuracy'])} | {fmt(r['op_yes_rate'])} | "
+            f"{fmt(r['op_balanced_accuracy'])} |"
+        )
+    return "\n".join(lines)

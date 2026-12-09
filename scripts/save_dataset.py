@@ -10,7 +10,11 @@ name by name and size by size, and the script prints ``DATASET OK <user>/<slug>`
 ``DATASET ERROR: ...`` (exit 1). An existing name stops the script unless ``--new-version``.
 
 Credentials: Kaggle Secrets ``KAGGLE_USERNAME`` and ``KAGGLE_KEY`` attached to the notebook (or
-the same two environment variables); never printed or written. The notebook needs Internet on.
+the same environment variables), else a new-style ``KAGGLE_API_TOKEN``; never printed or
+written. The notebook needs Internet on. Kaggle answers 403 (not 404) for a name that does not
+exist yet: after one authenticated call (your own dataset list) that is read as "not visible",
+and Kaggle's refusal of an existing name at creation stays the guard. Tested clients: 2.2.5 (the
+cells pin it); 2.0.2 (the notebook image) has the same signatures for every call used here.
 Sharing: ``--share-with a,b`` (or the environment variable or Kaggle Secret
 ``MEDCOMPRESS_SHARE_WITH``) gives those Kaggle users read access; the dataset stays private and
 its settings are read back (a public read-back stops with an error).
@@ -105,6 +109,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from medcompress.utils.kaggle_dataset import (
         DatasetError,
+        api_user,
         check_slug,
         kaggle_api,
         load_credentials,
@@ -121,8 +126,10 @@ def main(argv: list[str] | None = None) -> int:
             files = source_files(args.src)  # checked before any credential is read
             print(f"saving {len(files)} files ({sum(f.size for f in files) / 1e9:.2f} GB) from "
                   f"{', '.join(map(str, args.src))} as {args.name}", flush=True)  # fmt: skip
-        user = load_credentials()
+        given = load_credentials()
         api = kaggle_api()
+        user = api_user(api, given)
+        print(f"logged in as {user} ({'legacy key' if given else 'API token'})", flush=True)
         try:
             from importlib.metadata import version
 

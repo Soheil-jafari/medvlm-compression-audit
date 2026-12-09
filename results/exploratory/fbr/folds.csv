@@ -1,0 +1,10 @@
+fold,finding,positive_images,negative_images
+0,polyp,35,41
+0,ulcerative_colitis,28,48
+0,oesophagitis,13,63
+1,polyp,35,41
+1,ulcerative_colitis,29,47
+1,oesophagitis,12,64
+2,polyp,35,40
+2,ulcerative_colitis,28,47
+2,oesophagitis,12,63

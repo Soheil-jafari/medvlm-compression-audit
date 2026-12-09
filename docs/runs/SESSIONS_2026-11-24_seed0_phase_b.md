@@ -21,6 +21,10 @@ with its scores reused); the two test passes about 32 + 50 min; E7's clinical sc
 
 ## 2. The cell (every session)
 
+**Clone retried (2026-12-03):** every cell now tries `git clone` up to three times, 30 s apart,
+and stops at once with "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the
+cell" instead of running on without the repository (P1 lost its session to a GitHub 504).
+
 Kaggle settings: GPU T4 x2 for S0 (the smoke's lanes), one T4 is enough for the others (T4 x2
 costs the same quota, so keep it); Internet on; the Kaggle Secrets `KAGGLE_USERNAME`,
 `KAGGLE_KEY` (and `MEDCOMPRESS_SHARE_WITH`) attached (one-time setup: `docs/team_setup.md`,
@@ -30,7 +34,12 @@ and its dataset name in `SLUG` (and the `export` line when the row has one):
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -45,6 +54,7 @@ except metadata.PackageNotFoundError:
 sys.exit(0 if version >= (0, 16) else 1)
 PY
 pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
 python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
 python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
 ARGS="--card RC-E5 --seed 0 --variant magnitude --budget B3"     # the row's ARGS
@@ -84,7 +94,7 @@ E7 and E10 jobs they read) are in `smoke_passed.yaml`; every session below can r
 
 Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teacher-cache`.
 
-**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30).
+**Done and committed:** G3, G9 (2026-11-25); G1, G4, G6, G10 (2026-11-28); G8, Q1 (2026-11-29); G2, P2, P3, P9 (2026-11-30); G5, P5, P6a (scores only; 2026-12-03); P8, P4, G7, X1, P1 (2026-12-05; P1 after the 504 of 2026-12-02 and P9's accidental repeat of 2026-12-01, a repeat-run check recorded in the RC-A6 card). Z1 (RC-E10Q, Amir), P6b (2026-12-06). P7, P10 (account 3, 2026-12-05; committed 2026-12-07). **Next (2026-12-06): every remaining seed-0 run, by account, with cells: `SESSIONS_2026-12-06_seed0_completion.md`** (X1b, E4 T2 onwards, E8 B1 and B3, P7, P10, the RC-EX1 passes, FBR cells (v-a) and (v-b), then RC-C1 and RC-EX1).
 
 | # | Account | ARGS | Inputs | Estimate | Save handoff/ as |
 |---|---|---|---|---|---|
@@ -99,6 +109,7 @@ Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teac
 | G9 | Soheil | `--card RC-E7 --seed 0 --budget B1` | D, A, C | 4.3 h | `e7-b1-seed0` (6-7 GB: E7's pruned model and outcomes) |
 | G10 | Soheil | `--card RC-E7 --seed 0 --budget B3` | D, A, C | 4.3 h | `e7-b3-seed0` |
 | X1 | any | E10's test evaluation (cell below) | D, `e10-seed0-adapter` | 1.8 h | `/kaggle/working/outputs/` as `e10-test-outcomes` |
+| X1b | any (CPU) | E10's test outcomes re-packed as a hand-off (cell below, 2026-12-06) | `e10-test-outcomes` only | a few minutes | `/kaggle/working/handoff/` as `e10-seed0-outcomes` |
 | Q1 | Amir (after S0) | `--card RC-E8 --seed 0 --budget B2` | D, A, `g2-b2-seed0-pruned-s4` | 3.5 h | `e8-b2-seed0` |
 | P1 | account 3 (after S0) | `--card RC-A1 --seed 0` | D, A, C | 4.0 h (E7's effects re-weighted) | `a1-b2-seed0` |
 | P2 | Soheil (after S0) | `--card RC-A2 --seed 0` | D, A, C | 4.0 h (re-weighted) | `a2-b2-seed0` |
@@ -106,13 +117,39 @@ Inputs: **D** = `medcompress-data`, **A** = `e2-seed0-adapter`, **C** = `e0-teac
 | P4 | account 3 (after S0) | `--card RC-A4 --seed 0 --variant n32` | D, A, C | 4.4 h (scoring 0.4 h) | `a4-n32-b2-seed0` |
 | P5 | Soheil (after S0) | `--card RC-A4 --seed 0 --variant n64` | D, A, C | 4.8 h (scoring 0.8 h) | `a4-n64-b2-seed0` |
 | P6a | Amir (after S0) | A4 `n256` scoring only (cell below) | D, A | 3.3 h (scoring on 256 images) | nothing; send `results_to_commit/` |
-| P6b | Amir (after P6a is committed) | `--card RC-A4 --seed 0 --variant n256` | D, A, C | 4.0 h (its scores reused) | `a4-n256-b2-seed0` |
+| P6b | Amir (P6a committed 2026-12-03) | `--card RC-A4 --seed 0 --variant n256` | D, A, C | 4.0 h (its scores reused; the cell in RC-A4 section 6 stops while they are not committed) | `a4-n256-b2-seed0` |
 | P7 | account 3 (after S0) | `--card RC-A5 --seed 0 --variant logprob_drop` | D, A, C | 4.0 h (E7's exact scores reused) | `a5-logprob-b2-seed0` |
 | P8 | Soheil (after S0) | `--card RC-A5 --seed 0 --variant kl` | D, A, C | 5.6 h (every unit scored exactly, about 1.6 h) | `a5-kl-b2-seed0` |
 | P9 | Amir (after S0) | `--card RC-A6 --seed 0 --variant layers_only` | D, A, C | 4.5 h | `a6-layers-b2-seed0` |
 | P10 | account 3 (after S0) | `--card RC-A6 --seed 0 --variant heads_channels` | D, A, C | 5.1 h | `a6-heads-b2-seed0` |
-| T1-T4 | Soheil, one after another (after S0) | `--card RC-E4 --seed 0`, with `export MEDCOMPRESS_STOP_AFTER_HOURS=3.8` before it; from T2 on also attach the previous session's `e4-seed0-resume-<n>` | D, C (+ the resume dataset) | about 4.2 h each; 2-4 sessions (training 7.1-14.1 h by estimate); the last adds export, validation, benchmark and the tests (about 2 h) | `e4-seed0-s<n>` for session n, as `SLUG` (2026-11-29: the name is set before the run; the report says PAUSED or done) |
-| Z1 | account 3 (after S0) | `--card RC-E10Q` | D, `e10-seed0-adapter` | 5.0 h (check, GPTQ, validation, benchmark, tests) | `e10q-seed0` |
+| T1-T4 | Soheil, one after another (after S0) | `--card RC-E4 --seed 0`, with `export MEDCOMPRESS_STOP_AFTER_HOURS=3.8` before it; from T2 on also attach **only** the previous session's dataset `e4-seed0-s<n-1>` (it holds `handoff/E4_seed0_resume`; two attached resume bundles would be two states) | D, C (+ the previous session's dataset) | about 4.2 h each; 2-4 sessions (training 7.1-14.1 h by estimate); the last adds export, validation, benchmark and the tests (about 2 h) | `e4-seed0-s<n>` for session n, as `SLUG` (2026-11-29: the name is set before the run; the report says PAUSED or done) |
+| Z1 | account 3 (after S0); ran on Amir's | `--card RC-E10Q` | D, `e10-seed0-adapter` | 5.0 h (check, GPTQ, validation, benchmark, tests); took 1.4 h | `e10q-seed0` (the quantized model and the outcomes) |
+
+**E4, session T2 onwards (2026-12-05).** Soheil's account, GPU T4, Internet on, Secrets attached.
+Attach `medcompress-data` (D), `e0-teacher-cache` (C) and only the previous session's dataset:
+for T2 `e4-seed0-s1` (T1's `handoff/`, which holds `E4_seed0_resume` when T1's report says
+PAUSED). About 4.2 h. The card finds the resume state by its manifest and continues from it; if it
+pauses again it saves its own `handoff/` as `SLUG`, and the next session attaches that one only.
+For T3 and T4 change `SLUG` to `e4-seed0-s3` / `e4-seed0-s4` and attach `e4-seed0-s2` / `e4-seed0-s3`.
+**From T3 on (research lead, 2026-12-07): `export MEDCOMPRESS_STOP_AFTER_HOURS=9.5`** (the stop
+is not part of the recipe's fingerprint; RC-E4 card). T3 (attach `e4-seed0-s2`, `SLUG=e4-seed0-s3`)
+then trains to about update 512; the final session (attach `e4-seed0-s3`, `SLUG=e4-seed0-s4`,
+the same 9.5) finishes training, exports the model, and runs validation, the benchmark and the
+tests (about 6 h). T2 keeps 3.8.
+**Corrected 2026-12-08 (research lead): T2 is the long session.** T2's first attempt (at b3947b1)
+stopped before training: the card copied the resume state and stage 02 refused the copy (a bug,
+fixed 2026-12-08; RC-E4 card). T2 reruns on the fix with `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`,
+attaching only `e4-seed0-s1`, `SLUG=e4-seed0-s2`; then the final session (attach `e4-seed0-s2`,
+`SLUG=e4-seed0-s3`, the same 9.5); one more (`e4-seed0-s3`, `e4-seed0-s4`) only if the final
+session's report says PAUSED. Run each as a fresh session (Save & Run All), so `/kaggle/working`
+starts empty.
+The session cell above, with these lines in place of its `ARGS` and `SLUG` lines:
+
+```bash
+export MEDCOMPRESS_STOP_AFTER_HOURS=9.5                          # the long session (2026-12-08)
+ARGS="--card RC-E4 --seed 0"
+SLUG=e4-seed0-s2                                                 # this session's dataset (T2)
+```
 
 The E5 / E6 B1 and B3 runs export their outcomes (validation and both tests; the analyses
 need the validation file too), not their pruned models (only B2's and E7's are read later).
@@ -125,7 +162,12 @@ two test passes, so the committed benchmark is not measured again):
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -140,6 +182,7 @@ except metadata.PackageNotFoundError:
 sys.exit(0 if version >= (0, 16) else 1)
 PY
 pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
 python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
 python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
 DATA=$(python scripts/find_inputs.py data) || exit 1
@@ -157,13 +200,62 @@ python scripts/save_dataset.py --name e10-test-outcomes --src /kaggle/working/ou
 cd /kaggle/working && zip -qr results_X1_E10_test.zip results_to_commit e10_test.txt
 ```
 
+**X1b ran (Soheil, 2026-12-08, at b3947b1):** `check_outcomes.py` passed (test and
+test_unfiltered: 92 rows compared each, largest difference 0; the rows recomputable without the
+model, not the image-reliance, mask-audit, free-text or timing rows); `E10_seed0_outcomes`
+exported and verified (2 files). Only the save failed (`DATASET ERROR: no Kaggle login`: the
+notebook's Secrets were not switched on); Soheil reruns it with them on, no code change.
+
+**X1b, E10's test outcomes re-packed (CPU; 2026-12-06).** X1 saved its outputs folder, which
+has no `bundle_manifest.json`, so RC-C1 cannot attach it. This cell first recomputes the
+probe-suite rows of both test files from X1's `outcomes_test*.npz` and compares them with the
+committed `metrics_test.csv` and `metrics_test_unfiltered.csv` (`scripts/check_outcomes.py`:
+it prints only the number of rows compared and the largest difference, never a metric, and
+stops above 1e-9), then writes the outcomes hand-off `E10_seed0_outcomes` and saves it. Any
+account, no GPU, Internet on, Secrets attached; attach only `e10-test-outcomes`.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
+FOUND=$(find /kaggle/input -path '*/E10/nobudget/seed0/outcomes_test.npz')
+[ "$(echo "$FOUND" | grep -c .)" = 1 ] || { echo "STOP: need exactly one E10 seed-0 outcomes_test.npz under /kaggle/input; found: $FOUND"; exit 1; }
+RUN_DIR=$(dirname "$FOUND")
+[ -f "$RUN_DIR/outcomes_test_unfiltered.npz" ] || { echo "STOP: outcomes_test_unfiltered.npz is missing in $RUN_DIR"; exit 1; }
+ls -l "$RUN_DIR"                                                 # names and sizes only
+mkdir -p "$MEDCOMPRESS_OUTPUT_ROOT/E10/nobudget" && cp -r "$RUN_DIR" "$MEDCOMPRESS_OUTPUT_ROOT/E10/nobudget/seed0"
+python scripts/check_outcomes.py --exp E10 --seed 0 || exit 1   # counts and the largest difference only
+python scripts/handoff.py export --kind outcomes --exp E10 --seed 0 --out /kaggle/working/handoff/E10_seed0_outcomes || exit 1
+python scripts/handoff.py verify /kaggle/working/handoff/E10_seed0_outcomes --kind outcomes || exit 1
+python scripts/save_dataset.py --name e10-seed0-outcomes --src /kaggle/working/handoff
+```
+
+Send back the cell's output (the two `rows compared` lines, `OK`, the export line and
+`DATASET OK`); nothing to commit.
+
 **P6a, A4 `n256` scoring only** (the card's run would take about 7.3 h; its scores are reused
 once committed):
 
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps

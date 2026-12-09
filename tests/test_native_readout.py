@@ -63,8 +63,8 @@ def test_the_training_patterns_are_counted_without_ids() -> None:
 
 
 def test_the_exploratory_analysis_writes_the_native_tables(tmp_path: Path, monkeypatch) -> None:  # noqa: ANN001
-    """Blocked until the final parser is recorded (2026-11-29): only the first-token table, in
-    the readout order; once recorded, the readout too."""
+    """Blocked while no final parser is recorded (as until 2026-12-02): only the first-token
+    table, in the readout order; once recorded, the readout too."""
     from medcompress.evaluation import exploratory as ex
     from medcompress.registry import REGISTRY
 
@@ -83,7 +83,9 @@ def test_the_exploratory_analysis_writes_the_native_tables(tmp_path: Path, monke
                    mask_findings=["polyp"], n_bins=15, known=list(REGISTRY), draws=5,
                    resamples=10)  # fmt: skip
 
-    assert nr.PARSER_RECORDED is None and not nr.readout_allowed()
+    assert nr.PARSER_RECORDED == "2026-12-02" and nr.readout_allowed()  # the dated addition
+    monkeypatch.setattr(nr, "PARSER_RECORDED", None)  # as before it
+    assert not nr.readout_allowed()
 
     def never(answer: str) -> str:
         raise AssertionError("the native parser ran while the readout is blocked")
@@ -94,8 +96,7 @@ def test_the_exploratory_analysis_writes_the_native_tables(tmp_path: Path, monke
     assert (tmp_path / "blocked" / "first_tokens.csv").is_file()
     readout = tmp_path / "blocked" / "native_readout.csv"
     assert not readout.is_file() or not list(csv.DictReader(readout.open()))
-    monkeypatch.setattr(nr, "PARSER_RECORDED", "2099-01-01")  # as after the dated addition
-    run(tmp_path / "out")
+    run(tmp_path / "out")  # the recorded parser
     with (tmp_path / "out" / "native_readout.csv").open() as handle:
         rows = list(csv.DictReader(handle))
     assert {r["run"] for r in rows} == {"E5:magnitude@B2 seed0"}
@@ -157,12 +158,12 @@ def test_the_candidate_parser_and_its_coverage() -> None:
     assert c("One polyp is not visible") == (None, None)  # negated first clause: ambiguous
     assert c("Two distinct colors") == (None, None)
     assert c("Pink, red, and white") == (None, None)
-    assert nr.parse_native("One polyp is visible") is None  # the recorded parser is unchanged
+    assert nr.parse_native_initial("One polyp is visible") is None  # 2026-11-25's, unchanged
     there = nr.candidate_coverage(["There is a polyp", "There is no polyp", "There is pink"])
     assert there["patterns"] == [{"pattern": "there is", "count": 3, "yes": 2, "no": 1,
                                   "unparsed": 0}]  # fmt: skip
     report = nr.candidate_coverage(["One polyp is visible", "No polyp", "Pink and red"])
-    assert report["recorded"] == {"yes": 0, "no": 1, "unparsed": 2}
+    assert report["initial"] == {"yes": 0, "no": 1, "unparsed": 2}
     assert report["candidate"] == {"yes": 1, "no": 1, "unparsed": 1}
     assert report["candidate_unparsed_share"] == 1 / 3
     assert {r["rule"]: r["matches"] for r in report["rules"]}["count_noun"] == 1
@@ -212,8 +213,118 @@ def test_the_pattern_script_reports_the_presence_set(tmp_path: Path, monkeypatch
     assert "yes/no form" in out and "kept 205" in out
     assert "PRESENCE SET UNPARSED 7.3% > 5%" in out
     assert "== generic_presence: 3 training answers" in out
+    final_line = (
+        "FINAL PARSER (addition of 2026-12-02): presence set unparsed 7.3% of 205; "
+        "generic presence set unparsed 0.0% of 3"
+    )
+    assert final_line in out
+    with (tmp_path / "out" / "native_presence_final_rules.csv").open() as handle:
+        final = {r["rule"]: int(r["matches"]) for r in csv.DictReader(handle)}
+    assert final == {"no_word": 95, "evidence_or_yes": 0, "count_noun": 95, "noun_present": 0,
+                     "presence_of": 0}  # fmt: skip
     with (tmp_path / "out" / "native_presence_findings.csv").open() as handle:
         found = {r["finding"]: int(r["questions"]) for r in csv.DictReader(handle)}
     assert found == {"polyp": 190, "oesophagitis": 15, "ulcerative_colitis": 0}
     written = " ".join(f.read_text() for f in (tmp_path / "out").glob("*.csv"))
     assert "id1" not in written and "img/" not in written
+
+
+def test_the_final_parser_of_2026_12_02() -> None:
+    """The candidate's supported rules plus ``presence_of`` (training answers only); the six
+    rules without a match on the presence set are dropped; the readout is unblocked."""
+    f = nr.parse_native_final
+    assert [r for r, _reading, _p in nr.FINAL_RULES] == [
+        "no_word", "evidence_or_yes", "count_noun", "noun_present", "presence_of"]  # fmt: skip
+    assert set(nr.DROPPED_RULES) == {"none", "there_is_no", "not_absent", "there_is",
+                                     "image_shows", "present_word"}  # fmt: skip
+    assert f("No evidence of polypoid lesion") == ("no", "no_word")
+    assert f("No significant abnormalities") == ("no", "no_word")
+    assert f("evidence of ulcerative colitis") == ("yes", "evidence_or_yes")
+    assert f("Yes") == ("yes", "evidence_or_yes")
+    assert f("Some polyps remain") == ("yes", "count_noun")
+    assert f("One abnormal finding is seen") == ("yes", "count_noun")
+    assert f("Residual polyp tissue visible") == ("yes", "count_noun")
+    assert f("Polyps still present") == ("yes", "noun_present")
+    assert f("Presence of colonic polyp") == ("yes", "presence_of")
+    assert f("presence of a colonic polyp, small") == ("yes", "presence_of")
+    assert f("Presence of no polyp") == (None, None)  # negated first clause: never "no", unparsed
+    assert f("Polyps not completely excised") == (None, None)
+    assert f("Inflammation of the esophagus") == (None, None)
+    # the dropped rules no longer read anything
+    assert f("None") == (None, None) and f("There is no polyp") == (None, None)
+    assert f("There is a polyp") == (None, None) and f("The image shows a polyp") == (None, None)
+    assert nr.parse_native("Presence of colonic polyp") == "yes"  # the readout's parser
+    assert nr.parse_native_initial("Presence of colonic polyp") is None
+    assert nr.readout_allowed()
+    report = nr.candidate_coverage(["Presence of colonic polyp", "No polyps", "Polyps not seen"])
+    assert report["final"] == {"yes": 1, "no": 1, "unparsed": 1}
+    assert report["candidate"] == {"yes": 0, "no": 1, "unparsed": 2}
+    assert report["final_unparsed_patterns"] == [{"pattern": "polyps not seen", "count": 1}]
+    assert {r["rule"]: r["matches"] for r in report["final_rules"]}["presence_of"] == 1
+
+
+def _fake_val_run(root: Path, results: Path) -> None:
+    folder = root / "fbr" / "probe_answers" / "E5" / "magnitude" / "B2" / "seed0"
+    folder.mkdir(parents=True)
+    arrays = dict(
+        probe_sample_ids=np.array(["s1", "s2", "s3", "s4"]),
+        probe_findings=np.array(["polyp"] * 4), probe_truth=np.array([True, True, False, False]),
+        probe_decoded=np.array([-1, -1, 0, 0], dtype=np.int8),
+        probe_decoded_text=np.array(["Presence of a polyp", "evidence of polyp",
+                                     "No evidence of polyp", "Polyps not seen"]),
+        probe_first_token=np.array([1, 68, 2753, 5]),
+        probe_first_token_text=np.array(["Presence", "e", "No", "Pol"]),
+        yes_ids=np.array([9693]), no_ids=np.array([2753]),
+    )  # fmt: skip
+    np.savez_compressed(folder / "probe_answers_val.npz", **arrays)
+    np.savez_compressed(folder / "probe_answers_test.npz", **arrays)  # never read
+    committed = results / "E5" / "magnitude" / "B2" / "seed0"
+    committed.mkdir(parents=True)
+    metrics = {"sensitivity:polyp": 0.0, "specificity:polyp": 1.0, "yes_rate:polyp": 0.0,
+               "op_sensitivity:polyp": 0.5, "op_specificity:polyp": 1.0, "op_yes_rate:polyp": 0.25,
+               "n_positives:polyp": 2, "n_negatives:polyp": 2, "macro_balanced_accuracy": 0.5,
+               "op_macro_balanced_accuracy": 0.75}  # fmt: skip
+    (committed / "metrics.csv").write_text(
+        "experiment,budget,seed,metric,value,ci_low,ci_high\n"
+        + "".join(f"E5:magnitude,B2,0,{k},{v},,\n" for k, v in metrics.items())
+    )
+
+
+def test_the_validation_readout_beside_the_registered_readouts(tmp_path: Path, capsys) -> None:  # noqa: ANN001
+    """FBR cell (i)'s answers: native readout (final parser), the committed plain and
+    operating-point readouts, the pre-registered parser's unparsed count; validation only; no
+    sample id written."""
+    import importlib.util
+
+    from medcompress.registry import REGISTRY
+
+    _fake_val_run(tmp_path / "in", tmp_path / "results")
+    rows, tokens, notes = nr.validation_readout([tmp_path / "in"], tmp_path / "results",
+                                                ["polyp"], list(REGISTRY))  # fmt: skip
+    assert notes == [] and [r["finding"] for r in rows] == ["polyp", "macro"]
+    polyp = rows[0]
+    assert (polyp["sensitivity"], polyp["specificity"], polyp["unparsed"]) == (1.0, 0.5, 1)
+    assert polyp["preregistered_parser_unparsed"] == 2
+    assert (polyp["plain_balanced_accuracy"], polyp["op_balanced_accuracy"]) == (0.5, 0.75)
+    assert polyp["probes_match_committed"] == 1 and rows[1]["probes_match_committed"] == 1
+    assert rows[1]["op_balanced_accuracy"] == 0.75 and len(tokens) == 2
+    assert "| E5:magnitude@B2 seed0 | polyp | 0.500 | 1.000 | 0.500 | 0.750 | 1 / 4 | 2 |" in (
+        nr.readout_table(rows)
+    )
+    spec = importlib.util.spec_from_file_location(
+        "nrv", Path(__file__).resolve().parents[1] / "scripts" / "native_readout_val.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # type: ignore[union-attr]
+    out = tmp_path / "out"
+    args = ["--answers", str(tmp_path / "in"), "--results", str(tmp_path / "results"), "--out",
+            str(out)]  # fmt: skip
+    assert module.main(args) == 0
+    assert "probes differing from the committed ones: none" in capsys.readouterr().out
+    written = " ".join(p.read_text() for p in out.iterdir())
+    assert "s1" not in written and "test" not in written
+    assert {p.name for p in out.iterdir()} == {"native_readout_val.csv", "first_tokens_val.csv",
+                                                "SUMMARY.md"}  # fmt: skip
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert module.main(["--answers", str(empty), "--out", str(tmp_path / "o2")]) == 2

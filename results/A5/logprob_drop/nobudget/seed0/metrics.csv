@@ -1,0 +1,4 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+A5:logprob_drop,,0,scoring_units,108,,
+A5:logprob_drop,,0,scoring_exact_subset_of_e7,1.0,,
+A5:logprob_drop,,0,scoring_seconds,0.0,,

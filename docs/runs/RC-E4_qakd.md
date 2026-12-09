@@ -66,7 +66,12 @@ One cell (Kaggle settings and inputs of section 2b; **Save Version -> Save & Run
 %%bash
 SEED=0   # this session's seed: 0, 1 or 2 (section 2b says who runs which)
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -127,6 +132,76 @@ about 0.8 GB built and freed per layer for the largest MLP matrix). RC-E4 runs a
 passed for it.
 
 ## 6. Run report (filled by the person who ran it)
+
+**T1 (Soheil, 2026-12-05, commit a6741a3; received 2026-12-07).** Paused after update 113 of 625
+on the session limit (stage 231.4 min, exit code 8, the expected pause); state saved and exported
+as `E4_seed0_resume` (5 files, 0.62 GB), saved as `e4-seed0-s1` (6 files, names and sizes
+checked). E4 starts from the pretrained checkpoint; the attached `e2-seed0-adapter` was ignored
+(not read by RC-E4). Committed: `results/E4/nobudget/seed0/environment.json` and the report
+`docs/runs/reports/run_report_RC-E4_seed0.md`. Loss 3.68, 2.03, 1.43, 1.21 at updates 25, 50,
+75, 100. T2 runs the same cell unchanged (3.8 h) with `e4-seed0-s1` attached.
+
+- **Skipped updates (2026-12-07; addendum to the note of 2026-11-26).** The log reads 9 skipped
+  updates and 1 non-finite step at update 25, unchanged at 50, 75 and 100. The loop counts an
+  update as skipped when the fp16 loss scale drops (`offline_kd.py`: the scaler's scale after the
+  step is below the scale before) and as non-finite when the loss is not finite. So at least 8
+  of the 9 were skipped for the loss scale alone, all within updates 1-25: the scaler starts at
+  2^16 and halves on each overflow until it fits, the warm-up seen in the recoveries. The log and
+  the results do not name the updates; `progress.json` in `E4_seed0_resume` lists them
+  (`skipped_steps`, `nonfinite_steps`) and T2's hand-off carries the same lists on. No rule
+  limits skipped updates (RC-E4's pass criteria: `train_steps` equal to `training.steps`, every
+  matrix exported, kernels ok, final loss finite). The update numbers are to be read from
+  `progress.json` of `e4-seed0-s2` after T2 (Soheil prints it; research lead, 2026-12-07) and
+  added here and to the addendum.
+- **Pace (2026-12-07).** About 2 min per update (113 updates in 231.4 min including setup), about
+  4.4 times E2's 27.2 s. The estimate above (1.5 to 3 times E2) was written before the memory fix
+  of 2026-11-13, which builds each layer's 4-bit weight under `no_grad` in the forward pass and
+  builds it again in the backward pass: 196 matrices, twice, in each of the 16 micro-batches of an
+  update. Nothing in the log points to a fault. The second T4 is unused by design (the card runs
+  on one GPU; using both would need new code). **Corrected estimate:** 625 updates at about 2 min,
+  about 20.7 h of training; after T1, 512 updates (about 17 h) plus about 2 h for the export, the
+  validation pass, the benchmark and the two tests, so about 19 GPU h, at 3.8 h per session about
+  5 more training sessions (T2-T6) and the final one.
+- **Saving and a longer stop (2026-12-07).** The training state (adapter, optimizer, scaler, random
+  states, data position) is saved every 50 updates and when the run pauses, and the resume is
+  exact; `MEDCOMPRESS_STOP_AFTER_HOURS` is not part of the recipe's fingerprint, so a longer stop
+  changes nothing in the recipe. A crash loses at most 49 updates of the saved state, but
+  `run_card` exports the resume hand-off and saves the dataset only when the run pauses or
+  finishes: after a crash or a session timeout nothing is exported, so the whole session is lost
+  unless its `/kaggle/working` survives (not checked here). About 9.5 h for a middle session
+  leaves room for setup, the last update, the export and the upload within Kaggle's 12 h.
+- **Stop changed from T3 on (research lead, 2026-12-07).** T2 runs with
+  `MEDCOMPRESS_STOP_AFTER_HOURS=3.8` (unchanged); from T3 on `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`.
+  The recipe is unchanged (the stop is not in the fingerprint). T3 attaches `e4-seed0-s2` and
+  saves `e4-seed0-s3` (to about update 512); the final session attaches `e4-seed0-s3`, saves
+  `e4-seed0-s4` and runs the export, validation, benchmark and tests. Soheil's order: PS2
+  alongside T2, then the FBR follow-up's smoke F0, then T3. The skipped-update numbers: Soheil
+  prints `progress.json` from `e4-seed0-s2` after T2; the addendum is filled in then.
+- **T2 failed before training (Soheil, 2026-12-08, at b3947b1).** Inputs D, C and only
+  `e4-seed0-s1`. Stage 02 stopped at once (exit code 5, about 13 min of setup, no update):
+  `[inputs] check failed: .../checkpoints/E4/nobudget/seed0/resume already exists here`. Cause (a
+  bug, since 2026-10-16): `run_card.py` attaches every hand-off before step 1, and a `resume`
+  hand-off is copied, not linked, because training writes into it; each step then attached the
+  same hand-off again with `--from`, found the copy, and refused it (a linked hand-off passes,
+  being the same link). T1 started without a resume hand-off, so no card had resumed from an
+  attached one before. The `E4_seed0_resume` listed in T2's report is the untouched copy of
+  `e4-seed0-s1`'s state, exported again after the failure; a failed card saves no dataset, and
+  `e4-seed0-s1` is intact. **Fixed 2026-12-08** (`bundles.attach_handoff`): the card copies the
+  state once; the steps it starts verify and check the hand-off again but do not copy it, so
+  training starts from the copy, and the tests after a finished training do not bring back the
+  state training removed. Anything already at the resume path when the card attaches (a foreign
+  folder, or an earlier session's state) still stops the card (exit code 5). Tests:
+  `tests/test_resume_attach.py`.
+- **T2 reruns as the long session (research lead, 2026-12-08).** T2 now runs with
+  `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`, attaches only `e4-seed0-s1` and saves `e4-seed0-s2`; the
+  failed attempt had no training in it, so the plan is T2 long, then a final session (attaches
+  `e4-seed0-s2`, saves `e4-seed0-s3`, the same 9.5). By estimate (about 2 min per update) T2
+  reaches about update 390; the final session then trains the remaining about 235 updates
+  (about 7.8 h, under the 9.5 h stop, which counts training time only) and runs the export,
+  validation, benchmark and tests (about 2 h), about 10 h with setup. If T2 ends earlier, the
+  final session pauses at 9.5 h and one more session (attach `e4-seed0-s3`, save
+  `e4-seed0-s4`) finishes. This replaces "T2 3.8 h, T3 9.5 h" above. The skipped-update numbers
+  come from `progress.json` of `e4-seed0-s2`, as before.
 
 - Run by / date / seeds:
 - Commit actually used:

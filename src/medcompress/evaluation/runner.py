@@ -448,6 +448,56 @@ class EvaluationResult:
     audit: Any = None
 
 
+def probe_metrics(
+    out: ProbeOutcomes,
+    settings: EvalSettings,
+    seed: int,
+    thresholds: Mapping[str, float] | None = None,
+) -> tuple[list[Metric], dict[str, float] | None]:
+    """The metrics of the probe suites in ``settings.suites`` (clinical with its operating
+    point, small findings, rare findings, calibration, blank image), from the scored probes
+    alone, and the operating-point thresholds used (``None`` without the clinical suite).
+
+    The evaluation computes them from the model's answers; ``check_saved_outcomes`` computes
+    them again from a saved outcomes file (2026-12-06), with the same code.
+    """
+    wanted = set(settings.suites)
+    metrics: list[Metric] = []
+    fitted: dict[str, float] | None = None
+    n, alpha = settings.n_resamples, settings.alpha
+    if "clinical" in wanted:
+        metrics += probe_suites.clinical_metrics(
+            out, settings.findings, n_resamples=n, alpha=alpha, seed=seed
+        )
+        fitted = (
+            dict(thresholds) if thresholds is not None
+            else probe_suites.fit_thresholds(out, settings.findings)
+        )  # fmt: skip
+        small = "small_findings" in wanted
+        metrics += probe_suites.operating_point_metrics(
+            out, settings.findings, fitted,
+            size_thresholds=settings.thresholds if small else None,
+            mask_findings=settings.mask_findings if small else None,
+            n_resamples=int(n or 10_000), alpha=alpha, seed=seed,
+        )  # fmt: skip
+    if "small_findings" in wanted:
+        metrics += probe_suites.small_finding_metrics(
+            out,
+            settings.thresholds,
+            settings.mask_findings,
+            n_resamples=n,
+            alpha=alpha,
+            seed=seed,
+        )
+    if "rare_findings" in wanted:
+        metrics += probe_suites.rare_finding_metrics(out, settings.groups, pooling=settings.pooling)
+    if "calibration" in wanted:
+        metrics += probe_suites.calibration_metrics(out, n_bins=settings.n_bins)
+    if "blank_image" in wanted:
+        metrics += probe_suites.blank_image_metrics(out)
+    return metrics, fitted
+
+
 def evaluate_model(
     model: VLMWrapper,
     samples: Sequence[VQASample],
@@ -489,41 +539,11 @@ def evaluate_model(
         }
         if out.yes_blank is not None:
             arrays["probe_yes_blank"] = out.yes_blank
-        n, alpha = settings.n_resamples, settings.alpha
-        if "clinical" in wanted:
-            metrics += probe_suites.clinical_metrics(
-                out, settings.findings, n_resamples=n, alpha=alpha, seed=seed
-            )
-            fitted = (
-                dict(thresholds) if thresholds is not None
-                else probe_suites.fit_thresholds(out, settings.findings)
-            )  # fmt: skip
-            small = "small_findings" in wanted
-            metrics += probe_suites.operating_point_metrics(
-                out, settings.findings, fitted,
-                size_thresholds=settings.thresholds if small else None,
-                mask_findings=settings.mask_findings if small else None,
-                n_resamples=int(n or 10_000), alpha=alpha, seed=seed,
-            )  # fmt: skip
+        probe_rows, fitted = probe_metrics(out, settings, seed, thresholds)
+        metrics += probe_rows
+        if fitted is not None:
             arrays["probe_yes_op"] = probe_suites.operating_point_answers(out, fitted)
             arrays["probe_op_threshold"] = np.array([fitted[f] for f in out.findings])
-        if "small_findings" in wanted:
-            metrics += probe_suites.small_finding_metrics(
-                out,
-                settings.thresholds,
-                settings.mask_findings,
-                n_resamples=n,
-                alpha=alpha,
-                seed=seed,
-            )
-        if "rare_findings" in wanted:
-            metrics += probe_suites.rare_finding_metrics(
-                out, settings.groups, pooling=settings.pooling
-            )
-        if "calibration" in wanted:
-            metrics += probe_suites.calibration_metrics(out, n_bins=settings.n_bins)
-        if "blank_image" in wanted:
-            metrics += probe_suites.blank_image_metrics(out)
     if "image_reliance" in wanted:
         reliance, audit = _image_reliance(model, samples, settings, data_root, seed)
         metrics += reliance
@@ -733,6 +753,100 @@ def compare_with_committed(metrics: Sequence[Metric], committed: Path) -> str:
     worst = max(gaps)
     return f"{len(gaps)} rows compared with {committed.name}: largest difference {worst[0]:.3g} " \
            f"({worst[1]})"  # fmt: skip
+
+
+OUTCOMES_TOLERANCE = 1e-9
+"""The largest difference allowed between a metric recomputed from saved outcomes and its
+committed value (as in ``scripts/rescore_probes.py``): the same arrays and the same code give
+the same numbers, so anything above it means other outcomes or other code."""
+
+
+def probe_outcomes_from_file(path: Path) -> ProbeOutcomes:
+    """The scored probes of a saved ``outcomes*.npz`` (plain arrays, nothing pickled)."""
+    with np.load(path, allow_pickle=False) as data:
+        return probe_outcomes_from_arrays({name: data[name] for name in data.files})
+
+
+def probe_outcomes_from_arrays(arrays: Mapping[str, np.ndarray]) -> ProbeOutcomes:
+    """The scored probes from the ``probe_*`` arrays the evaluation saves."""
+    blank = arrays.get("probe_yes_blank")
+    return ProbeOutcomes(
+        sample_ids=tuple(arrays["probe_sample_ids"].astype(str)),
+        findings=tuple(arrays["probe_findings"].astype(str)),
+        truth=arrays["probe_truth"].astype(bool),
+        yes=arrays["probe_yes"].astype(bool),
+        margin=arrays["probe_margin"].astype(float),
+        area=arrays["probe_area"].astype(float),
+        has_mask=arrays["probe_has_mask"].astype(bool),
+        yes_blank=None if blank is None else blank.astype(bool),
+    )
+
+
+@dataclass(frozen=True)
+class OutcomesCheck:
+    """What :func:`check_saved_outcomes` found for one split; no metric value is kept."""
+
+    split: str
+    compared: int
+    largest_difference: float
+    not_committed: int
+
+    def line(self) -> str:
+        """The printed line: counts and the largest difference only (test files)."""
+        extra = (f"; {self.not_committed} recomputed rows are not in the committed file"
+                 if self.not_committed else "")  # fmt: skip
+        return (f"{self.split}: {self.compared} rows compared, largest difference "
+                f"{self.largest_difference:.3g}{extra}")  # fmt: skip
+
+
+def check_saved_outcomes(config: Mapping[str, Any], run: RunContext, split: str) -> OutcomesCheck:
+    """Recompute the probe-suite rows of ``split`` from the run's saved outcomes file and
+    compare them with its committed results file (2026-12-06; the provenance check of the E10
+    re-pack: X1 recorded no hashes, but its results files are committed).
+
+    The rows are those :func:`probe_metrics` gives (clinical with the operating point at the
+    committed validation thresholds, small findings, rare findings, calibration, blank image,
+    as the settings enable them); the image-reliance, mask-audit and free-text rows need the
+    model and are not recomputed, nor is any ``*_seconds`` row. Stops
+    (:class:`~medcompress.config.ConfigError`) if nothing is shared with the committed file,
+    if the probe count differs, or if a difference is above :data:`OUTCOMES_TOLERANCE`. No
+    metric value is returned or printed.
+    """
+    import copy
+    import csv
+
+    from medcompress.config import ConfigError
+
+    if split not in RUN_FILES_BY_SPLIT:
+        raise ConfigError(f"unknown split {split!r}; use one of {sorted(RUN_FILES_BY_SPLIT)}")
+    config = copy.deepcopy(dict(config))
+    config.setdefault("evaluation", {})["split"] = split
+    settings = resolve_settings(config)
+    paths = config["paths"]
+    metrics_name, outcomes_name = RUN_FILES_BY_SPLIT[split]
+    outcomes = run.run_dir(paths["output_root"]) / outcomes_name
+    committed_path = run.run_dir(paths["results_root"]) / metrics_name
+    for path, what in ((outcomes, "saved outcomes"), (committed_path, "committed results")):
+        if not path.is_file():
+            raise ConfigError(f"no {what} at {path}")
+    thresholds = None
+    if split in TEST_SPLITS and "clinical" in settings.suites:
+        thresholds = validation_thresholds(Path(paths["results_root"]), run, settings.findings)
+    metrics, _ = probe_metrics(probe_outcomes_from_file(outcomes), settings, run.seed, thresholds)
+    with committed_path.open(encoding="utf-8", newline="") as handle:
+        committed = {r["metric"]: float(r["value"]) for r in csv.DictReader(handle) if r["value"]}
+    recomputed = {m.name: m.value for m in metrics
+                  if not math.isnan(m.value) and not m.name.endswith("_seconds")}  # fmt: skip
+    shared = sorted(set(recomputed) & set(committed))
+    if "n_probes_scored" not in shared:
+        raise ConfigError(f"{committed_path.name} and {outcomes_name} share no probe count: "
+                          "is it the run's results file?")  # fmt: skip
+    gaps = [abs(recomputed[name] - committed[name]) for name in shared]
+    found = OutcomesCheck(split, len(shared), max(gaps), len(set(recomputed) - set(committed)))
+    if found.largest_difference > OUTCOMES_TOLERANCE:
+        raise ConfigError(f"{outcomes} does not reproduce {committed_path}: {found.line()} "
+                          f"(above {OUTCOMES_TOLERANCE:g})")  # fmt: skip
+    return found
 
 
 def run_evaluation(

@@ -57,7 +57,12 @@ One cell (**Save Version -> Save & Run All**):
 %%bash
 set -euo pipefail
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # (smoke_cards.py moves them
@@ -117,7 +122,12 @@ footprints use the shortened protocol). Estimate: about 40 min.
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -148,7 +158,12 @@ check it reads first. Soheil's account, Kaggle T4 x2, Internet on; attach `medco
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -183,6 +198,16 @@ or setting (exit code 4): the agent reads the log and decides. A FAIL keeps the 
 until the agent fixes it and RC-SMOKE passes again for it. The peaks are the planning numbers
 for the real runs (the real evaluation and benchmark use more images, so their activations are
 larger; the weights and the GPTQ buffers are the same).
+
+**What the smoke does not test (2026-12-06, after Z1 of 2026-12-05).** The smoke runs each job's stage scripts
+directly (`scripts/smoke_cards.py`), never `run_card.py`, so the card's own input check before
+step 1 is outside it. Its jobs also read mostly what the same smoke session made (S0's E10Q job
+read the E10 adapter of its own E10 job: no attached bundle, no check), so a hand-off made on
+another account under another config is not exercised either. Z1 (RC-E10Q at b82fbf9) stopped
+on exactly that: the card checked E10's attached adapter (the 2B) against `base.yaml` (the 3B).
+This class of failure is guarded by `tests/test_handoff_readers.py` instead: for every runnable
+card that reads a hand-off, a manifest as its writer records it must pass the configs of the
+card's steps, and the same manifest with the other student must be refused.
 
 ## 6. Run report
 

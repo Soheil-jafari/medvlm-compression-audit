@@ -61,7 +61,12 @@ One cell (Kaggle settings and inputs of section 2b; **Save Version -> Save & Run
 %%bash
 SEED=0   # this session's seed: 0, 1 or 2 (section 2b says who runs which)
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -132,3 +137,41 @@ search footprint (6,063,998,624) and benchmark peak (6,063,672,992) equal E6 B2'
 decoder layer has the same size (77,076,992 parameters): 10 whole layers give one footprint,
 whichever they are. Hand-off `A6_seed0_layers_only_outcomes` (dataset `a6-layers-b2-seed0`).
 Report `docs/runs/reports/run_report_RC-A6_seed0_layers_only.md`.
+
+**Repeat-run check (2026-12-03; not committed as a result).** Amir's P9 ran a second time, by
+mistake in place of P1: 2026-12-01 19:47 UTC at 45884b9 (the first run: 2026-11-30 at cdb962e),
+another Kaggle session. Compared with the committed files: `metrics.csv` 134 rows, identical
+except `recovery_seconds` and `evaluation_seconds`, so the unit choice (`removed_layers`,
+`removed_kv_groups`, `removed_channel_groups`), the footprint and every validation quality metric
+reproduced exactly; `efficiency.csv` 13 rows, the footprint and peak memory identical, only the
+timing rows differ (`benchmark_seconds`, cold and warm latency, throughput, energy per sample);
+both test files 119 rows each, identical except `evaluation_seconds` (compared by key and
+equality only; no test number read). The rerun's files stay out of the repo; the committed run
+stands. Recorded in the methods text (`paper/sections/03_method.tex`, Repeatability). P1 is still
+to rerun.
+
+**P10: A6 heads and channels at B2, seed 0 (commit a6741a3, account 3, 2026-12-05; received
+2026-12-07, committed unchanged, SHA-256 checked; no test number read).** All steps ok: run 241.8
+min, test 29.9 min, unfiltered test 47.7 min. 15 files: `results/A6/heads_channels/nobudget/seed0/`
+(unit scores 3,168 rows, unit effects 9,504 rows, with their settings; `metrics.csv` 4 rows) and
+`results/A6/heads_channels/B2/seed0/` (`metrics.csv` 134 rows; both test files 119 rows).
+
+- **884 units, no whole layer:** 873 MLP channel groups (layers 2-34) and 11 KV groups (one in each
+  of layers 3, 5, 7, 9, 10, 15, 19, 25, 27, 29, 32); nothing in a protected layer; parameters
+  3,754,622,976 to 3,016,149,248.
+- **Against E7 B2** (885 units: 874 channel groups and 11 KV groups, no whole layer): all 884 of
+  P10's units are in E7 B2's set; E7 B2 removes one more channel group (layer 31, group 40). E7's
+  criterion removed no whole layer at B2, so restricting it to heads and channels changes its B2
+  removal by one channel group: at B2 this ablation is close to a repeat of E7 and separates
+  little (read from the committed `removal.json` files; no result read).
+- **Budget:** inside the band (`budget_within_tolerance` 1). Benchmark peak 6,131,622,560, 594,616
+  bytes under target x 1.03: no flag.
+- The shared recovery fingerprint a4c937ef3607ccad; level check -0.08 %; skipped updates 22, 30,
+  58, 106 and 117, all non-finite (no scale-only skip). Hand-off `A6_seed0_heads_channels_outcomes`;
+  the cell could not save the dataset (no Kaggle login), so `a6-heads-b2-seed0` was saved by hand
+  (research lead). No decoded test answers (as P7; research lead, 2026-12-07). Report
+  `docs/runs/reports/run_report_RC-A6_seed0_heads_channels.md`.
+
+**Ablation table (research lead, 2026-12-07).** The A6 heads-and-channels row is labelled "nearly
+repeats E7" (`report.NEAR_REPEATS_OF_E7`) and the results text says so: at B2 it removes 884 of E7's
+885 units (seed 0).

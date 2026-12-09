@@ -725,6 +725,285 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-09 (research lead and agent; results recorded, no pre-registered setting changed).**
+  F0, the follow-up's memory smoke on the E2 reference, passed on one T4 (training peak
+  12,171,885,568 bytes, 78% of the GPU; reload check passed; 20.8 s per update); the step-10 loss
+  shows the Huber term logged but not added (margin coefficient 0, checked in `fbr.py`). F2-F9
+  go ahead as planned: F2 Soheil, F3-F5 Amir after his chained notebooks, F6 account 3, F7-F9
+  account 3 after F1. PS1, PC1, PC2 and PS2 ran with every pass at exit 0; their validation
+  checks reproduce the committed rows (largest difference 0); PC1's and PC2's datasets are
+  re-saved on CPU (no Secrets on account 3). `e7-b1-seed0` and `e7-b3-seed0` hold both bundles
+  each (PS1's input check). Card notes only; nothing committed from Kaggle.
+- **2026-12-08 (research lead and agent; E5R's test outcomes, option (a); no pre-registered
+  setting changed).** E5R's two test outcome files are re-packed from the output of the notebook
+  version that ran RC-EX1 section 3c, as X1b re-packed E10's: downloaded with `kaggle kernels
+  output` (only `outputs/E5R/B2/seed0/`), checked against the committed `metrics_test.csv` and
+  `metrics_test_unfiltered.csv` with `check_outcomes.py` (counts and the largest difference
+  only), exported as an outcomes hand-off of the test files only and saved as
+  `e5r-b2-test-outcomes` (cell X3c, completion page). E7U the same (`e7u-b2-test-outcomes`). The
+  rerun of the two test passes from `g2-b2-seed0-pruned-s5` (option (b), about 1.4 h) only if the
+  version cannot be found. The test files only, since PC1 makes E5R's validation file and two
+  different copies of one run's file stop RC-EX1's analysis. The check script's test now also
+  runs E5R and E7U at B2 with their own configs and exports and verifies the hand-off. No record
+  names the account that ran section 3c. Recorded from the lead's message: X1b saved
+  (`e10-seed0-outcomes`; its check 92 rows each, largest difference 0) and PS2's dataset
+  (`ex1-passes-soheil-e10`, re-saved on CPU).
+- **2026-12-08 (research lead and agent; chained notebooks reviewed; plan corrections; no
+  pre-registered setting changed).** Amir runs his five rows as two chained notebooks written by
+  the research lead (E8-B1 then E8-B3; PA1, PA2, PA3), each row with its own folders, path
+  roots, `--from` list (the hand-offs inside its own datasets), zip and dataset, a time check per
+  row, and a failed row not stopping the next. Review against the code: one fault, fixed in
+  notebook A: `collect_results` copies every changed results file of the clone, so E8-B1's results
+  would have reached E8-B3's zip and report; each row now starts from the clone's committed state.
+  A hard stop 10 min before the 12 h was added to notebook A. Notebook B is right as written.
+  The pattern is the chained option for the other accounts' rows (completion page, section 6).
+  Plan corrections (research lead): `g2-b2-seed0-pruned-s2b` does not exist (`-s2` holds E5
+  Taylor and E6); owners from the logs' input paths (`-s1a`, `-s1b`, `-s4`, `-s5b`
+  soheiljafarifard; `-s2`, `-s5` alexbd79); `e5r-b2-test-outcomes` never seen, so PC1 runs
+  without it and E5R's test outcomes are in no recorded dataset (what is needed is listed; the
+  research lead decides); `e7-b1-seed0` did not exist and is rebuilt from G9's notebook version;
+  rule: one notebook per run (team setup, section 4).
+- **2026-12-08 (research lead and agent; E4 T2's failure fixed; T2 the long session; X1b; cell
+  (3g) committed; no pre-registered setting changed).** E4 T2 (at b3947b1) stopped before
+  training with exit code 5: `run_card.py` attaches every hand-off before step 1 and copies a
+  `resume` hand-off (training writes into it); each step then attached it again with `--from`
+  and refused the copy. Both attaches date from 2026-10-16, so no card had resumed from an
+  attached resume hand-off on Kaggle (T1 started without one; the phase-B smoke did not attach
+  one). Fix (`bundles.attach_handoff`, the agent's design): a step does not copy a `resume`
+  hand-off that the card attached in the same session (its token in `VERIFIED_ENV`, which only
+  `run_card.py` sets, after its own attach); it still verifies and checks it. Training starts
+  from the card's copy; the steps after a finished training do not bring back the state it
+  removed; a resume state advanced by training is never overwritten; anything at the resume path
+  when the card attaches still stops the card; linked kinds and steps run on their own are
+  unchanged (`tests/test_resume_attach.py`). Cards that can take a `resume` hand-off: RC-E4 (its
+  need; affected, T2); RC-E1, RC-E2 and RC-E10 (their training step's resume state is selected
+  with the adapter; the same failure would have stopped them, but no card exports one for them
+  and none was attached); no other card selects one (RC-R1's resumed sessions attach outcomes,
+  which are linked; RC-B0 reads only E2's adapter; the pruning and FBR recoveries keep a resume
+  state but no card reads it as a hand-off). T2 reruns on the fix as the long session
+  (`MEDCOMPRESS_STOP_AFTER_HOURS=9.5`, attach only `e4-seed0-s1`, save `e4-seed0-s2`), then a
+  final session (`e4-seed0-s3`). X1b: the outcome check passed (92 rows compared in each test
+  split, largest difference 0) and the hand-off verified; the save failed for want of the
+  Secrets and is rerun with them, no code change. Cell (3g)'s zip committed unchanged
+  (`results/exploratory/native_readout_val/`, the check's `native_*.csv`); the RC-EX1 card
+  records that UC is uninformative in the native format already in E2 (yes-rate 1.000), so a
+  compression effect on UC is measurable only at the operating point, and E6's native collapse
+  on oesophagitis.
+- **2026-12-07 (research lead; abcfa39 and 6a11d3b accepted; the reload tolerance approved; the
+  schedule and E4 changes).** The follow-up's reload tolerance (0.05 on the yes-minus-no margin,
+  the same non-finite probes on both sides, NaN fails; decision file 16.4) is **approved by the
+  research lead**, before F0 runs. The A6 heads-and-channels row of the ablation table and the
+  results text say plainly that at B2 it nearly repeats E7 (884 of E7's 885 units, seed 0).
+  Schedule: E8 B1 and B3 with decoding go to Amir after PS2's summary (Soheil shares
+  `e7-b1-seed0` and `e7-b3-seed0` with him); Soheil shares `fbr-e2-margins-v2` with Amir and
+  `alexbd79`; F1 runs on account 3 now (CPU), alongside cell (3g); Soheil's order is PS2 with E4
+  T2, then F0, then T3. E4 runs with `MEDCOMPRESS_STOP_AFTER_HOURS=9.5` from T3 on (not part of
+  the recipe's fingerprint, so the recipe is unchanged); T3 saves `e4-seed0-s3`, then the final
+  session. E4's skipped-update numbers come from `progress.json` of `e4-seed0-s2` after T2.
+- **2026-12-07 (agent; the FBR follow-up's code, after the confirmation of 2026-12-07 was
+  committed; no pre-registered setting changed).** `compression/fbr_followup.py`,
+  `scripts/fbr_followup.py`, `scripts/fbr_rebuild_check.py` with their tests: the E2 path (E5's
+  recovery section, no rebuild), the test evaluation with thresholds fitted on all of validation
+  and applied unchanged, the adapter hand-off with its reload check (tolerance 0.05 on the
+  validation margins, set by the agent; the merged model as the fallback), exported before any
+  test, and the CPU rebuild check for E6, E5R and E7U. A model with rows is refused; a test whose
+  rows exist is not scored again. The pilot's code is unchanged. Decision file section 16.4; the
+  cells (F0 smoke, F1 rebuild check, F2-F9 one model per notebook) in
+  `docs/runs/SESSIONS_2026-12-06_seed0_completion.md` section 5, with the plan corrected (P7,
+  P10, V-A, V-B off; E8 B1 / B3 decode in the same session after PS2; E4 about 19 more GPU h).
+- **2026-12-07 (research lead; the FBR gate passed; sampling-only goes forward; the follow-up
+  confirmed; pre-registration section 10, confirmation of 2026-12-07, committed before any
+  follow-up code).** The gate outputs (RC-FBR cell (v-b)) committed unchanged, SHA-256 checked, in
+  `results/exploratory/fbr/` (`PILOT.md`, `folds.csv`, `pilot_gate.csv`, `pilot_verdict.csv`,
+  `pilot_report.csv`, `pilot_mask_audit.csv`, `pilot_mask_audit_sensitivity.csv`,
+  `fbr_gate.txt`); validation only. E5 magnitude and E5 activation pass every item; all four runs
+  pass, decidable, nothing missing. FBR minus sampling-only on delta R (E5 activation) [-30.2,
+  -10.8] points, wholly below 0: sampling-only carried forward (a fortiori, decision file 15.1);
+  its row passes every item (the extra condition). Mask-audit sensitivity: 1 probe dropped, none
+  not evaluable; report only. Stated plainly: this departs from the study's section 10 wording
+  ("FBR is applied to every B2 pruning arm"), and the reading was written after the
+  full-validation rows had been seen. FBR's own results stay pilot findings. The follow-up is
+  confirmed with margin coefficient 0: the 7 B2 pruning arms and the E2 reference, seed 0,
+  exploratory, the recovery data as a second factor; each model evaluated once on each test with
+  thresholds fitted on all of validation; adapter hand-offs with a reload check. Decision file
+  section 16.
+- **2026-12-07 (research lead; P7, P10 and E4 T1 committed; cell (v-a) recorded; plan
+  corrections).** P7 (A5 logprob_drop B2) and P10 (A6 heads and channels B2), account 3,
+  2026-12-05, a6741a3: committed unchanged, SHA-256 checked, no test number read; both benchmark
+  peaks inside target x 1.03 (9,405,624 and 594,616 bytes under), no flag; level check -0.08 %;
+  no scale-only skip (5 non-finite each). The datasets `a5-logprob-b2-seed0` and
+  `a6-heads-b2-seed0` were saved by hand (no Kaggle login in the cell). Their decoding option is
+  gone: the models were not kept, so neither arm has decoded test answers unless rerun. P10's 884
+  units are all in E7 B2's 885 (E7 B2 removes no whole layer at B2), so at B2 the heads-and-channels
+  ablation is close to a repeat of E7 (RC-A6 card). E4 T1 (Soheil, 2026-12-05, a6741a3): paused
+  at update 113 of 625 as expected, `e4-seed0-s1`; `environment.json` and the report committed.
+  E4's skipped updates: at least 8 of 9 for the loss scale alone, in updates 1-25 (addendum of
+  2026-12-07 to the note of 2026-11-26; the update numbers are in the resume state's
+  `progress.json`, to be added); no rule limits them. E4's pace is about 2 min per update (the QAT
+  weight is built twice per micro-batch since the memory fix of 2026-11-13); the corrected
+  estimate is about 19 more GPU h, about 5 training sessions and the final one at 3.8 h, fewer
+  at about 9.5 h per session; the state is saved every 50 updates and on pause, but a crash or
+  timeout exports nothing (RC-E4 card). Cell (v-a) (Soheil, 2026-12-05): largest difference 0 in
+  all three (113, 98, 113 rows); `fbr-registered-val-outcomes` saved; the extra attached E1 and E0
+  adapters were verified but never read and change nothing. Plan: P7, P10, V-A and V-B are done
+  and off the plan; E8 B1 and B3 decode their test answers in the same session (research lead),
+  after PS2's summary shows decoding works on Kaggle.
+- **2026-12-06 (research lead; Z1 and P6b committed; E0 on RC-C1's list confirmed; the
+  remaining seed-0 runs planned).** (1) E0 on RC-C1's list (the secondary rows, `E2_vs_E0`
+  next to the E3-E8 flips; the agent's addition of 2026-12-06) is **confirmed by the research
+  lead on 2026-12-06**: RC-C1 stops if `r1-e0-test-outcomes` is not attached. (2) Z1 (RC-E10Q,
+  Amir) and P6b (A4 n256 at B2, Amir) committed unchanged, SHA-256 checked, no test number read.
+  P6b's benchmark peak is 59,576 bytes under target x 1.03 (no flag); no scale-only skip (its 5
+  skipped updates are non-finite); RC-A4's pass criteria all met for seed 0. (3) Open: Z1's report
+  names b82fbf9, whose card check refuses E10's adapter deterministically (it did on 2026-12-05);
+  the report's commit is HEAD only, and ceabefc reached GitHub at 00:18:31 UTC, 66 minutes before
+  Z1 started. So Z1's clone predates the fix and its files or the attached adapter differed from
+  the refused attempt's; the log cannot tell which (RC-E10Q card, Z1 note). The steps run the same
+  code at both commits. Amir is asked for the notebook's `commit:` line and what was rerun. (4)
+  The runs still needed before RC-C1 and RC-EX1 can run completely at seed 0 are planned by
+  account with their cells in `docs/runs/SESSIONS_2026-12-06_seed0_completion.md`: E8 at B1 and
+  B3 must run (research lead), Soheil's or Amir's once `e7-b1-seed0` / `e7-b3-seed0` are shared
+  with him. Found while planning: decoding test answers (RC-EX1 section 3e) needs the saved
+  model, which the B1 / B3 grid of E5 and E6, the A-series and E8 at B1 and B3 do not keep; those
+  arms get no decoded test answers unless rerun, or decoded in their own session (E8 B1 / B3,
+  P7, P10, E4's last session, not run yet), which waits for the research lead. No rule, metric,
+  threshold or weight changed.
+- **2026-12-06 (research lead): RC-C1 stops on a missing arm; the E10 re-pack is checked
+  against the committed test rows.** Not a rule change (no pre-registered metric, rule,
+  threshold or weight is touched; no result read). (1) Stage 09 left out an arm without seed-0
+  test outcomes without a note. It now stops before computing anything (exit 5, "input check
+  failed") if any arm on RC-C1's list lacks `outcomes_test.npz` or
+  `outcomes_test_unfiltered.npz` at seed 0, naming each missing arm, the missing files and the
+  dataset to attach. The list is the 27 arms stage 09 already read, as registered (E2 and every
+  E3-E8 variant and budget, section 11, with E3 `awq_w4` from the amendment of 2026-11-20; A1 at
+  B2, amendment of 2026-11-08; E10, item 14.3; E10Q, clarification of 2026-11-14), plus E0 (the
+  secondary rows; the agent's addition, confirmed by the research lead on 2026-12-06), 28 in all, kept
+  once in `src/medcompress/comparison_arms.py`; the card's needs text is built from it
+  and `tests/test_compared_arms.py` checks it against the registry, the needs text and the table
+  in RC-C1 section 2a. There is no option to skip an arm: an arm that cannot be had needs the
+  research lead's decision, recorded here first. Main-tier seeds 1 and 2 (not run, the futility
+  stop) stay as before: read at seed 0 and listed under `incomplete`. Missing today, by the
+  committed results: E4 (T1-T4 running), E8 at B1 and B3 (planned, not run), E10Q (Z1) and E10's
+  hand-off (X1b). `run_stage` now reports a missing input (`InputNotFound`) with exit 5 instead
+  of 4. (2) `scripts/check_outcomes.py` (CPU) recomputes a run's probe-suite rows (clinical
+  with the operating point at the committed validation thresholds, small findings, rare
+  findings, calibration, blank image, as the settings enable them) from its saved test
+  outcomes and compares them with its committed `metrics_test.csv` and
+  `metrics_test_unfiltered.csv`; it prints the number of rows compared and the largest
+  difference only, and stops above 1e-9 (the tolerance of `scripts/rescore_probes.py`). The
+  image-reliance, mask-audit and free-text rows need the model and are not recomputed. The
+  evaluation's probe-suite code moved into `runner.probe_metrics` unchanged, so the check and the
+  evaluation share it. The re-pack cell X1b runs it before writing `E10_seed0_outcomes`.
+- **2026-12-06 (research lead asked for the card-level fix; the outcomes rule, the agent's
+  proposal, was confirmed by the research lead on 2026-12-06): the card's input check uses the
+  configs of the steps that read each hand-off.** Z1 (RC-E10Q at b82fbf9, 2026-12-05) stopped before step 1: `run_card.py` checked every
+  attached hand-off against `base.yaml` (the 3B student), and E10's adapter records the 2B. Not
+  a rule change (no pre-registered metric, rule, threshold or weight is touched; no result
+  read): the input check is code. The rule now: before step 1 the card checks each selected
+  hand-off against the config of every step that takes inputs, as that step's script resolves
+  it (`--config`, else `--exp`'s experiment config, else `base.yaml`, with the step's `-o`
+  overrides); every step gets every selected hand-off with `--from` and checks it the same
+  way, so the card refuses what a step would refuse (every step script that can receive a
+  hand-off resolves its config through `resolve_config`). Files are verified once; links
+  still go to the session's path roots. Outcomes of a student run compare the student and its
+  revision with the config the repository pins for the run that wrote them (the manifest's
+  experiment; a config that cannot be read stops the check), and every other setting with the
+  reader's: RC-C1's `09_compare_arms.py` reads every arm's outcomes under `base.yaml` and
+  would have refused E10's and E10Q's in the same way. It loosens one case, harmless: a 2B
+  reader now accepts a 3B run's outcomes, as a 3B reader accepts the 2B's. Strict as before: a 3B hand-off under
+  E10's or E10Q's name and a 2B hand-off under a 3B run's name are refused (tested per card).
+  Every 3B card's steps resolve base.yaml's student, so their student check is unchanged; the
+  card now also compares `training.data_subset` where a step's config sets it (E1, E2, E4 and
+  E10 readers), which the steps already did, so nothing new is refused. The check of b82fbf9,
+  rerun over every card's plan, refused only E10's adapter and resume state (RC-E10), E10's
+  adapter and E10Q's quantized hand-off (RC-E10Q) and E10's and E10Q's outcomes (RC-C1). Before
+  the fix the same refusal would also have hit a resumed RC-E10 (its adapter and resume state) and
+  a resumed RC-E10Q (its quantized hand-off). The smoke runs stage scripts directly and reads
+  mostly its own session's outputs, so this class is outside it (recorded in the RC-SMOKE card);
+  `tests/test_handoff_readers.py` covers every card that reads a hand-off. Open for RC-C1: X1's
+  `e10-test-outcomes` was saved from the raw outputs folder, not as a card hand-off. From the
+  code (2026-12-06): it holds `outputs/E10/nobudget/seed0/outcomes_test.npz` and
+  `outcomes_test_unfiltered.npz` and no `bundle_manifest.json` (stage 06 and `save_dataset.py`
+  write none), so `find_handoffs` does not list it and RC-C1 cannot attach it; and
+  `09_compare_arms.py` leaves out an arm without seed-0 outcomes without a note. To be
+  re-packaged on CPU as the hand-off `E10_seed0_outcomes` (`scripts/handoff.py export --kind
+  outcomes --exp E10 --seed 0` with the output root set to X1's folder); no GPU rerun.
+- **2026-12-05 (research lead; five phase-B runs committed: P1, P4, P8, G7, X1).** Committed
+  unchanged, SHA-256 checked, no test number read. P1 is the A1 run at commit 0796190; the
+  earlier `a1-b2-seed0` dataset (P9's hand-off by mistake) was deleted and replaced. P8's (A5 kl
+  B2) stage-07 benchmark peak is 34,120 bytes (0.0006 %) above target x 1.03 and its search
+  footprint inside the band: kept and flagged with the dagger (note of 2026-11-28); the
+  ablation table now carries the dagger for a flagged arm, as the main and appendix tables do.
+  Scale-only skips (note of 2026-11-26, addendum of 2026-12-05): P8 update 6; G7 (E6 B1)
+  updates 1 and 2. A5 kl scores only the exactly scored unit types (layers and KV groups;
+  clarification of 2026-11-13) and removed 9 whole layers and 9 KV groups, so it differs from
+  E7 (874 channel groups, 11 KV groups at B2) in unit types as well as in its damage measure;
+  stated in the A5 card and the methods. No rule, metric, threshold or weight changed.
+- **2026-12-05 (research lead; the FBR gate report's audit sensitivity version, before cell
+  (v-b) runs).** Not a new rule: the note of 2026-11-25 (`docs/decisions/audit_nonfinite_
+  2026-11-25.md`, "Related paths checked") applies to the FBR pilot's audit, and the gate report
+  now carries it out beside the as-written audit: the union over the gate's arms (4 pilot
+  models, 3 registered recoveries) of audit probes with a non-finite original or masked
+  margin is dropped for every arm; flip rates, flip effect, paired margin changes and margin
+  effect recomputed with the same image-cluster bootstrap (10,000 resamples, seed 0); per arm
+  its own non-finite counts and how many the as-written version counted as flips; an arm
+  without audit margins is reported as not evaluable. Report only: the verdict and the recipe
+  reading of section 15.1 do not change (tested). Written without any pilot number.
+- **2026-12-03 (research lead; second amendment to the FBR study, committed before the gate
+  runs).** Applies only if the gate passes. The reading of the FBR-minus-control interval on
+  delta R is fixed for every case (contains 0 or wholly below 0: sampling-only; wholly above 0:
+  FBR), with the carried recipe's own row required to pass every gate item; carrying
+  sampling-only forward departs from the study's section 10 and is chosen after the pilot's
+  full-validation rows were seen. Required E2 + recipe reference (LoRA on the unpruned E2, a
+  memory smoke first); the recipe on the 7 B2 arms plus E2, thresholds from all of validation,
+  each tested once, every model saved as a hand-off for PolypGen; a CPU rebuild check for E6,
+  E5R and E7U; the framing (a second factor; the probe-task and format confounds). The
+  registered arms' validation outcomes come from RC-FBR cell (v-a), not the old RC-G2 outputs
+  and not the probe-answer margins. Follow-up code waits for the research lead's confirmation
+  after the gate. Pre-registration section 10; `docs/decisions/fbr_study_2026-11-22.md`,
+  section 15.
+- **2026-12-03 (agent; FBR pilot results and the gate's inputs, no setting changed).** The four
+  FBR pilot runs (cell (iv); validation only) committed unchanged (SHA-256 checked):
+  `fbr_metrics.csv` and `training.json` per arm; 157 updates, 154 effective in every arm (35,
+  47, 92 skipped, the same in FBR and the control); scale-only retries listed in the card. The
+  logs' `folds: 2` is the input check's fixed setting, not the gate's fold decision; from the
+  validation label counts the gate's rule gives 3 folds (card, cell (iv)). The locked gate needs
+  per-probe arrays the zips do not hold, and the registered recoveries' validation outcomes,
+  which no known dataset holds: RC-FBR cell (v-a) scores them again if the RC-G2 outputs were
+  not kept, and cell (v-b) runs the gate as written. The gate's per-finding report also carries
+  the native-format readout (reported only, never a gate input; note of 2026-11-25). The second
+  amendment is drafted for the research lead and not committed. P9's accidental second run
+  (RC-A6 layers_only, 2026-12-01, at 45884b9) reproduced every quality metric, the unit choice
+  and the footprint of the committed run (only timings differ); recorded as a repeat-run check
+  in the card and the methods text, not committed as a result.
+- **2026-12-03 (agent; results and infrastructure, no setting changed).** Committed unchanged
+  (SHA-256 checked, no test number read): G5 (E5 Taylor B1: k = 12, 396 channel groups, the
+  lowest Taylor scores per layer; inside the band; the E5 grid of seed 0 complete) and P5 (A4 n64
+  B2: 885 units from its own 64-image scores; inside the band). Neither has a scale-only skip.
+  P6a's n256 scores committed the same day (3,204 units on 256 images; settings equal to P5's
+  but the size), and P6b reuses them (fingerprint checked). The Kaggle cells retry `git clone` three times (30 s apart) and stop with a clear
+  line (P1 lost a session to a GitHub 504); RC-EX1 cell (3f)'s stray quote fixed (it had stopped
+  the cell before its zip). The native readout on validation: `scripts/native_readout_val.py`,
+  RC-EX1 cell (3g).
+- **2026-12-02 (research lead; recorded 2026-12-03; addition to the note of 2026-11-25, before
+  the native readout is computed on anything).** The presence-question check passed (candidate
+  0.4 % unparsed on 4,531 presence answers). Final parser: `no_word` -> no; `evidence_or_yes`,
+  `count_noun`, `noun_present` and the new `presence_of` -> yes (the last three only without a
+  negation word in the first clause); the six candidate rules without a match dropped.
+  `presence_of` comes from training answers only (the 50 unparsed generic presence answers, all
+  "presence of ...", all affirmative). Limitation recorded: the presence set holds polyp questions
+  only, so the rare findings' coverage rests on the generic presence answers. Readout unblocked;
+  first on FBR cell (i)'s validation answers. Pre-registered metrics and parser unchanged.
+  `docs/decisions/native_readout_2026-11-25.md`.
+- **2026-12-01 (agent; no setting changed).** RC-FBR cell (iii-b) passed: the diagnosis trial
+  logged `scale_overflow, pair_gradient` on updates 1-5 (the cause confirmed); the margin cache
+  replaced 4 probes (updates 39, 40, 63, 86; schedule `f2209e77fd79f33c`); the fixed trial had 20
+  of 20 updates effective, update 1 retried twice for `probe_gradient` (a term the control has
+  too); 21.6 s per update. The pilot (cell (iv)) can run. `save_dataset.py`: Kaggle answers 403
+  for a name that does not exist, so a 403 reads as "not visible" only after an authenticated call
+  (the user's dataset list); Kaggle's refusal of an existing name stays the guard and is reported
+  as such; a `KAGGLE_API_TOKEN` login is accepted; the cells pin the client at 2.2.5 (2.0.2 has
+  the same signatures for every call used).
 - **2026-11-30 (agent; results, no setting changed).** Committed unchanged (SHA-256 checked, no
   test number read): G2 (E5 magnitude B3: on G4's numbers, flagged; scale-only skips 1, 2, 5), P2
   (A2 B2: 881 units), P3 (A3 B2: 419 units, 5 whole layers holding 52.2 % of the removed

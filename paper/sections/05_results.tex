@@ -73,10 +73,14 @@
 \subsection{Ablations}
 % TODO: A1-A6 at B2.
 \todo{ablations}
+At \expid{B2}, the heads-and-channels ablation (\expid{A6}) nearly repeats \expid{E7}: it
+removes 884 of the 885 units \expid{E7} removes (seed 0), because \expid{E7} removes no whole
+layer at this budget, so at \expid{B2} it separates little from \expid{E7}.
 
 \begin{table}[t]
   \centering
-  \caption{Criterion ablations at \expid{B2}.}
+  \caption{Criterion ablations at \expid{B2}. ``Nearly repeats E7'': the arm's removal at
+  \expid{B2} is 884 of \expid{E7}'s 885 units (seed 0).}
   \label{tab:ablations}
   \input{tables/ablations}
 \end{table}

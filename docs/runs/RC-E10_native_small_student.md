@@ -83,7 +83,12 @@ CPU notebook (Internet on, `e0-teacher-cache` attached):
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
@@ -105,7 +110,12 @@ and `e0-teacher-cache`. Save Version -> Save & Run All:
 %%bash
 set -euo pipefail
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
@@ -179,3 +189,13 @@ Reported by Soheil on 2026-11-14 (run on account 3). All steps ok.
   (uploaded on 2026-11-15 from the RC-E10 version's output: Kaggle attaches only a notebook's
   latest version).
 - Anything unusual: nothing reported.
+
+**X1: E10's test evaluation (session page cell X1; received 2026-12-05, committed unchanged,
+SHA-256 checked; no test number read).** Both splits written: `results/E10/nobudget/seed0/
+metrics_test.csv` and `metrics_test_unfiltered.csv`, 120 rows each (the non-finite drop list
+applied as for every arm). Outcomes saved as `e10-test-outcomes` (`DATASET OK`). The committed
+validation and benchmark were not measured again. The code commit is not in the log.
+`e10-test-outcomes` is the raw outputs folder, with no `bundle_manifest.json`, so RC-C1 cannot
+attach it (2026-12-06). Session cell X1b (CPU) checks its two test files against the committed
+rows (`scripts/check_outcomes.py`: counts and the largest difference only) and re-packs them as
+the outcomes hand-off `E10_seed0_outcomes`, saved as `e10-seed0-outcomes`.

@@ -51,7 +51,7 @@ updates, a validation pass 0.53 h, model loads a few minutes); cell (iii) measur
 | (i) CPU diagnostic | any (CPU) | the outcome datasets and the probe-answer datasets | minutes | send `fbr_diagnostic.zip` |
 | (ii) E2 margins + diagnosis | Soheil | `medcompress-data`, `e2-seed0-adapter` | about 0.6 h (the margins, then 942 probes decoded up to 8 tokens and 20 answers up to 32) | `/kaggle/working/fbr_margins/` as `fbr-e2-margins`; send `fbr_e2_diagnosis.json` and the log |
 | (iii) smoke + trial | Soheil | `medcompress-data`, `e2-seed0-adapter`, `e0-teacher-cache`, `fbr-e2-margins` | about 0.8 h | send the log and `trial.json` |
-| (iii-b) trial again after the fixes of 2026-11-26 | Soheil | `medcompress-data`, `e2-seed0-adapter`, `e0-teacher-cache`, `fbr-e2-margins` | about 1 h | `/kaggle/working/fbr_margins_v2/` as `fbr-e2-margins-v2`; send the four logs and both `trial.json` |
+| (iii-b) trial again after the fixes of 2026-11-26 (**passed 2026-12-01**) | Soheil | `medcompress-data`, `e2-seed0-adapter`, `e0-teacher-cache`, `fbr-e2-margins` | about 1 h | `/kaggle/working/fbr_margins_v2/` as `fbr-e2-margins-v2`; send the four logs and both `trial.json` |
 | (iv) pilot, one notebook per arm | Soheil (E5 magnitude), account 3 (E5 activation), Amir (E7), any (sampling-only on E5 activation) | as (iii), with `fbr-e2-margins-v2` in place of `fbr-e2-margins` | about 2 h per arm (training about 0.91 h from the trial, validation 0.53 h, probe answers 0.15 h, setup), 4 arms about 8-9 h | `/kaggle/working/outputs/fbr/` as `fbr-pilot-<label>`; send `results_to_commit/` |
 
 Total by estimate about 13-14 T4 hours (with up to 1.8 h more where a registered validation pass
@@ -67,8 +67,9 @@ question of that note.
 
 **Done 2026-11-29 (account 3, dataset `fbr-probe-answers-acc3`):** all 8 models on validation, 681
 probes each, stage-06 peak 7.28 GiB; the 3 audit-only reruns match the committed `metrics.csv`
-exactly. The native readout waits for the final parser (addition of 2026-11-29 to the note of
-2026-11-25); the CPU diagnostic writes the first-token table meanwhile.
+exactly. The native readout waited for the final parser (addition of 2026-11-29 to the note of
+2026-11-25); the parser is recorded (addition of 2026-12-02), and the readout of these answers is
+RC-EX1 cell (3g) (CPU, account 3). The pilot's reported-only native item uses the same parser.
 
 One cell per account, with the lines of the arms whose datasets that account holds (E2 in one
 of them). The audit-only lines are for the three pilot arms (their validation outcomes predate the
@@ -77,7 +78,12 @@ audit margins).
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -117,7 +123,12 @@ The CPU diagnostic (a CPU notebook; attach the validation outcome datasets and e
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
@@ -143,7 +154,12 @@ unparsed count by label; 10 full answers each to positive and negative probes. I
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -176,7 +192,12 @@ results copy; the trial rebuilds E5 magnitude and times 20 real updates.
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -238,7 +259,12 @@ the smoke about 10 min, setup). Attach `medcompress-data`, `e2-seed0-adapter`,
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -253,6 +279,7 @@ except metadata.PackageNotFoundError:
 sys.exit(0 if version >= (0, 16) else 1)
 PY
 pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
 python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
 python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
 DATA=$(python scripts/find_inputs.py data) || exit 1
@@ -292,15 +319,64 @@ for the loss scale alone, the margin cache ends with no non-finite margin, and t
 its validation pass and `pilot inputs checked` and exits 0. A pilot refuses a margin cache
 with a non-finite margin on the schedule (the first cache serves the diagnosis trial only).
 
+**(iii-b) passed (2026-12-01, at cdb962e; logs received, not committed).** (1) The diagnosis
+trial with the first formula skipped updates 1-5, each `scale_overflow, pair_gradient`, scale
+65,536 -> 2,048: the cause of section 14 confirmed. (2) The margin cache again: 4 non-finite E2
+margins in round 1 (updates 39, 40, 63, 86), replaced; 0 in round 2; schedule `f2209e77fd79f33c`
+(942 probes, 157 updates); saved as `fbr-e2-margins-v2`. (3) The fixed trial: 20 of 20 updates
+effective, none skipped; update 1 retried twice for `probe_gradient` (the probe cross-entropy's
+backward pass, scale 65,536 -> 16,384); 21.6 s per update, about 0.94 h for 157 updates (an
+estimate). The smoke on the new cache printed its validation pass and "pilot inputs checked".
+
+**For the pilot's reading:** the first retry is on the probe cross-entropy's gradient, a term the
+sampling-only control has too (its margin coefficient is 0, its probe CE is not), so FBR and the
+control follow the same retry rule from update 1; the retries per arm are in each arm's log and
+`training.json` (`retried_steps`, `step_log`).
+
 ### (iv) The pilot, one notebook per arm (GPU, one T4)
 
 **After cell (iii-b) passes.** Attach `medcompress-data`, `e2-seed0-adapter`, `e0-teacher-cache`,
-`fbr-e2-margins-v2` (not the first cache); Kaggle Secrets attached and Internet on (team setup,
-section 5b). About 2 h per arm (an estimate: training 0.91 h from the trial, validation 0.53 h,
-probe answers 0.15 h, setup, the upload). The cell saves `/kaggle/working/outputs/fbr/` itself as
+`fbr-e2-margins-v2` (not the first cache; Soheil's dataset: Amir and account 3 need it shared
+with them); Kaggle Secrets attached and Internet on (team setup, section 5b). About 2 h per arm
+(an estimate: training 0.94 h from the fixed trial of (iii-b), 21.6 s per update; validation
+0.53 h; probe answers 0.15 h; rebuild and setup about 0.2 h; the upload). The cell saves `/kaggle/working/outputs/fbr/` itself as
 `fbr-pilot-<label>` (`fbr-pilot-e5-magnitude`, `fbr-pilot-e5-activation`, `fbr-pilot-e7`,
 `fbr-pilot-e5-activation-control`) and zips `results_to_commit/` and the log (it lists every
 skipped and retried update with its cause).
+
+**Done 2026-12-03 (all four, at 45884b9 or later; committed unchanged, SHA-256 checked).** Each log
+prints "pilot inputs checked" (681 probes, 86 audit probes). Per arm, from the logs and
+`training.json`:
+
+| Arm | Updates | Effective | Skipped (cause) | Retried (cause) | Training | Evaluation | Peak GPU |
+|---|---|---|---|---|---|---|---|
+| E5 magnitude | 157 | 154 | 35, 47, 92 (ordinary loss and gradient non-finite) | 1, twice (`probe_gradient`) | 1.01 h | 0.66 h | 10.35 GB |
+| E5 activation | 157 | 154 | 35, 47, 92 (the same) | 1, twice (`probe_gradient`) | 0.97 h | 0.62 h | 10.35 GB |
+| E5 activation, sampling-only | 157 | 154 | 35, 47, 92 (the same) | 1, twice (`probe_gradient`) | 0.81 h | 0.55 h | 10.36 GB |
+| E7 | 157 | 154 | 35, 47, 92 (the same) | 26 and 32, once each (`pair_gradient`) | 0.89 h | 0.56 h | 10.23 GB |
+
+Every retry was a loss-scale overflow alone (every loss and margin finite); the three skipped
+updates are the same in FBR and the control, so the two differ only in the margin term. The
+untrained Huber term of the control is about 6-12 from update 50 on, against 0.1-2.1 under FBR
+(the logs' 25-update lines). Committed: `results/exploratory/fbr/<label>/fbr_metrics.csv` (113
+rows each; the logs' 114 metrics include `lesion_mask_margin_effect`, whose value is NaN and
+which the writer skips: expected, as in every 3B-student arm, because a masked image can give a
+non-finite margin; note of 2026-11-25, `docs/decisions/audit_nonfinite_2026-11-25.md`) and `training.json` for the labels `E5_magnitude`, `E5_activation`,
+`E5_activation_sampling_only`, `E7`; each zip's `fbr_e2_diagnosis.json` equals the committed
+one and was not added again. `DATASET ERROR: no Kaggle login` in all four (no Secrets attached):
+the outputs are saved by hand as `fbr-pilot-<label>`.
+
+**The `folds: 2` in the logs is not the gate's fold decision.** It comes from the input check
+(`check_pilot_inputs`), which always uses 2 folds with a minimum of 1 image per class, only to
+show that the CPU path runs. The gate's folds are decided by `fbr_analysis.py pilot` (decision
+file, section 6: 3 folds when every fold holds 5 positive and 5 negative images of every
+finding, from the labels alone), and have not been computed yet. The validation labels
+(`fbr_metrics.csv`): 227 images, each showing exactly one of the three findings (positives
+37 + 85 + 105 = 227); positive / negative images oesophagitis 37 / 190, ulcerative colitis
+85 / 142, polyp 105 / 122. With one finding per image the assignment's counts do not depend on
+the shuffle; on a synthetic layout with these counts it gives **3 folds**, per fold
+(positive / negative) oesophagitis 13/63, 12/64, 12/63; ulcerative colitis 28/48, 29/47, 28/47;
+polyp 35/41, 35/41, 35/40. The cell's `folds.csv` gives the real counts.
 
 Set `ARM` to one of `"E5 --variant magnitude"`, `"E5 --variant activation"`, `"E7"`, and for the
 control `"E5 --variant activation"` with `CONTROL=--control`.
@@ -308,7 +384,12 @@ control `"E5 --variant activation"` with `CONTROL=--control`.
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -323,6 +404,7 @@ except metadata.PackageNotFoundError:
 sys.exit(0 if version >= (0, 16) else 1)
 PY
 pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
 python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
 python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
 ARM="E5 --variant magnitude"; CONTROL=""                          # edit per notebook
@@ -355,23 +437,204 @@ send the zip of `/kaggle/working/fbr`. Without the probe answers of every compar
 gate reads "not decidable yet" (never "failed"); an `audit_val.npz` that does not reproduce
 the attached outcomes' audit flips stops the analysis.
 
+### (v) The pilot gate (CPU), and the registered arms' validation outcomes it needs
+
+**Inputs (2026-12-03).** The gate reads per-probe arrays, which the result zips do not hold:
+
+- the four FBR runs: `fbr-pilot-e5-magnitude`, `fbr-pilot-e5-activation`, `fbr-pilot-e7`,
+  `fbr-pilot-e5-activation-control` (each `fbr/<label>/` with `fbr_run.json`, `outcomes.npz`,
+  `probe_answers_val.npz`). They are needed: without them nothing can be computed;
+- the registered recoveries' probe answers and audit reruns: `fbr-probe-answers-acc3`;
+- the registered recoveries' **validation `outcomes.npz`** of E5 magnitude, E5 activation and
+  E7 at B2. No dataset is known to hold them (RC-EX1 section 3b); cell (v-a) scores them again
+  (research lead, 2026-12-03: the old RC-G2 notebook outputs are not searched).
+
+The probe-answer files also hold each probe's margin, but the gate compares against the
+registered run's own validation outcomes, as written; the probe-answer margins are not used
+as a stand-in (research lead, 2026-12-03). Attach no test-outcome bundle (the gate reads validation
+files only; the cell prints how many test files it sees and never opens them).
+
+#### (v-a) The registered arms' three validation passes (GPU, one T4)
+
+**Account 3** (it holds the pruned datasets: cell (i) ran all 8 models there). Attach
+`medcompress-data`, `e2-seed0-adapter`, `g2-b2-seed0-pruned-s1` (E5 magnitude),
+`g2-b2-seed0-pruned-s1b` (E5 activation), `g2-b2-seed0-pruned-s4` (E7); Kaggle
+Secrets and Internet on. About 2 h (an estimate: the validation pass about 0.6 h per arm,
+RC-EX1 section 3b). Validation only. The cell saves `/kaggle/working/outputs/rescored/` as
+`fbr-registered-val-outcomes`; if the log shows `DATASET ERROR`, save that folder by hand.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
+python scripts/find_inputs.py data > /dev/null || exit 1        # stops if the shared data are not attached
+python scripts/find_inputs.py handoffs                          # the hand-offs found by their manifests
+DATA=$(python scripts/find_inputs.py data) || exit 1
+FROM=$(python scripts/find_inputs.py handoffs | sed 's/^/--from /' | tr '\n' ' ')
+export HF_HOME=/kaggle/temp/hf CUDA_VISIBLE_DEVICES=0 PYTHONUNBUFFERED=1
+for SPEC in "E5 --variant magnitude --budget B2" "E5 --variant activation --budget B2" \
+            "E7 --budget B2"; do                                    # validation only
+  python scripts/save_outcomes.py --exp $SPEC --seed 0 --data-root "$DATA" $FROM \
+    -o evaluation.split=val 2>&1 | tee -a /kaggle/working/registered_val.txt
+done
+grep -E "wrote|largest difference|audit flips|STOP|Error" /kaggle/working/registered_val.txt
+python scripts/save_dataset.py --name fbr-registered-val-outcomes --src /kaggle/working/outputs/rescored \
+  2>&1 | tee -a /kaggle/working/registered_val.txt                # never stops the cell
+```
+
+Send `registered_val.txt`. Each run prints "largest difference" against its committed
+validation rows (expected about 0).
+
+#### (v-b) The gate (CPU)
+
+A Kaggle **CPU** notebook on **account 3**; Internet on; no Secrets needed. Attach the four
+`fbr-pilot-*` datasets (shared with account 3 by whoever saved them), `fbr-probe-answers-acc3`,
+and `fbr-registered-val-outcomes` from (v-a). About 20-30 min (an estimate: the 10,000-resample image-cluster bootstrap, five
+paired comparisons, took about 4 min on a laptop CPU on a synthetic 681-probe fixture).
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+echo "FBR runs (expect 4):";             find /kaggle/input -name fbr_run.json | sort
+echo "probe answers (expect 12):";       find /kaggle/input -name probe_answers_val.npz | sort
+echo "audit reruns:";                    find /kaggle/input -name audit_val.npz | sort
+echo "validation outcomes:";             find /kaggle/input -name outcomes.npz | sort
+echo "test outcome files seen (not read): $(find /kaggle/input -name 'outcomes_test*.npz' | wc -l)"
+MISSING=""
+[ "$(find /kaggle/input -name fbr_run.json | wc -l)" -ge 4 ] || MISSING="$MISSING fbr-pilot-*"
+for RUN in E5/magnitude/B2/seed0 E5/activation/B2/seed0 E7/B2/seed0; do
+  find /kaggle/input -path "*/$RUN/outcomes.npz" | grep -q . || MISSING="$MISSING $RUN/outcomes.npz"
+done
+[ -z "$MISSING" ] || { echo "STOP: not attached:$MISSING"; exit 1; }
+python scripts/fbr_analysis.py pilot --outcomes /kaggle/input --out /kaggle/working/fbr \
+  2>&1 | tee /kaggle/working/fbr_gate.txt
+echo "exit code: ${PIPESTATUS[0]}"
+cat /kaggle/working/fbr/PILOT.md
+cd /kaggle/working && zip -qr fbr_gate.zip fbr fbr_gate.txt && ls -l fbr_gate.zip
+```
+
+Send `fbr_gate.zip`: `PILOT.md`, `pilot_gate.csv` (every gate quantity, FBR and registered,
+the difference and its interval), `pilot_verdict.csv`, `pilot_report.csv` (per finding:
+counts, confusion matrices at m = 0 and at the cross-fitted point, AUROC, AP, NLL, Brier, ECE,
+the decoded and native-format readouts), `pilot_mask_audit.csv`,
+`pilot_mask_audit_sensitivity.csv` and `folds.csv`. Aggregates only; no sample id. The cell
+stops before the analysis and names what is not attached.
+
+**The audit's sensitivity version (2026-12-05, before cell (v-b) runs; research lead).** The note
+of 2026-11-25 (`docs/decisions/audit_nonfinite_2026-11-25.md`, "Related paths checked") applies
+its rule to the FBR pilot's audit; the gate report now carries it out, beside the as-written
+audit and never replacing it, labelled "sensitivity: audit probes with a non-finite masked
+image dropped (union over arms)". The exclusion set is every audit probe whose original,
+lesion-masked or random-masked margin is non-finite in any arm of the gate (the 4 pilot models
+and the 3 registered recoveries; E2 is not in the gate's report); the same probes are dropped
+for every arm, lesion and random together. Recomputed: the lesion and random flip rates and the
+flip effect, the paired margin changes (`lesion_margin_change`, `random_margin_change`) and the
+margin effect, with the image-cluster bootstrap of the note (10,000 resamples, seed 0).
+`pilot_mask_audit_sensitivity.csv` gives per arm the number of probes dropped, its own
+non-finite counts and how many of them the as-written version counted as flips; `PILOT.md`
+names the arms of the union and any arm that is "not evaluable" (no audit margins, the note's
+point 5), never dropped silently. Every input is expected to have the margins: the pilot's
+outcomes (their input check computed the margin changes) and `fbr-registered-val-outcomes`
+(cell (v-a)'s validation pass saves them, as every evaluation since 2026-11-20); the audit
+reruns in `fbr-probe-answers-acc3` have them too. Report only: no gate item of section 7 uses
+the audit, so the verdict, `pilot_verdict.csv` and the recipe reading of section 15.1 do not
+change (a test checks). Cell (v-b) is unchanged.
+
+### (vi) The follow-up (exploratory; confirmed 2026-12-07)
+
+Sampling-only on the 7 B2 pruning arms and the E2 reference, seed 0: the smoke (F0), the CPU
+rebuild check (F1) and one notebook per model (F2-F9) are in
+`docs/runs/SESSIONS_2026-12-06_seed0_completion.md`, section 5, with inputs, accounts and dataset
+names. Code and the values set by the agent: decision file, section 16.4.
+
+**F0, the smoke (Soheil, one T4; received 2026-12-09): passed.** E2 as the start model (0 units
+removed, 3,754,622,976 parameters); 10 updates, all effective, none skipped (update 1 retried at
+loss scale 32768 after an overflow); 20.8 s per update. The step-10 loss equals ordinary plus
+probe CE (0.1769 + 0.3117 = 0.4886): the Huber term (0.0143) is logged, not added, with the
+margin coefficient 0 of the carried recipe. Training peak 12,171,885,568 bytes (78% of the T4's
+15,636,037,632), reload peak 8,913,780,224 bytes; the reload check passed (681 probes, largest
+margin difference 0.0, tolerance 0.05, no non-finite mismatch). F2-F9 go ahead as planned
+(completion page, section 5). Estimate: 157 updates at about 21 s, about 55 min of training.
+Validation only; `smoke.json` was not sent and is not committed (its values are the ones above).
+
 ## 4. What to commit back
 
 - `results/exploratory/fbr/fbr_e2_diagnosis.json` (cell (ii); counts and token strings).
 - `results/exploratory/fbr/`: `diagnostic.csv`, `folds.csv`, `DIAGNOSTIC.md`; per run
   `<label>/fbr_metrics.csv`, `training.json` (or `trial.json`); `pilot_*.csv`, `PILOT.md`.
-- Never: `fbr_e2_margins.json`, any `.npz`, decoded answer texts.
+- The follow-up: `results/exploratory/fbr_followup/<label>/` (`followup_metrics*.csv`,
+  `training.json`; the smoke's `smoke.json`), test rows by count only.
+- Never: `fbr_e2_margins.json`, any `.npz`, decoded answer texts, an adapter or a model.
 
 ## 5. How the result is read
 
 The gate of the decision file, section 7, as written. A failed gate is a result; no coefficient,
-recipe or threshold is searched. If it passes, a second dated amendment comes before any FBR run
-on the other arms or any test evaluation.
+recipe or threshold is searched. If it passes, the second amendment of 2026-12-03 (decision
+file, section 15; committed before the gate ran) says which recipe goes forward and the
+follow-up's scope; its code is written only after the research lead confirms the gate's result.
 
 ## 6. Run report (filled by the person who ran it)
 
-- Run by / date / cell:
-- Commit:
-- Datasets attached:
-- Wall time per cell, peak GPU memory:
-- Anything unusual:
+- Run by / date / cell: cell (iv), the four pilot notebooks (E5 magnitude, E5 activation, E7,
+  sampling-only on E5 activation); received 2026-12-03. The accounts are not in the logs.
+- Commit: 45884b9 or later, as reported (the logs do not print it); data commit 4038a6bb.
+- Datasets attached: `medcompress-data`, `e0-teacher-cache`, `e2-seed0-adapter` (verified in
+  each log), `fbr-e2-margins-v2`; no Kaggle Secrets.
+- Wall time per cell, peak GPU memory: training 0.81-1.01 h, evaluation (validation and probe
+  answers) 0.55-0.66 h, setup about 1.5 min; peak 10.23-10.36 GB (the table in cell (iv)).
+- Anything unusual: `DATASET ERROR: no Kaggle login` in all four, so the outputs were saved by
+  hand. The logs' `folds: 2` comes from the input check, not from the gate (cell (iv)). The gate
+  (cell (v-b)) has not run: it needs the per-probe datasets and the registered recoveries'
+  validation outcomes.
+
+**Cell (v-a) (Soheil, 2026-12-05, `registered_val.txt`).** The registered recoveries' validation
+outcomes were rebuilt from their pruned datasets (`g2-b2-seed0-pruned-s1a`, E5 magnitude;
+`g2-b2-seed0-pruned-s1b`, E5 activation; `g2-b2-seed0-pruned-s4`, E7) and compared with the
+committed rows: 113, 98 and 113 rows, largest difference 0. Saved as
+`fbr-registered-val-outcomes` (3 files, DATASET OK; not shared). The notebook also had
+`1-seed0-adapter` (E1) and `e0-teacher-adapter` attached; both were verified and linked under
+their own names and never read (the outcomes are built from E2 and each pruned model only), so
+they change nothing: the largest difference is 0 in all three.
+
+**Cell (v-b), the gate (account 3; received 2026-12-07).** `fbr_gate.txt` reads "gate passed:
+True". Committed unchanged (SHA-256 checked) in `results/exploratory/fbr/`: `PILOT.md`,
+`folds.csv`, `pilot_gate.csv` (44 rows), `pilot_verdict.csv` (4 rows), `pilot_report.csv`,
+`pilot_mask_audit.csv`, `pilot_mask_audit_sensitivity.csv`, `fbr_gate.txt`. Validation only, 3
+folds, every finding with an operating point. All four runs pass every item, each decidable,
+no probe answers missing. The paired interval of FBR minus sampling-only on delta R (E5
+activation) is [-30.2, -10.8] points, wholly below 0. Mask-audit sensitivity version: 1 audit
+probe dropped (union over the 7 models), none not evaluable; report only. The research lead's
+reading under the decision file's section 15 (sampling-only carried forward; the follow-up
+confirmed with margin coefficient 0) is in section 16 and pre-registration section 10
+(confirmation of 2026-12-07).

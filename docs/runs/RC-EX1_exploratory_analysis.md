@@ -50,7 +50,12 @@ quantity). Send `/kaggle/working/exploratory.zip` (the CSV files and `SUMMARY.md
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -85,7 +90,12 @@ flips equal the saved ones" for every audit.
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
@@ -156,7 +166,10 @@ chosen subset names its bundles by it (`E5_seed0_magnitude_activation_B2_outcome
 Both arms are exploratory (B2, seed 0). Their test outcomes are saved with the audit margins. The
 cells copy the new `metrics_test*.csv` into `results_to_commit/`. Save
 `/kaggle/working/outputs/` as a private dataset afterwards (`e5r-b2-test-outcomes`,
-`e7u-b2-test-outcomes`); send `results_to_commit/` and the log.
+`e7u-b2-test-outcomes`); send `results_to_commit/` and the log. (2026-12-08: no log shows these
+datasets; they are made now as outcome hand-offs of the test files, re-packed from the section 3c
+notebook versions' output and checked against the committed rows: cell X3c of
+`SESSIONS_2026-12-06_seed0_completion.md`.)
 
 (i) **E5R** (any account). 2026-11-24: E5R's resume is committed (validation and benchmark), so the
 `run_card.py --card RC-G2 --only E5R` line now only verifies and skips; keep it or drop it, and
@@ -221,7 +234,7 @@ have, a run found twice stops the analysis only if the copies differ):
 | `e3-seed0-awq` | E3 `awq_w4`: the quantized model and its outcomes (validation and both tests) |
 | RC-E9's outputs dataset (as saved) | E9: validation and both tests |
 | the two `E5_seed0_outcomes` datasets (Soheil: magnitude and activation; account 3: Taylor), `E6_seed0_outcomes` (account 3), RC-E7's B2 test outcomes (Amir) | the B2 tests of E5 x 3, E6, E7 |
-| `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` (as saved by RC-EX1 3c) | E5R and E7U: both tests (and E5R's validation from its resume, if in it) |
+| `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` (cell X3c of the 2026-12-06 completion page, 2026-12-08) | E5R and E7U: both tests (E5R's validation: PC1's passes) |
 | `e5-act-b1-seed0` (G3), `e7-b1-seed0` (G9: its outcomes bundle) | E5 activation and E7 at B1: validation and both tests |
 | the RC-G2 notebook versions' outputs (Soheil, account 3, Amir), where kept | the B2 arms' validation `outcomes.npz` (section 3b's table) |
 | any `fbr-probe-answers-*` (FBR cell (i)) | decoded probe answers: the native readout and the first tokens |
@@ -229,7 +242,12 @@ have, a run found twice stops the analysis only if the copies differ):
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
@@ -259,7 +277,12 @@ estimate). Training answers only; no model, no evaluation output.
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
@@ -267,7 +290,7 @@ export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
 pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
 DATA=$(python scripts/find_inputs.py data) || exit 1
 python scripts/native_answer_patterns.py --data-root "$DATA" 2>&1 | tee /kaggle/working/native_patterns.txt
-echo "exit code: ${PIPESTATUS[0]}""
+echo "exit code: ${PIPESTATUS[0]}"
 cd /kaggle/working/medvlm-compression-audit && zip -qr /kaggle/working/native_patterns.zip results/exploratory/native_*.csv
 ls -l /kaggle/working/native_patterns.zip
 ```
@@ -276,6 +299,81 @@ Send `native_patterns.txt` and `native_patterns.zip` (phrases and counts only). 
 with "PRESENCE SET UNPARSED x % <= 5 %" (the supported candidate rules can then be recorded) or
 "> 5 %" (the remaining four-word patterns are listed above it); exit code 3 means fewer than 200
 presence answers (stop and report).
+
+**Done 2026-12-02** (at 45884b9; data commit 4038a6bb): presence set 4,531 answers, candidate
+0.4 % unparsed (passed); generic presence set 1.3 %. The zip was not written: the cell's `echo`
+line ended in a stray quote, so bash stopped there after the check (fixed 2026-12-03). The final
+parser is recorded (addition of 2026-12-02 to the note of 2026-11-25); cell (3g) reruns this
+check with it.
+
+#### (3g) The native readout on validation, and the check with the final parser (2026-12-03; CPU)
+
+A Kaggle **CPU** notebook on **account 3** (it holds `fbr-probe-answers-acc3`); Internet on; the
+Kaggle Secrets are not needed. Attach **D** `medcompress-data` and `fbr-probe-answers-acc3`.
+About 10-15 min (an estimate: the check took minutes; the readout reads 8 small files). Nothing to
+save as a dataset: send the zip.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+DATA=$(python scripts/find_inputs.py data) || exit 1
+ls -d /kaggle/input/*/ /kaggle/input/datasets/*/*/ 2>/dev/null   # the attached datasets
+python scripts/native_answer_patterns.py --data-root "$DATA" 2>&1 | tee /kaggle/working/native_patterns.txt
+echo "check exit code: ${PIPESTATUS[0]}"
+python scripts/native_readout_val.py --answers /kaggle/input 2>&1 | tee /kaggle/working/native_readout_val.txt
+echo "readout exit code: ${PIPESTATUS[0]}"
+cd /kaggle/working/medvlm-compression-audit && zip -qr /kaggle/working/native_readout_val.zip \
+  results/exploratory/native_*.csv results/exploratory/native_readout_val \
+  /kaggle/working/native_patterns.txt /kaggle/working/native_readout_val.txt
+ls -l /kaggle/working/native_readout_val.zip
+```
+
+Send `native_readout_val.zip` (aggregates, phrases and counts only; no sample id). The check's log
+ends with the line `FINAL PARSER (addition of 2026-12-02): presence set unparsed ...; generic
+presence set unparsed ...`. The readout prints one row per arm and finding (and macro) for the 8
+models, with the native yes-rate, sensitivity, specificity, balanced accuracy and unparsed count,
+the pre-registered parser's unparsed count, and the committed plain and operating-point readouts.
+It ends with `probes differing from the committed ones: none` (otherwise it names the runs whose
+probe counts differ from their committed `metrics.csv`; report them). Exit code 2: no decoded
+Answer found (`fbr-probe-answers-acc3` not attached).
+
+**Done 2026-12-08** (account 3; the zip committed unchanged:
+`results/exploratory/native_readout_val/` (`native_readout_val.csv` 32 rows, `first_tokens_val.csv`
+48 rows, `SUMMARY.md`) and the check's 17 `results/exploratory/native_*.csv` files, which count
+training answers; validation only, no sample id). The check repeats 2026-12-02's result with the
+final parser (presence set 0.4 % of 4,531 unparsed; generic presence set 0.0 % of 3,962). The
+readout ends with "probes differing from the committed ones: none". On validation, seed 0:
+
+- **0 unparsed in every arm** (0 / 681 probes) with the native parser. The pre-registered parser
+  leaves 415 of 681 of E2's probes unparsed, and 296-501 for the E5, E6 and E5R arms; E7 and
+  E7U leave 0, since their answers are plain yes / no, so their native readout is close to the
+  plain one (macro balanced accuracy 0.690 and 0.688 for E7, 0.683 and 0.694 for E7U). This is
+  the criterion's format effect, now on the full validation set.
+- **Ulcerative colitis is uninformative in the native format already in the uncompressed
+  parent.** E2 answers "evidence of ..." to every UC question (native yes-rate 1.000, balanced
+  accuracy 0.500); E5 activation, E5 Taylor and E5R do the same, and E5 magnitude nearly (yes-rate
+  0.978). A compression effect on UC cannot be measured in that format. The operating-point
+  readout is where UC is measurable at all (E2: balanced accuracy 0.611, sensitivity 0.271 at
+  specificity 0.951). Wherever the native readout is used, say this plainly; it also bears on
+  how the rare-finding deficit is framed, since E2's own UC sensitivity at the operating point is
+  low.
+- **E6 collapses on oesophagitis in the native format:** it answers "no" almost always
+  (sensitivity 0.000, specificity 0.921), an arm-specific format collapse (its operating-point
+  readout is also near chance there: balanced accuracy 0.476).
+- Macro native balanced accuracy: E2 0.731; E5 magnitude 0.670, activation 0.749, Taylor 0.718;
+  E6 0.619; E5R 0.696; E7 0.690; E7U 0.683 (operating point: 0.836; 0.721, 0.784, 0.747; 0.632;
+  0.706; 0.744; 0.767). Exploratory, validation only; not a registered readout.
 
 **Still missing for a complete first pass (2026-11-25):**
 
@@ -292,6 +390,11 @@ presence answers (stop and report).
 
 ### 3e. Decoded probe answers on the test splits (GPU; the native readout, note of 2026-11-25)
 
+**2026-12-06:** the remaining 3b and 3e passes are scheduled, with their cells, in
+`SESSIONS_2026-12-06_seed0_completion.md`. Decoding needs the saved model: E5 activation at
+B1 (in the list of 18 below), the rest of the B1 / B3 grid of E5 and E6, the A-series and E8 at
+B1 and B3 saved outcomes only, so they have no decoded test answers unless rerun.
+
 The same pass as FBR cell (i), per run and split, with `--any-split` (the non-finite drop list
 applies). Cost (estimates: generation of at most 8 tokens per probe dominates): about 0.25 h for
 a model's filtered test and 0.4 h for its unfiltered test, plus about 0.25 h for its validation
@@ -303,7 +406,12 @@ where the models are. Save `/kaggle/working/outputs/` as `fbr-probe-answers-<acc
 ```bash
 %%bash
 cd /kaggle/working && rm -rf medvlm-compression-audit
-git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps

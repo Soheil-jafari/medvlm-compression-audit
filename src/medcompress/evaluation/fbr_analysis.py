@@ -535,12 +535,19 @@ def paired_bootstrap(
 
 def report_rows(model: ModelArrays, plan: FoldPlan, order: Sequence[str]) -> list[dict[str, Any]]:
     """Per finding: counts with denominators, confusion matrices at the native threshold
-    (m >= 0) and at the cross-fitted operating point, AUROC, AP, NLL, Brier, ECE."""
+    (m >= 0) and at the cross-fitted operating point, AUROC, AP, NLL, Brier, ECE; with decoded
+    texts, the native-format readout too (``native_format_*``; reported only, never a gate
+    input)."""
     o = model.outcomes
     ids, findings = o["probe_sample_ids"], o["probe_findings"]
     truth, margin = o["probe_truth"].astype(bool), o["probe_margin"].astype(float)
     yes_op = crossfit(findings, truth, margin, plan.folds(ids), order, plan.k)
     p = _sigmoid(margin)
+    from medcompress.evaluation.native_readout import native_rates, parse_native, readout_allowed
+
+    readings = None  # the native-format readout, reported only (note of 2026-11-25)
+    if readout_allowed() and model.answers is not None and "probe_decoded_text" in model.answers:
+        readings = [parse_native(str(t)) for t in model.answers["probe_decoded_text"]]
     rows = []
     for f in order:
         r = findings == f
@@ -551,6 +558,10 @@ def report_rows(model: ModelArrays, plan: FoldPlan, order: Sequence[str]) -> lis
         if model.answers is not None:
             for key, value in decoded_rates(truth[r], model.answers["probe_decoded"][r]).items():
                 row[f"decoded_{key}"] = value
+        if readings is not None:
+            picked = [readings[i] for i in np.flatnonzero(r)]
+            for key, value in native_rates(truth[r], picked).items():
+                row[f"native_format_{key}"] = value
         row["auroc"] = auroc(truth[r], margin[r])
         row["ap"] = average_precision(truth[r], margin[r])
         row.update(calibration(truth[r], p[r]))
@@ -594,6 +605,53 @@ def mask_audit(model: ModelArrays, plan: FoldPlan, order: Sequence[str]) -> dict
         (o["audit_random_margin"] - o["audit_original_margin"]).mean()
     )
     return out
+
+
+SENSITIVITY = "sensitivity: audit probes with a non-finite masked image dropped (union over arms)"
+AUDIT_MARGINS = ("audit_original_margin", "audit_lesion_margin", "audit_random_margin")
+
+
+def audit_sensitivity_rows(
+    models: Sequence[ModelArrays], *, resamples: int, seed: int
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """The rule of the note of 2026-11-25 (``docs/decisions/audit_nonfinite_2026-11-25.md``)
+    for the pilot's audit, reported beside the as-written values and never replacing them: the
+    audit probes whose original, lesion-masked or random-masked margin is non-finite in any
+    evaluable arm (the union) are dropped for every arm, lesion and random together; the flip
+    rates, the flip effect, the paired margin changes and the margin effect are recomputed, with
+    the paired image-cluster bootstrap. Per arm: its own non-finite counts and how many of them
+    the as-written version counted as flips. An arm without audit margins is "not evaluable"
+    (point 5). Report only: no gate item uses the audit."""
+    from medcompress.evaluation.exploratory import (
+        audit_exclusion,
+        audit_keys,
+        audit_nonfinite,
+        audit_sensitivity,
+    )
+
+    needed = ("audit_sample_ids", "audit_findings", "audit_lesion_flip", "audit_random_flip")
+    evaluable = [m for m in models if all(k in m.outcomes for k in (*needed, *AUDIT_MARGINS))]
+    excluded = audit_exclusion([m.outcomes for m in evaluable])
+    rows: list[dict[str, Any]] = []
+    for model in models:
+        row: dict[str, Any] = {"model": model.label, "version": SENSITIVITY}
+        if model not in evaluable:
+            note = "not evaluable: no audit margins (note of 2026-11-25, point 5)"
+            row.update({"evaluable": False, "union_dropped": len(excluded), "note": note})
+            rows.append(row)
+            continue
+        o = model.outcomes
+        row.update({"evaluable": True, "union_dropped": len(excluded), **audit_nonfinite(o)})
+        row.update(audit_sensitivity(o, excluded, resamples=resamples, seed=seed))
+        keep = np.array([k not in excluded for k in audit_keys(o)], dtype=bool)
+        if keep.any():
+            original = o["audit_original_margin"][keep].astype(float)
+            row["lesion_margin_change"] = float((o["audit_lesion_margin"][keep] - original).mean())
+            row["random_margin_change"] = float((o["audit_random_margin"][keep] - original).mean())
+        rows.append(row)
+    info = {"arms": [m.label for m in evaluable], "dropped": len(excluded),
+            "not_evaluable": [m.label for m in models if m not in evaluable]}  # fmt: skip
+    return rows, info
 
 
 # ----------------------------------------------------------------------------- driver
@@ -830,6 +888,14 @@ def run_pilot(roots: Sequence[Path], out: Path, order: Sequence[str],
     _write_csv([{"run": k, **v} for k, v in verdict.items()], out / "pilot_verdict.csv")
     _write_csv(report, out / "pilot_report.csv")
     _write_csv(audits, out / "pilot_mask_audit.csv")
+    compared: dict[str, ModelArrays] = {}  # every model of the gate, each once
+    for _label, _record, model, reg in pairs:
+        compared.setdefault(model.label, model)
+        compared.setdefault(reg.label, reg)
+    sensitivity, union = audit_sensitivity_rows(
+        list(compared.values()), resamples=settings.bootstrap_resamples, seed=settings.seed
+    )
+    _write_csv(sensitivity, out / "pilot_mask_audit_sensitivity.csv")
     _write_csv(folds, out / "folds.csv")
     lines = [
         "# FBR pilot (validation, B2, seed 0)",
@@ -851,6 +917,15 @@ def run_pilot(roots: Sequence[Path], out: Path, order: Sequence[str],
             f"[{simpler['ci_low'] * 100:.1f}, {simpler['ci_high'] * 100:.1f}] points; "
             f"{reading}"
         )
+    lines += [
+        f"- mask audit, {SENSITIVITY} (note of 2026-11-25; `pilot_mask_audit_sensitivity.csv`, "
+        f"beside the as-written `pilot_mask_audit.csv`): {union['dropped']} audit probes "
+        f"dropped; union over {', '.join(union['arms']) or 'no arm'}; not evaluable (no audit "
+        f"margins): {', '.join(union['not_evaluable']) or 'none'}",
+        "- the sensitivity version is a report only: no gate item of section 7 uses the audit, "
+        "so the verdict, `pilot_verdict.csv` and the recipe reading of section 15.1 do not "
+        "change",
+    ]
     (out / "PILOT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return {"passed": passed if not undecidable and len(needed) == 2 else None,
             "verdict": verdict, "simpler": simpler}  # fmt: skip

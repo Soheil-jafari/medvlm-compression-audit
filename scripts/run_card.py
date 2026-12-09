@@ -231,7 +231,6 @@ def _main(argv: list[str] | None, tee: Tee) -> int:
         VERIFIED_ENV,
         BundleError,
         attach_data,
-        attach_handoff,
         git_commit,
         verified_token,
     )
@@ -246,10 +245,10 @@ def _main(argv: list[str] | None, tee: Tee) -> int:
         return _finish(session, ENVIRONMENT_FAILED)
     env = session_env(out, plan.gpus, quantization=plan.quantization)
     os.environ.update(env)  # the path roots of this session, for the checks below
-    from medcompress.config import load_config
+    from medcompress.config import ConfigError, load_config
 
     config = load_config("base.yaml")
-    from medcompress.card_runner import select_handoffs
+    from medcompress.card_runner import attach_card_handoffs, select_handoffs
 
     args.handoffs, ignored = select_handoffs(plan, config, args.handoffs)
     for note in ignored:  # an extra hand-off never stops the run
@@ -261,11 +260,12 @@ def _main(argv: list[str] | None, tee: Tee) -> int:
             shared = attach_data(config, args.data_root)
             tokens.append(verified_token(shared))
             session.inputs.append(f"shared data {shared.root} (commit {shared.meta.get('commit')})")
-        for path in args.handoffs:
-            bundle = attach_handoff(config, path)
+        # each hand-off is checked against the config of every step that reads it, as the
+        # steps themselves will check it (2026-12-06); the links go to the session's paths
+        for bundle in attach_card_handoffs(plan, config, args.handoffs):
             tokens.append(verified_token(bundle))
             session.inputs.append(f"{bundle.label} {bundle.root}")
-    except BundleError as exc:
+    except (BundleError, ConfigError) as exc:
         session.unusual.append(f"input check failed: {exc}")
         session.failure = f"input check failed: {exc}"
         return _finish(session, INPUT_CHECK_FAILED)

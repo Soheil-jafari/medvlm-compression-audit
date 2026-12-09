@@ -594,6 +594,28 @@ output; until then the readout is not computed. Observation (validation, explora
 leave 0 of 681 probe answers unparsed by the pre-registered parser, E2 415 and the generic arms
 296-501. `docs/decisions/native_readout_2026-11-25.md`.
 
+**Addition of 2026-12-02 to the note of 2026-11-25 (research lead; recorded 2026-12-03): the final
+native parser, before the readout touches any evaluation output.** The presence-question check
+(RC-EX1 cell (3f), training answers only) passed: on 4,531 presence answers the candidate read
+yes 202, no 4,311, unparsed 18 (0.4 %, at most 5 %). The final parser keeps the candidate's rules
+with matches there, negation first: `no_word` -> no (4,311); `evidence_or_yes` (64),
+`count_noun` (122), `noun_present` (16) -> yes. It adds **`presence_of`** -> yes (an answer
+starting "presence of", only without a negation word in its first clause), taken from training
+answers only: all 50 unparsed answers of the generic presence set (one-part yes/no questions about
+abnormalities in general) start "presence of ...", all affirmative, and no other unparsed pattern
+there has more than 2 answers. The six candidate rules with no match on the presence set are
+dropped. Coverage (training): presence set unparsed 0.4 % (presence_of adds no match there);
+generic presence set unparsed 1.3 % under the candidate (yes 2,137, no 1,774, unparsed 51),
+expected 0.03 % (1 of 3,962) with `presence_of` if none of the 50 holds a negation word in its
+first clause, exact counts from cell (3f)'s rerun. **Limitation:** the presence selection kept
+polyp questions only (polyp 4,531; oesophagitis 0; ulcerative colitis 0): the training data have
+no one-part yes/no presence questions about the two rare findings, so for oesophagitis and
+ulcerative colitis the parser's coverage rests on the generic presence answers ("evidence of
+..." / "no significant ..."), consistent with E2's decoded answers ("evidence of ulcerative
+colitis", "No evidence of oesophagitis"); both sets' coverage is reported side by side. The
+readout is unblocked; first use: FBR cell (i)'s validation answers. Pre-registered metrics and
+parser unchanged; exploratory. `docs/decisions/native_readout_2026-11-25.md`.
+
 ### Note of 2026-11-26 (research lead): FBR implementation fixes before the pilot
 
 Cell (iii)'s trial skipped updates 1-5: the paired term's margin gradient was taken at the full
@@ -612,6 +634,12 @@ so the cause is inferred): E5 activation B3 updates 1 and 2, E5 Taylor B3 update
 2; E5 magnitude B1 none. This supersedes "only in E6 at B2". The results stand as registered.
 Addendum of 2026-11-29: E6 B3 (G8) updates 1, 2 and 3 as well.
 Addendum of 2026-11-30: E5 magnitude B3 (G2) updates 1, 2 and 5 as well.
+Addendum of 2026-12-05: A5 kl B2 (P8) update 6 and E6 B1 (G7) updates 1 and 2 as well.
+Addendum of 2026-12-07: A5 logprob_drop B2 (P7) and A6 heads and channels B2 (P10) none. E4
+seed 0 (QAT training, not a recovery; T1): at least 8 of its 9 skipped updates in updates 1-25
+were for the scale alone (9 skipped, 1 non-finite); the update numbers are in the resume
+state's `progress.json` (of `e4-seed0-s2`, after T2) and are added when read. No rule limits
+them.
 
 ### Note of 2026-11-28 (research lead): stage-07 benchmark peaks just above target x 1.03
 
@@ -629,6 +657,65 @@ them. An excess above 0.1 % goes to the research lead first.
 Addendum of 2026-11-29 (research lead): the dagger also marks these runs in every appendix table
 that lists them (the updates and protected-layers tables), and E5 magnitude B3 if its benchmark
 peak lands above the bound as well.
+Addendum of 2026-12-05: A5 kl B2 (P8) is flagged as well (benchmark peak 34,120 bytes, +0.0006 %,
+above target x 1.03; search footprint inside the band).
+
+### Second amendment of 2026-12-03 (research lead) to the FBR study: the reading of the pilot and the follow-up, before the gate runs
+
+**Applies only if the FBR gate passes.** Recorded and committed on 2026-12-03, before the
+pilot's gate (RC-FBR cell (v-b)) has run: no cross-fitted gate quantity, interval or verdict has
+been computed or read. The pilot's full-validation rows had been read, so the recipe choice is
+made after seeing validation results and is reported as such.
+
+1. **Which recipe goes forward.** From the paired 95 % interval of FBR minus sampling-only on
+   delta R (E5 activation): contains 0, sampling-only (the locked rule); wholly below 0,
+   sampling-only (a fortiori); wholly above 0, FBR. The carried recipe's own row against the
+   registered recovery must pass every gate item; if not, nothing is carried forward and the
+   research lead decides. Carrying sampling-only forward departs from the study's section 10
+   ("FBR is applied to every B2 pruning arm"). FBR's results (margins closer to E2's, a higher
+   lesion-mask effect) stay as pilot findings.
+2. **Uncompressed reference (required):** E2 + the carried recipe, a new LoRA r16 on the
+   unpruned E2 seed 0 with E5's recovery section, the same 157 updates and probe schedule; a
+   smoke run measures its memory first. E2 + FBR only if FBR is the carried recipe (it is then
+   this reference).
+3. **Scope:** the carried recipe on the 7 B2 pruning arms (E5 x 3, E5R, E6, E7, E7U) plus the E2
+   reference, seed 0; a CPU rebuild check for E6, E5R and E7U first; thresholds fitted on all
+   validation images (specificity 0.95); each model evaluated once on the filtered and the
+   unfiltered test, and on PolypGen (polyp endpoints only) when it arrives; every model saved as
+   a hand-off (the adapter, with a reload check, or the merged model) so PolypGen needs no
+   retraining. About 28 T4 GPU hours (an estimate).
+4. **Framing:** the recipe is a second factor (the recovery data), not a fix of the audit;
+   quantization arms get no recovery, so cross-family comparisons stay on the registered
+   recovery; the probe-task and format confounds are stated plainly.
+
+No pre-registered metric, rule, threshold or weight changes. Follow-up code is written only
+after the research lead confirms the gate's result. `docs/decisions/fbr_study_2026-11-22.md`,
+section 15.
+
+### Confirmation of 2026-12-07 (research lead): the FBR gate passed; sampling-only goes forward; the follow-up is confirmed
+
+Recorded and committed before any follow-up code or run. **The gate passed** (RC-FBR cell (v-b),
+validation only): E5 magnitude and E5 activation pass every item of the decision file's section
+7; all four pilot runs pass, each decidable, no probe answers missing. **Item 1 of the second
+amendment of 2026-12-03:** the paired 95 % interval of FBR minus sampling-only on delta R (E5
+activation) is [-30.2, -10.8] points, wholly below 0, so **sampling-only is carried forward (a
+fortiori)**; its own row against E5 activation's registered recovery passes every gate item (the
+extra condition). The mask audit's sensitivity version (1 probe dropped, none not evaluable) is
+a report only. **Stated plainly:** carrying sampling-only forward departs from the study's section
+10 wording ("FBR is applied to every B2 pruning arm"), and the reading of item 1 was written after
+the pilot's full-validation rows had been seen. FBR's own results stay pilot findings.
+
+**The follow-up (items 2-4) is confirmed with margin coefficient 0 (sampling-only):** the E2
+reference and the 7 B2 pruning arms (E5 magnitude, activation, Taylor; E5R; E6; E7; E7U), seed 0,
+exploratory, reported with the recovery data as a second factor. The code written after this
+entry: the E2 path of the recovery script (a new LoRA r16 on the unpruned E2 seed 0, E5's recovery
+section, schedule `f2209e77fd79f33c`, 157 updates, 10 ordinary examples and 3 probe pairs per
+update); the test evaluation of a recipe model with thresholds fitted on all of validation
+(specificity 0.95, `fit_thresholds`), applied unchanged to both tests; the adapter hand-off with a
+reload check (it must reproduce the validation margins), the merged model as the fallback; the
+CPU rebuild check for E6, E5R and E7U. Each model is evaluated once on each test; nothing is
+retrained or re-thresholded after a test result is read. No pre-registered metric, rule,
+threshold or weight changes. `docs/decisions/fbr_study_2026-11-22.md`, section 16.
 
 ## 11. Amendments before the freeze
 

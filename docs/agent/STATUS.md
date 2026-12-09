@@ -1,13 +1,106 @@
 # Status
 
-**Last updated:** 2026-11-29, iteration 102 (interactive run mode)
+**Last updated:** 2026-12-09, iteration 114 (interactive run mode)
 **Overall:** IN PROGRESS (not `DONE`)
 **Current stage:** S07 done: **the pre-registration is frozen** (2026-11-08, Soheil and Amir, commit `18f1b47`); every change now needs a dated amendment. RC-B0 done 2026-11-11 (B1 / B2 / B3 = 6,786,040,422.4 / 5,953,608,908.8 / 5,121,177,395.2 bytes). Amendment of 2026-11-20 (exploratory additions A, B, C, fixed before any test-split result of a pruned arm; `docs/decisions/exploratory_additions_2026-11-20.md`): built: A and B (`scripts/exploratory_analysis.py`, card RC-EX1), the mask-audit margins (`scripts/save_outcomes.py` for earlier runs), E3 `awq_w4` (GPTQModel 7.6.0's AWQ, `AwqTorchLinear`; checked on CPU). Next: the AWQ smoke and scale check, then its run; the outcome completions; session 5's resume. Now (2026-11-20): RC-G2's five B2 runs and the 30-group check are committed; Gate 2 read (`docs/results/GATE2.md`): comparator E5 magnitude, and E7 ranks below it, so **the futility rule stopped the main tier after seed 0** (no seed-1/2 runs; seed 0 exploratory; article shape B by Gate 2); next the seed-0 B2 test evaluations (RC-E5, RC-E6, RC-E7 set `ready` for seed 0), RC-G2 session 5's resume (E5R's `removal.json` still to come), then the seed-0 rest (schedule phase B). Before (2026-11-19): E5 magnitude's and E5R's stage-05 files are committed (E5R's `removal.json` still to come; its resume waits for it); RC-G2 sessions 2 and 4 run at 3aa4ecb as full runs; next the session-1 resume (E5 magnitude 06-07, E5 activation in full) and, with E5R's `removal.json`, session 5's. Before (2026-11-18): the pruned-model load ran out of GPU memory in stage 06 (RC-G2 session 5 at 5aa8c69); fixed (the surgery frees what it replaces, the weights stream one tensor at a time); first the full-size stage-06 check on the saved E5R model, then commit each session's `results_to_commit/` and run the four resume sessions (saved first arms do 06 and 07 only; E5 activation, E6, E7:check and E7U run in full; RC-G2 section 3). Before (2026-11-17, amendment: the pruning design is locked: E5 removes the same k MLP channel groups from every unprotected layer, E5R and E7U added as exploratory arms at B2, E7 unchanged; `docs/decisions/pruning_design_2026-11-17.md`): the stage-05 smoke of E5 magnitude, E5R and E7U, then RC-G2 sessions 1, 2 and 4 at the same time on three accounts and session 5 (E5R, E7U) on any; the offline replay estimates k = 29 of 86 at B2 (`results/replay/`); session 1's first runs superseded (`results/superseded/`, the original pre-registered E5); RC-E9 done (benchmark re-measured: 7.35 GB); RC-E3 seed 0 done; kernel kept; the non-finite recovery steps to check on CPU; `ready` (2026-11-14): RC-E3 seed 0 (Amir, full rerun after the Hessian fix), RC-E9 (resume from attempt 3's quantized hand-off) then RC-E4 seed 0 (account 3); agent code still to come: the `external_test` split (E10's 4-bit run, `E10Q` / RC-E10Q, and its two comparisons written 2026-11-14; RC-E10Q waits for RC-SMOKE).
 **Article shape:** not yet known (decided by Gate 2 and H3; see `docs/FINAL_GOAL.md`)
 
 ## Next agent action
 
-**Now (2026-11-29, iteration 102).** G8, Q1 committed; dagger in the appendix tables. Native
+**Now (2026-12-09, iteration 114).** Received and recorded (validation and exit codes only): F0
+passed (training peak 12.17 GB of the T4, reload check passed; the Huber term logged, not added:
+coefficient 0), so F2-F9 go ahead (F2 Soheil; F3-F5 Amir after his chained notebooks; F6
+account 3; F7-F9 account 3 after F1); PS1 (validation E1, E2 110 rows each, largest difference 0;
+`ex1-passes-soheil-a` saved); PC1 (validation E5 Taylor 113, E6 101, E7U 113, E5R 95 rows, largest
+difference 0) and PC2 all exit 0, their datasets being re-saved; PS2 (validation 114 rows,
+largest difference 0; both test decodings exit 0). `e7-b1-seed0` and `e7-b3-seed0` complete
+(verified in PS1). Waiting for: X3c, the PC1 / PC2 `DATASET` lines, F1, E4 T2, PC3, Amir's two
+notebooks, F2-F9.
+
+**Before (2026-12-08, iteration 113).** E5R's test outcomes: option (a) (research lead): cell X3c
+(completion page) re-packs them from the section 3c notebook version's output, checks them with
+`check_outcomes.py` and saves `e5r-b2-test-outcomes`; the same cell with two lines changed makes
+`e7u-b2-test-outcomes`; (b) only if the version cannot be found. No record names the account that
+ran section 3c. X1b saved (`e10-seed0-outcomes`), PS2's dataset saved (`ex1-passes-soheil-e10`).
+Waiting for: the section 3c versions (Soheil), the `DATASET` line of `e7-b1-seed0`, the
+`e7-b3-seed0` check, Amir's two notebooks, PS2's summary, F0, F1, T2.
+
+**Before (2026-12-08, iteration 112).** The research lead's chained cells for Amir reviewed: notebook A
+fixed (each row starts from the clone's committed results, so no row's results reach another's
+zip; a hard stop before the 12 h); notebook B right. Both on the completion page, section 6, as
+the chained option. Plan corrected: no `-s2b`; owners of the B2 pruned datasets; PC1 without
+`e5r-b2-test-outcomes` (E5R's test outcomes: options listed, the lead decides); `e7-b1-seed0`
+rebuilt by Soheil before notebook A and PS1; `e7-b3-seed0` to be checked. Waiting for: the
+`DATASET` lines of `e7-b1-seed0` and X1b, Amir's two notebooks, PS2, F0, F1, T2.
+
+**Before (2026-12-08, iteration 111).** E4 T2 failed before training (a resume hand-off attached
+twice: the card copies it, the step refused the copy; a bug since 2026-10-16); fixed in
+`bundles.attach_handoff` with tests (`tests/test_resume_attach.py`). T2 reruns on the fix as the
+long session (`MEDCOMPRESS_STOP_AFTER_HOURS=9.5`, attach `e4-seed0-s1`, save `e4-seed0-s2`), then
+a final session. X1b: check passed (92 rows each, largest difference 0), export verified; the
+save is rerun with the Secrets on. Cell (3g) committed (native readout on validation; RC-EX1
+card). Waiting for: PS2's summary, F0, F1, T2 and its `progress.json`, X1b's DATASET line.
+
+**Before (2026-12-07, iteration 110).** abcfa39 and 6a11d3b accepted; the reload tolerance (0.05)
+approved by the research lead. The ablation table and results text say A6 heads and channels
+nearly repeats E7 at B2. Schedule (completion page): E8 B1 / B3 to Amir after PS2; F1 on account
+3 now with (3g); Soheil: PS2 with T2, then F0, then T3 with `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`.
+Waiting for: PS2's summary, F0, F1, T2 and its `progress.json` (E4's skipped updates).
+
+**Before (2026-12-07, iteration 109).** The FBR gate passed (validation only; all four runs pass
+every item); sampling-only goes forward (FBR minus sampling-only on delta R [-30.2, -10.8]
+points); the follow-up is confirmed with margin coefficient 0 (pre-registration section 10,
+confirmation of 2026-12-07; decision file section 16). P7 (A5 logprob_drop B2), P10 (A6 heads
+and channels B2) and E4 T1 (paused at update 113 of 625) committed unchanged, SHA-256 checked,
+no test number read; no flag, no scale-only skip in P7 / P10; E4's corrected estimate about 19
+more GPU h. The follow-up's code is written (decision file 16.4; reload tolerance 0.05, set by
+the agent) and its cells are in `docs/runs/SESSIONS_2026-12-06_seed0_completion.md` section 5:
+F0 (the E2 smoke, Soheil, first), F1 (the CPU rebuild check), then F2-F9 (about 28 GPU h). The
+plan page is corrected (P7, P10, V-A, V-B off; E8 B1 / B3 decode in the same session after PS2).
+
+**Before (2026-12-06, iteration 108).** Z1 (RC-E10Q, Amir) and P6b (A4 n256 B2, Amir) committed
+unchanged, SHA-256 checked, no test number read; P6b inside the band, no flag; RC-A4 complete
+for seed 0. E0 on RC-C1's list confirmed by the research lead. Every remaining seed-0 run, by
+account, with cells: `docs/runs/SESSIONS_2026-12-06_seed0_completion.md` (X1b; E4 T2 onwards;
+E8 B1 and B3; P7, P10; the RC-EX1 3b / 3e passes; FBR (v-a), (v-b); then RC-C1 and RC-EX1 on
+CPU). Open: which files Z1's card check ran with (its report names b82fbf9; RC-E10Q card);
+whether the not-yet-run sessions also decode their test answers (research lead).
+
+**Before (2026-12-05, iteration 105).** P1 (A1 B2), P4 (A4 n32), P8 (A5 kl), G7 (E6 B1) and X1
+(E10 test) committed unchanged, SHA-256 checked, no test number read. P8's benchmark peak is
+34,120 bytes (0.0006 %) above target x 1.03: kept and flagged (dagger; the ablation table now
+carries it too). Scale-only skips: P8 update 6, G7 updates 1 and 2 (addendum of 2026-12-05).
+A5 kl removes only whole layers and KV groups, so it differs from E7 in unit types too (card,
+methods). The FBR gate report carries the audit's sensitivity version (a6741a3); cell (v-a)
+(Soheil) then (v-b) (account 3) next, the gate outputs to commit when they arrive. Still to
+come: P6b (Amir); P7, P10, Z1 (account 3); E4 T1-T4 (Soheil; T2 on attaches only the previous
+session's `e4-seed0-s<n-1>`); cell (3g)'s zip.
+Z1 (RC-E10Q, 2026-12-05) stopped at the card's input check (E10's 2B adapter checked against
+`base.yaml`); fixed 2026-12-06: the card checks each hand-off against its reading steps'
+configs. Z1 reruns unchanged.
+RC-C1 now stops before computing anything if any of its 28 arms (`comparison_arms.py`, card
+section 2a) lacks seed-0 test outcomes; missing today: E4, E8 B1 and B3, E10Q, and E10's
+hand-off (cell X1b, CPU: checks X1's test files against the committed rows, then re-packs them).
+
+**Before (2026-12-03, iteration 104).** The final native parser is recorded (addition of 2026-12-02
+to the note of 2026-11-25: the supported candidate rules plus `presence_of`; polyp-only presence
+set, a limitation) and the readout unblocked; its first use, FBR cell (i)'s validation answers,
+is RC-EX1 cell (3g) (CPU, account 3), which also reruns the check with the final parser. G5,
+P5 and P6a (A4 n256 scores) committed; P6b next (scores reused). Cells retry the clone three times and stop
+clearly. FBR pilot (cell (iv), four arms) committed: 154 of 157 updates effective in each. The
+gate (cell (v-b), CPU) waits for the `fbr-pilot-*` datasets and the registered arms' validation
+outcomes (cell (v-a); the old RC-G2 outputs are not searched); the second amendment is drafted for the
+research lead and committed before the gate (second amendment of 2026-12-03, applies only if
+the gate passes; registered outcomes from cell (v-a)). P9's accidental repeat run reproduced every quality metric
+(recorded, not committed). Next: cell (3g)'s zip; the gate; P1 rerun; P6b; the remaining
+phase-B runs.
+
+**Before (2026-12-01, iteration 103).** G2, P2, P3, P9 committed (2026-11-30). RC-FBR cell (iii-b)
+passed; the pilot (cell (iv), four notebooks) runs next. `save_dataset.py` reads Kaggle's 403 for
+a new name correctly after a login check and accepts `KAGGLE_API_TOKEN`; the layout test again.
+Waiting: the parser rerun (RC-EX1 cell 3f).
+
+**Before (2026-11-29, iteration 102).** G8, Q1 committed; dagger in the appendix tables. Native
 readout blocked until the final parser is recorded (presence-question check, RC-EX1 cell (3f),
 next). E7 / E7U answer yes / no on every validation probe (exploratory note). Datasets saved by
 the run (`--save-dataset`) and one results zip per run; the layout test per account first. FBR

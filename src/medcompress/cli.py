@@ -178,7 +178,12 @@ def attach_inputs(config: dict[str, Any], data_root: Path | None, handoffs: Any 
     set to it); each of ``handoffs`` is the output of an earlier run, linked into the path
     roots. Every file's SHA-256 is checked against the dataset's manifest first.
     """
-    from medcompress.utils.bundles import BundleError, attach_data, attach_handoff
+    from medcompress.utils.bundles import (
+        BundleError,
+        attach_data,
+        attach_handoff,
+        attached_in_session,
+    )
 
     try:
         if data_root is not None:
@@ -188,7 +193,10 @@ def attach_inputs(config: dict[str, Any], data_root: Path | None, handoffs: Any 
             )
         for path in handoffs or ():
             bundle = attach_handoff(config, Path(path))
-            print(f"[inputs] {bundle.label} verified and linked: {bundle.root}")
+            if bundle.kind == "resume" and attached_in_session(bundle):  # 2026-12-08
+                print(f"[inputs] {bundle.label} verified; the card copied it: {bundle.root}")
+            else:
+                print(f"[inputs] {bundle.label} verified and linked: {bundle.root}")
     except BundleError as exc:
         print(f"[inputs] check failed: {exc}", file=sys.stderr)
         sys.exit(INPUT_CHECK_EXIT_CODE)
@@ -325,10 +333,13 @@ def run_stage(stage: str, func: Callable[..., Any], /, **kwargs: Any) -> int:
     """Call a stage function and turn expected stops into clean messages.
 
     Returns 0 on success, :data:`NOT_IMPLEMENTED_EXIT_CODE` if the stage is a stub and
-    :data:`CONFIG_INCOMPLETE_EXIT_CODE` if a setting it needs is still open. A stage of a
+    :data:`CONFIG_INCOMPLETE_EXIT_CODE` if a setting it needs is still open,
+    :data:`INPUT_CHECK_EXIT_CODE` if an input it reads is not attached. A stage of a
     compression arm (:data:`COMPRESSION_ARMS`) first checks that the pre-registration is
     frozen (:func:`require_frozen_preregistration`).
     """
+    from medcompress.inputs import InputNotFound
+
     try:
         run, config = kwargs.get("run"), kwargs.get("config")
         if config is not None and config.get("smoke"):
@@ -341,6 +352,10 @@ def run_stage(stage: str, func: Callable[..., Any], /, **kwargs: Any) -> int:
     except NotImplementedError as exc:
         print(f"[{stage}] not implemented yet: {exc}")
         return NOT_IMPLEMENTED_EXIT_CODE
+    except InputNotFound as exc:  # an input the stage reads is not attached (2026-12-06;
+        # before ConfigError, of which it is a kind)
+        print(f"[{stage}] input check failed: {exc}")
+        return INPUT_CHECK_EXIT_CODE
     except ConfigError as exc:
         print(f"[{stage}] configuration incomplete: {exc}")
         return CONFIG_INCOMPLETE_EXIT_CODE

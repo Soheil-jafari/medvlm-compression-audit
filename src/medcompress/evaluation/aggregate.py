@@ -137,11 +137,16 @@ def classify_path(path: Path, root: Path) -> ResultFile | None:
 
 
 def iter_result_files(root: Path) -> list[ResultFile]:
-    """Return every results CSV under ``root`` (summary outputs excluded), sorted by path."""
+    """Return every results CSV under ``root`` (summary outputs excluded), sorted by path.
+
+    Sorted by the path's parts as strings, case-sensitive, so the order is the same on every
+    platform (Windows paths otherwise compare case-insensitively: ``data`` would sort among the
+    upper-case arm folders and reorder ``all_rows.csv``)."""
     root = Path(root)
     if not root.is_dir():
         return []
-    files = (classify_path(p, root) for p in sorted(root.rglob("*.csv")))
+    paths = sorted(root.rglob("*.csv"), key=lambda p: p.relative_to(root).parts)
+    files = (classify_path(p, root) for p in paths)
     return [f for f in files if f is not None]
 
 

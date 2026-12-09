@@ -143,35 +143,53 @@ def match_listing(
 # ----------------------------------------------------------------------- the Kaggle API side
 
 
-def load_credentials(secrets: Callable[[str], str | None] | None = None) -> str:
-    """Put ``KAGGLE_USERNAME`` and ``KAGGLE_KEY`` into this process's environment (from the
-    environment, else Kaggle Secrets) and return the user name. The key is never returned,
-    printed or written."""
-    values = {k: os.environ.get(k) for k in ("KAGGLE_USERNAME", "KAGGLE_KEY")}
-    if not all(values.values()):
-        if secrets is None:
+def _secret_reader(secrets: Callable[[str], str | None] | None) -> Callable[[str], str | None]:
+    if secrets is not None:
+        given = secrets
+
+        def safe(key: str) -> str | None:
             try:
-                from kaggle_secrets import UserSecretsClient  # type: ignore[import-not-found]
-            except ImportError as exc:
-                raise DatasetError(
-                    "no Kaggle credentials: set KAGGLE_USERNAME and KAGGLE_KEY, or "
-                    "run in a Kaggle notebook with both added as Secrets"
-                ) from exc
-            client = UserSecretsClient()
-            secrets = client.get_secret
-        for key in values:
-            if not values[key]:
-                try:
-                    values[key] = secrets(key)
-                except Exception as exc:  # the secret is missing or not attached to the notebook
-                    raise DatasetError(
-                        f"Kaggle Secret {key} is not available: add it (Add-ons -> "
-                        "Secrets) and attach it to this notebook"
-                    ) from exc
-    if not all(values.values()):
-        raise DatasetError("KAGGLE_USERNAME or KAGGLE_KEY is empty")
-    os.environ.update({k: str(v) for k, v in values.items()})
-    return str(values["KAGGLE_USERNAME"])
+                return given(key)
+            except Exception:  # a missing secret reads as absent
+                return None
+
+        return safe
+    try:
+        from kaggle_secrets import UserSecretsClient  # type: ignore[import-not-found]
+    except ImportError:
+        return lambda key: None  # not on Kaggle: the environment only
+    client = UserSecretsClient()
+
+    def read(key: str) -> str | None:
+        try:
+            return client.get_secret(key)
+        except Exception:  # the secret is missing or not attached to the notebook
+            return None
+
+    return read
+
+
+def load_credentials(secrets: Callable[[str], str | None] | None = None) -> str | None:
+    """Put the Kaggle login into this process's environment, from the environment, else Kaggle
+    Secrets: the legacy ``KAGGLE_USERNAME`` and ``KAGGLE_KEY`` first, else a new-style
+    ``KAGGLE_API_TOKEN`` (no user name; the client finds it). Returns the user name, or ``None``
+    for a token login (:func:`api_user` reads it from the client). Never returned, printed or
+    written: the key and the token."""
+    read = _secret_reader(secrets)
+    names = ("KAGGLE_USERNAME", "KAGGLE_KEY", "KAGGLE_API_TOKEN")
+    values = {k: os.environ.get(k) or None for k in names}
+    for key in names:
+        if not values[key]:
+            values[key] = read(key) or None
+    if values["KAGGLE_USERNAME"] and values["KAGGLE_KEY"]:
+        os.environ.update({k: str(values[k]) for k in ("KAGGLE_USERNAME", "KAGGLE_KEY")})
+        return str(values["KAGGLE_USERNAME"])
+    if values["KAGGLE_API_TOKEN"]:
+        os.environ["KAGGLE_API_TOKEN"] = str(values["KAGGLE_API_TOKEN"])
+        return None
+    raise DatasetError("no Kaggle login: add the Kaggle Secrets KAGGLE_USERNAME and KAGGLE_KEY "
+                       "(or KAGGLE_API_TOKEN) and attach them to this notebook (Add-ons -> "
+                       "Secrets)")  # fmt: skip
 
 
 def kaggle_api() -> Any:
@@ -187,19 +205,56 @@ def kaggle_api() -> Any:
     return api
 
 
+def api_user(api: Any, given: str | None) -> str:
+    """The logged-in user name: the legacy one given, else the one the client found for the
+    token."""
+    user = given or (getattr(api, "config_values", None) or {}).get("username")
+    if not user:
+        raise DatasetError("the Kaggle client did not report a user name for this login")
+    return str(user)
+
+
+def check_login(api: Any) -> None:
+    """One authenticated call (the user's own dataset list) before anything else: only after it
+    has succeeded is a 403 for the new name read as "not visible, so not ours" (2026-12-01:
+    Kaggle answers 403, not 404, for a dataset that does not exist)."""
+    try:
+        api.dataset_list(mine=True)
+    except Exception as exc:
+        raise DatasetError(f"the Kaggle login does not work (listing your datasets failed: "
+                           f"{type(exc).__name__}: {exc})") from exc  # fmt: skip
+
+
+def _status_code(exc: Exception) -> int | None:
+    for holder in (getattr(exc, "response", None), exc):
+        code = getattr(holder, "status_code", None) or getattr(holder, "status", None)
+        if isinstance(code, int):
+            return code
+    return None
+
+
 def _not_found(exc: Exception) -> bool:
     text = f"{type(exc).__name__} {exc}".lower()
-    status = getattr(getattr(exc, "response", None), "status_code", None)
-    return status == 404 or "404" in text or "not found" in text
+    return _status_code(exc) == 404 or "404" in text or "not found" in text
 
 
-def dataset_exists(api: Any, ref: str) -> bool:
-    """True when ``ref`` exists; a "not found" answer is False, any other error is raised."""
+def _forbidden(exc: Exception) -> bool:
+    text = f"{type(exc).__name__} {exc}".lower()
+    return _status_code(exc) == 403 or "403" in text or "forbidden" in text
+
+
+def dataset_exists(api: Any, ref: str) -> bool | None:
+    """True when ``ref`` exists, False on "not found", ``None`` on 403 (Kaggle's answer for a
+    dataset that does not exist or that this login cannot see; read so only after
+    :func:`check_login`); any other error is raised. The real guard against writing over an
+    existing dataset is Kaggle's refusal of an existing name at creation."""
     try:
         api.dataset_status(ref)
     except Exception as exc:
         if _not_found(exc):
             return False
+        if _forbidden(exc):
+            return None
         raise
     return True
 
@@ -239,9 +294,9 @@ def wait_ready(api: Any, ref: str, timeout_s: float, sleep: Callable[[float], No
         try:
             status = str(api.dataset_status(ref)).lower()
         except Exception as exc:  # a dataset just created can be "not found" for a moment
-            if not _not_found(exc):
+            if not (_not_found(exc) or _forbidden(exc)):
                 raise
-            status = "not found yet"
+            status = "not visible yet"
         if status == "ready":
             return clock() - start
         if status in ("error", "failed"):
@@ -319,11 +374,12 @@ def save(
     ref = f"{user}/{slug}"
     files = source_files(sources)
     total = sum(f.size for f in files)
-    exists = dataset_exists(api, ref)
+    check_login(api)  # an authenticated call first: then a 403 below means "not visible"
+    exists = dataset_exists(api, ref)  # True, False, or None (403: not visible)
     if exists and not new_version:
         raise DatasetError(f"{ref} already exists: choose another name, or pass --new-version to "
                            "add a version to it")  # fmt: skip
-    if new_version and not exists:
+    if new_version and exists is False:
         raise DatasetError(f"--new-version: {ref} does not exist")
     staging = Path(staging)
     if staging.exists():
@@ -353,7 +409,11 @@ def save(
     error = _field(result, "error")
     status = str(_field(result, "status") or "").lower()
     if error or status == "error":
-        raise DatasetError(f"Kaggle refused {ref}: {error or status}")
+        text = str(error or status)
+        if "in use" in text.lower() or "exist" in text.lower():
+            raise DatasetError(f"{ref} already exists: Kaggle refused the name ({text}); choose "
+                               "another name, or pass --new-version")  # fmt: skip
+        raise DatasetError(f"Kaggle refused {ref}: {text}")
     waited = wait_ready(api, ref, ready_timeout_s, sleep=sleep)
     listed = list_files(api, ref)
     layout = match_listing(listed, files) if verify else None
