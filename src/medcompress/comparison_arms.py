@@ -60,9 +60,11 @@ COMPARED_ARMS: tuple[ComparedArm, ...] = (
     ComparedArm("E7", "B1", "`e7-b1-seed0` (`E7_seed0_B1_outcomes`)"),
     ComparedArm("E7", "B2", "RC-E7's seed-0 B2 test outcomes (Amir)"),
     ComparedArm("E7", "B3", "`e7-b3-seed0` (`E7_seed0_B3_outcomes`)"),
-    ComparedArm("E8", "B1", "`e8-b1-seed0`, scheduled (`E8_seed0_B1_outcomes`)"),
-    ComparedArm("E8", "B2", "`e8-b2-seed0` (`E8_seed0_B2_outcomes`)"),
-    ComparedArm("E8", "B3", "`e8-b3-seed0`, scheduled (`E8_seed0_B3_outcomes`)"),
+    ComparedArm("E8", "B1", "`stamir/e8-b1-seed0` (`E8_seed0_B1_outcomes`)"),
+    ComparedArm(
+        "E8", "B2", "`e8-b2-seed0` on Amir's account, exact name to come (`E8_seed0_B2_outcomes`)"
+    ),
+    ComparedArm("E8", "B3", "`stamir/e8-b3-seed0` (`E8_seed0_B3_outcomes`)"),
     ComparedArm("A1", "B2", "`a1-b2-seed0` (`A1_seed0_outcomes`)"),
     ComparedArm("E10", "", "`e10-seed0-outcomes` (X1's files re-packed, `E10_seed0_outcomes`)"),
     ComparedArm("E10Q", "", "`e10q-seed0` (Z1, `E10Q_seed0_outcomes`)"),

@@ -725,6 +725,13 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-09 (research lead and agent; results committed; no pre-registered setting changed).**
+  E8 at B1 and B3, notebook S's F2 and F3 and E4 T2's report committed unchanged (SHA-256
+  checked). E10Q against E8 uses E8 at B3: the clarification of 2026-11-14 picks the E8 budget
+  whose measured peak memory is nearest to E10Q's (2,285,890,944; B3 2,889,869,472, B2
+  3,129,949,088, B1 3,354,056,608). The rebuild check stays on the CPU as section 15.3 records
+  (research lead). `e8-b2-seed0` exists on Amir's account (name to come). RC-C1's arm list names
+  Amir's B1 and B3 datasets.
 - **2026-12-09 (research lead and agent; the follow-up as three chained notebooks; no
   pre-registered setting changed).** F2-F9 run as three chained notebooks written by the
   research lead (S: F2, F3; A: F4, F5, F9; C: F6, F7, F8), after section 6's pattern; F1 folded

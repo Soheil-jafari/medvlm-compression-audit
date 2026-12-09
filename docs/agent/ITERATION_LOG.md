@@ -1782,3 +1782,13 @@ Append-only, newest at the bottom. One entry per iteration:
   kept, GPU offered), hand-off removed after `DATASET OK`, both input datasets required by name,
   never run a chain twice. Section 5, the order and the FBR card brought in line. Dry run with a stub python and a fake clone (all three cells,
   a failed rebuild check, a failed model). Completion page, section 7.
+
+## Iteration 116: 2026-12-09 (interactive)
+
+- Committed unchanged (SHA-256, file lists and row counts; no test number read): E8 B1 and B3
+  (12 results files, 2 reports), F2 and F3 (8 files, each row's own label folder), E4 T2's report
+  (as `run_report_RC-E4_seed0_s2.md`). Summaries regenerated (tables and `results/summary/`; byte
+  identical on both pandas versions; the figures, unchanged in git since 2026-11-16, left as
+  they are).
+- E10Q against E8: E8 at B3 by the rule. E4 T2's skips: the 2 new ones non-finite. RC-C1 arm
+  list (card and `comparison_arms.py`) updated for E8's datasets.

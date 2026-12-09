@@ -1,0 +1,183 @@
+{
+ "arm": "E2",
+ "label": "E2",
+ "recipe": "sampling_only",
+ "margin_coefficient": 0.0,
+ "schedule": "f2209e77fd79f33c",
+ "schedule_log": {
+  "polyp:positive": {
+   "images_available": 810,
+   "unique_images_used": 157,
+   "uses": 157,
+   "max_reuse": 1,
+   "images_reused": 0,
+   "excluded_skipped": 1
+  },
+  "polyp:negative": {
+   "images_available": 1231,
+   "unique_images_used": 157,
+   "uses": 157,
+   "max_reuse": 1,
+   "images_reused": 0,
+   "excluded_skipped": 0
+  },
+  "ulcerative_colitis:positive": {
+   "images_available": 691,
+   "unique_images_used": 157,
+   "uses": 157,
+   "max_reuse": 1,
+   "images_reused": 0,
+   "excluded_skipped": 0
+  },
+  "ulcerative_colitis:negative": {
+   "images_available": 1350,
+   "unique_images_used": 157,
+   "uses": 157,
+   "max_reuse": 1,
+   "images_reused": 0,
+   "excluded_skipped": 2
+  },
+  "oesophagitis:positive": {
+   "images_available": 546,
+   "unique_images_used": 157,
+   "uses": 157,
+   "max_reuse": 1,
+   "images_reused": 0,
+   "excluded_skipped": 0
+  },
+  "oesophagitis:negative": {
+   "images_available": 1495,
+   "unique_images_used": 157,
+   "uses": 157,
+   "max_reuse": 1,
+   "images_reused": 0,
+   "excluded_skipped": 1
+  }
+ },
+ "start_model": {
+  "units": 0,
+  "parameters_after": 3754622976
+ },
+ "setup_seconds": 79.07580575200001,
+ "training": {
+  "steps": 157,
+  "seconds": 3447.498275719,
+  "final_loss": 0.16869067477455246,
+  "mean_loss": 0.34765058667433363,
+  "mean_general_loss": 0.19684804930062905,
+  "mean_probe_ce": 0.1491651934858304,
+  "mean_margin_huber": 4.93439036791144,
+  "nonfinite_steps": [
+   35,
+   47,
+   92
+  ],
+  "skipped_steps": [
+   35,
+   47,
+   92
+  ],
+  "nonfinite_microbatches": 3,
+  "peak_gpu_bytes": 12479524864,
+  "effective_updates": 154,
+  "retried_steps": [
+   1
+  ],
+  "step_log": [
+   {
+    "step": 1,
+    "causes": [],
+    "retries": 1,
+    "attempts": [
+     [
+      "probe_gradient"
+     ]
+    ],
+    "skipped": false,
+    "scale_before": 65536.0,
+    "scale_after": 32768.0
+   },
+   {
+    "step": 35,
+    "causes": [
+     "ordinary_loss",
+     "ordinary_gradient"
+    ],
+    "retries": 0,
+    "attempts": [],
+    "skipped": true,
+    "scale_before": 32768.0,
+    "scale_after": 16384.0
+   },
+   {
+    "step": 47,
+    "causes": [
+     "ordinary_loss",
+     "ordinary_gradient"
+    ],
+    "retries": 0,
+    "attempts": [],
+    "skipped": true,
+    "scale_before": 16384.0,
+    "scale_after": 8192.0
+   },
+   {
+    "step": 92,
+    "causes": [
+     "ordinary_loss",
+     "ordinary_gradient"
+    ],
+    "retries": 0,
+    "attempts": [],
+    "skipped": true,
+    "scale_before": 8192.0,
+    "scale_after": 4096.0
+   }
+  ]
+ },
+ "environment": {
+  "python": "3.13.16",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "packages": {
+   "torch": "2.11.0+cu130",
+   "transformers": "5.19.0",
+   "peft": "0.21.2",
+   "accelerate": "1.15.0",
+   "optimum": "2.3.1",
+   "torchao": "0.18.0",
+   "bitsandbytes": "0.50.2",
+   "safetensors": "0.8.0",
+   "numpy": "2.2.6",
+   "tensorflow": "2.21.0"
+  },
+  "nvidia_driver": "580.178.04",
+  "kaggle": true,
+  "torch_build": "2.11.0+cu130",
+  "torch_cuda": "13.0",
+  "cudnn": 92700,
+  "gpus": [
+   "Tesla T4"
+  ]
+ },
+ "evaluation_seconds": 2389.44904907,
+ "evaluation_peak_gpu_bytes": 9117069312,
+ "reload_check": {
+  "ok": true,
+  "probes": 681,
+  "nonfinite_mismatched": 0,
+  "max_abs_difference": 0.0,
+  "tolerance": 0.05,
+  "model": "adapter"
+ },
+ "handoff": "/kaggle/working/rows/F2/handoff/FBRF_E2_seed0_model",
+ "tests": {
+  "test": {
+   "rows": 119,
+   "seconds": 1835.364758951
+  },
+  "test_unfiltered": {
+   "rows": 119,
+   "seconds": 2941.3595685180007
+  }
+ }
+}

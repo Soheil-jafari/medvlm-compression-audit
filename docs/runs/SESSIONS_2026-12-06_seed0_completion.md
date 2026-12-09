@@ -205,9 +205,9 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 |---|---|---|---|---|---|
 | X3c-E5R, X3c-E7U | the account that owns each section 3c notebook version (CPU; research lead, 2026-12-08: option (a)) | E5R's and E7U's test outcomes checked and re-packed from that version's output (cell X3c, section 1); option (b) for a version that cannot be found | none (the version's output is downloaded) | minutes each | `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` |
 | X1b | Soheil (CPU) | E10's test outcomes checked and re-packed (2026-11-24 page, X1b cell); **ran 2026-12-08: check passed, export verified; saved on the rerun with the Secrets on (`DATASET OK soheiljafarifard/e10-seed0-outcomes`)** | `e10-test-outcomes` only | minutes | `e10-seed0-outcomes` |
-| T2, final | Soheil, one after another | `--card RC-E4 --seed 0` (2026-11-24 page, "E4, session T2 onwards"), each with `MEDCOMPRESS_STOP_AFTER_HOURS=9.5` (research lead, 2026-12-08: T2's first attempt failed before training, a bug fixed the same day; the stop is not part of the recipe's fingerprint); the final only if T2's report says PAUSED, one more only if the final's does | D, C and only the previous session's dataset (T2: `e4-seed0-s1`; final: `e4-seed0-s2`) | corrected 2026-12-08 (RC-E4 card): about 2 min per update; T2 9.5 h of training (to about update 390), the final session about 7.8 h of training plus about 2 h for the export, validation, benchmark and tests, about 10 h with setup | `e4-seed0-s2` (T2), `e4-seed0-s3` (final) |
-| E8-B1 | Amir, after PS2's summary (research lead, 2026-12-07); chained, notebook A (section 6) | `--card RC-E8 --seed 0 --budget B1`, then the decoding lines of section 1 | D, A, `e7-b1-seed0` | about 4.2 h (Q1, E8 at B2, took about 3.5 h; decoding about 0.7 h) | `e8-b1-seed0`, `ex1-passes-e8-b1` |
-| E8-B3 | Amir, after PS2's summary; chained, notebook A | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h | `e8-b3-seed0`, `ex1-passes-e8-b3` |
+| T2, final | Soheil, one after another | `--card RC-E4 --seed 0` (2026-11-24 page, "E4, session T2 onwards"), each with `MEDCOMPRESS_STOP_AFTER_HOURS=9.5` (research lead, 2026-12-08: T2's first attempt failed before training, a bug fixed the same day; the stop is not part of the recipe's fingerprint); the final only if T2's report says PAUSED, one more only if the final's does | D, C and only the previous session's dataset (T2: `e4-seed0-s1`; final: `e4-seed0-s2`) | corrected 2026-12-08 (RC-E4 card): about 2 min per update; T2 9.5 h of training (to about update 390), the final session about 7.8 h of training plus about 2 h for the export, validation, benchmark and tests, about 10 h with setup | `e4-seed0-s2` (T2), `e4-seed0-s3` (final); **T2 ran 2026-12-09 at e4d9b3d: resumed from update 113, paused after update 396 (572.5 min), `DATASET OK soheiljafarifard/e4-seed0-s2`; the final session is running** |
+| E8-B1 | Amir, after PS2's summary (research lead, 2026-12-07); chained, notebook A (section 6) | `--card RC-E8 --seed 0 --budget B1`, then the decoding lines of section 1 | D, A, `e7-b1-seed0` | about 4.2 h (Q1, E8 at B2, took about 3.5 h; decoding about 0.7 h); **ran 2026-12-08 at e4d9b3d: all steps ok (run 80.4 min, tests 33.6 + 50.7 min); committed 2026-12-09** | `stamir/e8-b1-seed0` (4 files; shared with soheiljafarifard and alexbd79), `ex1-passes-e8-b1` (DATASET line with notebook A's summary) |
+| E8-B3 | Amir, after PS2's summary; chained, notebook A | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h; **ran 2026-12-08 at e4d9b3d: all steps ok (run 64.2 min, tests 28.8 + 44.1 min); committed 2026-12-09** | `stamir/e8-b3-seed0` (4 files; shared), `ex1-passes-e8-b3` (DATASET line to come) |
 | PS1 | Soheil | passes: validation E1, E2; decoded tests E1, E2, E7 B1, E7 B3 | D, A, `e1-seed0-adapter`, `e7-b1-seed0`, `e7-b3-seed0` | about 4.0 h (validation about 0.6 h per arm; decoding about 0.25 h filtered + 0.4 h unfiltered per model); **ran 2026-12-09: every pass exit 0; validation E1 and E2 110 rows each, largest difference 0; the four E7 B1 / B3 bundles verified and linked** | `ex1-passes-soheil-a` (DATASET OK, 10 files) |
 | PS2 | Soheil (run first: the first decoding of a test split on Kaggle) | passes: validation E10; decoded tests E10 | D, `e10-seed0-adapter` only (a 2B row: never attach a 3B arm's hand-off with it) | about 1.1 h; **ran: `save_outcomes.py` on validation 114 rows, largest difference 0; both test decoding passes exit 0** | `ex1-passes-soheil-e10` (DATASET OK) |
 | PS3 | Soheil (after E4's last session) | passes: decoded tests E4 | D, A, the last `e4-seed0-s<n>` | about 0.8 h | `ex1-passes-soheil-e4` |
@@ -216,7 +216,7 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 | PA3 | Amir; chained, notebook B | passes: decoded tests E10Q (a 2B row) | D, `e10-seed0-adapter`, `e10q-seed0` | about 0.8 h | `ex1-passes-amir-e10q` |
 | PC1 | account 3 | passes: validation E5 Taylor, E6, E7U, E5R (skipped if its file is attached); decoded tests E5R, E7U | D, A, `g2-b2-seed0-pruned-s2` (E5 Taylor and E6), `-s5`, `-s5b` (corrected 2026-12-08: no `-s2b` exists; `e5r-b2-test-outcomes` was never seen, so E5R's validation pass runs) | about 3.8 h; **ran 2026-12-09: every pass exit 0; validation E5 Taylor 113 rows, E6 101, E7U 113, E5R 95, largest difference 0 in all; the save failed (no Secrets), re-saved on CPU from the notebook output** | `ex1-passes-acc3-b2a` (DATASET line to come) |
 | PC2 | account 3 | passes: decoded tests E5 magnitude, activation, Taylor, E6 at B2 | D, A, `g2-b2-seed0-pruned-s1a`, `-s1b`, `-s2` (E5 Taylor and E6) | about 2.8 h; **ran 2026-12-09: every pass exit 0; the save failed (no Secrets), re-saved on CPU from the notebook output** | `ex1-passes-acc3-b2b` (DATASET line to come) |
-| PC3 | account 3 | passes: E3 `w4`, `w8`, `w8a8` audit-only (val, test, unfiltered); decoded tests E3 x 4 | D, A, `e3-seed0-handoff`, `e3-seed0-awq` | about 5.5 h (9 audit passes about 10 min each; `awq_w4` decodes about 3x slower, its kernel) | `ex1-passes-acc3-e3` |
+| PC3 | account 3 | passes: E3 `w4`, `w8`, `w8a8` audit-only (val, test, unfiltered); decoded tests E3 x 4 | D, A, `e3-seed0-handoff`, `e3-seed0-awq` | about 5.5 h (9 audit passes about 10 min each; `awq_w4` decodes about 3x slower, its kernel); **ran 2026-12-09: every pass exit 0; the audit-only passes of `w4`, `w8`, `w8a8` reproduce the saved audit flips (largest difference 0 on all three splits)** | `alexbd79/ex1-passes-acc3-e3` (DATASET OK, 17 files) |
 | 3g | account 3 (CPU) | RC-EX1 cell (3g): the native readout on validation; **done, committed 2026-12-08** | D, `fbr-probe-answers-acc3` | 10-15 min | nothing; send the zip |
 | C1 | Soheil (CPU), last | RC-C1 (its card) | D and the 28 datasets of its section 2a | CPU | nothing; send the zip |
 | EX1 | any account that reads every dataset (CPU), last | RC-EX1 cell (3d), the full pass | its section 3d list plus every `ex1-passes-*`, `fbr-registered-val-outcomes`, `e10-seed0-outcomes`, `e10q-seed0`, `e8-b1-seed0`, `e8-b2-seed0`, `e8-b3-seed0`, the B1 / B3 grid datasets, the A-series datasets, the last `e4-seed0-s<n>` | 15-30 min | nothing; send the zip |
@@ -465,8 +465,10 @@ done
 
 ## 4. Order
 
-0. Done by 2026-12-09: X1b, PS2, PS1, PC1, PC2 (PC1's and PC2's datasets being re-saved), F0
-   (it fits: F2-F9 go ahead, section 5).
+0. Done by 2026-12-09: X1b, PS2, PS1, PC1, PC2 (PC1's and PC2's datasets being re-saved on
+   account 3, which now has its keys), F0 (it fits: F2-F9 go ahead, section 5), E8-B1 and E8-B3
+   (Amir's notebook A; committed), E4 T2 (the final session is running), PC3, notebook S (F2, F3;
+   committed). The rebuild check stays on the CPU (research lead, 2026-12-09).
 1. Now: X3c-E5R and X3c-E7U (CPU; once Soheil has found the section 3c notebook versions); X1b is saved (2026-12-08); Soheil's order: PS2 (about 1.1 h:
    the first decoding of a test split on Kaggle; the other decoding rows wait for its summary)
    alongside E4 T2 (rerun on the fix of 2026-12-08, `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`), then F0
@@ -959,6 +961,18 @@ blocks.
   planning figure includes the evaluation and both tests. If a model runs long, F9 (or F8) is
   skipped and runs in a notebook of its own.
 - **Only Kaggle shows:** the run times, the disk, and the rebuild check's time on the GPU.
+
+**Notebook S ran (Soheil, 2026-12-09; committed unchanged, SHA-256 checked, each row's own label
+folder only).** F2 (E2) and F3 (E5 activation): exit 0, `DATASET OK soheiljafarifard/fbrf-e2-seed0`
+and `soheiljafarifard/fbrf-e5-activation-seed0` (11 files each). Per model: 157 updates, 154
+effective, skipped 35, 47 and 92 (a non-finite ordinary loss; the same three updates as in every
+pilot run), update 1 retried for the loss scale; reload check passed (adapter, 681 probes,
+largest margin difference 0.0); validation 113 rows. Training 57.5 / 50.4 min (peak 12.48 /
+10.25 GB), validation and probe answers 39.8 / 35.7 min (peak 9.12 / 8.45 GB), tests 30.6 + 49.0 /
+27.3 + 43.8 min: about 3.0 / 2.6 h per model, under the 3.5 h planning figure. F3 reproduces the
+pilot's sampling-only E5 activation run on validation exactly (113 shared rows, largest difference
+0: same recipe, schedule and seed). The GPU notebook had about 29 GB of host memory free
+(`MEDCOMPRESS_MEM`), so the CPU rebuild check's 3B in fp16 (about 7.6 GB) fits.
 
 **Notebook S (Soheil): F2, then F3.** (The research lead's cell, unchanged in behaviour for these
 two rows, is also fine if it is already running.)

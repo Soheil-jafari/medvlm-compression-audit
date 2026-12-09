@@ -590,6 +590,19 @@ margin difference 0.0, tolerance 0.05, no non-finite mismatch). F2-F9 go ahead a
 (completion page, section 5). Estimate: 157 updates at about 21 s, about 55 min of training.
 Validation only; `smoke.json` was not sent and is not committed (its values are the ones above).
 
+**F2 and F3 (notebook S, Soheil; received 2026-12-09, committed unchanged, SHA-256 checked).**
+`results/exploratory/fbr_followup/E2/` and `.../E5_activation/` (`followup_metrics.csv` 113 rows,
+`followup_metrics_test.csv` and `followup_metrics_test_unfiltered.csv` 119 rows each,
+`training.json`); test rows by count only. Both: 157 updates, 154 effective (updates 35, 47, 92
+skipped for a non-finite ordinary loss, as in all four pilot runs), margin coefficient 0, schedule
+`f2209e77fd79f33c`, reload check passed with the adapter (largest margin difference 0.0); hand-offs
+`FBRF_<label>_seed0_model` and `FBRF_<label>_seed0_tests`, saved as `fbrf-e2-seed0` and
+`fbrf-e5-activation-seed0`. Validation (thresholds fitted on all of validation): E2 overall
+accuracy 0.9648, macro balanced accuracy 0.9397, operating-point macro balanced accuracy 0.9551;
+E5 activation 0.9589, 0.9340, 0.9557. F3 reproduces the pilot's sampling-only E5 activation run
+exactly on validation (all 113 shared rows, largest difference 0). Training peak 12.48 GB (E2),
+10.25 GB (E5 activation). The rebuild check stays on the CPU (research lead, 2026-12-09).
+
 ## 4. What to commit back
 
 - `results/exploratory/fbr/fbr_e2_diagnosis.json` (cell (ii); counts and token strings).
