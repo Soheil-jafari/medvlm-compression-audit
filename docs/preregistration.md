@@ -756,6 +756,15 @@ Open, to be fixed before any seed-1 or seed-2 test outcome exists: the definitio
 12.6's "spread" (the agent's proposal is in the decision file, section 2). No pre-registered
 metric, rule, threshold or weight changes. `docs/decisions/seed_noise_h2_external_2026-12-13.md`.
 
+**Fixed on 2026-12-13 (research lead), before any seed-1 or seed-2 outcome existed: the
+yardstick of item 12.6.** Per test (internal filtered, internal unfiltered, external) and per
+metric (the headline accuracy, the small-finding recall, the rare-group recall, the ECE), the
+spread is the range (largest minus smallest) of E7 at B2's three per-seed values; for the drop
+gap, the per-seed value is E7 seed k against E2 seed k. A seed-0 difference of the same metric
+on the same test is "within noise" when its absolute value is below that range. With three
+seeds the range is a rough spread: the paper reports it as descriptive and attaches no test or
+p-value to "within noise".
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result

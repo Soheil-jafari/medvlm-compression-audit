@@ -112,11 +112,12 @@ YARDSTICK = "E7" + SEEDS_SUFFIX
 """The seed-noise yardstick (pre-registration item 12.6; amendment of 2026-12-13): ``spread:``
 rows from E7 at B2's 3 seeds, and a ``within_noise:`` row beside every single-seed ``diff:``."""
 YARDSTICK_RULE = (
-    "proposed by the agent on 2026-12-13, to be confirmed by the research lead before any "
-    "seed-1 or seed-2 test outcome exists: per test and per metric, the spread is the range "
+    "fixed on 2026-12-13 (research lead; pre-registration section 10) before any seed-1 or "
+    "seed-2 outcome existed: per test and per metric, the spread is the range "
     "(largest minus smallest) of E7 at B2's three per-seed values (for drop_gap, of E7 seed k "
     "against E2 seed k); a single-seed diff: row of the same metric is within run-to-run "
-    "noise when its absolute observed value is smaller than that spread"
+    "noise when its absolute observed value is smaller than that spread; with three seeds the "
+    "range is a rough spread, reported as descriptive, with no test or p-value attached"
 )
 NATIVE = "E10"
 """The native 2B student (exploratory; pre-registration section 11 item 14.3)."""

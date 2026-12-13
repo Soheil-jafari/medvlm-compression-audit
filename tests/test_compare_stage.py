@@ -388,9 +388,8 @@ def test_after_a_futility_stop_three_seeds_give_exploratory_rows_only(tmp_path: 
     assert within == float(
         abs(seed0["diff:small_finding_recall"]) < spread["spread:small_finding_recall"]
     )
-    assert (
-        choices["yardstick"]["seeds"] == [0, 1, 2] and "confirmed" in choices["yardstick"]["rule"]
-    )
+    assert choices["yardstick"]["seeds"] == [0, 1, 2]
+    assert "fixed on 2026-12-13" in choices["yardstick"]["rule"]
     h1_seed0 = summary[summary["experiment"] == "E7_vs_E2_seed0"].set_index("metric")["mean"]
     assert spread["seed0:drop_gap"] == pytest.approx(h1_seed0["diff:drop_gap"])  # same formula
     gaps = [spread[f"seed{s}:drop_gap"] for s in (0, 1, 2)]

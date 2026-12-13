@@ -734,6 +734,12 @@ must be logged here.
   recorded as not run. Pre-registration section 10 (amendment of 2026-12-13);
   `docs/decisions/seed_noise_h2_external_2026-12-13.md`. Open: the definition of the
   yardstick's spread (agent's proposal in the decision file).
+- **2026-12-13 (research lead; the yardstick fixed before any seed-1 or seed-2 outcome
+  existed).** Item 12.6's spread: per test (internal filtered, internal unfiltered, external)
+  and per metric, the range of E7 at B2's three seed values; the drop gap's per-seed value is E7
+  seed k against E2 seed k; a seed-0 difference is within noise when its absolute value is below
+  that range. A rough spread with three seeds: descriptive, no test or p-value attached.
+  Pre-registration section 10; decision file section 2; `YARDSTICK_RULE` in `compare_stage.py`.
 - **2026-12-13 (agent; code for the amendment, no pre-registered setting changed).** The cards
   read the amendment from its committed file; RC-E2's amended seeds score their own tests (not
   RC-R1); the rerun of H2's arm keeps every committed row (the reproduction check moves its

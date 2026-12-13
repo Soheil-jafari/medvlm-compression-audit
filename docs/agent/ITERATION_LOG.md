@@ -1816,3 +1816,11 @@ Append-only, newest at the bottom. One entry per iteration:
   stop: `_3seed` rows, `<arm>_vs_own_seeds` (seed means, SDs, the yardstick's spreads),
   `within_noise:` rows; no verdict reads them. Tests for each. Four notebooks in two rounds
   (session page of 2026-12-13), the helpers simulated with a stub.
+
+## Iteration 120: 2026-12-13 (interactive)
+
+- The research lead confirmed the yardstick as proposed; recorded as fixed before any seed-1
+  or seed-2 outcome existed (pre-registration section 10, decision file, decisions log,
+  `YARDSTICK_RULE`), with the note that a 3-seed range is a rough, descriptive spread.
+- Checked: the RC-E2 calibration step finds the adapter trained in the same session (the
+  hand-offs are exported only after every step).

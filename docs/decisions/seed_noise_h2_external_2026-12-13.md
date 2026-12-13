@@ -68,6 +68,10 @@ confirmatory again.
   row of the same metric on the same test is "within run-to-run noise" when its absolute
   observed value is smaller than that spread. The code implements this proposal (written as
   rows, so a different definition changes only the rows' rule).
+  **Confirmed and fixed by the research lead on 2026-12-13, before any seed-1 or seed-2
+  outcome existed** (pre-registration section 10, the amendment's last paragraph).
+- **With 3 seeds the range is a rough spread.** The paper reports it as descriptive and
+  attaches no test or p-value to "within noise".
 - **The rerun of E5 activation B3 does not repeat the internal tests.** The committed test rows
   and the saved test outcomes of `e5-act-b3-seed0` stay the seed-0 ones. A second copy is
   either redundant (identical validation) or a different model whose internal test numbers the
