@@ -6,7 +6,9 @@ averages them over seeds and writes results/comparisons/. Needs the frozen pre-r
 With --strict, the same comparisons on the strict test subset (D02 amendment 3, the
 pre-registered sensitivity analysis), to results/comparisons_strict/. With --unfiltered, the same
 comparisons on the unfiltered test (outcomes_test_unfiltered.npz; D02 amendment 6, a sensitivity
-analysis), to results/comparisons_unfiltered/.
+analysis), to results/comparisons_unfiltered/. With --external, the same comparisons on PolypGen
+(outcomes_external.npz; RC-X2 part B), to results/comparisons_external/; with --external-no-c4,
+without centre C4, to results/comparisons_external_noC4/.
 
 Example (from the repository root):
     python scripts/09_compare_arms.py -o paths.output_root=/kaggle/working/outputs
@@ -30,11 +32,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--strict", action="store_true", help="the strict test subset only")
     parser.add_argument("--unfiltered", action="store_true", help="the unfiltered test")
+    parser.add_argument("--external", action="store_true", help="PolypGen (RC-X2 part B)")
+    parser.add_argument("--external-no-c4", action="store_true", help="PolypGen without C4")
     args = parser.parse_args(argv)
     config = resolve_config(args)
     return run_stage(
         "09_compare_arms", run_comparisons, config=config, n_resamples=args.resamples,
-        strict=args.strict, unfiltered=args.unfiltered,
+        strict=args.strict, unfiltered=args.unfiltered, external=args.external,
+        external_no_c4=args.external_no_c4,
     )  # fmt: skip
 
 

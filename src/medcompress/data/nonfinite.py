@@ -26,17 +26,21 @@ if TYPE_CHECKING:
 
 DROP_FILE = Path("data") / "nonfinite_drop.csv"
 DROPPED_SPLITS: tuple[str, ...] = ("test", "test_unfiltered")
-"""The splits the second amendment drops from (PolypGen joins when it is built)."""
+"""The internal splits the second amendment drops from."""
+EXTERNAL_SPLIT = "external_test"
+EXTERNAL_DROP_FILE = Path("data") / "nonfinite_drop_external.csv"
+"""PolypGen's own list (RC-X2 part B, 2026-12-13): a separate file, so a missing scan of the
+external set stops the scoring (an empty list means scanned, nothing dropped)."""
 
 
-def drop_path(results_root: Path | str) -> Path:
-    """``results/data/nonfinite_drop.csv``."""
-    return Path(results_root) / DROP_FILE
+def drop_path(results_root: Path | str, split: str = "test") -> Path:
+    """``results/data/nonfinite_drop.csv`` (PolypGen: ``nonfinite_drop_external.csv``)."""
+    return Path(results_root) / (EXTERNAL_DROP_FILE if split == EXTERNAL_SPLIT else DROP_FILE)
 
 
 def read_drop(results_root: Path | str, split: str) -> set[str] | None:
     """The listed sample ids of ``split`` (None when no list is committed)."""
-    path = drop_path(results_root)
+    path = drop_path(results_root, split)
     if not path.is_file():
         return None
     with path.open(encoding="utf-8", newline="") as handle:
@@ -71,11 +75,11 @@ def drop_for_split(
     Raises:
         ConfigError: a test split without the committed list (when the config requires it).
     """
-    if split not in DROPPED_SPLITS or not drop_required(config):
+    if split not in (*DROPPED_SPLITS, EXTERNAL_SPLIT) or not drop_required(config):
         return list(samples), {}
     listed = read_drop(config["paths"]["results_root"], split)
     if listed is None:
-        where = drop_path(config["paths"]["results_root"])
+        where = drop_path(config["paths"]["results_root"], split)
         raise ConfigError(
             f"no committed list of non-finite test images ({where}): the test "
             "evaluations wait for it (second amendment of 2026-11-13, RC-CAL0)"
@@ -97,7 +101,9 @@ def drop_for_split(
 
 
 def drop_rows_from_scans(
-    student: Sequence[Mapping[str, str]], teacher: Sequence[Mapping[str, str]]
+    student: Sequence[Mapping[str, str]],
+    teacher: Sequence[Mapping[str, str]],
+    splits: Sequence[str] = DROPPED_SPLITS,
 ) -> list[tuple[str, str, str, str]]:
     """The committed list: the union of both encoders' non-finite images on the test splits
     (``split, sample_id, encoder, first_non_finite``; an image both encoders flag once, as
@@ -105,7 +111,7 @@ def drop_rows_from_scans(
     found: dict[tuple[str, str], list[tuple[str, str]]] = {}
     for encoder, rows in (("student", student), ("teacher", teacher)):
         for row in rows:
-            if row["split"] in DROPPED_SPLITS:
+            if row["split"] in splits:
                 found.setdefault((row["split"], row["sample_id"]), []).append(
                     (encoder, row.get("first_non_finite", ""))
                 )

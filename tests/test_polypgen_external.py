@@ -1,0 +1,542 @@
+"""PolypGen part B (RC-X2, decision of 2026-12-13): the frozen set, its scoring as the split
+``external_test``, the sequence clusters, the comparisons, the per-test verdicts and the scoring
+card RC-X2S. Synthetic images only."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+import yaml
+from eval_fixtures import TEMPLATE, eval_config, write_dataset
+from PIL import Image
+from test_evaluation_runner import Detector
+
+from medcompress.config import ConfigError, RunContext
+from medcompress.data import polypgen as pg
+from medcompress.utils.io import append_results
+
+REPO = Path(__file__).resolve().parents[1]
+SIDE = 48
+
+
+def _frame(path: Path, mask: Path | None, width: int, seed: int) -> None:
+    """A frame with a bright blob of ``width`` pixels (0: none) and, if given, its mask."""
+    rng = np.random.default_rng(seed)
+    array = rng.integers(20, 120, (SIDE, SIDE, 3), dtype=np.uint8)
+    binary = np.zeros((SIDE, SIDE), dtype=np.uint8)
+    if width:
+        array[10:16, 10 : 10 + width] = 255
+        binary[10:16, 10 : 10 + width] = 255
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(array).save(path)
+    if mask is not None:
+        mask.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(binary).save(mask)
+
+
+def _tree(root: Path) -> None:
+    """Single frames of C1 and C4 (positives and negatives), a 3-frame sequence of C2, a
+    negative-only sequence and one unlabelled image."""
+    for k in range(4):
+        width = 4 + 4 * k if k % 2 == 0 else 0
+        _frame(root / "data_C1" / "images_C1" / f"a{k}.png",
+               root / "data_C1" / "masks_C1" / f"a{k}_mask.png", width, k)  # fmt: skip
+        _frame(root / "data_C4" / "images_C4" / f"b{k}.png",
+               root / "data_C4" / "masks_C4" / f"b{k}_mask.png", width, 10 + k)  # fmt: skip
+    seq = root / "sequenceData" / "positive" / "seq7"
+    for k in range(3):
+        _frame(seq / "images_seq7_C2" / f"f{k}.png", seq / "masks_seq7_C2" / f"f{k}_mask.png",
+               12, 20 + k)  # fmt: skip
+    for k in range(2):
+        _frame(root / "sequenceData" / "negativeOnly" / "seq3_neg" / f"n{k}.png", None, 0, 30 + k)
+    _frame(root / "data_C5" / "images_C5" / "orphan.png", None, 0, 40)  # unlabelled
+
+
+def _frozen(tmp_path: Path, removed: set[str] = frozenset()) -> tuple[Path, list[dict]]:
+    root = tmp_path / "polypgen"
+    _tree(root)
+    items = pg.scan(root)
+    areas = {i.image: pg.polyp_area(root, i) for i in items if i.labelled}
+    return root, pg.freeze_rows(items, areas, removed)
+
+
+def _config(tmp_path: Path, root: Path, rows: list[dict]) -> dict:
+    config = eval_config(tmp_path, split="external_test")
+    (tmp_path / "weights.yaml").write_text(
+        yaml.safe_dump({"preregistration": {"frozen_on": "2026-11-01"}})
+    )
+    private = tmp_path / "private_set"
+    pg.write_set(private, rows)
+    pg.write_record(config["paths"]["results_root"], rows)
+    config["paths"]["external_root"] = str(root)
+    config["paths"]["external_set"] = str(private)
+    return config
+
+
+def _operating_point(config: dict, run: RunContext, root: Path | None = None) -> None:
+    row = {"experiment": run.experiment_tag, "budget": run.budget or "", "seed": run.seed,
+           "metric": "op_threshold:polyp", "value": 0.5}  # fmt: skip
+    base = Path(root or config["paths"]["results_root"])
+    append_results([row], run.run_dir(base) / "metrics.csv")
+
+
+# ------------------------------------------------------------------ the frozen set
+
+
+def test_the_frozen_set_has_hashed_ids_clusters_and_no_unlabelled_or_removed_image(
+    tmp_path: Path,
+) -> None:
+    root, rows = _frozen(tmp_path)
+    assert len(rows) == 4 + 4 + 3 + 2  # the unlabelled image is left out
+    assert all(r["sample_id"].startswith("pg-") and ":" not in r["sample_id"] for r in rows)
+    assert all("/" not in r["sample_id"] and ".png" not in r["sample_id"] for r in rows)
+    seq = [r for r in rows if r["sequence"]]
+    assert len({r["cluster"] for r in seq if r["present"]}) == 1  # one sequence, one cluster
+    singles = [r for r in rows if r["centre"] == "C1"]
+    assert len({r["cluster"] for r in singles}) == len(singles)  # a single frame: its own
+    assert sum(r["present"] for r in rows) == 2 + 2 + 3
+    assert all(r["mask"] == "" for r in rows if not r["present"])
+    removed = {rows[0]["image"]}
+    _, fewer = _frozen(tmp_path / "again", removed)
+    assert len(fewer) == len(rows) - 1 and rows[0]["sample_id"] not in {
+        r["sample_id"] for r in fewer
+    }
+
+
+def test_the_digest_ignores_the_order_and_sees_any_change(tmp_path: Path) -> None:
+    _, rows = _frozen(tmp_path)
+    digest = pg.set_digest(rows)
+    assert pg.set_digest(list(reversed(rows))) == digest
+    changed = [dict(rows[0], present=not rows[0]["present"]), *rows[1:]]
+    assert pg.set_digest(changed) != digest
+    record = pg.write_record(tmp_path / "results", rows)
+    text = record.read_text(encoding="utf-8")
+    assert ".png" not in text and "data_C" not in text  # digest and size only
+    assert json.loads(text) == {"digest": digest, "images": len(rows), "positives": 7}
+
+
+def test_the_scoring_stops_on_a_set_that_is_not_the_frozen_one(tmp_path: Path) -> None:
+    root, rows = _frozen(tmp_path)
+    config = _config(tmp_path, root, rows)
+    assert len(pg.load_external(config)) == len(rows)
+    pg.write_set(config["paths"]["external_set"], rows[1:])  # one image fewer
+    with pytest.raises(ConfigError, match="not the frozen one"):
+        pg.load_external(config)
+    (Path(config["paths"]["results_root"]) / pg.FROZEN_RECORD).unlink()
+    with pytest.raises(ConfigError, match="no committed record"):
+        pg.load_external(config)
+    del config["paths"]["external_set"]
+    with pytest.raises(ConfigError, match="paths.external_set"):
+        pg.load_external(config)
+
+
+def test_the_freeze_command_writes_counts_and_the_record_but_keeps_the_set_private(
+    tmp_path: Path,
+) -> None:
+    root, rows = _frozen(tmp_path)
+    private, results = tmp_path / "private", tmp_path / "results"
+    private.mkdir()
+    spec = importlib.util.spec_from_file_location("polypgen_cli", REPO / "scripts" / "polypgen.py")
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    argv = ["freeze", "--root", str(root), "--private-dir", str(private),
+            "--results-root", str(results)]  # fmt: skip
+    assert cli.main(argv) == 5  # overlap's private list first
+    (private / "polypgen_removed.json").write_text(json.dumps([rows[0]["image"]]))
+    assert cli.main(argv) == 0
+    counts = pd.read_csv(results / "data" / "polypgen_external.csv")
+    values = dict(zip(counts["metric"], counts["value"], strict=True))
+    assert values["polypgen_external:images"] == len(rows) - 1
+    assert values["polypgen_external:images:C4"] == 4
+    assert values["polypgen_external:removed_by_filter"] == 1
+    assert values["polypgen_external:unlabelled_left_out"] == 1
+    committed = (results / "data" / "polypgen_external.csv").read_text() + (
+        results / pg.FROZEN_RECORD
+    ).read_text()
+    assert ".png" not in committed and "pg-" not in committed  # no file name, no id
+    assert len(pg.read_set(private)) == len(rows) - 1
+
+
+# ------------------------------------------------------------------ the scoring
+
+
+def test_the_external_split_scores_polyp_with_its_suites_and_sequence_clusters(
+    tmp_path: Path,
+) -> None:
+    root, rows = _frozen(tmp_path)
+    config = _config(tmp_path, root, rows)
+    run = RunContext("E2", seed=0)
+    from medcompress.evaluation.runner import resolve_settings, run_evaluation
+
+    settings = resolve_settings(config)
+    assert settings.findings == ("polyp",)
+    assert set(settings.suites) == {"clinical", "small_findings", "image_reliance", "calibration"}
+    with pytest.raises(ConfigError, match="validation operating point"):
+        run_evaluation(config, run, model=Detector(min_pixels=20))
+    _operating_point(config, run)
+    run_evaluation(config, run, model=Detector(min_pixels=20))
+    folder = run.run_dir(config["paths"]["results_root"])
+    table = pd.read_csv(folder / "metrics_external.csv").set_index("metric")["value"]
+    assert table["n_probes_scored"] == len(rows)
+    assert "exact_match" not in table and "sensitivity:polyp" in table
+    assert not (folder / "metrics_test.csv").exists()
+    out = np.load(run.run_dir(config["paths"]["output_root"]) / "outcomes_external.npz")
+    assert all(s.startswith("pg-") for s in out["probe_sample_ids"])
+    by_id = {r["sample_id"]: r for r in rows}
+    clusters = [pg.sample_id_of(by_id[s]["cluster"]) for s in out["probe_sample_ids"]]
+    assert clusters == list(out["probe_clusters"])  # hashed: no path in the outcomes
+    # seq7's 3 frames are one cluster, the negative-only sequence's 2 frames another
+    assert len(set(out["probe_clusters"])) == len(rows) - 2 - 1
+    for name in out.files:
+        if out[name].dtype.kind == "U":
+            assert not any("/" in str(v) or ".png" in str(v) for v in out[name]), name
+    assert [by_id[s]["centre"] for s in out["audit_sample_ids"]] == list(out["audit_centres"])
+    assert len(out["audit_clusters"]) == sum(r["present"] for r in rows)
+
+
+class Counting(Detector):
+    """The detector, counting the images it is asked to score (the time formula's passes)."""
+
+    def __init__(self, min_pixels: int) -> None:
+        super().__init__(min_pixels)
+        self.scored = 0
+
+    def score_yes_no(self, images, questions):  # noqa: ANN001, ANN201
+        self.scored += len(images)
+        return super().score_yes_no(images, questions)
+
+
+def test_one_model_does_4n_plus_3p_passes_and_every_interval_draws_sequences(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from medcompress.evaluation import statistics
+    from medcompress.evaluation.aggregate import validate_results_tree
+    from medcompress.evaluation.runner import run_evaluation
+    from medcompress.external_models import scoring_seconds
+
+    root, rows = _frozen(tmp_path)
+    config = _config(tmp_path, root, rows)
+    run = RunContext("E2", seed=0)
+    _operating_point(config, run)
+    seen: list[object] = []
+    original = statistics.resample_indices
+
+    def spy(n, n_resamples, seed, clusters=None):  # noqa: ANN001, ANN202
+        seen.append(None if clusters is None else np.asarray(clusters).copy())
+        return original(n, n_resamples, seed, clusters)
+
+    monkeypatch.setattr(statistics, "resample_indices", spy)
+    model = Counting(min_pixels=20)
+    run_evaluation(config, run, model=model)
+    n, p = len(rows), sum(r["present"] for r in rows)  # every positive here has a mask
+    assert model.scored == 4 * n + 3 * p
+    assert scoring_seconds(n, p, 1.0) == model.scored
+    hashed = {pg.sample_id_of(r["cluster"]) for r in rows}
+    assert seen and all(c is not None and set(c.tolist()) <= hashed for c in seen)
+    assert any(len(set(c.tolist())) < len(c) for c in seen)  # seq7's frames share a cluster
+    assert validate_results_tree(Path(config["paths"]["results_root"])) == []
+
+
+def test_the_thresholds_and_the_removal_of_h2s_rerun_come_from_its_own_root(
+    tmp_path: Path,
+) -> None:
+    from medcompress.evaluation.runner import thresholds_root, validation_thresholds
+
+    run = RunContext("E5", seed=0, budget="B3", variant="activation")
+    config = eval_config(tmp_path)
+    _operating_point(config, run)
+    rerun = tmp_path / "rerun"
+    row = {"experiment": run.experiment_tag, "budget": "B3", "seed": 0,
+           "metric": "op_threshold:polyp", "value": 0.25}  # fmt: skip
+    append_results([row], run.run_dir(rerun) / "metrics.csv")
+    assert validation_thresholds(thresholds_root(config), run, ["polyp"]) == {"polyp": 0.5}
+    config["evaluation"]["thresholds_root"] = str(rerun)
+    assert validation_thresholds(thresholds_root(config), run, ["polyp"]) == {"polyp": 0.25}
+
+
+def test_the_drop_list_script_writes_polypgens_list_apart(tmp_path: Path) -> None:
+    spec = importlib.util.spec_from_file_location("drop", REPO / "scripts" / "make_drop_list.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    header = "split,sample_id,first_non_finite\n"
+    student, teacher = tmp_path / "s.csv", tmp_path / "t.csv"
+    student.write_text(header + "external_test,pg-aa,block 2\ntest,x:1,block 1\n")
+    teacher.write_text(header + "external_test,pg-bb,block 5\n")
+    out = tmp_path / "nonfinite_drop_external.csv"
+    assert script.main([str(student), str(teacher), "--external", "--out", str(out)]) == 0
+    listed = pd.read_csv(out)
+    assert list(listed["sample_id"]) == ["pg-aa", "pg-bb"]
+    assert set(listed["split"]) == {"external_test"}  # the internal row stays in its own list
+
+
+def test_polypgen_has_its_own_non_finite_list_and_stops_without_it(tmp_path: Path) -> None:
+    from medcompress.data.nonfinite import EXTERNAL_DROP_FILE, drop_for_split
+
+    root, rows = _frozen(tmp_path)
+    config = _config(tmp_path, root, rows)
+    config["nonfinite_drop"] = {"required": True}
+    samples = pg.load_external(config)
+    results = Path(config["paths"]["results_root"])
+    (results / "data" / "nonfinite_drop.csv").write_text(  # the internal list only
+        "split,sample_id,encoder,first_non_finite\n"
+    )
+    with pytest.raises(ConfigError, match="nonfinite_drop_external"):
+        drop_for_split(config, "external_test", samples)
+    (results / EXTERNAL_DROP_FILE).write_text("split,sample_id,encoder,first_non_finite\n")
+    kept, counts = drop_for_split(config, "external_test", samples)
+    assert len(kept) == len(rows) and counts["nonfinite_images_dropped"] == 0
+    (results / EXTERNAL_DROP_FILE).write_text(
+        "split,sample_id,encoder,first_non_finite\n"
+        f"external_test,{rows[0]['sample_id']},student,block 3\n"
+    )
+    kept, counts = drop_for_split(config, "external_test", samples)
+    assert len(kept) == len(rows) - 1 and counts["nonfinite_images_dropped"] == 1
+
+
+def test_the_audit_in_blocks_gives_the_same_answers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from medcompress.evaluation import image_reliance as ir
+
+    samples = write_dataset(tmp_path)
+    kwargs = {"seed": 0, "data_root": tmp_path, "findings": ["polyp", "bleeding"],
+              "template": TEMPLATE, "fill": 128}  # fmt: skip
+    whole = ir.mask_audit(Detector(min_pixels=20), samples, **{**kwargs, "findings": ["polyp"]})
+    reliance = ir.reliance_metrics(Detector(min_pixels=20), samples, **kwargs)
+    monkeypatch.setattr(ir, "_CHUNK", 2)
+    blocks = ir.mask_audit(Detector(min_pixels=20), samples, **{**kwargs, "findings": ["polyp"]})
+    assert ir.reliance_metrics(Detector(min_pixels=20), samples, **kwargs) == reliance
+    for name in ("lesion_flip", "random_flip", "lesion_margin_drop", "original_margin"):
+        np.testing.assert_array_equal(getattr(whole, name), getattr(blocks, name))
+    assert whole.clusters is None  # internal samples carry no cluster: images, as before
+
+
+def test_a_sequence_is_drawn_whole_by_the_bootstrap() -> None:
+    from medcompress.evaluation.probe_suites import ProbeOutcomes
+    from medcompress.evaluation.statistics import resample_indices
+
+    clusters = np.array(["C2:seq7"] * 3 + ["C1:a", "C1:b", "C4:c"])
+    out = ProbeOutcomes(
+        sample_ids=tuple(f"pg-{k}" for k in range(6)), findings=("polyp",) * 6,
+        truth=np.ones(6, bool), yes=np.ones(6, bool), margin=np.ones(6), area=np.ones(6),
+        has_mask=np.ones(6, bool), clusters=clusters,
+    )  # fmt: skip
+    np.testing.assert_array_equal(out.cluster_labels, clusters)
+    for idx in resample_indices(6, 50, 0, out.cluster_labels):
+        counts = np.bincount(idx, minlength=6)
+        assert counts[0] == counts[1] == counts[2]  # the three frames of seq7 move together
+    plain = ProbeOutcomes(**{**out.__dict__, "clusters": None})
+    assert list(plain.cluster_labels) == list(plain.sample_ids)  # the internal tests: images
+
+
+# ------------------------------------------------------------------ comparisons and verdicts
+
+
+def _external_tree(tmp_path: Path) -> dict:
+    """The compare-stage tree of ``test_compare_stage``, its outcomes turned into PolypGen's:
+    polyp only, with clusters (4 images per sequence) and centres (C4 every fourth sequence)."""
+    import test_compare_stage as tcs
+
+    from medcompress.evaluation import compare_stage as cs
+
+    config = tcs._config(tmp_path)
+    tcs._write_tree(tmp_path, config)
+    for path in Path(config["paths"]["output_root"]).rglob(cs.OUTCOMES_FILE):
+        arrays = dict(np.load(path))
+        keep = arrays["probe_findings"] == "polyp"
+        out = {k: v[keep] for k, v in arrays.items() if k.startswith("probe_")}
+        out |= {k: v for k, v in arrays.items() if k.startswith("audit_")}
+        for prefix in ("probe", "audit"):
+            number = np.array([int(s[1:]) for s in out[f"{prefix}_sample_ids"]])
+            centre = [f"C{n // 4 % 4 + 1}" for n in number]  # 4 images a sequence
+            out[f"{prefix}_clusters"] = np.array(
+                [f"{c}:seq{n // 4}" for c, n in zip(centre, number, strict=True)]
+            )
+            out[f"{prefix}_centres"] = np.array(centre)
+        np.savez_compressed(path.with_name(cs.EXTERNAL_OUTCOMES_FILE), **out)
+        path.unlink()
+    return config
+
+
+def _with_e0(config: dict) -> None:
+    """E0's external outcomes (the flips' reference), from E2 seed 0's with other answers."""
+    from medcompress.evaluation import compare_stage as cs
+
+    out = Path(config["paths"]["output_root"])
+    arrays = dict(np.load(RunContext("E2", seed=0).run_dir(out) / cs.EXTERNAL_OUTCOMES_FILE))
+    rng = np.random.default_rng(7)
+    arrays["probe_yes"] = np.where(rng.random(len(arrays["probe_yes"])) < 0.9,
+                                   arrays["probe_truth"], ~arrays["probe_truth"])  # fmt: skip
+    arrays["probe_yes_op"] = arrays["probe_yes"]
+    path = RunContext("E0", seed=0).run_dir(out) / cs.EXTERNAL_OUTCOMES_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(path, **arrays)
+
+
+def test_the_external_comparisons_resample_sequences_and_leave_c4_out_in_their_own_folders(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from medcompress.evaluation import compare_stage as cs
+    from medcompress.evaluation.aggregate import (
+        external_rows,
+        load_results,
+        paper_rows,
+        summarise_over_seeds,
+        validate_results_tree,
+    )
+    from medcompress.evaluation.verdicts import PENDING, all_verdicts
+
+    config = _external_tree(tmp_path)
+    _with_e0(config)
+    results = Path(config["paths"]["results_root"])
+    with pytest.raises(Exception, match="no external outcomes"):  # not all 28 are here
+        cs.run_comparisons(config, n_resamples=60, external=True)
+    monkeypatch.setattr(cs, "require_external_arms", lambda output_root: ["A2@B2"])
+    cs.run_comparisons(config, n_resamples=60, external=True)
+    choices = json.loads((results / cs.EXTERNAL_DIR / cs.CHOICES_FILE).read_text())
+    assert choices["subset"] == "external test (PolypGen)"
+    assert choices["n_images"] == 80 and choices["n_clusters"] < choices["n_images"]
+    assert choices["not_scored_externally"]["arms"] == ["A2@B2"]
+    assert "arms" in choices["flips"]  # E0 is there: the flips on PolypGen too
+    rows = pd.read_csv(next((results / cs.EXTERNAL_DIR).rglob("*.csv")))
+    assert len(rows) > 0
+    cs.run_comparisons(config, n_resamples=60, external_no_c4=True)
+    no_c4 = json.loads((results / cs.EXTERNAL_NO_C4_DIR / cs.CHOICES_FILE).read_text())
+    assert no_c4["n_images"] == 60 and no_c4["n_probes"] < choices["n_probes"]
+    assert "arms" in no_c4["flips"]
+    assert validate_results_tree(results) == []
+    summary = summarise_over_seeds(paper_rows(load_results(results)))
+    assert set(summary["split"].dropna()) >= {"external_test", "external_test_noC4"}
+    verdicts = all_verdicts(external_rows(summary))
+    assert PENDING not in [v.verdict for v in verdicts[:3]]  # read from the external rows
+    assert not (results / "comparisons").exists()  # the internal folders are untouched
+    with pytest.raises(ConfigError, match="one of"):
+        cs.run_comparisons(config, external=True, unfiltered=True)
+
+
+def test_external_rows_stay_out_of_the_internal_tables_and_get_their_own_verdicts(
+    tmp_path: Path,
+) -> None:
+    from medcompress.evaluation.aggregate import (
+        classify_path,
+        external_rows,
+        primary_rows,
+    )
+    from medcompress.evaluation.report import numbers_tex
+    from medcompress.evaluation.verdicts import all_verdicts, verdicts_markdown, write_verdicts
+
+    root = tmp_path / "results"
+    run_file = root / "E2" / "nobudget" / "seed0" / "metrics_external.csv"
+    assert classify_path(run_file, root).split == "external_test"
+    compared = root / "comparisons_external" / "E7_vs_E2" / "B2" / "comparison.csv"
+    assert classify_path(compared, root).split == "external_test"
+    no_c4 = root / "comparisons_external_noC4" / "E7_vs_E2" / "B2" / "comparison.csv"
+    assert classify_path(no_c4, root).split == "external_test_noC4"
+    summary = pd.DataFrame(
+        [{"experiment": "E2", "budget": "", "split": split, "metric": "sensitivity:polyp",
+          "mean": 0.5, "sd": float("nan"), "ci_low": 0.4, "ci_high": 0.6}
+         for split in ("test", "test_unfiltered", "external_test", "external_test_noC4")]
+    )  # fmt: skip
+    assert list(primary_rows(summary)["split"]) == ["test"]
+    assert list(external_rows(summary)["split"]) == ["external_test"]
+    assert "resExternalTestETwoSensitivityPolyp" in numbers_tex(summary)
+    internal = all_verdicts(primary_rows(summary))
+    assert verdicts_markdown(internal) == verdicts_markdown(internal, None)
+    text = verdicts_markdown(internal, all_verdicts(external_rows(summary)))
+    assert "| Hypothesis | Internal | External | Combined |" in text
+    path = write_verdicts(primary_rows(summary), tmp_path / "V.md", external=summary.iloc[0:0])
+    assert path.read_text(encoding="utf-8") == verdicts_markdown(internal)
+
+
+# ------------------------------------------------------------------ the scoring card
+
+
+def _repo(tmp_path: Path, identical: bool, removal_identical: bool) -> Path:
+    from medcompress import external_models as em
+
+    path = tmp_path / em.RERUN_CHECK
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"identical": identical,
+                                "removal_json_identical": removal_identical}))  # fmt: skip
+    return tmp_path
+
+
+def test_the_card_scores_exactly_the_28_models_one_per_session(tmp_path: Path) -> None:
+    from medcompress import external_models as em
+    from medcompress.cards import CardError
+
+    assert len(em.EXTERNAL_MODELS) == 28 and len({m.key for m in em.EXTERNAL_MODELS}) == 28
+    names = {em.handoff_name(m.run) for m in em.EXTERNAL_MODELS}
+    assert len(names) == 28 and "E5_seed0_activation_B3_external_outcomes" in names
+    repo = _repo(tmp_path, identical=True, removal_identical=True)
+    images, frozen = Path("/in/polypgen"), Path("/in/frozen")
+    for model in em.EXTERNAL_MODELS:
+        plan = em.external_plan([model.key], images, frozen, repo)
+        (step,) = plan.steps
+        assert "evaluation.split=external_test" in step.argv
+        assert step.skip_if_tested == (model.run, "external_test")
+        assert plan.needs == model.needs and plan.handoffs[0].kind == "outcomes"
+        assert plan.gpus == (2 if model.run.exp in ("E0", "E9") else 1)
+    by_key = {m.key: m for m in em.EXTERNAL_MODELS}
+    labels = [n.label for n in by_key["E8-B2-s0"].needs]
+    assert labels == ["E2 seed0 adapter", "E7 B2 seed0 pruned", "E8 B2 seed0 quantized"]
+    assert [n.kind for n in by_key["E7-B2-s2"].needs] == ["adapter", "pruned"]
+    assert by_key["E7-B2-s2"].needs[0].run == em.Run("E2", 2)
+    for bad in (None, [], ["E5-activation-B1-s0"], ["E2-s0", "E7-B2-s0"]):
+        with pytest.raises(CardError):
+            em.external_plan(bad, images, frozen, repo)
+    with pytest.raises(CardError, match="--external-set"):
+        em.external_plan(["E2-s0"], images, None, repo)
+    compare = em.external_plan([em.COMPARE], None, None, repo)
+    assert compare.gpus == 0 and any("--external-no-c4" in s.argv for s in compare.steps)
+
+
+@pytest.mark.parametrize(
+    ("identical", "removal_identical", "expected"),
+    [(True, True, []),
+     (False, True, ["evaluation.thresholds_root"]),
+     (False, False, ["evaluation.thresholds_root", "evaluation.removal_root"])],
+)  # fmt: skip
+def test_h2s_arm_reads_the_reruns_thresholds_and_removal_only_if_its_rows_differ(
+    tmp_path: Path, identical: bool, removal_identical: bool, expected: list[str]
+) -> None:
+    from medcompress import external_models as em
+
+    repo = _repo(tmp_path, identical, removal_identical)
+    plan = em.external_plan(["E5-activation-B3-s0"], Path("/i"), Path("/f"), repo)
+    keys = [a.split("=", 1)[0] for a in plan.steps[0].argv if "_root=" in a and "paths." not in a]
+    assert keys == expected
+    for arg in plan.steps[0].argv:
+        if arg.startswith(("evaluation.thresholds_root", "evaluation.removal_root")):
+            assert arg.endswith((tmp_path / em.RERUN_ROOT).as_posix())
+
+
+def test_h2s_arm_waits_for_its_committed_reproduction_check(tmp_path: Path) -> None:
+    from medcompress import external_models as em
+    from medcompress.cards import CardError
+
+    with pytest.raises(CardError, match="reproduction check"):
+        em.external_plan(["E5-activation-B3-s0"], Path("/i"), Path("/f"), tmp_path)
+    assert em.external_plan(["E2-s0"], Path("/i"), Path("/f"), tmp_path).steps  # others run
+
+
+def test_the_card_builds_through_the_runner_and_has_its_card_file() -> None:
+    from medcompress.cards import RUNNABLE_CARDS, build_plan, card_file, card_status
+
+    assert "RC-X2S" in RUNNABLE_CARDS
+    plan = build_plan("RC-X2S", only=["E2-s1"], external_images=Path("/i"),
+                      external_set=Path("/f"))  # fmt: skip
+    assert plan.card == "RC-X2S" and plan.handoffs[0].name == "E2_seed1_external_outcomes"
+    assert card_status(card_file("RC-X2S", REPO / "docs" / "runs")) in ("blocked", "ready")
+
+
+def test_the_time_is_a_function_of_the_image_count() -> None:
+    from medcompress.external_models import scoring_seconds
+
+    assert scoring_seconds(1000, 0) == pytest.approx(0.414 * 4000)
+    assert scoring_seconds(1000, 600, load_seconds=120) == pytest.approx(0.414 * 5800 + 120)

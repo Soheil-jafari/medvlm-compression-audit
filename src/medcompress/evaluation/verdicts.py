@@ -26,6 +26,7 @@ Evidence rows (written by the comparison step, ``evaluation/compare_stage``):
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -210,8 +211,9 @@ def all_verdicts(summary: pd.DataFrame) -> list[Verdict]:
     return [verdict_h1(summary), verdict_h2(summary), verdict_h3(summary), verdict_h4(summary)]
 
 
-def verdicts_markdown(verdicts: list[Verdict]) -> str:
-    """Return ``VERDICTS.md`` text."""
+def verdicts_markdown(verdicts: list[Verdict], external: Sequence[Verdict] | None = None) -> str:
+    """Return ``VERDICTS.md`` text. ``external``: the verdicts on PolypGen; when given, a table
+    per test and the two combined (:func:`combine_tests`) follow the internal ones."""
     lines = [
         "# Hypothesis verdicts",
         "",
@@ -229,12 +231,40 @@ def verdicts_markdown(verdicts: list[Verdict]) -> str:
         lines.append("")
         lines += [f"- {e}" for e in v.evidence] or ["- no evidence rows yet"]
         lines.append("")
+    if external:
+        lines += external_markdown(verdicts, external)
     return "\n".join(lines)
 
 
-def write_verdicts(summary: pd.DataFrame, path: Path) -> Path:
-    """Write ``VERDICTS.md`` to ``path`` and return it."""
+def external_markdown(internal: Sequence[Verdict], external: Sequence[Verdict]) -> list[str]:
+    """The external test's verdicts and the combined ones (D02 amendment 7: supported only if
+    supported on both co-primary tests); the internal verdicts above are the internal test's."""
+    lines = [
+        "# The external test (PolypGen) and the two tests combined",
+        "",
+        "Per test, and combined by `combine_tests` (D02 amendment 7). PolypGen scores the 28",
+        "models whose weights were saved (amendment of 2026-12-13, item 3).",
+        "",
+        "| Hypothesis | Internal | External | Combined |",
+        "|---|---|---|---|",
+    ]
+    for i, e in zip(internal, external, strict=True):
+        combined = combine_tests(i.verdict, e.verdict)
+        lines.append(f"| {i.hypothesis} | {i.verdict} | {e.verdict} | **{combined}** |")
+    lines.append("")
+    for e in external:
+        lines.append(f"## {e.hypothesis} on the external test: {e.verdict}")
+        lines.append("")
+        lines += [f"- {x}" for x in e.evidence] or ["- no evidence rows yet"]
+        lines.append("")
+    return lines
+
+
+def write_verdicts(summary: pd.DataFrame, path: Path, external: pd.DataFrame | None = None) -> Path:
+    """Write ``VERDICTS.md`` to ``path`` and return it. ``external``: PolypGen's summary rows;
+    with none, the file is the internal test's alone."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(verdicts_markdown(all_verdicts(summary)), encoding="utf-8")
+    outside = all_verdicts(external) if external is not None and not external.empty else None
+    path.write_text(verdicts_markdown(all_verdicts(summary), outside), encoding="utf-8")
     return path

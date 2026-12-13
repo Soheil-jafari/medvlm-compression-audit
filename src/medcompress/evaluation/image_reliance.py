@@ -289,6 +289,9 @@ class MaskAuditResult:
     original_margin: np.ndarray | None = None
     """The unmodified image's margin (saved since 2026-11-20: with the two drops it gives the
     lesion-masked and random-masked margins, for the audit at the operating threshold)."""
+    clusters: np.ndarray | None = None
+    """The bootstrap cluster of each probe (PolypGen: the video sequence; RC-X2 part B, 2026-12-13);
+    None: the image (``sample_ids``), as on the internal tests."""
 
     def margins(self) -> dict[str, np.ndarray]:
         """``audit_original_margin``, ``audit_lesion_margin``, ``audit_random_margin`` (the
@@ -311,7 +314,8 @@ class MaskAuditResult:
         if n == 0:
             raise ValueError("The audit has no probes.")
         lesion, control = self.lesion_flip.astype(float), self.random_flip.astype(float)
-        images = np.asarray(self.sample_ids)  # probes of one image are resampled together
+        # probes of one image (PolypGen: of one video sequence) are resampled together
+        images = np.asarray(self.sample_ids) if self.clusters is None else self.clusters
         effect, low, high = paired_bootstrap_ci(
             np.mean, lesion, control, n_resamples=n_resamples, seed=seed, clusters=images
         )
@@ -373,25 +377,39 @@ def mask_audit(
         ]
     if not probes:
         raise ValueError("No positive, mask-annotated probes to audit.")
-    originals, lesions, controls, overlaps = [], [], [], []
-    for index, probe in enumerate(probes):
-        image = _open(data_root, probe.image_path)
-        mask = load_mask(str(Path(data_root) / str(probe.mask_path)))
-        originals.append(image)
-        lesions.append(stress_image(image, StressTest.LESION_MASKED, mask=mask, fill=fill)[0])
-        control, overlap = stress_image(
-            image,
-            StressTest.RANDOM_REGION_MASKED,
-            mask=mask,
-            seed=seed * 1_000_003 + index,
-            fill=fill,
-        )
-        controls.append(control)
-        overlaps.append(overlap)
-    questions = [p.question for p in probes]
-    base_yes, base_margin = _scores(model, originals, questions)
-    les_yes, les_margin = _scores(model, lesions, questions)
-    ctl_yes, ctl_margin = _scores(model, controls, questions)
+    found: dict[str, list[np.ndarray]] = {k: [] for k in ("by", "bm", "ly", "lm", "cy", "cm")}
+    overlaps: list[float] = []
+    # in blocks of one scoring batch (2026-12-13, PolypGen): the images of one block only are in
+    # memory; each batch holds the same probes as before, so every answer is unchanged
+    for start in range(0, len(probes), _CHUNK):
+        originals, lesions, controls = [], [], []
+        for index in range(start, min(start + _CHUNK, len(probes))):
+            probe = probes[index]
+            image = _open(data_root, probe.image_path)
+            mask = load_mask(str(Path(data_root) / str(probe.mask_path)))
+            originals.append(image)
+            lesions.append(stress_image(image, StressTest.LESION_MASKED, mask=mask, fill=fill)[0])
+            control, overlap = stress_image(
+                image,
+                StressTest.RANDOM_REGION_MASKED,
+                mask=mask,
+                seed=seed * 1_000_003 + index,
+                fill=fill,
+            )
+            controls.append(control)
+            overlaps.append(overlap)
+        questions = [p.question for p in probes[start : start + _CHUNK]]
+        for (yes_key, margin_key), images in zip(
+            (("by", "bm"), ("ly", "lm"), ("cy", "cm")), (originals, lesions, controls), strict=True
+        ):
+            yes, margin = _scores(model, images, questions)
+            found[yes_key].append(yes)
+            found[margin_key].append(margin)
+    base_yes, base_margin = np.concatenate(found["by"]), np.concatenate(found["bm"])
+    les_yes, les_margin = np.concatenate(found["ly"]), np.concatenate(found["lm"])
+    ctl_yes, ctl_margin = np.concatenate(found["cy"]), np.concatenate(found["cm"])
+    cluster_of = {s.sample_id: s.metadata.get("external_cluster") for s in samples}
+    clusters = [cluster_of.get(p.sample_id) for p in probes]
     return MaskAuditResult(
         sample_ids=tuple(p.sample_id for p in probes),
         findings=tuple(p.finding for p in probes),
@@ -402,6 +420,7 @@ def mask_audit(
         random_margin_drop=base_margin - ctl_margin,
         control_overlap=np.array(overlaps, dtype=float),
         original_margin=base_margin,
+        clusters=np.array(clusters) if all(c is not None for c in clusters) else None,
     )
 
 
@@ -437,20 +456,28 @@ def reliance_metrics(
     )
     if not probes:
         raise ValueError("No labelled probes.")
-    images = [_open(data_root, p.image_path) for p in probes]
     questions = [p.question for p in probes]
     truth = [p.present for p in probes]
     names = [p.finding for p in probes]
-    base_yes, _ = _scores(model, images, questions)
-    blank_yes, _ = _scores(model, [blank_image(im, fill) for im in images], questions)
+    base, blanks = [], []
+    for start in range(0, len(probes), _CHUNK):  # one batch of images in memory (2026-12-13)
+        images = [_open(data_root, p.image_path) for p in probes[start : start + _CHUNK]]
+        part = questions[start : start + _CHUNK]
+        base.append(_scores(model, images, part)[0])
+        blanks.append(_scores(model, [blank_image(im, fill) for im in images], part)[0])
+    base_yes, blank_yes = np.concatenate(base), np.concatenate(blanks)
     original = macro_balanced_accuracy(names, truth, base_yes.tolist())
     blank = macro_balanced_accuracy(names, truth, blank_yes.tolist())
     pairs = pair_opposite_label(probes, seed=seed, groups=groups)
     follow = math.nan
     if pairs:
         idx = sorted(pairs)
-        partner_images = [images[pairs[i]] for i in idx]
-        other_yes, _ = _scores(model, partner_images, [questions[i] for i in idx])
+        other = []
+        for start in range(0, len(idx), _CHUNK):
+            block = idx[start : start + _CHUNK]
+            partners = [_open(data_root, probes[pairs[i]].image_path) for i in block]
+            other.append(_scores(model, partners, [questions[i] for i in block])[0])
+        other_yes = np.concatenate(other)
         # "follows the new image" = answers as the partner's label says
         follow = float(
             np.mean([bool(other_yes[k]) == probes[pairs[i]].present for k, i in enumerate(idx)])

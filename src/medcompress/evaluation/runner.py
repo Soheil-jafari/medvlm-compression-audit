@@ -55,18 +55,23 @@ PROBE_SUITES = frozenset(
     }
 )
 FREE_TEXT_SUITES = frozenset({"hallucination", "language"})
-SPLITS = ("val", "test", "test_unfiltered")
-TEST_SPLITS = frozenset({"test", "test_unfiltered"})
+SPLITS = ("val", "test", "test_unfiltered", "external_test")
+TEST_SPLITS = frozenset({"test", "test_unfiltered", "external_test"})
 """Locked until the pre-registration is frozen."""
 RUN_FILES_BY_SPLIT: Mapping[str, tuple[str, str]] = {
     "val": ("metrics.csv", "outcomes.npz"),
     "test": ("metrics_test.csv", "outcomes_test.npz"),
     "test_unfiltered": ("metrics_test_unfiltered.csv", "outcomes_test_unfiltered.npz"),
+    "external_test": ("metrics_external.csv", "outcomes_external.npz"),
 }
 """(results file, per-probe outcomes file) of each split. The test split has its own files, so
 scoring it never overwrites the validation rows that Gate 2 and "best of E5/E6" are read from,
 and the aggregation can keep the splits apart (the metric names are the same). The unfiltered
-test (D02 amendment 6) has its own files too, so each model is scored on both tests."""
+test (D02 amendment 6) has its own files too, so each model is scored on both tests. PolypGen,
+the external co-primary test (RC-X2 part B, 2026-12-13), has its own as well."""
+EXTERNAL_SPLIT = "external_test"
+"""PolypGen (RC-X2 part B): images from ``paths.external_root``, the frozen set from
+``paths.external_set``."""
 PROBE_SAMPLE_SEED = 0
 """Fixed seed for capping probes per finding, so every arm and seed scores the same probes."""
 _CHUNK = 32
@@ -122,6 +127,10 @@ def resolve_settings(config: Mapping[str, Any]) -> EvalSettings:
     split = str(evaluation.get("split", "val"))
     if split not in SPLITS:
         raise ConfigError(f"evaluation.split must be one of {SPLITS}, got {split!r}")
+    if split == EXTERNAL_SPLIT:  # PolypGen: its own suites (decision of 2026-12-13)
+        from medcompress.data.polypgen import EXTERNAL_SUITES
+
+        suites = EXTERNAL_SUITES
     if split in TEST_SPLITS:
         table = load_config(config["components"]["finding_weights"])
         if _is_open(table.get("preregistration", {}).get("frozen_on")):
@@ -178,6 +187,12 @@ def resolve_settings(config: Mapping[str, Any]) -> EvalSettings:
     if open_keys:
         raise ConfigError(f"evaluation settings still open: {', '.join(sorted(open_keys))}")
     findings = tuple(findings)
+    if split == EXTERNAL_SPLIT:  # PolypGen labels polyp only
+        from medcompress.data.polypgen import EXTERNAL_FINDINGS
+
+        if not set(EXTERNAL_FINDINGS) <= set(findings):
+            raise ConfigError(f"{EXTERNAL_FINDINGS} must be in domain.findings")
+        findings = EXTERNAL_FINDINGS
     if mask_findings is not None and not set(mask_findings) <= set(findings):
         raise ConfigError("image_reliance_check.mask_findings must be in domain.findings")
     if thresholds is not None and list(thresholds) != sorted(float(t) for t in thresholds):
@@ -306,7 +321,9 @@ def _load_run_model(config: Mapping[str, Any], run: RunContext, side: int) -> VL
         from medcompress.compression.recovery import pruned_dir, require_pruned_matches_removal
 
         directory = pruned_dir(config, run)
-        removal = run.run_dir(config["paths"]["results_root"]) / "removal.json"
+        # H2's arm when its rerun removed other units (amendment of 2026-12-13, item 2)
+        removal_root = (config.get("evaluation") or {}).get("removal_root")
+        removal = run.run_dir(removal_root or config["paths"]["results_root"]) / "removal.json"
         require_pruned_matches_removal(directory, removal)  # not an earlier design's (2026-11-17)
         base = load_trained_student(config, "E2", run.seed, side)
         return load_pruned(base, directory)
@@ -361,6 +378,8 @@ def score_probes(
         if blank_fill is not None:
             blanks = [blank_image(_open(data_root, p.image_path), blank_fill) for p in part]
             blank += [s.predicted == "yes" for s in model.score_yes_no(blanks, questions)]
+    cluster = {s.sample_id: s.metadata.get("external_cluster") for s in samples}
+    clusters = [cluster.get(p.sample_id) for p in probes]
     return ProbeOutcomes(
         sample_ids=tuple(p.sample_id for p in probes),
         findings=tuple(p.finding for p in probes),
@@ -370,6 +389,7 @@ def score_probes(
         area=np.array([area.get(p.sample_id) or math.nan for p in probes], dtype=float),
         has_mask=np.array([p.mask_path is not None for p in probes], dtype=bool),
         yes_blank=np.array(blank, dtype=bool) if blank_fill is not None else None,
+        clusters=np.array(clusters) if all(c is not None for c in clusters) else None,
     )
 
 
@@ -559,6 +579,7 @@ def evaluate_model(
             "audit_random_flip": audit.random_flip,
             **audit.margins(),  # amendment of 2026-11-20 (the audit at the operating threshold)
         }
+    arrays |= _cluster_arrays(samples, arrays)
     if wanted & FREE_TEXT_SUITES:
         rows_qa = free_text.sample_qa_rows(samples, settings.generation_samples, PROBE_SAMPLE_SEED)
         answers = free_text.generate_answers(
@@ -574,6 +595,38 @@ def evaluate_model(
 
 
 # --------------------------------------------------------------------- rows
+
+
+def split_data_root(config: Mapping[str, Any], split: str) -> Path:
+    """Where the images of ``split`` are: PolypGen's root for the external test."""
+    paths = config["paths"]
+    return Path(paths["external_root"] if split == EXTERNAL_SPLIT else paths["data_root"])
+
+
+def thresholds_root(config: Mapping[str, Any]) -> Path:
+    """Where a run's validation rows (its operating point) are read: the results root, or
+    ``evaluation.thresholds_root`` (H2's arm when its rerun's validation rows differ from the
+    committed ones; amendment of 2026-12-13, item 2)."""
+    evaluation = config.get("evaluation") or {}
+    return Path(evaluation.get("thresholds_root") or config["paths"]["results_root"])
+
+
+def _cluster_arrays(
+    samples: Sequence[VQASample], arrays: Mapping[str, np.ndarray]
+) -> dict[str, np.ndarray]:
+    """``probe_clusters``, ``probe_centres``, ``audit_clusters``, ``audit_centres`` when the
+    samples carry them (PolypGen: the bootstrap draws whole video sequences, and C4 can be left
+    out); nothing for the internal tests."""
+    meta = {s.sample_id: s.metadata for s in samples}
+    if not meta or any("external_cluster" not in m for m in meta.values()):
+        return {}
+    out = {}
+    for prefix in ("probe", "audit"):
+        ids = arrays.get(f"{prefix}_sample_ids")
+        if ids is not None:
+            out[f"{prefix}_clusters"] = np.array([meta[str(i)]["external_cluster"] for i in ids])
+            out[f"{prefix}_centres"] = np.array([meta[str(i)]["external_centre"] for i in ids])
+    return out
 
 
 def validation_thresholds(
@@ -644,6 +697,10 @@ def split_samples(
     from medcompress.data.nonfinite import drop_for_split
     from medcompress.data.prepared import load_prepared
 
+    if settings.split == EXTERNAL_SPLIT:  # the frozen PolypGen set, checked against its record
+        from medcompress.data.polypgen import load_external
+
+        return drop_for_split(config, settings.split, load_external(config))
     paths = config["paths"]
     dataset = load_config(config["components"]["datasets"]["train_qa"])["dataset"]
     samples = load_prepared(
@@ -709,12 +766,12 @@ def save_outcomes(
         samples, _drops = split_samples(config, settings)
     thresholds = None
     if settings.split in TEST_SPLITS and "clinical" in settings.suites:
-        thresholds = validation_thresholds(Path(paths["results_root"]), run, settings.findings)
+        thresholds = validation_thresholds(thresholds_root(config), run, settings.findings)
     if model is None:
         side = config.get("inputs", {}).get("image_longest_side")
         model = load_run_model(config, run, int(side))
-    result = evaluate_model(model, samples, settings, Path(paths["data_root"]), run.seed,
-                            thresholds=thresholds)  # fmt: skip
+    result = evaluate_model(model, samples, settings, split_data_root(config, settings.split),
+                            run.seed, thresholds=thresholds)  # fmt: skip
     if not result.arrays:
         raise ValueError(f"{run.experiment_tag}: nothing to save for split {settings.split}")
     saved = saved_folder / outcomes_name
@@ -769,7 +826,7 @@ def probe_outcomes_from_file(path: Path) -> ProbeOutcomes:
 
 def probe_outcomes_from_arrays(arrays: Mapping[str, np.ndarray]) -> ProbeOutcomes:
     """The scored probes from the ``probe_*`` arrays the evaluation saves."""
-    blank = arrays.get("probe_yes_blank")
+    blank, clusters = arrays.get("probe_yes_blank"), arrays.get("probe_clusters")
     return ProbeOutcomes(
         sample_ids=tuple(arrays["probe_sample_ids"].astype(str)),
         findings=tuple(arrays["probe_findings"].astype(str)),
@@ -779,6 +836,7 @@ def probe_outcomes_from_arrays(arrays: Mapping[str, np.ndarray]) -> ProbeOutcome
         area=arrays["probe_area"].astype(float),
         has_mask=arrays["probe_has_mask"].astype(bool),
         yes_blank=None if blank is None else blank.astype(bool),
+        clusters=None if clusters is None else clusters.astype(str),
     )
 
 
@@ -893,13 +951,13 @@ def run_evaluation(
     if model is None and _is_open(side):
         raise ConfigError("settings still open: inputs.image_longest_side")
     paths = config["paths"]
-    data_root = Path(paths["data_root"])
+    data_root = split_data_root(config, settings.split)
     drop_counts: dict[str, float] = {}
     if samples is None:
         samples, drop_counts = split_samples(config, settings)
     thresholds = None
     if settings.split in TEST_SPLITS and "clinical" in settings.suites:
-        thresholds = validation_thresholds(Path(paths["results_root"]), run, settings.findings)
+        thresholds = validation_thresholds(thresholds_root(config), run, settings.findings)
     if model is None:
         model = load_run_model(config, run, int(side))
     seed = run.seed

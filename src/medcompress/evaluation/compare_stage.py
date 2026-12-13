@@ -87,6 +87,12 @@ STRICT_FILE = "strict_test.json"
 STRICT_DIR = "comparisons_strict"
 UNFILTERED_DIR = "comparisons_unfiltered"
 UNFILTERED_OUTCOMES_FILE = "outcomes_test_unfiltered.npz"
+EXTERNAL_DIR = "comparisons_external"
+EXTERNAL_NO_C4_DIR = "comparisons_external_noC4"
+EXTERNAL_OUTCOMES_FILE = "outcomes_external.npz"
+"""PolypGen, the external co-primary test (RC-X2 part B, decision of 2026-12-13): the models of
+the amendment's item 3 that are scored there; the bootstrap draws whole video sequences, and
+the sensitivity analysis leaves centre C4 out."""
 """The unfiltered test (D02 amendment 6): the same comparisons on its outcomes."""
 
 OUTCOMES_FILE = "outcomes_test.npz"
@@ -190,6 +196,37 @@ def require_compared_arms(output_root: Path) -> None:
         raise InputNotFound(f"{len(missing)} of {len(COMPARED_ARMS)} compared arms have no "
                             f"seed-0 test outcomes under {output_root}; nothing was computed:"
                             f"\n  {listed}")  # fmt: skip
+
+
+def require_external_arms(output_root: Path) -> list[str]:
+    """PolypGen (RC-X2 part B): stop before anything is computed if a model of the 28 (amendment
+    of 2026-12-13, item 3) that the comparisons read has no ``outcomes_external.npz``; return
+    the compared arms whose weights were never saved (scored on the internal tests only). An arm
+    is never left out without a word (2026-12-06)."""
+    from medcompress.external_models import EXTERNAL_MODELS, handoff_name
+    from medcompress.inputs import InputNotFound
+
+    def arm_key(label: str, budget: str) -> tuple[str, str]:
+        return label, budget or ""
+
+    compared = {arm_key(a.label, a.budget) for a in COMPARED_ARMS}
+    scored = set()
+    missing = []
+    for model in EXTERNAL_MODELS:
+        run = model.run
+        key = arm_key(f"{run.exp}:{run.variant}" if run.variant else run.exp, run.budget or "")
+        scored.add(key)
+        if (
+            key in compared
+            and not (run.context.run_dir(output_root) / EXTERNAL_OUTCOMES_FILE).is_file()
+        ):
+            missing.append(f"{run.label}: attach {handoff_name(run)}")
+    if missing:
+        listed = "\n  ".join(missing)
+        raise InputNotFound(f"{len(missing)} compared model(s) of the 28 have no external "
+                            f"outcomes under {output_root}; nothing was computed:"
+                            f"\n  {listed}")  # fmt: skip
+    return [a.name for a in COMPARED_ARMS if arm_key(a.label, a.budget) not in scored]
 
 
 def arms_of(experiment_id: str) -> list[Arm]:
@@ -351,6 +388,39 @@ def arm_outcomes(
     )
 
 
+def with_clusters(table: ProbeTable, arrays: Mapping[str, np.ndarray]) -> ProbeTable:
+    """The table resampled by PolypGen's clusters (``<centre>:<sequence>``; a single frame is
+    its own) in place of images (RC-X2 part B). The reference arm's arrays give them, in the
+    table's order (the keys are the same rows)."""
+    from dataclasses import replace
+
+    if "probe_clusters" not in arrays or "audit_clusters" not in arrays:
+        raise ConfigError("the external outcomes carry no clusters (probe_clusters)")
+    probe = dict(zip(_keys(arrays["probe_sample_ids"], arrays["probe_findings"]),
+                     arrays["probe_clusters"].astype(str), strict=True))  # fmt: skip
+    audit = dict(zip(_keys(arrays["audit_sample_ids"], arrays["audit_findings"]),
+                     arrays["audit_clusters"].astype(str), strict=True))  # fmt: skip
+    return replace(
+        table,
+        images=np.array([probe[k] for k in table.keys]),
+        audit_images=np.array([audit[k] for k in table.audit_keys]),
+    )
+
+
+def centre_masks(
+    table: ProbeTable, arrays: Mapping[str, np.ndarray], centre: str
+) -> tuple[np.ndarray, np.ndarray]:
+    """Which probes and audit probes are not from ``centre`` (the C4 sensitivity analysis)."""
+    probe = dict(zip(_keys(arrays["probe_sample_ids"], arrays["probe_findings"]),
+                     arrays["probe_centres"].astype(str), strict=True))  # fmt: skip
+    audit = dict(zip(_keys(arrays["audit_sample_ids"], arrays["audit_findings"]),
+                     arrays["audit_centres"].astype(str), strict=True))  # fmt: skip
+    return (
+        np.array([probe[k] != centre for k in table.keys], dtype=bool),
+        np.array([audit[k] != centre for k in table.audit_keys], dtype=bool),
+    )
+
+
 def image_of(sample_ids: np.ndarray) -> np.ndarray:
     """The img_id of each sample id (``<img_id>:<hash>``)."""
     return np.array([str(s).split(":", 1)[0] for s in sample_ids])
@@ -369,14 +439,21 @@ def strict_images(private_root: Path) -> set[str]:
 
 
 def restrict(
-    table: ProbeTable, outcomes: Sequence[ArmOutcomes], keep_images: set[str]
+    table: ProbeTable,
+    outcomes: Sequence[ArmOutcomes],
+    keep_images: set[str] | None = None,
+    masks: tuple[np.ndarray, np.ndarray] | None = None,
 ) -> tuple[ProbeTable, list[ArmOutcomes]]:
     """The probe table and every arm's outcomes on the probes (and lesion-mask audit probes)
-    of ``keep_images`` only: the strict-test sensitivity analysis (pre-registered)."""
+    of ``keep_images`` only: the strict-test sensitivity analysis (pre-registered). ``masks``:
+    the probes and audit probes to keep, given directly (PolypGen without C4)."""
     from dataclasses import replace
 
-    keep = np.isin(image_of(table.images), list(keep_images))
-    audit = np.isin(image_of(table.audit_images), list(keep_images))
+    if masks is not None:
+        keep, audit = masks
+    else:
+        keep = np.isin(image_of(table.images), list(keep_images or ()))
+        audit = np.isin(image_of(table.audit_images), list(keep_images or ()))
     small = replace(
         table, keys=table.keys[keep], images=table.images[keep], codes=table.codes[keep],
         truth=table.truth[keep], small=table.small[keep], rare=table.rare[keep],
@@ -557,15 +634,24 @@ def flip_comparison(
     *,
     n_resamples: int,
     alpha: float,
+    subset: bool = False,
 ) -> tuple[list[dict[str, Any]], str]:
-    """The flip rows of every arm against E0 (``evaluation/flips.py``), or why there are none."""
+    """The flip rows of every arm against E0 (``evaluation/flips.py``), or why there are none.
+    ``subset``: the table holds part of E0's probes (PolypGen without C4); E0's are taken on
+    the table's probes, each of which it must have."""
     run = RunContext(flips_mod.REFERENCE, seed=0)
     path = run.run_dir(output_root) / outcomes_file
     if not path.is_file():
         return [], f"the outcomes of {flips_mod.REFERENCE} seed 0 ({path.name}) are not there"
     reference = read_outcomes(path)
-    order = _order(_keys(reference["probe_sample_ids"], reference["probe_findings"]),
-                   table.keys, f"{flips_mod.REFERENCE} seed 0")  # fmt: skip
+    keys = _keys(reference["probe_sample_ids"], reference["probe_findings"])
+    if subset:
+        position = {k: i for i, k in enumerate(keys.tolist())}
+        if len(position) != len(keys) or not set(table.keys.tolist()) <= set(position):
+            raise ValueError(f"{flips_mod.REFERENCE} seed 0: not the probes of the reference run")
+        order = np.array([position[k] for k in table.keys.tolist()], dtype=int)
+    else:
+        order = _order(keys, table.keys, f"{flips_mod.REFERENCE} seed 0")
     if not np.array_equal(reference["probe_truth"].astype(bool)[order], table.truth):
         raise ValueError(
             f"{flips_mod.REFERENCE} seed 0: probe labels differ from the reference run"
@@ -739,7 +825,11 @@ def yardstick_rows(
 # --------------------------------------------------------------------- stage
 
 
-def _settings(config: Mapping[str, Any]) -> Any:
+def _settings(config: Mapping[str, Any], external: bool = False) -> Any:
+    """The comparison settings; ``external``: PolypGen's finding only (polyp), the rest as on
+    the internal tests (the size thresholds are our training q1-q3, unchanged)."""
+    from dataclasses import replace
+
     from medcompress.config import apply_overrides
     from medcompress.evaluation.runner import resolve_settings
 
@@ -749,6 +839,18 @@ def _settings(config: Mapping[str, Any]) -> Any:
     settings = resolve_settings(restricted)
     if settings.pooling != "pooled":
         raise ConfigError("the comparison step implements the pooled rare-group recall only")
+    if external:
+        from medcompress.data.polypgen import EXTERNAL_FINDINGS
+
+        keep = set(EXTERNAL_FINDINGS)
+        settings = replace(
+            settings,
+            findings=EXTERNAL_FINDINGS,
+            mask_findings=tuple(f for f in settings.mask_findings or () if f in keep),
+            groups={
+                g: tuple(f for f in m if f in keep) for g, m in (settings.groups or {}).items()
+            },
+        )
     return settings
 
 
@@ -842,6 +944,8 @@ def run_comparisons(
     n_resamples: int | None = None,
     strict: bool = False,
     unfiltered: bool = False,
+    external: bool = False,
+    external_no_c4: bool = False,
 ) -> list[Path]:
     """Stage entry point for ``scripts/09_compare_arms.py`` (see the module docstring).
 
@@ -850,6 +954,12 @@ def run_comparisons(
     ``unfiltered``: the same comparisons on the unfiltered test (D02 amendment 6, a
     sensitivity analysis), from ``outcomes_test_unfiltered.npz``, written to
     ``comparisons_unfiltered/``.
+    ``external``: the same comparisons on PolypGen (RC-X2 part B), from
+    ``outcomes_external.npz``, written to ``comparisons_external/``; the comparator and H2's
+    budget are the internal ones (from the committed validation rows), and an arm whose model
+    was never saved is left out with a note (amendment of 2026-12-13, item 3). The bootstrap
+    draws whole video sequences. ``external_no_c4``: the same without centre C4, written to
+    ``comparisons_external_noC4/`` (a sensitivity analysis).
 
     Needs the frozen pre-registration (the test split), the evaluation settings and the
     committed results (validation rows for the comparator, efficiency and budget rows for H2).
@@ -861,12 +971,16 @@ def run_comparisons(
     from medcompress.evaluation.aggregate import load_results
     from medcompress.utils.io import write_json
 
-    if strict and unfiltered:
-        raise ConfigError("the strict subset is taken within the filtered test: use one of "
-                          "--strict and --unfiltered")  # fmt: skip
+    external = external or external_no_c4
+    if sum((strict, unfiltered, external)) > 1:
+        raise ConfigError("use one of --strict, --unfiltered and --external (--external-no-c4)")
     output_root = Path(output_root or config["paths"]["output_root"])
-    require_compared_arms(output_root)  # before anything is computed (2026-12-06)
-    settings = _settings(config)
+    never_saved: list[str] = []
+    if external:  # PolypGen: 19 models were never saved (amendment of 2026-12-13, item 3)
+        never_saved = require_external_arms(output_root)
+    else:
+        require_compared_arms(output_root)  # before anything is computed (2026-12-06)
+    settings = _settings(config, external)
     headline = headline_metric(config)
     results_root = Path(results_root or config["paths"]["results_root"])
     resamples = int(n_resamples or settings.n_resamples)
@@ -909,7 +1023,13 @@ def run_comparisons(
                                      f"{ordered[0].label}@{budget} needs seeds 1 and 2 for a "
                                      "confirmatory H2")  # fmt: skip
     wanted = compared_arms()  # E2, E3-E8, A1 at B2, E10 and E10Q (comparison_arms.py)
-    outcomes_file = UNFILTERED_OUTCOMES_FILE if unfiltered else OUTCOMES_FILE
+    outcomes_file = (
+        EXTERNAL_OUTCOMES_FILE
+        if external
+        else UNFILTERED_OUTCOMES_FILE
+        if unfiltered
+        else OUTCOMES_FILE
+    )
     found, notes = load_arms(output_root, wanted, comparator, outcomes_file, h2_arm)
     if Arm(REFERENCE) not in found:
         raise ConfigError(f"the outcomes of {REFERENCE} (seed 0 at least, {outcomes_file}) are "
@@ -922,6 +1042,10 @@ def run_comparisons(
         settings.mask_findings,
         groups,
     )
+    sample_ids = table.images  # the images, before PolypGen's clusters replace them
+    n_images = int(len(set(sample_ids.tolist())))
+    if external:  # resampled by video sequence
+        table = with_clusters(table, found[Arm(REFERENCE)].arrays[0])
     # every arm at seed 0 (exploratory reads); the 3-seed arms of the main tier also averaged
     keys: list[tuple[Arm, bool]] = []
     outcomes: list[ArmOutcomes] = []
@@ -942,11 +1066,18 @@ def run_comparisons(
             for seed, arrays in zip(loaded.seeds[1:], loaded.arrays[1:], strict=True):
                 per_seed[(arm, seed)] = len(outcomes)
                 outcomes.append(arm_outcomes(arm, (seed,), [arrays], table))
-    folder = UNFILTERED_DIR if unfiltered else "comparisons"
+    folder = EXTERNAL_DIR if external else UNFILTERED_DIR if unfiltered else "comparisons"
     if strict:
         keep = strict_images(Path(config["paths"]["private_root"]))
         table, outcomes = restrict(table, outcomes, keep)
         folder = STRICT_DIR
+    if external_no_c4:
+        from medcompress.data.polypgen import SENSITIVITY_CENTRE
+
+        masks = centre_masks(table, found[Arm(REFERENCE)].arrays[0], SENSITIVITY_CENTRE)
+        table, outcomes = restrict(table, outcomes, masks=masks)
+        n_images = int(len(set(sample_ids[masks[0]].tolist())))
+        folder = EXTERNAL_NO_C4_DIR
     index = {k: i for i, k in enumerate(keys)}
     for arm in found:
         if (arm, False) in index:
@@ -960,7 +1091,7 @@ def run_comparisons(
         "n_resamples": resamples,
         "bootstrap_seed": BOOTSTRAP_SEED,
         "n_probes": int(len(table.keys)),
-        "n_images": int(len(set(table.images.tolist()))),
+        "n_images": n_images,
         "n_small_positives": int(table.small.sum()),
         "n_rare_positives": int(table.rare.sum()),
         "arms": [a.name for a in found],
@@ -983,9 +1114,19 @@ def run_comparisons(
             if strict
             else "unfiltered test (D02 amendment 6)"
             if unfiltered
+            else "external test without centre C4 (PolypGen)"
+            if external_no_c4
+            else "external test (PolypGen)"
+            if external
             else "test"
         ),
     }
+    if external:
+        choices["n_clusters"] = int(len(set(table.images.tolist())))
+        choices["not_scored_externally"] = {
+            "arms": never_saved,
+            "why": "weights never saved: internal tests only (amendment of 2026-12-13, item 3)",
+        }
 
     def pair(a: Arm, b: Arm) -> tuple[int, int, str] | None:
         """Indices of ``a`` and ``b``: both 3-seed (confirmatory, suffix ""), else both at seed
@@ -1130,7 +1271,8 @@ def run_comparisons(
         compared = [outcomes[index[(a, found[a].main and not stopped)]]
                     for a in [reference, *compressed]]  # fmt: skip
         flips, why = flip_comparison(output_root, outcomes_file, table, compared, settings,
-                                     n_resamples=resamples, alpha=alpha)  # fmt: skip
+                                     n_resamples=resamples, alpha=alpha,
+                                     subset=external_no_c4)  # fmt: skip
         rows += flips
         choices["flips"] = (
             {"reference": flips_mod.REFERENCE, "skipped": why}

@@ -36,6 +36,7 @@ RUN_FILES: tuple[str, ...] = (
     "metrics.csv",
     "metrics_test.csv",
     "metrics_test_unfiltered.csv",
+    "metrics_external.csv",
     "efficiency.csv",
     "efficiency_final.csv",
 )
@@ -43,6 +44,7 @@ SPLIT_OF_RUN_FILE: dict[str, str] = {
     "metrics.csv": "val",
     "metrics_test.csv": "test",
     "metrics_test_unfiltered.csv": "test_unfiltered",  # D02 amendment 6, sensitivity analysis
+    "metrics_external.csv": "external_test",  # PolypGen, the external co-primary test
     "efficiency.csv": "",
     "efficiency_final.csv": "",  # the final timing (RC-T1), metric names prefixed "final:"
 }
@@ -51,11 +53,19 @@ COMPARISON_DIRS: dict[str, str] = {
     "comparisons": "",
     "comparisons_strict": "strict_test",  # D02 amendment 3
     "comparisons_unfiltered": "test_unfiltered",  # D02 amendment 6
+    "comparisons_external": "external_test",  # RC-X2 part B (2026-12-13)
+    "comparisons_external_noC4": "external_test_noC4",  # its sensitivity analysis
 }
 """The comparison folders and the split their rows belong to (``""``: the primary test)."""
-SENSITIVITY_SPLITS: frozenset[str] = frozenset({"strict_test", "test_unfiltered"})
+SENSITIVITY_SPLITS: frozenset[str] = frozenset(
+    {"strict_test", "test_unfiltered", "external_test_noC4"}
+)
 """Rows of the sensitivity analyses: in the summary and ``numbers.tex`` (their macro names say
 so), never in the primary tables, figures or verdicts."""
+EXTERNAL_SPLIT = "external_test"
+"""PolypGen, the external co-primary test (RC-X2 part B): in the summary and ``numbers.tex``
+(``resExternalTest...``); its verdicts are written per test beside the internal ones and
+combined (``verdicts.combine_tests``); never in the internal tables or figures."""
 SUMMARY_KEYS: tuple[str, ...] = ("experiment", "budget", "split", "metric")
 SPECIAL_DIRS: tuple[str, ...] = (
     *COMPARISON_DIRS, "selection", "data", "smoke", "summary",
@@ -84,7 +94,7 @@ def split_experiment(experiment: str) -> tuple[str, str | None]:
     return base, (variant or None)
 
 
-DATA_LISTS: tuple[str, ...] = ("nonfinite_drop.csv",)
+DATA_LISTS: tuple[str, ...] = ("nonfinite_drop.csv", "nonfinite_drop_external.csv")
 """Lists under ``results/data`` that are not metric rows: the test images dropped by the second
 amendment of 2026-11-13 (``data/nonfinite.py``)."""
 
@@ -328,10 +338,18 @@ def paper_rows(frame: pd.DataFrame) -> pd.DataFrame:
 
 def primary_rows(frame: pd.DataFrame) -> pd.DataFrame:
     """Rows (or summary rows) without those of the sensitivity analyses
-    (:data:`SENSITIVITY_SPLITS`): what the primary tables, figures and verdicts read."""
+    (:data:`SENSITIVITY_SPLITS`) and of the external test: what the internal tables, figures
+    and verdicts read."""
     if frame.empty or "split" not in frame:
         return frame
-    return frame[~frame["split"].fillna("").isin(SENSITIVITY_SPLITS)]
+    return frame[~frame["split"].fillna("").isin({*SENSITIVITY_SPLITS, EXTERNAL_SPLIT})]
+
+
+def external_rows(frame: pd.DataFrame) -> pd.DataFrame:
+    """The rows (or summary rows) of the external test, PolypGen: its per-test verdicts."""
+    if frame.empty or "split" not in frame:
+        return frame.iloc[0:0]
+    return frame[frame["split"].fillna("") == EXTERNAL_SPLIT]
 
 
 def metric_names(rows: pd.DataFrame) -> list[str]:

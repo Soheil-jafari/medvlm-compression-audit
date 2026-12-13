@@ -33,10 +33,13 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from medcompress.data.base import VQASample
 
 IMAGE_SUFFIXES: tuple[str, ...] = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp")
 HELDOUT_F = 0.86
@@ -206,3 +209,182 @@ def overlap_rows(items: Sequence[PolypGenItem], flags: Mapping[str, Mapping[str,
     rows.append(("polypgen:heldout_f", HELDOUT_F))
     return [{"experiment": "DATA", "budget": "", "seed": 0, "metric": m, "value": float(v)}
             for m, v in rows]  # fmt: skip
+
+
+# ------------------------------------------------------------------ part B: the frozen set
+
+EXTERNAL_SPLIT = "external_test"
+"""The evaluation's split name of PolypGen (RC-X2 part B)."""
+EXTERNAL_FINDINGS: tuple[str, ...] = ("polyp",)
+"""The findings PolypGen labels (its masks): the other two have no labels there."""
+EXTERNAL_SUITES: tuple[str, ...] = ("clinical", "small_findings", "image_reliance", "calibration")
+"""The suites scored on PolypGen (decision of 2026-12-13): no free-text suite (no QA text)."""
+SET_FILE = "external_test.csv"
+"""The frozen set, in the private folder (it holds file names: never committed)."""
+SET_FIELDS: tuple[str, ...] = (
+    "sample_id", "image", "mask", "centre", "sequence", "cluster", "area", "present",
+)  # fmt: skip
+FROZEN_RECORD = Path("data") / "polypgen_external.json"
+"""Under ``results/``: the frozen set's digest and size (no file name), committed."""
+ID_PREFIX = "pg-"  # no colon: an internal id is ``<img_id>:<hash>``
+
+
+def sample_id_of(image: str) -> str:
+    """``pg-`` and 16 hex digits of the SHA-256 of the image's path below the root: no file name
+    leaves the machine in an outcomes file, a results row or a committed list."""
+    import hashlib
+
+    return ID_PREFIX + hashlib.sha256(image.encode("utf-8")).hexdigest()[:16]
+
+
+def freeze_rows(
+    items: Sequence[PolypGenItem], areas: Mapping[str, float], removed: Collection[str]
+) -> list[dict[str, Any]]:
+    """The external set: labelled items not removed by the held-out filter, one row each
+    (:data:`SET_FIELDS`), in path order. ``areas``: polyp area of every labelled item."""
+    rows = []
+    for item in items:
+        if not item.labelled or item.image in removed:
+            continue
+        area = float(areas[item.image])
+        rows.append({
+            "sample_id": sample_id_of(item.image), "image": item.image,
+            "mask": item.mask if area > 0 else "", "centre": item.centre,
+            "sequence": item.sequence or "", "cluster": item.cluster,
+            "area": area, "present": area > 0,
+        })  # fmt: skip
+    ids = [r["sample_id"] for r in rows]
+    if len(set(ids)) != len(ids):
+        raise ValueError("two PolypGen images share a hashed id: use more digits")
+    return rows
+
+
+def set_digest(rows: Sequence[Mapping[str, Any]]) -> str:
+    """SHA-256 over the sorted (id, label, cluster, centre, area) of the set: what the scoring
+    checks against the committed record (no file name enters it)."""
+    import hashlib
+
+    lines = sorted(
+        f"{r['sample_id']}\t{int(_truthy(r['present']))}\t"
+        f"{sample_id_of(str(r['cluster']))}\t{r['centre']}\t{float(r['area']):.9g}"
+        for r in rows
+    )
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
+
+
+def _truthy(value: Any) -> bool:
+    return value is True or str(value).strip().lower() in ("1", "true", "yes")
+
+
+def freeze_counts(
+    rows: Sequence[Mapping[str, Any]], q1: float, removed: int = 0, unlabelled: int = 0
+) -> list[dict[str, Any]]:
+    """Counts of the frozen set (results schema): images, positives, negatives, small positives
+    (area below our training q1), clusters; in all and per centre; and the labelled images the
+    held-out filter removed and the unlabelled ones left out."""
+    out: list[dict[str, Any]] = []
+
+    def add(metric: str, group: Sequence[Mapping[str, Any]]) -> None:
+        positive = [r for r in group if _truthy(r["present"])]
+        for name, value in (
+            ("images", len(group)), ("positives", len(positive)),
+            ("negatives", len(group) - len(positive)),
+            ("small_positives", sum(float(r["area"]) < q1 for r in positive)),
+            ("clusters", len({r["cluster"] for r in group})),
+        ):  # fmt: skip
+            row = {"experiment": "DATA", "budget": "", "seed": 0, "value": float(value)}
+            out.append({**row, "metric": f"polypgen_external:{name}{metric}"})
+
+    add("", rows)
+    for centre in sorted({str(r["centre"]) or "unknown" for r in rows}):
+        add(f":{centre}", [r for r in rows if (str(r["centre"]) or "unknown") == centre])
+    for name, value in (("removed_by_filter", removed), ("unlabelled_left_out", unlabelled)):
+        out.append({"experiment": "DATA", "budget": "", "seed": 0, "value": float(value),
+                    "metric": f"polypgen_external:{name}"})  # fmt: skip
+    return out
+
+
+def write_set(folder: Path | str, rows: Sequence[Mapping[str, Any]]) -> Path:
+    """The private list (file names inside: outside the repository only)."""
+    import csv
+
+    path = Path(folder) / SET_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(SET_FIELDS))
+        writer.writeheader()
+        writer.writerows({k: r[k] for k in SET_FIELDS} for r in rows)
+    return path
+
+
+def read_set(folder: Path | str) -> list[dict[str, Any]]:
+    """The private list written by :func:`write_set`."""
+    import csv
+
+    path = Path(folder) / SET_FILE
+    if not path.is_file():
+        raise FileNotFoundError(f"no frozen PolypGen set at {path} (scripts/polypgen.py freeze)")
+    with path.open(encoding="utf-8", newline="") as handle:
+        return [dict(r) for r in csv.DictReader(handle)]
+
+
+def write_record(results_root: Path | str, rows: Sequence[Mapping[str, Any]]) -> Path:
+    """The committed record of the frozen set: digest and size, no file name."""
+    import json
+
+    path = Path(results_root) / FROZEN_RECORD
+    path.parent.mkdir(parents=True, exist_ok=True)
+    record = {"digest": set_digest(rows), "images": len(rows),
+              "positives": sum(_truthy(r["present"]) for r in rows)}  # fmt: skip
+    path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return path
+
+
+def external_samples(rows: Sequence[Mapping[str, Any]]) -> list[VQASample]:
+    """One sample per image of the frozen set, as the evaluation scores the internal tests: the
+    finding polyp, present or absent; the mask and area of a positive; the hashed cluster and
+    the centre in the metadata (the bootstrap draws whole video sequences)."""
+    from medcompress.data.base import VQASample
+
+    samples = []
+    for row in rows:
+        present = _truthy(row["present"])
+        samples.append(
+            VQASample(
+                sample_id=str(row["sample_id"]), dataset="polypgen", image_path=str(row["image"]),
+                question="", answer="", split=EXTERNAL_SPLIT,
+                findings={EXTERNAL_FINDINGS[0]: present},
+                mask_path=str(row["mask"]) if present and row["mask"] else None,
+                lesion_area=float(row["area"]) if present else None,
+                # the cluster hashed like the ids: a single frame's cluster holds its path
+                metadata={"external_cluster": sample_id_of(str(row["cluster"])),
+                          "external_centre": str(row["centre"])},
+            )
+        )  # fmt: skip
+    return samples
+
+
+def load_external(config: Mapping[str, Any]) -> list[VQASample]:
+    """The frozen set of ``paths.external_set``, checked against the committed record (digest
+    and size); stops on any difference or a missing piece."""
+    import json
+
+    from medcompress.config import ConfigError
+
+    paths = config["paths"]
+    folder, images = paths.get("external_set"), paths.get("external_root")
+    if not folder or not images:
+        raise ConfigError("the external test needs paths.external_set (the private frozen set) "
+                          "and paths.external_root (the PolypGen images)")  # fmt: skip
+    record_path = Path(paths["results_root"]) / FROZEN_RECORD
+    if not record_path.is_file():
+        raise ConfigError(f"no committed record of the frozen PolypGen set ({record_path})")
+    record = json.loads(record_path.read_text(encoding="utf-8"))
+    try:
+        rows = read_set(folder)
+    except FileNotFoundError as exc:
+        raise ConfigError(str(exc)) from exc
+    if set_digest(rows) != record["digest"] or len(rows) != int(record["images"]):
+        raise ConfigError(f"the PolypGen set at {folder} is not the frozen one "
+                          f"({len(rows)} images; the record says {record['images']})")  # fmt: skip
+    return external_samples(rows)

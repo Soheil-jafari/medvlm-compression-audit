@@ -69,10 +69,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--only", action="append", default=None,
         help="RC-G2: only these parts (E5:magnitude, E5:activation, E5:taylor, E6, E7:scores, "
         "E7, E7:check), one session each; RC-E3 and RC-E9: 'benchmark' (the timing pass alone, "
-        "from the attached quantized hand-off)",
+        "from the attached quantized hand-off); RC-X2S: the one model to score (e.g. "
+        "E5-magnitude-B2-s0), or 'compare'",
     )  # fmt: skip
     parser.add_argument("--kvasir-seg", type=Path, default=None, help="RC-D1: Kvasir-SEG input")
-    parser.add_argument("--external-images", type=Path, default=None, help="RC-X1: EndoBench")
+    parser.add_argument("--external-images", type=Path, default=None,
+                        help="RC-X1: EndoBench; RC-X2S: PolypGen's root")  # fmt: skip
+    parser.add_argument("--external-set", type=Path, default=None,
+                        help="RC-X2S: the private frozen set of part A")  # fmt: skip
     parser.add_argument(
         "--embed-dir",
         type=Path,
@@ -190,6 +194,7 @@ def _main(argv: list[str] | None, tee: Tee) -> int:
             args.card, args.seed, variants=args.variant, budgets=args.budget,
             out=out or Path("/kaggle/working"), kvasir_seg=args.kvasir_seg,
             data_root=args.data_root, external_images=args.external_images,
+            external_set=args.external_set,
             embed_dir=args.embed_dir, labels=args.labels, topup_dir=args.topup_dir,
             only=args.only,
         )  # fmt: skip

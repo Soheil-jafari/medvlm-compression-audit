@@ -52,7 +52,10 @@ def _plans() -> list:
     plans = []
     for card in RUNNABLE_CARDS:
         seeds = (0, 1, 2) if card in THREE_SEEDS else (0,) if card in SPLIT else (None,)
-        plans += [build_plan(card, s, **EXTRA) for s in seeds]
+        extra = EXTRA
+        if card == "RC-X2S":  # one model per session (PolypGen part B, 2026-12-13)
+            extra = {**EXTRA, "only": ["E2-s0"], "external_set": Path("/kaggle/input/frozen")}
+        plans += [build_plan(card, s, **extra) for s in seeds]
     return plans
 
 

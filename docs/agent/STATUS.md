@@ -1,13 +1,24 @@
 # Status
 
-**Last updated:** 2026-12-13, iteration 120 (interactive run mode)
+**Last updated:** 2026-12-13, iteration 121 (interactive run mode)
 **Overall:** IN PROGRESS (not `DONE`)
 **Current stage:** S07 done: **the pre-registration is frozen** (2026-11-08, Soheil and Amir, commit `18f1b47`); every change now needs a dated amendment. RC-B0 done 2026-11-11 (B1 / B2 / B3 = 6,786,040,422.4 / 5,953,608,908.8 / 5,121,177,395.2 bytes). Amendment of 2026-11-20 (exploratory additions A, B, C, fixed before any test-split result of a pruned arm; `docs/decisions/exploratory_additions_2026-11-20.md`): built: A and B (`scripts/exploratory_analysis.py`, card RC-EX1), the mask-audit margins (`scripts/save_outcomes.py` for earlier runs), E3 `awq_w4` (GPTQModel 7.6.0's AWQ, `AwqTorchLinear`; checked on CPU). Next: the AWQ smoke and scale check, then its run; the outcome completions; session 5's resume. Now (2026-11-20): RC-G2's five B2 runs and the 30-group check are committed; Gate 2 read (`docs/results/GATE2.md`): comparator E5 magnitude, and E7 ranks below it, so **the futility rule stopped the main tier after seed 0** (no seed-1/2 runs; seed 0 exploratory; article shape B by Gate 2); next the seed-0 B2 test evaluations (RC-E5, RC-E6, RC-E7 set `ready` for seed 0), RC-G2 session 5's resume (E5R's `removal.json` still to come), then the seed-0 rest (schedule phase B). Before (2026-11-19): E5 magnitude's and E5R's stage-05 files are committed (E5R's `removal.json` still to come; its resume waits for it); RC-G2 sessions 2 and 4 run at 3aa4ecb as full runs; next the session-1 resume (E5 magnitude 06-07, E5 activation in full) and, with E5R's `removal.json`, session 5's. Before (2026-11-18): the pruned-model load ran out of GPU memory in stage 06 (RC-G2 session 5 at 5aa8c69); fixed (the surgery frees what it replaces, the weights stream one tensor at a time); first the full-size stage-06 check on the saved E5R model, then commit each session's `results_to_commit/` and run the four resume sessions (saved first arms do 06 and 07 only; E5 activation, E6, E7:check and E7U run in full; RC-G2 section 3). Before (2026-11-17, amendment: the pruning design is locked: E5 removes the same k MLP channel groups from every unprotected layer, E5R and E7U added as exploratory arms at B2, E7 unchanged; `docs/decisions/pruning_design_2026-11-17.md`): the stage-05 smoke of E5 magnitude, E5R and E7U, then RC-G2 sessions 1, 2 and 4 at the same time on three accounts and session 5 (E5R, E7U) on any; the offline replay estimates k = 29 of 86 at B2 (`results/replay/`); session 1's first runs superseded (`results/superseded/`, the original pre-registered E5); RC-E9 done (benchmark re-measured: 7.35 GB); RC-E3 seed 0 done; kernel kept; the non-finite recovery steps to check on CPU; `ready` (2026-11-14): RC-E3 seed 0 (Amir, full rerun after the Hessian fix), RC-E9 (resume from attempt 3's quantized hand-off) then RC-E4 seed 0 (account 3); agent code still to come: the `external_test` split (E10's 4-bit run, `E10Q` / RC-E10Q, and its two comparisons written 2026-11-14; RC-E10Q waits for RC-SMOKE).
 **Article shape:** not yet known (decided by Gate 2 and H3; see `docs/FINAL_GOAL.md`)
 
 ## Next agent action
 
-**Now (2026-12-13, iteration 120).** The research lead reviewed 038aa96 and 7a0da64; round 1
+**Now (2026-12-13, iteration 121).** PolypGen part B is written, with synthetic tests only:
+the frozen set (`scripts/polypgen.py freeze`, a committed digest), the split `external_test`
+(polyp; clinical, small findings, image reliance, calibration; sequence clusters), its own
+non-finite list, the comparisons with and without C4, the per-test and combined verdicts, and
+the scoring card RC-X2S (the 28 models of item 3, one per session; `blocked` until RC-X2 part
+A, the freeze and the vision scan are committed). Time per model: T(N, P) = t x (4N + 3P) +
+load time (t per probe on a T4: 0.414 s for the 3B student, 0.584 s for the base teacher;
+not measured for the 2B or the quantized models). Waiting for: the round-1 zips (then
+confirm round 2's plans build), the lead's yes on the part B items marked (lead), and RC-X2
+part A.
+
+**Before (2026-12-13, iteration 120).** The research lead reviewed 038aa96 and 7a0da64; round 1
 of the amendment's notebooks runs (E2 seeds 1 and 2, the E5 activation B3 rerun). The
 yardstick of item 12.6 is fixed (pre-registration section 10, before any seed-1 or seed-2
 outcome existed): per test and metric the range of E7 at B2's three seed values (drop gap: E7

@@ -89,8 +89,9 @@ def flip_items(
     stratum = np.full(len(names), -1, dtype=int)
     stratum[np.flatnonzero(keep)] = strata
     lookup = {f: i for i, f in enumerate(findings)}
+    clusters = reference.get("probe_clusters")  # PolypGen: whole video sequences (2026-12-13)
     return FlipItems(
-        images=np.asarray(out.sample_ids),
+        images=np.asarray(out.sample_ids) if clusters is None else clusters.astype(str)[order],
         findings=tuple(findings),
         codes=np.array([lookup[f] for f in names], dtype=int),
         stratum=stratum,

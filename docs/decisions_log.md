@@ -747,6 +747,18 @@ must be logged here.
   are exploratory; the yardstick is computed by the agent's proposed rule, which the lead
   confirms or replaces before any seed-1 or seed-2 test outcome exists. Sessions:
   `docs/runs/SESSIONS_2026-12-13_amendment.md`.
+- **2026-12-13 (agent; PolypGen part B and its scoring card, before any PolypGen file exists; no
+  pre-registered setting changed).** The external set is frozen once (`scripts/polypgen.py
+  freeze`: labelled images minus the filter's removals; a committed digest every scoring run
+  checks), with hashed ids (`pg-` + 16 hex of the path's SHA-256) and its own non-finite list
+  (`results/data/nonfinite_drop_external.csv`). The split `external_test` scores polyp only
+  with the clinical, small-finding, image-reliance and calibration suites, no caps, each
+  model's internal validation operating point (H2's arm: its rerun's, if its rows differ, as
+  the committed `check.json` says). Every bootstrap on it draws whole video sequences; C4 is
+  left out in a sensitivity folder; verdicts per test and combined (`combine_tests`). Card
+  RC-X2S scores exactly the 28 models of item 3, one per session (`blocked` until part A).
+  Items for the lead's yes: the hashed ids and the committed external non-finite list, the
+  suites, no caps. `docs/decisions/polypgen_part_b_2026-12-13.md`.
 - **2026-12-11 (research lead; records only).** Q1's dataset is `stamir/e8-b2-seed0` (the "name
   to come" of 2026-12-09); RC-C1's arm list names it. Dataset names of notebook A, PA1-PA3 and
   PC1-PC3 recorded on the completion page and in RC-EX1's input table.

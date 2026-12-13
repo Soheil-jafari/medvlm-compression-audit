@@ -27,11 +27,13 @@
   `scripts/polypgen.py describe` and `overlap`), to be run before any download is used. Centre
   C4 is Oslo: its counts are reported apart, and the external test without C4 is a
   sensitivity analysis. The bootstrap clusters by video sequence, not by frame. The small-polyp
-  threshold is our training q1, unchanged. Still to write (agent): the `external_test` split in
-  the evaluation, its comparisons and the per-test verdicts (`verdicts.combine_tests` exists).
-- Part B (the loader, the probes, the evaluation of every model on this test and the
-  comparisons on it) is written by the agent from what this part reports (section 7 below is
-  its plan). It is not written yet.
+  threshold is our training q1, unchanged. Part B's code is written (2026-12-13, synthetic
+  tests): the frozen set (`scripts/polypgen.py freeze`), the `external_test` split in the
+  evaluation, its comparisons (with and without C4) and the per-test verdicts.
+- Part B (the frozen set, the scoring of the 28 saved models and the comparisons on it) is the
+  card RC-X2S (`docs/runs/RC-X2S_external_test_scoring.md`); its choices are recorded in
+  `docs/decisions/polypgen_part_b_2026-12-13.md`. The freeze and the vision scan run after this
+  part's steps; RC-X2S stays `blocked` until they are committed.
 
 ## 2. Requirements
 

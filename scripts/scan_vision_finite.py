@@ -7,7 +7,8 @@ internal test (filtered and unfiltered) and the training split (the training poo
 calibration image are in it), each image resized and processed exactly as the models see it.
 Prints the counts per split and the sample ids of the non-finite images (with the first block
 that is not finite), and writes ``<out>/vision_scan_<model>.csv`` (split, sample id, block).
-Nothing is written to the repository.
+Nothing is written to the repository. With ``--external`` (RC-X2 part B): the frozen PolypGen
+set only (its private folder; images from ``--external-images``), as split ``external_test``.
 
 Example (Kaggle, one T4, the shared data attached):
     python scripts/scan_vision_finite.py --model student
@@ -32,7 +33,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data-root", type=Path, default=None, help="found by its manifest")
     parser.add_argument("--out", type=Path, default=Path("/kaggle/working"))
     parser.add_argument("--splits", nargs="+", default=list(SPLITS), choices=SPLITS)
+    parser.add_argument("--external", type=Path, default=None, help="the frozen set's folder")
+    parser.add_argument("--external-images", type=Path, default=None, help="PolypGen's root")
     args = parser.parse_args(argv)
+    if (args.external is None) != (args.external_images is None):
+        parser.error("--external and --external-images go together")
 
     from medcompress.cli import attach_inputs
     from medcompress.config import config_root, load_config, load_experiment
@@ -53,10 +58,20 @@ def main(argv: list[str] | None = None) -> int:
     spec = ModelSpec.from_config(load_config(config_root() / model_config))
     tower, processor = load_vision_tower(spec)
     dataset = load_config(config["components"]["datasets"]["train_qa"])["dataset"]
-    data_root, private = Path(paths["data_root"]), Path(paths["private_root"])
-    filtered = load_prepared(data_root, dataset, private)
-    unfiltered = load_prepared(data_root, dataset, private, unfiltered_test=True)
-    splits = {**filtered, "test_unfiltered": unfiltered["test_unfiltered"]}
+    if args.external is not None:  # PolypGen's frozen set only, checked against its record
+        from medcompress.data.polypgen import EXTERNAL_SPLIT, load_external
+
+        paths["external_set"], paths["external_root"] = (
+            str(args.external),
+            str(args.external_images),
+        )
+        data_root, args.splits = Path(args.external_images), [EXTERNAL_SPLIT]
+        splits = {EXTERNAL_SPLIT: load_external(config)}
+    else:
+        data_root, private = Path(paths["data_root"]), Path(paths["private_root"])
+        filtered = load_prepared(data_root, dataset, private)
+        unfiltered = load_prepared(data_root, dataset, private, unfiltered_test=True)
+        splits = {**filtered, "test_unfiltered": unfiltered["test_unfiltered"]}
     results: dict[str, tuple[bool, str | None]] = {}  # by image: scanned once
     rows, started = [], time.perf_counter()
     for split in args.splits:

@@ -1824,3 +1824,22 @@ Append-only, newest at the bottom. One entry per iteration:
   `YARDSTICK_RULE`), with the note that a 3-seed range is a rough, descriptive spread.
 - Checked: the RC-E2 calibration step finds the adapter trained in the same session (the
   hand-offs are exported only after every step).
+
+## Iteration 121: 2026-12-13 (interactive)
+
+- PolypGen part B and the scoring card RC-X2S, synthetic tests only (`tests/test_polypgen_external.py`):
+  the frozen set and its digest, hashed ids, the `external_test` split, its non-finite list,
+  sequence clusters in every bootstrap on it, the comparisons with and without C4, the
+  per-test and combined verdicts, the 28-model card with H2's arm read through the committed
+  `check.json`.
+- The image-reliance passes and the mask audit open the images one batch at a time (the same
+  answers; tested), so PolypGen's images fit in memory.
+- Checked by tests: one model asks for exactly 4N + 3P scored images on the synthetic set (the
+  time formula); every interval of the scoring draws hashed sequence clusters (cluster labels
+  are hashed like the ids: a single frame's label held its path); the comparisons on PolypGen
+  stop if a compared model of the 28 lacks its outcomes and list the never-saved arms; the
+  flips run without C4 on E0's matching probes.
+- t per probe on a T4 (RC-S0b run 2, D05): 0.414 s for the 3B student, 0.584 s for the base
+  teacher; not measured for the 2B or the quantized models.
+- The summaries regenerate byte-identical on both pandas versions (the figure PDFs differ on
+  this machine with or without the change; not committed).

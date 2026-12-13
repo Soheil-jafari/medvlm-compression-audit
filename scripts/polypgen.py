@@ -5,6 +5,11 @@
 unlabelled frames) to ``results/data/polypgen_describe.csv``; run it first and read the counts
 before anything is used (the loader's layout rules are in ``data/polypgen.py``).
 
+``freeze`` (part B, after ``overlap``): the external set, frozen once: the labelled images
+minus those the filter removed. Writes the set to ``--private-dir`` (file names: never
+committed) and commits ``results/data/polypgen_external.csv`` (counts) and
+``results/data/polypgen_external.json`` (its digest and size; every scoring run checks it).
+
 ``overlap``: the held-out filter of D02 amendment 6 against our training split, with the same
 settings as for our filtered test (F 0.86), counts per centre to
 ``results/data/polypgen_heldout_filter.csv``; the list of removed images goes to
@@ -16,6 +21,8 @@ Example (Kaggle CPU notebook, medcompress-data and the PolypGen dataset attached
     POLYPGEN=/kaggle/input/datasets/<user>/<polypgen-dataset>
     python scripts/polypgen.py describe --root $POLYPGEN
     python scripts/polypgen.py overlap --root $POLYPGEN --data-root $DATA \\
+        --private-dir /kaggle/working/polypgen_private
+    python scripts/polypgen.py freeze --root $POLYPGEN \\
         --private-dir /kaggle/working/polypgen_private
 """
 
@@ -116,6 +123,50 @@ def overlap(args: argparse.Namespace) -> int:
     return 0
 
 
+def freeze(args: argparse.Namespace) -> int:
+    """The external set, frozen once (RC-X2 part B; decision of 2026-12-13): the labelled
+    images minus those the held-out filter removed (``overlap``'s private list)."""
+    from medcompress.config import load_config
+    from medcompress.data.polypgen import (
+        freeze_counts,
+        freeze_rows,
+        polyp_area,
+        scan,
+        write_record,
+        write_set,
+    )
+    from medcompress.utils.io import append_results
+
+    removed_path = args.private_dir / "polypgen_removed.json"
+    if not removed_path.is_file():
+        print(f"STOP: {removed_path} is missing: run `overlap` first", file=sys.stderr)
+        return 5
+    removed = set(json.loads(removed_path.read_text(encoding="utf-8")))
+    items = scan(args.root)
+    if not items:
+        print(f"STOP: no images under {args.root}", file=sys.stderr)
+        return 5
+    areas = {i.image: polyp_area(args.root, i) for i in items if i.labelled}
+    rows = freeze_rows(items, areas, removed)
+    domain = load_config("domain/endoscopy.yaml")["domain"]
+    q1 = float(domain["small_findings"]["thresholds"][0])  # our training q1, unchanged
+    private = write_set(args.private_dir, rows)
+    record = write_record(args.results_root, rows)
+    target = args.results_root / "data" / "polypgen_external.csv"
+    target.unlink(missing_ok=True)
+    labelled = [i for i in items if i.labelled]
+    left_out = sum(i.image in removed for i in labelled)
+    counts = freeze_counts(rows, q1, removed=left_out, unlabelled=len(items) - len(labelled))
+    append_results(counts, target)
+    for row in counts:
+        print(f"{row['metric']}: {row['value']:g}")
+    print(
+        f"froze {len(rows)} images ({len(removed)} removed by the filter); wrote {target} "
+        f"and {record} (commit both); the set is in {private} (private, never committed)"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -129,8 +180,13 @@ def main(argv: list[str] | None = None) -> int:
     two.add_argument("--embed-dir", type=Path, default=None, help="RC-D1-embed's output")
     two.add_argument("--model", default=None, help="embedding model (tests: tiny)")
     two.add_argument("--results-root", type=Path, default=Path("results"))
+    three = sub.add_parser("freeze", help="the external set, frozen once (part B)")
+    three.add_argument("--root", type=Path, required=True)
+    three.add_argument("--private-dir", type=Path, required=True, help="overlap's folder")
+    three.add_argument("--results-root", type=Path, default=Path("results"))
     args = parser.parse_args(argv)
-    return describe(args) if args.command == "describe" else overlap(args)
+    commands = {"describe": describe, "overlap": overlap, "freeze": freeze}
+    return commands[args.command](args)
 
 
 if __name__ == "__main__":

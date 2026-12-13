@@ -306,6 +306,7 @@ def aggregate_results(
     """
     from medcompress.config import repo_root
     from medcompress.evaluation.aggregate import (
+        external_rows,
         load_results,
         paper_rows,
         primary_rows,
@@ -347,6 +348,10 @@ def aggregate_results(
     # compute used and the student checks are bookkeeping of every run, tied to no split
     written += write_appendix(everything, primary, tables, figures, flagged)
     written.append(
-        write_verdicts(primary, Path(verdicts_path or root / "docs" / "results" / "VERDICTS.md"))
+        write_verdicts(
+            primary,
+            Path(verdicts_path or root / "docs" / "results" / "VERDICTS.md"),
+            external=external_rows(summary),
+        )  # fmt: skip
     )
     return written

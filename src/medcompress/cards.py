@@ -447,20 +447,28 @@ def build_plan(
     kvasir_seg: Path | None = None,
     data_root: Path | None = None,
     external_images: Path | None = None,
+    external_set: Path | None = None,
     embed_dir: Path | None = None,
     labels: Sequence[Path] = (),
     topup_dir: Path | None = None,
     only: Sequence[str] | None = None,
 ) -> CardPlan:
     """The plan of ``card`` (for ``seed`` where the card is split by seed). ``only``: the parts
-    of RC-G2 to run in this session (:data:`G2_PARTS`)."""
+    of RC-G2 to run in this session (:data:`G2_PARTS`); RC-X2S: the one model to score on
+    PolypGen, or ``compare`` (``external_models.py``)."""
     card = card.upper()
     if only and card in BENCHMARK_ONLY_CARDS:
         if list(only) != ["benchmark"]:
             raise CardError(f"{card}: --only takes 'benchmark' (the timing pass alone)")
         return benchmark_only_plan(card, seed, variants)
+    if card == "RC-X2S":  # PolypGen part B: one model per session (2026-12-13)
+        from medcompress.config import repo_root
+        from medcompress.external_models import external_plan
+
+        _no_seed(card, seed)
+        return external_plan(only, external_images, external_set, repo_root())
     if only and card != "RC-G2":
-        raise CardError("--only is for RC-G2 and, with 'benchmark', for "
+        raise CardError("--only is for RC-G2, RC-X2S and, with 'benchmark', for "
                         f"{', '.join(BENCHMARK_ONLY_CARDS)}")  # fmt: skip
     picked_budgets = _pick(BUDGETS, budgets)
     if card == "RC-D1":
@@ -925,7 +933,7 @@ RUNNABLE_CARDS: tuple[str, ...] = (
     "RC-E0b", "RC-E1", "RC-E2", "RC-B0", "RC-E3", "RC-E4", "RC-E9", "RC-G2", "RC-E5", "RC-E6",
     "RC-E7", "RC-E8", "RC-A1", "RC-A2", "RC-A3", "RC-A4", "RC-A5", "RC-A6", "RC-R1", "RC-C1",
     "RC-E10", "RC-E10Q",
-    "RC-X1", "RC-TT0", "RC-TT1",
+    "RC-X1", "RC-X2S", "RC-TT0", "RC-TT1",
 )  # fmt: skip
 
 

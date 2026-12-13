@@ -57,17 +57,26 @@ class ProbeOutcomes:
     area: np.ndarray
     has_mask: np.ndarray
     yes_blank: np.ndarray | None = None
+    clusters: np.ndarray | None = None
+    """The bootstrap cluster of each probe: PolypGen's video sequence (RC-X2 part B,
+    2026-12-13); None: the image (``sample_ids``), as on the internal tests."""
 
     def __post_init__(self) -> None:
         n = len(self.sample_ids)
         sizes = {len(self.findings), len(self.truth), len(self.yes), len(self.margin)}
         sizes |= {len(self.area), len(self.has_mask)}
-        if self.yes_blank is not None:
-            sizes.add(len(self.yes_blank))
+        for optional in (self.yes_blank, self.clusters):
+            if optional is not None:
+                sizes.add(len(optional))
         if sizes != {n}:
             raise ValueError("all probe arrays must have the same length")
         if n == 0:
             raise ValueError("no probes")
+
+    @property
+    def cluster_labels(self) -> np.ndarray:
+        """What every interval resamples by: the clusters, or else the images."""
+        return np.asarray(self.sample_ids) if self.clusters is None else np.asarray(self.clusters)
 
     @property
     def p_yes(self) -> np.ndarray:
@@ -145,7 +154,7 @@ def clinical_metrics(
     every finding and both classes equally. The CIs resample
     images: all probes of one image (one ``sample_id``) are drawn together. Used by: all.
     """
-    kwargs = {**_ci_kwargs(n_resamples, alpha, seed), "clusters": np.asarray(out.sample_ids)}
+    kwargs = {**_ci_kwargs(n_resamples, alpha, seed), "clusters": out.cluster_labels}
     accuracy = bootstrap_ci(lambda a: float(np.mean(a)), out.correct.astype(float), **kwargs)
     codes = np.stack(
         [out.finding_index(findings), out.truth.astype(int), out.yes.astype(int)], axis=1
@@ -167,7 +176,7 @@ def clinical_metrics(
         pred[finding].append(bool(answer))
     per_finding = clinical.per_finding_sensitivity_specificity(truth, pred)
     codes_of = out.finding_index(findings)
-    images = np.asarray(out.sample_ids)
+    images = out.cluster_labels
     for code, finding in enumerate(findings):
         metrics.append(Metric(f"sensitivity:{finding}", per_finding[finding]["sensitivity"]))
         metrics.append(Metric(f"specificity:{finding}", per_finding[finding]["specificity"]))
@@ -260,7 +269,7 @@ def small_finding_metrics(
         return float(codes[in_small, 0].mean()) if in_small.any() else math.nan
 
     codes = np.stack([detected.astype(int), strata], axis=1)
-    images = np.asarray(out.sample_ids)[keep]  # an image with two masked findings moves as one
+    images = out.cluster_labels[keep]  # an image with two masked findings moves as one
     value, low, high = bootstrap_ci(
         stratum0_recall, codes, clusters=images, **_ci_kwargs(n_resamples, alpha, seed)
     )
@@ -425,7 +434,7 @@ def operating_point_metrics(
     metrics = [Metric("op_target_specificity", OP_SPECIFICITY)]
     metrics += [Metric(f"{OP_THRESHOLD}:{f}", float(thresholds[f])) for f in findings]
     codes = np.stack([at.finding_index(findings), at.truth.astype(int), at.yes.astype(int)], axis=1)
-    kwargs = {**_ci_kwargs(n_resamples, alpha, seed), "clusters": np.asarray(at.sample_ids)}
+    kwargs = {**_ci_kwargs(n_resamples, alpha, seed), "clusters": at.cluster_labels}
     balanced = bootstrap_ci(
         lambda a: _macro_balanced_accuracy_from_codes(a, len(findings)), codes, **kwargs
     )
@@ -438,7 +447,7 @@ def operating_point_metrics(
             kept = np.stack([remap[kept[:, 0]], kept[:, 1], kept[:, 2]], axis=1)
             value = bootstrap_ci(
                 lambda a: _macro_balanced_accuracy_from_codes(a, len(findings) - 1), kept,
-                **{**kwargs, "clusters": np.asarray(at.sample_ids)[codes[:, 0] != code]},
+                **{**kwargs, "clusters": at.cluster_labels[codes[:, 0] != code]},
             )  # fmt: skip
             metrics.append(Metric(f"op_macro_balanced_accuracy_without:{left_out}", *value))
     index = at.finding_index(findings)

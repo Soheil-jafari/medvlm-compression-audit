@@ -1,0 +1,137 @@
+# Run card RC-X2S: PolypGen part B, the frozen set and the scoring of the 28 saved models
+
+## 1. What and why
+
+- Stage: S11 (D02 amendment 7; RC-X2 part B; the amendment of 2026-12-13, item 3; design
+  record `docs/decisions/polypgen_part_b_2026-12-13.md`).
+- Experiments: none trained. Scores the **28 models of item 3** on PolypGen, one model per
+  session, from their saved hand-offs only, then runs the comparisons on PolypGen (CPU):
+  - the 21 saved seed-0 models: E0, E1, E2, E10, E3 `w4`, `w8`, `w8a8`, `awq_w4`, E9, E5
+    magnitude / activation / Taylor at B2, E6 B2, E7 B2, E5R B2, E7U B2, E7 B1, E7 B3, E8 B2,
+    E10Q, E4;
+  - the 6 seed models: E2, E7 B2 and E5 magnitude B2, seeds 1 and 2;
+  - E5 activation B3 seed 0, from its rerun (H2's arm).
+
+  The list is `src/medcompress/external_models.py` (`EXTERNAL_MODELS`); the card refuses any
+  other model. The 19 models whose weights were never saved are scored on the internal tests
+  only (a deviation, listed in the paper).
+- Purpose: the external co-primary test. Each model gives `metrics_external.csv` (committed)
+  and `outcomes_external.npz` (a private hand-off). The comparisons go to
+  `results/comparisons_external/` and, without centre C4, `results/comparisons_external_noC4/`
+  (a sensitivity analysis). `VERDICTS.md` then gives each hypothesis per test and the two
+  combined (`verdicts.combine_tests`: supported only if supported on both).
+- Status: `blocked` (section 2)
+
+## 2. Requirements
+
+Blocked until all of these are committed; the agent sets the status to `ready` then:
+
+1. RC-X2 part A: the licence, the centres and the overlap (its card, sections 3 to 6).
+2. **The frozen set** (part A's CPU notebook, after `overlap`):
+   `python scripts/polypgen.py freeze --root $POLYPGEN --private-dir $PRIVATE`. It writes the
+   set to `$PRIVATE/external_test.csv` (file names: a private dataset, never committed) and
+   `results/data/polypgen_external.csv` (counts) and `results/data/polypgen_external.json` (the
+   digest and size) to commit. Every scoring session checks the attached set against the
+   digest and stops on any difference.
+3. **The fp16 vision scan of the frozen set** (the second amendment of 2026-11-13), for the
+   student and the teacher, then the list:
+   `python scripts/scan_vision_finite.py --model student --external $PRIVATE --external-images $POLYPGEN`
+   (and `--model teacher`), then
+   `python scripts/make_drop_list.py vision_scan_student.csv vision_scan_teacher.csv --external`.
+   It writes `results/data/nonfinite_drop_external.csv` (hashed ids only). Scoring stops
+   without it; an empty list means scanned, nothing dropped. **Waits for the research lead's
+   yes** on committing per-image hashed ids for PolypGen (decision file, section 2); if the
+   answer is no, the code changes to keep the list private before any scoring.
+4. For H2's arm only: its rerun's `results/exploratory/rerun/E5_activation_B3_seed0/check.json`
+   (round 1). If its validation rows differ from the committed ones, the card reads that
+   rerun's thresholds; if its `removal.json` differs, that file too. The committed check
+   decides; there is no flag. The model scored is always the rerun's (the only saved one): its
+   `metrics_external.csv` sits in `results/E5/activation/B3/seed0/` beside the original
+   model's internal rows, and the paper says so.
+
+Platform: Kaggle, 1 T4 for the students, both T4s for E0 and E9 (the 7B teacher), as on the
+internal tests. Inputs per session: the shared data, the PolypGen dataset, the frozen-set
+dataset and the model's hand-offs (the card names them and stops if one is missing).
+
+Runtime: with N images in the frozen set and P mask-annotated positives, one model does at
+most 4N + 3P forward passes (per image: the probe and the image-reliance base, blank and
+other-image passes, the last only for a paired image; per masked positive: the audit's
+original, lesion-masked and random-masked passes):
+
+    T(N, P) = t x (4N + 3P) + load time
+
+t is the time of one yes/no probe at side 672 on a T4, measured in RC-S0b run 2 (synthetic
+probes; D05): 0.414 s for the 3B student, 0.584 s for the base teacher (E0 adds its adapter
+and runs on both T4s, so its t may differ). Not measured for the 2B (E10, E10Q) or the
+quantized models. The count 4N + 3P is checked in the tests by counting the images a model is
+asked to score. N and P come from part A's counts. The
+comparison session is CPU only (minutes to tens of minutes, as RC-C1).
+
+## 2b. Shared data, hand-offs and the unattended run (2026-12-13)
+
+- **Who:** to be set when the card is `ready`.
+- **Kaggle settings:** GPU T4 x2 (one T4 is used for a student; both for E0 and E9);
+  Internet on (the base models). The comparison session: no GPU.
+- **Attach (Add Input), all private datasets:** the shared data of RC-D1; the PolypGen dataset
+  (part A); the frozen-set dataset (part A's private folder, holding `external_test.csv`); the
+  model's hand-offs, as the card names them (`python scripts/run_card.py --card RC-X2S --only
+  <model> --dry-run` lists them: for example E2's adapter of the seed and the pruned model for
+  a pruning arm; E2's adapter, E7's pruned model and the codes for E8). The comparison session
+  attaches the 28 `<model>_external_outcomes` hand-offs.
+- **Checks before anything runs:** the runner checks every hand-off the plan reads, the frozen
+  set against its committed digest, and the committed non-finite list of PolypGen; a missing
+  piece stops the run before a model is loaded.
+- **Unattended:** `python scripts/run_card.py --card RC-X2S --only <model> --external-images
+  $POLYPGEN --external-set $FROZEN`, one model per session.
+- **Hand-offs it writes:** `<model>_external_outcomes` (per-probe answers, hashed ids; never
+  images or file names).
+- **Results to commit:** `metrics_external.csv` of the model; after the comparison session, the
+  two comparison folders, the summaries and `VERDICTS.md`. The printed summary of a session
+  shows no external-test number (the external rows are test rows: the cell's filter cuts
+  `external_test` lines as it cuts `test` lines).
+
+## 3. Steps
+
+One session per model (its key: `E2-s0`, `E7-B2-s1`, `E5-magnitude-B2-s2`,
+`E5-activation-B3-s0`, `E3-w8-s0`, ...; `python scripts/run_card.py --card RC-X2S --only x`
+lists them):
+
+```bash
+python scripts/run_card.py --card RC-X2S --only E7-B2-s0 \
+    --external-images $POLYPGEN --external-set $FROZEN --save-dataset <user>/<slug>
+```
+
+Each writes the hand-off `<model>_external_outcomes` (for example
+`E7_seed0_B2_external_outcomes`). After all 28, one CPU session with every external hand-off
+attached:
+
+```bash
+python scripts/run_card.py --card RC-X2S --only compare
+```
+
+The session page with the notebook cells is written when the status becomes `ready` (the
+dataset names are known then).
+
+## 4. What to paste back and commit
+
+- Per model: `results/<run>/metrics_external.csv`. Never commit the outcomes, the images, the
+  frozen set or file names.
+- After the comparisons: `results/comparisons_external/`, `results/comparisons_external_noC4/`,
+  the regenerated summaries and `docs/results/VERDICTS.md`.
+- Blinding: the external rows are test rows. Report SHA-256 checks, file lists and row counts
+  only.
+
+## 5. Pass criteria
+
+| Check | Pass if |
+|---|---|
+| Frozen set | the attached set matches the committed digest and size |
+| Non-finite list | `results/data/nonfinite_drop_external.csv` is committed before any scoring |
+| Each model | its `metrics_external.csv` and its hand-off are written; the session ends `ok` |
+| H2's arm | scored with the thresholds and removal set the committed `check.json` selects |
+| Comparisons | both folders written; every one of the 28 models present or named as missing |
+
+## 6. Run report (filled by the person who ran it)
+
+- Sessions run (model, commit, dataset):
+- Anything unusual:
