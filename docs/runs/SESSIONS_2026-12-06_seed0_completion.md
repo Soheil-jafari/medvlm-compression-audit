@@ -33,6 +33,40 @@ under 6 h. A T4 x2 session counts once against the quota.
 
 ## 1. What each final step still lacks
 
+**As of 2026-12-11** (the text after this block is the record of 2026-12-06 to 2026-12-08).
+Apart from E4 (its final session, then PS3), the follow-up's notebooks A and C (F4-F9, read by
+neither step) and X3c (E5R's and E7U's test outcomes), RC-C1 and RC-EX1 lack:
+
+- **Both: the B2 test outcomes of E5 magnitude and activation (Soheil), E5 Taylor and E6
+  (account 3) and E7 (Amir).** Their datasets' names are not recorded, and no owner has
+  confirmed they still exist. RC-C1 stops without them (5 of its 28 arms; exit 5 names each);
+  RC-EX1 lists them as missing. If one is gone: that arm's two test passes again from its pruned
+  dataset (`06_evaluate.py ... -o evaluation.split=test` and `test_unfiltered`), about 1.4 h per
+  arm (32 + 50 min measured).
+- **RC-EX1: E9's outcomes, all three splits.** They are in RC-E9's outputs dataset (Amir); its
+  name is not recorded and no one has confirmed it still exists. PA1's 14 rows per split were
+  compared with the committed results, which does not need that dataset. `ex1-passes-amir-teacher`
+  (7 files) holds E9's audit margins and the decoded answers, not its outcomes. If the dataset is
+  gone: PA1's three E9 lines again without `--audit-only` (about 3 h; section 2).
+- **Both: sharing with the account that runs them** (Soheil's, by section 2). Recorded as shared
+  with all three accounts: Amir's E8 and E10Q datasets and every passes dataset of PA1-PA3, PC1-PC3
+  and notebook A. Not recorded (owners as scheduled, not as recorded): `e3-seed0-handoff`,
+  `e3-seed0-awq`; the grid's `e5-mag-b1-seed0`, `e5-mag-b3-seed0`, `e5-tay-b1-seed0`,
+  `e6-b1-seed0` (scheduled on account 3) and `e5-act-b1-seed0`, `e5-act-b3-seed0`,
+  `e5-tay-b3-seed0`, `e6-b3-seed0` (scheduled on Amir's); the B2 test outcomes of the first
+  bullet; RC-E9's outputs dataset; `a1-b2-seed0`, the A2-A6 datasets (RC-EX1) and
+  `fbr-registered-val-outcomes`. An unshared dataset shows only as a
+  missing arm (RC-C1) or a missing run (RC-EX1's `SUMMARY.md`), so each Sharing tab is checked
+  before the CPU runs.
+
+Everything else is in a named dataset: validation outcomes of E1 and E2 (PS1), E10 (PS2), E5
+Taylor, E6, E7U and E5R at B2 (PC1), E5 magnitude, E5 activation and E7 at B2
+(`fbr-registered-val-outcomes`), E0 (`r1-e0-test-outcomes`), E8 at B1, B2 and B3 (their
+outcomes hand-offs, 3 files each by the run reports); the audit margins of E3 `w4`, `w8`, `w8a8`
+(PC3) and E9 (PA1); decoded test answers (PS1, PS2, PA1-PA3, PC1-PC3, each pass exit 0) of every
+saved model except E4 and E8 at B1 and B3, whose passes datasets of notebook A are saved
+(`stamir/ex1-passes-e8-b1`, `-b3`) but whose decoding lines were not quoted.
+
 **RC-C1** (Soheil, CPU; stops before computing anything if any of its 28 arms lacks seed-0 test
 outcomes, card section 2a): E10's hand-off (X1b), E8 at B1 and B3, E4. Everything else is
 saved: E10Q is `e10q-seed0` (Z1, Amir; holds `E10Q_seed0_quantized` and `E10Q_seed0_outcomes`,
@@ -206,20 +240,20 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 | X3c-E5R, X3c-E7U | the account that owns each section 3c notebook version (CPU; research lead, 2026-12-08: option (a)) | E5R's and E7U's test outcomes checked and re-packed from that version's output (cell X3c, section 1); option (b) for a version that cannot be found | none (the version's output is downloaded) | minutes each | `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` |
 | X1b | Soheil (CPU) | E10's test outcomes checked and re-packed (2026-11-24 page, X1b cell); **ran 2026-12-08: check passed, export verified; saved on the rerun with the Secrets on (`DATASET OK soheiljafarifard/e10-seed0-outcomes`)** | `e10-test-outcomes` only | minutes | `e10-seed0-outcomes` |
 | T2, final | Soheil, one after another | `--card RC-E4 --seed 0` (2026-11-24 page, "E4, session T2 onwards"), each with `MEDCOMPRESS_STOP_AFTER_HOURS=9.5` (research lead, 2026-12-08: T2's first attempt failed before training, a bug fixed the same day; the stop is not part of the recipe's fingerprint); the final only if T2's report says PAUSED, one more only if the final's does | D, C and only the previous session's dataset (T2: `e4-seed0-s1`; final: `e4-seed0-s2`) | corrected 2026-12-08 (RC-E4 card): about 2 min per update; T2 9.5 h of training (to about update 390), the final session about 7.8 h of training plus about 2 h for the export, validation, benchmark and tests, about 10 h with setup | `e4-seed0-s2` (T2), `e4-seed0-s3` (final); **T2 ran 2026-12-09 at e4d9b3d: resumed from update 113, paused after update 396 (572.5 min), `DATASET OK soheiljafarifard/e4-seed0-s2`; the final session is running** |
-| E8-B1 | Amir, after PS2's summary (research lead, 2026-12-07); chained, notebook A (section 6) | `--card RC-E8 --seed 0 --budget B1`, then the decoding lines of section 1 | D, A, `e7-b1-seed0` | about 4.2 h (Q1, E8 at B2, took about 3.5 h; decoding about 0.7 h); **ran 2026-12-08 at e4d9b3d: all steps ok (run 80.4 min, tests 33.6 + 50.7 min); committed 2026-12-09** | `stamir/e8-b1-seed0` (4 files; shared with soheiljafarifard and alexbd79), `ex1-passes-e8-b1` (DATASET line with notebook A's summary) |
-| E8-B3 | Amir, after PS2's summary; chained, notebook A | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h; **ran 2026-12-08 at e4d9b3d: all steps ok (run 64.2 min, tests 28.8 + 44.1 min); committed 2026-12-09** | `stamir/e8-b3-seed0` (4 files; shared), `ex1-passes-e8-b3` (DATASET line to come) |
+| E8-B1 | Amir, after PS2's summary (research lead, 2026-12-07); chained, notebook A (section 6) | `--card RC-E8 --seed 0 --budget B1`, then the decoding lines of section 1 | D, A, `e7-b1-seed0` | about 4.2 h (Q1, E8 at B2, took about 3.5 h; decoding about 0.7 h); **ran 2026-12-08 at e4d9b3d: all steps ok (run 80.4 min, tests 33.6 + 50.7 min); committed 2026-12-09** | `stamir/e8-b1-seed0` (4 files), `stamir/ex1-passes-e8-b1` (both shared with all three accounts) |
+| E8-B3 | Amir, after PS2's summary; chained, notebook A | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h; **ran 2026-12-08 at e4d9b3d: all steps ok (run 64.2 min, tests 28.8 + 44.1 min); committed 2026-12-09** | `stamir/e8-b3-seed0` (4 files), `stamir/ex1-passes-e8-b3` (both shared with all three accounts) |
 | PS1 | Soheil | passes: validation E1, E2; decoded tests E1, E2, E7 B1, E7 B3 | D, A, `e1-seed0-adapter`, `e7-b1-seed0`, `e7-b3-seed0` | about 4.0 h (validation about 0.6 h per arm; decoding about 0.25 h filtered + 0.4 h unfiltered per model); **ran 2026-12-09: every pass exit 0; validation E1 and E2 110 rows each, largest difference 0; the four E7 B1 / B3 bundles verified and linked** | `ex1-passes-soheil-a` (DATASET OK, 10 files) |
 | PS2 | Soheil (run first: the first decoding of a test split on Kaggle) | passes: validation E10; decoded tests E10 | D, `e10-seed0-adapter` only (a 2B row: never attach a 3B arm's hand-off with it) | about 1.1 h; **ran: `save_outcomes.py` on validation 114 rows, largest difference 0; both test decoding passes exit 0** | `ex1-passes-soheil-e10` (DATASET OK) |
 | PS3 | Soheil (after E4's last session) | passes: decoded tests E4 | D, A, the last `e4-seed0-s<n>` | about 0.8 h | `ex1-passes-soheil-e4` |
-| PA1 | Amir, **T4 x2**; chained, notebook B (section 6) | passes: E9 audit-only (val, test, unfiltered); decoded tests E0, E9 (both on two T4s) | D, `e0-teacher-adapter`, `e9-seed0-quantized`; RC-E9's outputs dataset if Amir still has it (its name is not recorded; with it the audit flips are checked against the saved ones) | about 3.6 h (E9's validation pass took 56 min in full; the teacher's decoding about twice a student's, an estimate) | `ex1-passes-amir-teacher` |
-| PA2 | Amir; chained, notebook B | passes: decoded tests E7 B2, E8 B2 | D, A, `g2-b2-seed0-pruned-s4`, `e8-b2-seed0` | about 1.5 h | `ex1-passes-amir-e8` |
-| PA3 | Amir; chained, notebook B | passes: decoded tests E10Q (a 2B row) | D, `e10-seed0-adapter`, `e10q-seed0` | about 0.8 h | `ex1-passes-amir-e10q` |
-| PC1 | account 3 | passes: validation E5 Taylor, E6, E7U, E5R (skipped if its file is attached); decoded tests E5R, E7U | D, A, `g2-b2-seed0-pruned-s2` (E5 Taylor and E6), `-s5`, `-s5b` (corrected 2026-12-08: no `-s2b` exists; `e5r-b2-test-outcomes` was never seen, so E5R's validation pass runs) | about 3.8 h; **ran 2026-12-09: every pass exit 0; validation E5 Taylor 113 rows, E6 101, E7U 113, E5R 95, largest difference 0 in all; the save failed (no Secrets), re-saved on CPU from the notebook output** | `ex1-passes-acc3-b2a` (DATASET line to come) |
-| PC2 | account 3 | passes: decoded tests E5 magnitude, activation, Taylor, E6 at B2 | D, A, `g2-b2-seed0-pruned-s1a`, `-s1b`, `-s2` (E5 Taylor and E6) | about 2.8 h; **ran 2026-12-09: every pass exit 0; the save failed (no Secrets), re-saved on CPU from the notebook output** | `ex1-passes-acc3-b2b` (DATASET line to come) |
+| PA1 | Amir, **T4 x2**; chained, notebook B (section 6) | passes: E9 audit-only (val, test, unfiltered); decoded tests E0, E9 (both on two T4s) | D, `e0-teacher-adapter`, `e9-seed0-quantized`; RC-E9's outputs dataset if Amir still has it (its name is not recorded; with it the audit flips are checked against the saved ones) | about 3.6 h (E9's validation pass took 56 min in full; the teacher's decoding about twice a student's, an estimate); **reported 2026-12-11: every pass exit 0; E9 audit-only on validation, test and unfiltered test, 14 rows compared with the committed results on each, largest difference 0 (this compares with the committed rows, not with the saved outcomes, so it does not show whether RC-E9's outputs dataset was attached; the summary does not say the audit flips equal the saved ones); decoded tests of E0 and E9 written (678 probes on the test split, 1,275 on the unfiltered)** | `stamir/ex1-passes-amir-teacher` (7 files) |
+| PA2 | Amir; chained, notebook B | passes: decoded tests E7 B2, E8 B2 | D, A, `g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | about 1.5 h; **reported 2026-12-11: every pass exit 0; decoded tests of E7 B2 and E8 B2 written (678 / 1,275 probes)** | `stamir/ex1-passes-amir-e8` (4 files) |
+| PA3 | Amir; chained, notebook B | passes: decoded tests E10Q (a 2B row) | D, `e10-seed0-adapter`, `stamir/e10q-seed0` | about 0.8 h; **reported 2026-12-11: every pass exit 0; decoded tests of E10Q written (678 / 1,275 probes)** | `stamir/ex1-passes-amir-e10q` (2 files) |
+| PC1 | account 3 | passes: validation E5 Taylor, E6, E7U, E5R (skipped if its file is attached); decoded tests E5R, E7U | D, A, `g2-b2-seed0-pruned-s2` (E5 Taylor and E6), `-s5`, `-s5b` (corrected 2026-12-08: no `-s2b` exists; `e5r-b2-test-outcomes` was never seen, so E5R's validation pass runs) | about 3.8 h; **ran 2026-12-09: every pass exit 0; validation E5 Taylor 113 rows, E6 101, E7U 113, E5R 95, largest difference 0 in all; the save failed (no Secrets), re-saved on CPU from the notebook output** | `alexbd79/ex1-passes-acc3-b2a` (re-saved on CPU) |
+| PC2 | account 3 | passes: decoded tests E5 magnitude, activation, Taylor, E6 at B2 | D, A, `g2-b2-seed0-pruned-s1a`, `-s1b`, `-s2` (E5 Taylor and E6) | about 2.8 h; **ran 2026-12-09: every pass exit 0; the save failed (no Secrets), re-saved on CPU from the notebook output** | `alexbd79/ex1-passes-acc3-b2b` (re-saved on CPU) |
 | PC3 | account 3 | passes: E3 `w4`, `w8`, `w8a8` audit-only (val, test, unfiltered); decoded tests E3 x 4 | D, A, `e3-seed0-handoff`, `e3-seed0-awq` | about 5.5 h (9 audit passes about 10 min each; `awq_w4` decodes about 3x slower, its kernel); **ran 2026-12-09: every pass exit 0; the audit-only passes of `w4`, `w8`, `w8a8` reproduce the saved audit flips (largest difference 0 on all three splits)** | `alexbd79/ex1-passes-acc3-e3` (DATASET OK, 17 files) |
 | 3g | account 3 (CPU) | RC-EX1 cell (3g): the native readout on validation; **done, committed 2026-12-08** | D, `fbr-probe-answers-acc3` | 10-15 min | nothing; send the zip |
 | C1 | Soheil (CPU), last | RC-C1 (its card) | D and the 28 datasets of its section 2a | CPU | nothing; send the zip |
-| EX1 | any account that reads every dataset (CPU), last | RC-EX1 cell (3d), the full pass | its section 3d list plus every `ex1-passes-*`, `fbr-registered-val-outcomes`, `e10-seed0-outcomes`, `e10q-seed0`, `e8-b1-seed0`, `e8-b2-seed0`, `e8-b3-seed0`, the B1 / B3 grid datasets, the A-series datasets, the last `e4-seed0-s<n>` | 15-30 min | nothing; send the zip |
+| EX1 | any account that reads every dataset (CPU), last | RC-EX1 cell (3d), the full pass | its section 3d list plus every `ex1-passes-*`, `fbr-registered-val-outcomes`, `e10-seed0-outcomes`, `stamir/e10q-seed0`, `stamir/e8-b1-seed0`, `stamir/e8-b2-seed0`, `stamir/e8-b3-seed0`, the B1 / B3 grid datasets, the A-series datasets, the last `e4-seed0-s<n>` | 15-30 min | nothing; send the zip |
 
 **Hours per account (GPU, estimates; schedule of 2026-12-07; the FBR follow-up of section 5
 not included).** Soheil: E4 about 19 after T1 (2026-12-08: T2 about 9.5 h, the final session
@@ -259,6 +293,9 @@ test outcomes, `e5-mag-b1-seed0`, `e5-mag-b3-seed0`, `e5-act-b1-seed0`, `e5-act-
 `e5-tay-b1-seed0`, `e5-tay-b3-seed0`, `e6-b1-seed0`, `e6-b3-seed0`, `e8-b2-seed0`,
 `a1-b2-seed0`, `e10q-seed0` (shared by the run), and `e8-b1-seed0` / `e8-b3-seed0` if Amir runs
 them. The names of the B2 test-outcome datasets of E5, E6 and E7 are not recorded here.
+**2026-12-11 (research lead):** `stamir/e8-b1-seed0`, `stamir/e8-b2-seed0` (Q1's, found by Amir),
+`stamir/e8-b3-seed0` and the passes datasets of notebook A, PA1-PA3 and PC1-PC3 are shared with
+all three accounts. Sharing with Soheil of the others in this paragraph is still not recorded.
 
 **Datasets whose names are not recorded here; their owners confirm they still exist.**
 - The B2 test outcomes of E5 magnitude and activation (Soheil), E5 Taylor and E6 (account 3) and
@@ -468,7 +505,9 @@ done
 0. Done by 2026-12-09: X1b, PS2, PS1, PC1, PC2 (PC1's and PC2's datasets being re-saved on
    account 3, which now has its keys), F0 (it fits: F2-F9 go ahead, section 5), E8-B1 and E8-B3
    (Amir's notebook A; committed), E4 T2 (the final session is running), PC3, notebook S (F2, F3;
-   committed). The rebuild check stays on the CPU (research lead, 2026-12-09).
+   committed). The rebuild check stays on the CPU (research lead, 2026-12-09). By 2026-12-11:
+   PA1-PA3 (notebook B: every pass exit 0), notebook A's passes datasets, PC1's and PC2's
+   re-saves; what RC-C1 and RC-EX1 still lack is in section 1's block of 2026-12-11.
 1. Now: X3c-E5R and X3c-E7U (CPU; once Soheil has found the section 3c notebook versions); X1b is saved (2026-12-08); Soheil's order: PS2 (about 1.1 h:
    the first decoding of a test split on Kaggle; the other decoding rows wait for its summary)
    alongside E4 T2 (rerun on the fix of 2026-12-08, `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`), then F0

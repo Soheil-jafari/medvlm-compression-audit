@@ -238,6 +238,14 @@ have, a run found twice stops the analysis only if the copies differ):
 | `e5-act-b1-seed0` (G3), `e7-b1-seed0` (G9: its outcomes bundle) | E5 activation and E7 at B1: validation and both tests |
 | the RC-G2 notebook versions' outputs (Soheil, account 3, Amir), where kept | the B2 arms' validation `outcomes.npz` (section 3b's table) |
 | any `fbr-probe-answers-*` (FBR cell (i)) | decoded probe answers: the native readout and the first tokens |
+| `stamir/e8-b1-seed0`, `stamir/e8-b2-seed0`, `stamir/e8-b3-seed0` (2026-12-11) | E8 at B1, B2 and B3: the outcomes hand-off (3 files each by the run reports) |
+| `stamir/e10q-seed0`; `e10-seed0-outcomes` (Soheil, cell X1b) | E10Q: validation and both tests; E10: both tests |
+| `fbr-registered-val-outcomes` (FBR cell (v-a)) | validation of E5 magnitude, E5 activation and E7 at B2 |
+| `ex1-passes-soheil-a` (PS1), `ex1-passes-soheil-e10` (PS2) | validation of E1, E2 and E10; decoded tests of E1, E2, E7 B1, E7 B3 and E10 |
+| `stamir/ex1-passes-amir-teacher` (PA1), `stamir/ex1-passes-amir-e8` (PA2), `stamir/ex1-passes-amir-e10q` (PA3) | E9's audit margins (all three splits); decoded tests of E0, E9, E7 B2, E8 B2 and E10Q |
+| `stamir/ex1-passes-e8-b1`, `stamir/ex1-passes-e8-b3` (notebook A) | decoded tests of E8 at B1 and B3 |
+| `alexbd79/ex1-passes-acc3-b2a` (PC1), `alexbd79/ex1-passes-acc3-b2b` (PC2), `alexbd79/ex1-passes-acc3-e3` (PC3) | validation of E5 Taylor, E6, E7U and E5R at B2; audit margins of E3 `w4`, `w8`, `w8a8`; decoded tests of E5R, E7U, E5 x 3 and E6 at B2, and E3 x 4 |
+| `ex1-passes-soheil-e4` (PS3, after E4's last session) | decoded tests of E4 |
 
 ```bash
 %%bash

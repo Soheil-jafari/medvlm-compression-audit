@@ -1792,3 +1792,9 @@ Append-only, newest at the bottom. One entry per iteration:
   they are).
 - E10Q against E8: E8 at B3 by the rule. E4 T2's skips: the 2 new ones non-finite. RC-C1 arm
   list (card and `comparison_arms.py`) updated for E8's datasets.
+
+## Iteration 117: 2026-12-11 (interactive)
+
+- Records only: E8's datasets (B2 is `stamir/e8-b2-seed0`, Q1's), notebook A's and PA1-PA3's
+  passes datasets, PC1's and PC2's re-saves; RC-C1's arm list (card and `comparison_arms.py`);
+  RC-EX1's input table. The completion page's section 1 lists what RC-C1 and RC-EX1 still lack.

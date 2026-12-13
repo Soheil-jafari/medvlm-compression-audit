@@ -725,6 +725,9 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-11 (research lead; records only).** Q1's dataset is `stamir/e8-b2-seed0` (the "name
+  to come" of 2026-12-09); RC-C1's arm list names it. Dataset names of notebook A, PA1-PA3 and
+  PC1-PC3 recorded on the completion page and in RC-EX1's input table.
 - **2026-12-09 (research lead and agent; results committed; no pre-registered setting changed).**
   E8 at B1 and B3, notebook S's F2 and F3 and E4 T2's report committed unchanged (SHA-256
   checked). E10Q against E8 uses E8 at B3: the clarification of 2026-11-14 picks the E8 budget

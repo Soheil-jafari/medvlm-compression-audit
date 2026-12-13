@@ -116,7 +116,8 @@ quantized checkpoint matches its parent (E7 B2): 252 matrices in 36 decoder laye
 kernels ok; benchmark peak 3,129,949,088. Hand-offs `E8_seed0_quantized` (1.08 GB) and
 `E8_seed0_B2_outcomes` (dataset `e8-b2-seed0`). Report
 `docs/runs/reports/run_report_RC-E8_seed0_B2.md`. **2026-12-09:** Q1's dataset was never recorded
-as saved; Amir found it on his account and PA2 runs with it; its exact name is to come.
+as saved; Amir found it on his account and PA2 ran with it: `stamir/e8-b2-seed0` (research lead,
+2026-12-11), shared with all three accounts.
 
 **E8 at B1 and B3, seed 0 (Amir, chained notebook A at e4d9b3d; received 2026-12-09, committed
 unchanged, SHA-256 checked; no test number read).** All steps ok in both. B1: run 80.4 min, tests
@@ -128,7 +129,8 @@ and 224 at B3 (7 x 32; E7 at B3 removed 4 layers). Benchmark peaks 3,354,056,608
 2,889,869,472 (B3), far below each budget's target x 1.03 (6,989,621,635.07 and
 5,274,812,717.06). Hand-offs `E8_seed0_B1_outcomes` and `E8_seed0_B3_outcomes` only (the quantized
 model is exported at B2), saved as `stamir/e8-b1-seed0` and `stamir/e8-b3-seed0` (4 files each),
-shared with soheiljafarifard and alexbd79. Each card ignored the unread E7 outcomes bundle. Each
+shared with soheiljafarifard and alexbd79; notebook A's decoded test answers are
+`stamir/ex1-passes-e8-b1` and `stamir/ex1-passes-e8-b3` (2026-12-11). Each card ignored the unread E7 outcomes bundle. Each
 zip held only its own budget's files (the clone reset of notebook A). Reports
 `docs/runs/reports/run_report_RC-E8_seed0_B1.md` and `_B3.md`.
 

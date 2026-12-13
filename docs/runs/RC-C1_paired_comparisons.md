@@ -16,7 +16,8 @@ Blocked until all of these are true; the agent sets the status to `ready` when t
 
 - Every arm of section 2a has been evaluated on both test splits at seed 0 (the cards RC-R1,
   RC-E3, RC-E4, RC-E5 to RC-E8, RC-A1, RC-E10 and RC-E10Q) and its `results/` files are
-  committed. Missing on 2026-12-06: E4, E8 at B1 and B3, E10Q.
+  committed. Missing on 2026-12-06: E4, E8 at B1 and B3, E10Q; on 2026-12-11: E4 only. The
+  datasets still to confirm: the 2026-12-06 completion page, section 1, block of 2026-12-11.
 - The `outcomes_test.npz` and `outcomes_test_unfiltered.npz` files of all those runs are kept as
   private datasets with a manifest (section 2a says which); E10's needs the re-pack of session
   cell X1b. They hold per-probe answers, never images, but stay out of the repository.
@@ -71,7 +72,7 @@ it; every one is found by its manifest, not by its name.
 | `E7@B2` | RC-E7's seed-0 B2 test outcomes (Amir) |
 | `E7@B3` | `e7-b3-seed0` (`E7_seed0_B3_outcomes`) |
 | `E8@B1` | `stamir/e8-b1-seed0` (`E8_seed0_B1_outcomes`) |
-| `E8@B2` | `e8-b2-seed0` on Amir's account, exact name to come (`E8_seed0_B2_outcomes`) |
+| `E8@B2` | `stamir/e8-b2-seed0` (`E8_seed0_B2_outcomes`) |
 | `E8@B3` | `stamir/e8-b3-seed0` (`E8_seed0_B3_outcomes`) |
 | `A1@B2` | `a1-b2-seed0` (`A1_seed0_outcomes`) |
 | `E10` | `e10-seed0-outcomes` (X1's files re-packed, `E10_seed0_outcomes`) |
