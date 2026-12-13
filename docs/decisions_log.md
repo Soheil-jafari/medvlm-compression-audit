@@ -725,6 +725,15 @@ must be logged here.
   its name (`scripts/find_inputs.py`; `run_card.py` does the same when `--data-root` and `--from`
   are not given). A missing input stops the cell with a clear message.
 
+- **2026-12-13 (research lead; approved by Soheil and Amir; amendment, committed before any run
+  it allows and before any PolypGen file exists).** The futility stop stands. Seeds 1 and 2 of
+  E2, E7 B2 and E5 magnitude B2 run for the yardstick of item 12.6 and their own exploratory
+  3-seed rows; H2's arm (E5 activation at B3, confirmed by the code) reruns at seed 0 with its
+  model saved, under a reproduction rule fixed now; the external test scores 28 models; the 19
+  distinct models without saved weights are internal only (a limitation); five extensions are
+  recorded as not run. Pre-registration section 10 (amendment of 2026-12-13);
+  `docs/decisions/seed_noise_h2_external_2026-12-13.md`. Open: the definition of the
+  yardstick's spread (agent's proposal in the decision file).
 - **2026-12-11 (research lead; records only).** Q1's dataset is `stamir/e8-b2-seed0` (the "name
   to come" of 2026-12-09); RC-C1's arm list names it. Dataset names of notebook A, PA1-PA3 and
   PC1-PC3 recorded on the completion page and in RC-EX1's input table.

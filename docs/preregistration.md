@@ -717,6 +717,45 @@ CPU rebuild check for E6, E5R and E7U. Each model is evaluated once on each test
 retrained or re-thresholded after a test result is read. No pre-registered metric, rule,
 threshold or weight changes. `docs/decisions/fbr_study_2026-11-22.md`, section 16.
 
+### Amendment of 2026-12-13 (research lead; approved by Soheil and Amir): seed noise, H2's arm and the external test's scope
+
+Recorded and committed before any run it allows starts and before any PolypGen file exists. No
+test-split number was read by the research lead or the agent before it. **The futility stop
+stands:** seed 0 stays exploratory, and nothing here makes any claim confirmatory again.
+
+1. **Seed-noise yardstick (exploratory).** Seeds 1 and 2 of E2, E7 at B2 and the comparator E5
+   magnitude at B2 run (the 3-seed set of section 11, item 12). Purpose: the yardstick of item
+   12.6 (a single-seed difference smaller than E7 at B2's spread over its 3 seeds is reported
+   as within run-to-run noise). The three arms also get their own 3-seed rows (per-image
+   outcomes averaged over the seeds, image bootstrap, seed means and SDs beside them):
+   exploratory, not used for any H1-H3 verdict.
+2. **H2's pruning arm on the external test.** By the code's rule (`matched_budget`, `rank`), E3
+   `w8`'s measured peak (4,915,454,496 bytes) is nearest the B3 target (5,121,177,395.2), and
+   the best generic arm at B3 on validation, seed 0, is E5 activation (confirmed with the
+   code's functions; ordering activation, Taylor, magnitude, E6, decided by (iii)). Its seed-0
+   model was never saved: it runs again at seed 0 and the pruned model is saved. Its validation
+   probe rows are compared with the committed ones (rows compared, largest difference). **Rule:**
+   identical rows: the rerun's model is the seed-0 model; different rows: the committed internal
+   rows stay, the rerun's model is used only for the external test, and the paper states the
+   difference and its size. H2 stays single-seed on both sides and exploratory, read against the
+   yardstick; the H2 flag in `choices.json` stays.
+3. **The external test's scope (PolypGen): 28 models.** The 21 saved models (E0, E1, E2, E10,
+   E3 `w4`, `w8`, `w8a8`, `awq_w4`, E9, E5 magnitude / activation / Taylor at B2, E6 B2, E7 B2,
+   E5R B2, E7U B2, E7 B1, E7 B3, E8 B2, E10Q, E4), the 6 seed models (E2, E7 B2 and E5
+   magnitude B2, seeds 1 and 2) and E5 activation B3 seed 0. **Deviation:** section 5 scores
+   every model on the three tests; the models whose weights were never saved (E5 x 3 and E6 at
+   B1 and B3 except E5 activation B3; A1-A6; E8 B1 and B3: 19 distinct models, A4 `n128` being
+   E7 at B2) are scored on the internal tests only, listed in the paper as a limitation. The FBR
+   follow-up models are not scored on the external test.
+4. Every new model is saved as a hand-off; each run saves its own dataset.
+5. **Not run:** A1 seeds 1 and 2, E3 `w8` seeds 1 and 2, E5 activation B3 seeds 1 and 2, E8 B1 /
+   B3 rebuilt, E5 / E6 at B1 / B3 rerun (apart from item 2). None can be added once any
+   external-test result exists.
+
+Open, to be fixed before any seed-1 or seed-2 test outcome exists: the definition of item
+12.6's "spread" (the agent's proposal is in the decision file, section 2). No pre-registered
+metric, rule, threshold or weight changes. `docs/decisions/seed_noise_h2_external_2026-12-13.md`.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result
@@ -883,7 +922,8 @@ waited on these settings, so no model has been scored. Every count comes from th
        every candidate, so it stops; written as the rule reads.)
     6. Single-seed arms are read against a yardstick: the spread of E7 at B2 across its 3
        seeds. A single-seed difference smaller than that spread is reported as within
-       run-to-run noise.
+       run-to-run noise. (After the futility stop, the amendment of 2026-12-13 in section 10
+       runs these 3 seeds for the yardstick only; exploratory.)
     7. Hypotheses: H1-H3 (E7 against E2 and against the comparator, the primary endpoints)
        stay confirmatory on the 3-seed tier. H4 (the ranking of E3-E8) becomes exploratory, on
        seed 0, with image-bootstrap CIs and no confirmatory claim. (H2 stays confirmatory:
