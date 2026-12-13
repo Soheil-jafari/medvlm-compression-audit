@@ -799,7 +799,14 @@ class OutcomesCheck:
                 f"{self.largest_difference:.3g}{extra}")  # fmt: skip
 
 
-def check_saved_outcomes(config: Mapping[str, Any], run: RunContext, split: str) -> OutcomesCheck:
+def check_saved_outcomes(
+    config: Mapping[str, Any],
+    run: RunContext,
+    split: str,
+    *,
+    committed_root: Path | None = None,
+    tolerance: float | None = None,
+) -> OutcomesCheck:
     """Recompute the probe-suite rows of ``split`` from the run's saved outcomes file and
     compare them with its committed results file (2026-12-06; the provenance check of the E10
     re-pack: X1 recorded no hashes, but its results files are committed).
@@ -811,6 +818,11 @@ def check_saved_outcomes(config: Mapping[str, Any], run: RunContext, split: str)
     (:class:`~medcompress.config.ConfigError`) if nothing is shared with the committed file,
     if the probe count differs, or if a difference is above :data:`OUTCOMES_TOLERANCE`. No
     metric value is returned or printed.
+
+    ``committed_root``: read the committed file from this results root instead of
+    ``paths.results_root`` (a rerun writes over the clone's copy; amendment of 2026-12-13).
+    ``tolerance``: the limit above which it stops (default :data:`OUTCOMES_TOLERANCE`);
+    ``math.inf`` reports any difference without stopping.
     """
     import copy
     import csv
@@ -825,13 +837,16 @@ def check_saved_outcomes(config: Mapping[str, Any], run: RunContext, split: str)
     paths = config["paths"]
     metrics_name, outcomes_name = RUN_FILES_BY_SPLIT[split]
     outcomes = run.run_dir(paths["output_root"]) / outcomes_name
-    committed_path = run.run_dir(paths["results_root"]) / metrics_name
+    committed_path = run.run_dir(committed_root or paths["results_root"]) / metrics_name
+    limit = OUTCOMES_TOLERANCE if tolerance is None else tolerance
     for path, what in ((outcomes, "saved outcomes"), (committed_path, "committed results")):
         if not path.is_file():
             raise ConfigError(f"no {what} at {path}")
     thresholds = None
     if split in TEST_SPLITS and "clinical" in settings.suites:
-        thresholds = validation_thresholds(Path(paths["results_root"]), run, settings.findings)
+        thresholds = validation_thresholds(
+            Path(committed_root or paths["results_root"]), run, settings.findings
+        )
     metrics, _ = probe_metrics(probe_outcomes_from_file(outcomes), settings, run.seed, thresholds)
     with committed_path.open(encoding="utf-8", newline="") as handle:
         committed = {r["metric"]: float(r["value"]) for r in csv.DictReader(handle) if r["value"]}
@@ -843,9 +858,9 @@ def check_saved_outcomes(config: Mapping[str, Any], run: RunContext, split: str)
                           "is it the run's results file?")  # fmt: skip
     gaps = [abs(recomputed[name] - committed[name]) for name in shared]
     found = OutcomesCheck(split, len(shared), max(gaps), len(set(recomputed) - set(committed)))
-    if found.largest_difference > OUTCOMES_TOLERANCE:
+    if found.largest_difference > limit:
         raise ConfigError(f"{outcomes} does not reproduce {committed_path}: {found.line()} "
-                          f"(above {OUTCOMES_TOLERANCE:g})")  # fmt: skip
+                          f"(above {limit:g})")  # fmt: skip
     return found
 
 

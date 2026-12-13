@@ -356,6 +356,47 @@ def test_a_main_arm_with_seed0_only_is_exploratory_after_a_futility_stop(tmp_pat
     assert h1.verdict == "pending"  # no 3-seed arm: no confirmatory H1
 
 
+def test_after_a_futility_stop_three_seeds_give_exploratory_rows_only(tmp_path: Path) -> None:
+    """Amendment of 2026-12-13: seeds 1 and 2 of E2, E7 at B2 and the comparator run for the
+    yardstick after the stop; their rows are exploratory and no verdict becomes confirmatory."""
+    from medcompress.evaluation.aggregate import load_results, paper_rows, summarise_over_seeds
+    from medcompress.evaluation.verdicts import EXPLORATORY, PENDING, all_verdicts
+
+    validation = {"E7": (0.70, 0.9, 1.0), "E5:taylor": (0.75, 0.8, 1.0)}
+    three = {"E7": (0, 1, 2), "E5:taylor": (0, 1, 2), "E2": (0, 1, 2)}
+    choices, results, _ = _run(tmp_path, validation=validation, seeds=three)
+    assert choices["h3"]["futility_stop"] is True
+    assert choices["tiers"]["E7@B2"]["seeds"] == [0, 1, 2]
+    assert choices["tiers"]["E7@B2"]["tier"].startswith("exploratory (3 seeds")
+    folder = results / "comparisons"
+    for name in ("E7_vs_best_seed0", "E7_vs_best_3seed", "E7_vs_E2_seed0", "E7_vs_E2_3seed",
+                 "E7_vs_own_seeds", "E2_vs_own_seeds", "E5-taylor_vs_own_seeds"):  # fmt: skip
+        assert (folder / name).exists(), name
+    for name in ("E7_vs_best", "E7_vs_E2", "E5-taylor_vs_E2"):
+        assert not (folder / name).exists(), name  # nothing confirmatory
+    summary = summarise_over_seeds(paper_rows(load_results(results)))
+    h1, h2, h3, _ = all_verdicts(summary)
+    assert h1.verdict == PENDING and h3.verdict == EXPLORATORY
+    assert h2.verdict in (EXPLORATORY, PENDING)
+    tiers = set(summary[summary["experiment"].str.contains("3seed|own_seeds")]["tier"])
+    assert tiers == {"exploratory"}
+    own = summary[summary["experiment"] == "E7_vs_own_seeds"]
+    assert {"spread:small_finding_recall", "spread:drop_gap", "seed_sd:ece"} <= set(own["metric"])
+    spread = own.set_index("metric")["mean"]
+    seed0 = summary[summary["experiment"] == "E7_vs_best_seed0"].set_index("metric")["mean"]
+    within = seed0["within_noise:small_finding_recall"]
+    assert within == float(
+        abs(seed0["diff:small_finding_recall"]) < spread["spread:small_finding_recall"]
+    )
+    assert (
+        choices["yardstick"]["seeds"] == [0, 1, 2] and "confirmed" in choices["yardstick"]["rule"]
+    )
+    h1_seed0 = summary[summary["experiment"] == "E7_vs_E2_seed0"].set_index("metric")["mean"]
+    assert spread["seed0:drop_gap"] == pytest.approx(h1_seed0["diff:drop_gap"])  # same formula
+    gaps = [spread[f"seed{s}:drop_gap"] for s in (0, 1, 2)]
+    assert spread["spread:drop_gap"] == pytest.approx(max(gaps) - min(gaps))
+
+
 def test_the_comparator_is_chosen_from_seed0_validation_with_the_tie_breaks(
     tmp_path: Path,
 ) -> None:
@@ -471,8 +512,10 @@ def test_e10_is_matched_by_peak_memory_and_e10q_is_compared_with_e8(tmp_path: Pa
     assert four["arm"] == "E8@B3" and four["relative_gap"] == pytest.approx(2.9 / 3.0 - 1)
     summary = summarise_over_seeds(paper_rows(load_results(res)))
     rows = summary[summary["experiment"] == "E10Q_vs_E8_seed0"]
-    assert set(rows["metric"]) == {"diff:macro_balanced_accuracy", "diff:small_finding_recall",
-                                   "diff:rare_recall", "diff:ece"}  # fmt: skip
+    diffs = {"diff:macro_balanced_accuracy", "diff:small_finding_recall", "diff:rare_recall",
+             "diff:ece"}  # fmt: skip
+    noise = {m.replace("diff:", "within_noise:") for m in diffs}  # the yardstick (2026-12-13)
+    assert set(rows["metric"]) == diffs | noise
     assert set(rows["budget"]) == {"B3"} and set(rows["tier"]) == {"exploratory"}
     assert not (res / "comparisons" / "E10_vs_E2_seed0").exists()  # not an H1 arm
     assert "E10Q" not in json.dumps(choices["h4"])

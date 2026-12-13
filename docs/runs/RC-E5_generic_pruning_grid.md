@@ -18,7 +18,7 @@
   (compression runs come after the freeze, so the test split is open), and timed with the
   budget protocol.
 - Purpose: the pruning arms of the audit at every budget, with the shared recovery.
-- Status: `ready` (2026-11-20) for seed 0: every requirement of section 2 is met (RC-G2 read: `docs/results/GATE2.md`). The B2 runs are RC-G2's: with their datasets attached they are skipped and only the two test evaluations run. Seeds 1 and 2 do not run: the futility rule stopped the study after seed 0 (`results/seed_plan/comparator_B2.json`; the plan refuses them)
+- Status: `ready` (2026-11-20) for seed 0: every requirement of section 2 is met (RC-G2 read: `docs/results/GATE2.md`). The B2 runs are RC-G2's: with their datasets attached they are skipped and only the two test evaluations run. Seeds 1 and 2 do not run: the futility rule stopped the study after seed 0 (`results/seed_plan/comparator_B2.json`; the plan refuses them), except as the amendment of 2026-12-13 (`configs/preregistration/amendment_2026-12-13.yaml`; sessions: `docs/runs/SESSIONS_2026-12-13_amendment.md`) allows: E5 magnitude at B2, seeds 1 and 2 (exploratory; the pruned model and the outcomes saved), and E5 activation at B3, seed 0 again with its model saved (`--seed 0 --variant activation --budget B3`: the run, then `scripts/h2_rerun_check.py`, which compares the rerun's validation rows with the committed ones, moves the rerun's files to `results/exploratory/rerun/` and restores the committed ones; the internal tests are not repeated)
 
 ## 2. Requirements
 

@@ -734,6 +734,13 @@ must be logged here.
   recorded as not run. Pre-registration section 10 (amendment of 2026-12-13);
   `docs/decisions/seed_noise_h2_external_2026-12-13.md`. Open: the definition of the
   yardstick's spread (agent's proposal in the decision file).
+- **2026-12-13 (agent; code for the amendment, no pre-registered setting changed).** The cards
+  read the amendment from its committed file; RC-E2's amended seeds score their own tests (not
+  RC-R1); the rerun of H2's arm keeps every committed row (the reproduction check moves its
+  files to `results/exploratory/rerun/`); RC-C1's 3-seed rows after the stop carry `_3seed` and
+  are exploratory; the yardstick is computed by the agent's proposed rule, which the lead
+  confirms or replaces before any seed-1 or seed-2 test outcome exists. Sessions:
+  `docs/runs/SESSIONS_2026-12-13_amendment.md`.
 - **2026-12-11 (research lead; records only).** Q1's dataset is `stamir/e8-b2-seed0` (the "name
   to come" of 2026-12-09); RC-C1's arm list names it. Dataset names of notebook A, PA1-PA3 and
   PC1-PC3 recorded on the completion page and in RC-EX1's input table.

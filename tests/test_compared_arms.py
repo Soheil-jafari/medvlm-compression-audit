@@ -354,3 +354,161 @@ def test_the_check_script_runs_with_the_real_config(
     assert handoff.main(["verify", str(bundle), "--kind", "outcomes"]) == 0
     saved = sorted(p.name for p in bundle.rglob("*.npz"))
     assert saved == ["outcomes_test.npz", "outcomes_test_unfiltered.npz"]
+
+
+# ------------------------------------------- the rerun of H2's arm (amendment of 2026-12-13)
+
+
+def test_a_rerun_is_checked_against_another_root_and_reports_without_stopping(
+    tmp_path: Path,
+) -> None:
+    import math
+    import shutil
+
+    config = _committed_run(tmp_path)
+    results = Path(config["paths"]["results_root"])
+    kept = tmp_path / "committed"
+    shutil.copytree(results, kept / "results")
+    path = E10.run_dir(Path(config["paths"]["output_root"])) / "outcomes_test.npz"
+    np.savez_compressed(path, **_arrays(0.6, seed=99))  # the rerun's other answers
+    found = runner.check_saved_outcomes(config, E10, "test", committed_root=kept / "results",
+                                        tolerance=math.inf)  # fmt: skip
+    assert found.compared > 20 and found.largest_difference > 0  # reported, not raised
+    (E10.run_dir(results) / "metrics_test.csv").unlink()  # the rerun's own copy is gone ...
+    again = runner.check_saved_outcomes(config, E10, "test", committed_root=kept / "results",
+                                        tolerance=math.inf)  # fmt: skip
+    assert again.largest_difference == found.largest_difference  # ... the kept one is read
+
+
+def test_the_rerun_check_moves_the_rerun_files_and_restores_the_committed_ones(
+    tmp_path: Path,
+) -> None:
+    import subprocess
+
+    module = _script("h2_rerun_check.py")
+    repo = tmp_path / "repo"
+    run_dir = repo / "results" / "E5" / "activation" / "B3" / "seed0"
+    run_dir.mkdir(parents=True)
+    (run_dir / "metrics.csv").write_text("committed\n", encoding="utf-8")
+    (run_dir / "removal.json").write_text("{}\n", encoding="utf-8")
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+
+    git("init", "-q")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "add", ".")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c")
+    (run_dir / "metrics.csv").write_text("rerun\n", encoding="utf-8")  # the rerun writes over
+    (run_dir / "budget_search.csv").write_text("new\n", encoding="utf-8")  # and adds files
+    snapshot = tmp_path / "snapshot"
+    rel = Path("results/E5/activation/B3/seed0")
+    names = module.committed_copy(repo, rel, snapshot)
+    assert (snapshot / rel / "metrics.csv").read_text(encoding="utf-8") == "committed\n"
+    assert sorted(names) == [f"{rel.as_posix()}/metrics.csv", f"{rel.as_posix()}/removal.json"]
+    moved = module.move_rerun_files(repo, Path("results/E5"), "E5_activation_B3_seed0")
+    assert sorted(moved) == [f"{rel.as_posix()}/budget_search.csv", f"{rel.as_posix()}/metrics.csv"]
+    assert (run_dir / "metrics.csv").read_text(encoding="utf-8") == "committed\n"  # restored
+    assert not (run_dir / "budget_search.csv").exists()
+    kept = repo / module.RERUN_DIR / "E5_activation_B3_seed0" / "E5/activation/B3/seed0"
+    assert (kept / "metrics.csv").read_text(encoding="utf-8") == "rerun\n"
+    assert (kept / "budget_search.csv").is_file()
+
+
+H2_ARM = RunContext("E5", seed=0, budget="B3", variant="activation")
+
+
+def _rerun_repo(tmp_path: Path) -> tuple[dict, Path, dict]:
+    """A git repository with H2's arm's validation rows committed (made from synthetic
+    outcomes as the evaluation makes them), its removal set, and a config whose results root is
+    the repository's ``results``."""
+    import subprocess
+
+    config = _config(tmp_path)
+    repo = tmp_path / "repo"
+    config["paths"]["results_root"] = str(repo / "results")
+    arrays = _arrays(0.75, seed=7)
+    val_config = {**config, "evaluation": {**config["evaluation"], "split": "val"}}
+    metrics, _ = runner.probe_metrics(
+        runner.probe_outcomes_from_arrays(arrays), runner.resolve_settings(val_config), 0, None
+    )
+    run_dir = H2_ARM.run_dir(repo / "results")
+    upsert_results(runner.to_rows(metrics, "E5:activation", "B3", 0), run_dir / "metrics.csv")
+    (run_dir / "removal.json").write_text('{"units": [1, 2]}\n', encoding="utf-8")
+    for args in (("init", "-q"), ("add", "."), ("commit", "-q", "-m", "seed 0")):
+        subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t",
+                        *args], check=True, capture_output=True)  # fmt: skip
+    return config, repo, arrays
+
+
+def _rerun(tmp_path, monkeypatch, arrays_of_rerun) -> tuple[int, Path, dict]:  # noqa: ANN001
+    """The rerun writes over the clone's copy (and adds a file), saves its outcomes; then the
+    check script runs as the card runs it."""
+    import json
+
+    import medcompress.config as config_mod
+
+    config, repo, arrays = _rerun_repo(tmp_path)
+    run_dir = H2_ARM.run_dir(repo / "results")
+    with (run_dir / "metrics.csv").open("a", encoding="utf-8") as handle:
+        handle.write("E5:activation,B3,0,rerun_only_row,1.0\n")
+    (run_dir / "budget_search.csv").write_text("rerun\n", encoding="utf-8")
+    outcomes = H2_ARM.run_dir(Path(config["paths"]["output_root"])) / "outcomes.npz"
+    outcomes.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(outcomes, **(arrays_of_rerun or arrays))
+    module = _script("h2_rerun_check.py")
+    monkeypatch.setattr(module, "resolve_config", lambda args: config)
+    monkeypatch.setattr(config_mod, "repo_root", lambda: repo)
+    code = module.main(["--exp", "E5", "--variant", "activation", "--budget", "B3", "--seed", "0"])
+    folder = repo / module.RERUN_DIR / "E5_activation_B3_seed0"
+    record = json.loads((folder / "check.json").read_text(encoding="utf-8")) if code == 0 else {}
+    return code, repo, record
+
+
+def test_an_identical_rerun_is_recorded_and_the_committed_rows_stay(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import subprocess
+
+    code, repo, record = _rerun(tmp_path, monkeypatch, None)
+    assert code == 0 and record["identical"] is True and record["rows_compared"] > 20
+    assert record["largest_difference"] == 0.0 and record["split"] == "val"
+    status = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "--", "results/E5"],
+                            capture_output=True, text=True, check=True).stdout  # fmt: skip
+    assert status == ""  # the committed files are back, the added one is gone
+    moved = repo / "results/exploratory/rerun/E5_activation_B3_seed0/E5/activation/B3/seed0"
+    assert "rerun_only_row" in (moved / "metrics.csv").read_text(encoding="utf-8")
+    assert (moved / "budget_search.csv").is_file()
+
+
+def test_a_different_rerun_is_reported_without_stopping(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    code, repo, record = _rerun(tmp_path, monkeypatch, _arrays(0.6, seed=99))
+    assert code == 0 and record["identical"] is False and record["largest_difference"] > 0
+    assert "external test only" in record["rule"]
+    run_dir = H2_ARM.run_dir(repo / "results")
+    assert "rerun_only_row" not in (run_dir / "metrics.csv").read_text(encoding="utf-8")
+
+
+def test_a_failed_check_still_restores_the_committed_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import medcompress.config as config_mod
+
+    config, repo, _ = _rerun_repo(tmp_path)
+    run_dir = H2_ARM.run_dir(repo / "results")
+    (run_dir / "removal.json").write_text("rerun\n", encoding="utf-8")
+    module = _script("h2_rerun_check.py")
+    monkeypatch.setattr(module, "resolve_config", lambda args: config)
+    monkeypatch.setattr(config_mod, "repo_root", lambda: repo)
+    code = module.main(["--exp", "E5", "--variant", "activation", "--budget", "B3", "--seed", "0"])
+    assert code == module.INPUT_CHECK_EXIT_CODE  # no saved outcomes of the rerun
+    assert (run_dir / "removal.json").read_text(encoding="utf-8") == '{"units": [1, 2]}\n'
+
+
+def test_the_summaries_never_read_a_rerun_file(tmp_path: Path) -> None:
+    from medcompress.evaluation.aggregate import classify_path
+
+    root = tmp_path / "results"
+    path = root / "exploratory/rerun/E5_activation_B3_seed0/E5/activation/B3/seed0/metrics.csv"
+    assert classify_path(path, root) is None

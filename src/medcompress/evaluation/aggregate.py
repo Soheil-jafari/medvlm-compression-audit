@@ -92,6 +92,10 @@ amendment of 2026-11-13 (``data/nonfinite.py``)."""
 SUPERSEDED_DIR = "superseded"
 """Runs kept for the record but replaced under a later rule (2026-11-16: RC-G2 session 1, made
 while the units inside the protected layers were removable); never read as current rows."""
+RERUN_DIR = ("exploratory", "rerun")
+"""A seed-0 rerun's own files (amendment of 2026-12-13: H2's arm rerun with its model saved;
+``scripts/h2_rerun_check.py``): kept for the record beside the committed run, never read as
+its rows or as another run."""
 
 
 def classify_path(path: Path, root: Path) -> ResultFile | None:
@@ -99,6 +103,8 @@ def classify_path(path: Path, root: Path) -> ResultFile | None:
     rel = path.relative_to(root)
     parts = rel.parts
     if not parts or parts[0] in ("summary", SUPERSEDED_DIR) or path.suffix != ".csv":
+        return None
+    if parts[:2] == RERUN_DIR:
         return None
     if parts[0] in COMPARISON_DIRS:  # strict: D02 amendment 3; unfiltered: amendment 6
         budget = parts[2] if len(parts) == 4 else None
@@ -271,6 +277,9 @@ def summarise_over_seeds(rows: pd.DataFrame) -> pd.DataFrame:
 
 H4_COMPARISON = "accuracy_vs_clinical"
 SEED0_SUFFIX = "_seed0"
+EXPLORATORY_SUFFIXES: tuple[str, ...] = (SEED0_SUFFIX, "_3seed", "_vs_own_seeds")
+"""Exploratory comparison rows: seed 0 only, and after the futility stop the 3-seed rows and
+the seed spreads (amendment of 2026-12-13)."""
 
 
 def seed_tier(experiment: str, n_seeds: int) -> str:
@@ -282,7 +291,7 @@ def seed_tier(experiment: str, n_seeds: int) -> str:
     if "_vs_" in experiment:
         if experiment.endswith("_vs_E0"):
             return "descriptive"  # the flip analysis (secondary)
-        if experiment.endswith(SEED0_SUFFIX) or experiment == H4_COMPARISON:
+        if experiment.endswith(EXPLORATORY_SUFFIXES) or experiment == H4_COMPARISON:
             return "exploratory"
         if experiment == "E7_vs_A1":
             return "secondary"  # pre-specified, no verdict (2026-11-08)

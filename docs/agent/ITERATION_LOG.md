@@ -1798,3 +1798,21 @@ Append-only, newest at the bottom. One entry per iteration:
 - Records only: E8's datasets (B2 is `stamir/e8-b2-seed0`, Q1's), notebook A's and PA1-PA3's
   passes datasets, PC1's and PC2's re-saves; RC-C1's arm list (card and `comparison_arms.py`);
   RC-EX1's input table. The completion page's section 1 lists what RC-C1 and RC-EX1 still lack.
+
+## Iteration 118: 2026-12-13 (interactive)
+
+- The amendment of 2026-12-13 recorded before any run (pre-registration section 10, item 12.6
+  pointer, decision file, decisions log). H2's arm at B3 confirmed with the code: E5 activation
+  (the matched budget of E3 w8 is B3; ranked by rule (iii)).
+
+## Iteration 119: 2026-12-13 (interactive)
+
+- Code of the amendment: the cards read `configs/preregistration/amendment_2026-12-13.yaml`
+  (seeds 1 and 2 of RC-E2, RC-E7 B2, RC-E5 magnitude B2; every other seed-1 or seed-2 card
+  still refused); RC-E2's amended seeds score their own tests and run the calibration check;
+  the E5 activation B3 seed-0 rerun runs `scripts/h2_rerun_check.py` (the committed rows from
+  git `HEAD`, the rerun's files moved to `results/exploratory/rerun/`);
+  `check_saved_outcomes` takes another committed root and a tolerance. RC-C1 after the futility
+  stop: `_3seed` rows, `<arm>_vs_own_seeds` (seed means, SDs, the yardstick's spreads),
+  `within_noise:` rows; no verdict reads them. Tests for each. Four notebooks in two rounds
+  (session page of 2026-12-13), the helpers simulated with a stub.

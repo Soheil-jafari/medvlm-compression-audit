@@ -9,7 +9,7 @@
   top-20 token log-probabilities (KD weight 0.5, temperature 2), evaluate it on the validation
   split and measure its footprint. E2 is the starting point of every compression arm and the
   reference of the budgets.
-- Status: `in progress` (2026-11-08): seed 0 done (section 6); seeds 1 and 2 on the fix commit
+- Status: `ready` (2026-12-13) for seeds 1 and 2 under the amendment of 2026-12-13 (`configs/preregistration/amendment_2026-12-13.yaml`; sessions: `docs/runs/SESSIONS_2026-12-13_amendment.md`): each session trains, validates, scores its own two tests (RC-R1 reads E2's seeds only without the futility stop) and runs the calibration check of its seed (`check_calibration.py --exp E3 --seed k --size 128`; commit `results/calibration/seed<k>_replaced.csv` before E7 of that seed); it saves `E2_seed<k>_adapter` and `E2_seed<k>_outcomes`. Exploratory (after the futility stop). Seed 0 done (section 6); seeds 1 and 2 on the fix commit
   (after 8e0b3d7), after seed 0's futility check (seed plan above). Rule 3 passes (E0 0.803 >= E1 seed 0 0.592 + 0.02).
 
 ## 2. Requirements

@@ -50,14 +50,14 @@ it; every one is found by its manifest, not by its name.
 | Arm | Dataset to attach |
 |---|---|
 | `E0` | `r1-e0-test-outcomes` (RC-R1, `E0_test_outcomes`) |
-| `E2` | `r1-e1-e2-test-outcomes` (RC-R1, `E2_test_outcomes`) |
+| `E2` | `r1-e1-e2-test-outcomes` (RC-R1, `E2_test_outcomes`); seeds 1 and 2 (amendment of 2026-12-13): `e2-seed1-adapter`, `e2-seed2-adapter` (`E2_seed<k>_outcomes`) |
 | `E3:w8` | `e3-seed0-handoff` (account 3, `E3_seed0_outcomes`) |
 | `E3:w4` | `e3-seed0-handoff` (account 3, `E3_seed0_outcomes`) |
 | `E3:w8a8` | `e3-seed0-handoff` (account 3, `E3_seed0_outcomes`) |
 | `E3:awq_w4` | `e3-seed0-awq` (`E3_seed0_awq_w4_outcomes`) |
 | `E4` | the last RC-E4 session's `e4-seed0-s<n>` (`E4_seed0_outcomes`) |
 | `E5:magnitude@B1` | `e5-mag-b1-seed0` (`E5_seed0_magnitude_B1_outcomes`) |
-| `E5:magnitude@B2` | the RC-E5 B2 test session's `E5_seed0_outcomes` (Soheil: magnitude and activation) |
+| `E5:magnitude@B2` | the RC-E5 B2 test session's `E5_seed0_outcomes` (Soheil: magnitude and activation); seeds 1 and 2 (amendment of 2026-12-13): `e5-mag-b2-seed1`, `e5-mag-b2-seed2` (`E5_seed<k>_magnitude_B2_outcomes`) |
 | `E5:magnitude@B3` | `e5-mag-b3-seed0` (`E5_seed0_magnitude_B3_outcomes`) |
 | `E5:activation@B1` | `e5-act-b1-seed0` (`E5_seed0_activation_B1_outcomes`) |
 | `E5:activation@B2` | the RC-E5 B2 test session's `E5_seed0_outcomes` (Soheil: magnitude and activation) |
@@ -69,7 +69,7 @@ it; every one is found by its manifest, not by its name.
 | `E6@B2` | the RC-E6 B2 test session's `E6_seed0_outcomes` (account 3) |
 | `E6@B3` | `e6-b3-seed0` (`E6_seed0_B3_outcomes`) |
 | `E7@B1` | `e7-b1-seed0` (`E7_seed0_B1_outcomes`) |
-| `E7@B2` | RC-E7's seed-0 B2 test outcomes (Amir) |
+| `E7@B2` | RC-E7's seed-0 B2 test outcomes (Amir); seeds 1 and 2 (amendment of 2026-12-13): `e7-b2-seed1`, `e7-b2-seed2` (`E7_seed<k>_outcomes`) |
 | `E7@B3` | `e7-b3-seed0` (`E7_seed0_B3_outcomes`) |
 | `E8@B1` | `stamir/e8-b1-seed0` (`E8_seed0_B1_outcomes`) |
 | `E8@B2` | `stamir/e8-b2-seed0` (`E8_seed0_B2_outcomes`) |

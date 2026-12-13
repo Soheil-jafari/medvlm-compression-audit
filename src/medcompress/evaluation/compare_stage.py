@@ -101,6 +101,23 @@ OURS = "E7"
 BOOTSTRAP_SEED = 0
 SEED0_SUFFIX = "_seed0"
 """Appended to the name of every exploratory comparison (a seed-0-only side)."""
+THREE_SEED_SUFFIX = "_3seed"
+"""After the futility stop (amendment of 2026-12-13): the 3-seed rows of E2, E7 at B2 and the
+comparator, exploratory; no verdict reads them (H1 reads ``_vs_E2``, H3 ``E7_vs_best``)."""
+SEEDS_SUFFIX = "_vs_own_seeds"
+"""``<arm>_vs_own_seeds``: the seed means and SDs of a 3-seed arm (``seed_mean:`` /
+``seed_sd:``); for E7 at B2 also the yardstick's ``spread:`` rows. Exploratory."""
+YARDSTICK_ARM = ("E7", "B2")
+YARDSTICK = "E7" + SEEDS_SUFFIX
+"""The seed-noise yardstick (pre-registration item 12.6; amendment of 2026-12-13): ``spread:``
+rows from E7 at B2's 3 seeds, and a ``within_noise:`` row beside every single-seed ``diff:``."""
+YARDSTICK_RULE = (
+    "proposed by the agent on 2026-12-13, to be confirmed by the research lead before any "
+    "seed-1 or seed-2 test outcome exists: per test and per metric, the spread is the range "
+    "(largest minus smallest) of E7 at B2's three per-seed values (for drop_gap, of E7 seed k "
+    "against E2 seed k); a single-seed diff: row of the same metric is within run-to-run "
+    "noise when its absolute observed value is smaller than that spread"
+)
 NATIVE = "E10"
 """The native 2B student (exploratory; pre-registration section 11 item 14.3)."""
 NATIVE_4BIT = "E10Q"
@@ -649,6 +666,75 @@ def descriptive_rows(
     return rows
 
 
+def seed_rows(
+    values: np.ndarray, name: str, budget: str, names: Sequence[str]
+) -> list[dict[str, Any]]:
+    """``seed_mean:`` and ``seed_sd:`` (n - 1) of each metric over an arm's per-seed values."""
+    rows = []
+    for column, metric in zip((HEAD, SMALL_COL, RARE_COL, ECE_COL), names, strict=True):
+        column_values = values[:, column]
+        if np.isnan(column_values).any():
+            continue
+        rows.append(_row(name, budget, f"seed_mean:{metric}", float(column_values.mean())))
+        rows.append(_row(name, budget, f"seed_sd:{metric}", float(column_values.std(ddof=1))))
+    return rows
+
+
+def yardstick_rows(
+    rows: Sequence[Mapping[str, Any]],
+    observed: np.ndarray,
+    per_seed: Mapping[tuple[Arm, int], int],
+    headline: str,
+    choices: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """The seed-noise yardstick (item 12.6; amendment of 2026-12-13): the ``spread:`` of each
+    metric over E7 at B2's 3 seeds, and ``within_noise:<metric>`` (1 or 0) beside every
+    single-seed ``diff:`` row of that metric (:data:`YARDSTICK_RULE`). Nothing without the 3
+    seeds of E7 at B2."""
+    ours = Arm(*YARDSTICK_ARM)
+    seeds = [s for s in SEEDS if (ours, s) in per_seed]
+    if len(seeds) != len(SEEDS):
+        choices["yardstick"] = {"skipped": f"{ours.name} has no 3 seeds", "rule": YARDSTICK_RULE}
+        return []
+    values = observed[[per_seed[(ours, s)] for s in seeds]]
+    spread = {}
+    columns = ((HEAD, headline), (SMALL_COL, SMALL), (RARE_COL, RARE), (ECE_COL, ECE))
+    for column, metric in columns:
+        if not np.isnan(values[:, column]).any():
+            spread[metric] = float(values[:, column].max() - values[:, column].min())
+    reference = Arm(REFERENCE)
+    out = []
+    if all((reference, s) in per_seed for s in SEEDS):
+        refs = observed[[per_seed[(reference, s)] for s in SEEDS]]
+        for metric, column in (("drop_gap", SMALL_COL), ("drop_gap_rare", RARE_COL)):
+            # as drop_gap_rows: E7 seed k against E2 seed k
+            gaps = (_relative_drop(refs[:, column], values[:, column])
+                    - _relative_drop(refs[:, HEAD], values[:, HEAD]))  # fmt: skip
+            if not np.isnan(gaps).any():
+                spread[metric] = float(gaps.max() - gaps.min())
+                out += [_row(YARDSTICK, YARDSTICK_ARM[1], f"seed{s}:{metric}", float(g))
+                        for s, g in zip(seeds, gaps, strict=True)]  # fmt: skip
+    out += [_row(YARDSTICK, YARDSTICK_ARM[1], f"spread:{m}", v) for m, v in spread.items()]
+    marked = 0
+    for row in rows:
+        name, metric = str(row["experiment"]), str(row["metric"])
+        if not name.endswith(SEED0_SUFFIX) or not metric.startswith("diff:"):
+            continue
+        base = metric[len("diff:") :]
+        if base in spread and not math.isnan(float(row["value"])):
+            within = abs(float(row["value"])) < spread[base]
+            out.append(_row(name, str(row["budget"]), f"within_noise:{base}", float(within)))
+            marked += 1
+    choices["yardstick"] = {
+        "arm": ours.name,
+        "seeds": seeds,
+        "rule": YARDSTICK_RULE,
+        "metrics": sorted(spread),
+        "single_seed_rows_marked": marked,
+    }
+    return out
+
+
 # --------------------------------------------------------------------- stage
 
 
@@ -800,6 +886,9 @@ def run_comparisons(
             h3_choice["futility_stop"] = futility_stop(scores_b2[OURS], best_score)
     except SeedPlanError as exc:
         h3_choice = {"skipped": f"comparator not chosen: {exc}"}
+    # after a futility stop nothing is confirmatory: 3-seed reads (amendment of 2026-12-13) give
+    # their own _3seed rows; every other row stays at seed 0, as without them
+    stopped = bool(h3_choice.get("futility_stop"))
     # H2's matched pruning arm (in the 3-seed tier since 2026-11-08), from the committed rows
     matched, h2_why = matched_budget(results)
     h2_arm: tuple[str, str] | None = None
@@ -846,12 +935,21 @@ def run_comparisons(
     if teacher_path.is_file():
         keys.append((teacher, False))
         outcomes.append(arm_outcomes(teacher, (0,), [read_outcomes(teacher_path)], table))
+    per_seed: dict[tuple[Arm, int], int] = {}  # seeds 1 and 2 of the 3-seed arms, one by one
+    for arm, loaded in found.items():
+        if loaded.main:
+            for seed, arrays in zip(loaded.seeds[1:], loaded.arrays[1:], strict=True):
+                per_seed[(arm, seed)] = len(outcomes)
+                outcomes.append(arm_outcomes(arm, (seed,), [arrays], table))
     folder = UNFILTERED_DIR if unfiltered else "comparisons"
     if strict:
         keep = strict_images(Path(config["paths"]["private_root"]))
         table, outcomes = restrict(table, outcomes, keep)
         folder = STRICT_DIR
     index = {k: i for i, k in enumerate(keys)}
+    for arm in found:
+        if (arm, False) in index:
+            per_seed[(arm, 0)] = index[(arm, False)]
     scorer = Scorer(table, headline, int(settings.n_bins))
     observed, draws = metric_table(scorer, outcomes, n_resamples=resamples)
     reference = Arm(REFERENCE)
@@ -867,7 +965,11 @@ def run_comparisons(
         "arms": [a.name for a in found],
         "tiers": {
             a.name: {
-                "tier": tier(a.label, a.budget, comparator, h2_arm)
+                "tier": (
+                    "exploratory (3 seeds after the futility stop; amendment of 2026-12-13)"
+                    if stopped
+                    else tier(a.label, a.budget, comparator, h2_arm)
+                )
                 if loaded.main
                 else "exploratory",
                 "seeds": list(loaded.seeds),
@@ -886,23 +988,35 @@ def run_comparisons(
 
     def pair(a: Arm, b: Arm) -> tuple[int, int, str] | None:
         """Indices of ``a`` and ``b``: both 3-seed (confirmatory, suffix ""), else both at seed
-        0 (exploratory, suffix ``_seed0``); None if either is missing."""
-        if (a, True) in index and (b, True) in index:
+        0 (exploratory, suffix ``_seed0``); None if either is missing. After a futility stop
+        always seed 0 (the 3-seed rows are :func:`pair3`'s)."""
+        if not stopped and (a, True) in index and (b, True) in index:
             return index[(a, True)], index[(b, True)], ""
         if (a, False) in index and (b, False) in index:
             return index[(a, False)], index[(b, False)], SEED0_SUFFIX
+        return None
+
+    def pair3(a: Arm, b: Arm) -> tuple[int, int] | None:
+        """After a futility stop: both sides with 3 seeds (exploratory ``_3seed`` rows)."""
+        if stopped and (a, True) in index and (b, True) in index:
+            return index[(a, True)], index[(b, True)]
         return None
 
     # H1: the 3-seed arms of the main tier against E2 (confirmatory); every other arm at seed 0
     # against E2 seed 0 (exploratory)
     compressed = [a for a in found if a.label.partition(":")[0] in COMPRESSED]
     for arm in compressed:
-        if found[arm].main and found[reference].main:
+        if not stopped and found[arm].main and found[reference].main:
             i, j, suffix = index[(arm, True)], index[(reference, True)], ""
         else:
             i, j, suffix = index[(arm, False)], index[(reference, False)], SEED0_SUFFIX
         name = f"{arm.label}_vs_{REFERENCE}{suffix}"
         rows += drop_gap_rows(observed, draws, i, j, name, arm.budget, alpha)
+        three = pair3(arm, reference)
+        if three is not None:
+            rows += drop_gap_rows(observed, draws, *three,
+                                  f"{arm.label}_vs_{REFERENCE}{THREE_SEED_SUFFIX}", arm.budget,
+                                  alpha)  # fmt: skip
 
     # H3: E7 against the comparator at B2, chosen on validation seed 0 (seed_plan)
     choices["h3"] = h3_choice
@@ -931,6 +1045,17 @@ def run_comparisons(
             )
             rows += add_holm_rows(primary, [SMALL, MASK_EFFECT])
             rows += mcnemar_rows(table, a, b, name, PRIMARY_BUDGET)
+        three = pair3(ours, best)
+        if three is not None:  # exploratory (amendment of 2026-12-13): no Holm, no verdict
+            i, j = three
+            name = f"{OURS}_vs_best{THREE_SEED_SUFFIX}"
+            choices["h3"]["three_seed_rows"] = name
+            rows += paired_rows(observed, draws, i, j, name, PRIMARY_BUDGET, alpha)
+            rows += compare_arms(name, PRIMARY_BUDGET, outcomes[i].audit_effect,
+                                 outcomes[j].audit_effect, {MASK_EFFECT: np.mean},
+                                 n_resamples=resamples, alpha=alpha, seed=BOOTSTRAP_SEED,
+                                 clusters=table.audit_images)  # fmt: skip
+            rows += mcnemar_rows(table, outcomes[i], outcomes[j], name, PRIMARY_BUDGET)
 
     # H2: the best generic pruning arm against E3 w8 at the matched budget (chosen above)
     choices["h2"] = h2_choice
@@ -949,7 +1074,8 @@ def run_comparisons(
 
     # secondary (2026-11-08): E2 against E0, the small-finding recall that distillation loses
     if (teacher, False) in index:
-        e2 = index[(reference, True)] if (reference, True) in index else index[(reference, False)]
+        e2 = (index[(reference, True)] if (reference, True) in index and not stopped
+              else index[(reference, False)])  # fmt: skip
         rows += paired_rows(observed, draws, e2, index[(teacher, False)],
                             f"{REFERENCE}_vs_{teacher.label}", "", alpha)  # fmt: skip
         choices["secondary_e2_vs_e0"] = "E2 minus E0 (seed 0): small-finding recall"
@@ -1000,7 +1126,8 @@ def run_comparisons(
     if strict:
         choices["flips"] = {"skipped": "not computed on the strict subset"}
     else:
-        compared = [outcomes[index[(a, found[a].main)]] for a in [reference, *compressed]]
+        compared = [outcomes[index[(a, found[a].main and not stopped)]]
+                    for a in [reference, *compressed]]  # fmt: skip
         flips, why = flip_comparison(output_root, outcomes_file, table, compared, settings,
                                      n_resamples=resamples, alpha=alpha)  # fmt: skip
         rows += flips
@@ -1012,6 +1139,13 @@ def run_comparisons(
                 "arms": sorted({r["experiment"] for r in flips}),
             }
         )
+    # the seed means and SDs of every 3-seed arm, and the yardstick (amendment of 2026-12-13)
+    names = (headline, SMALL, RARE, ECE)
+    for arm, loaded in found.items():
+        if loaded.main:
+            values = observed[[per_seed[(arm, s)] for s in loaded.seeds]]
+            rows += seed_rows(values, f"{arm.label}{SEEDS_SUFFIX}", arm.budget, names)
+    rows += yardstick_rows(rows, observed, per_seed, headline, choices)
     choices["rare_group"] = (
         "none: the domain has no rare prevalence group, so no rare-group rows"
         if not table.rare.any() else "pooled positives of the rare group"

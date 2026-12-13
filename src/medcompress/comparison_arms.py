@@ -35,17 +35,23 @@ class ComparedArm:
 
 
 _E5_B2_SOHEIL = "the RC-E5 B2 test session's `E5_seed0_outcomes` (Soheil: magnitude and activation)"
+_AMENDED = "; seeds 1 and 2 (amendment of 2026-12-13): "
+"""Seeds 1 and 2 of the yardstick's arms (exploratory). Optional: without them the arm is read
+at seed 0; with one of the two, stage 09 stops (never 2 seeds)."""
+_SEEDS_E2 = _AMENDED + "`e2-seed1-adapter`, `e2-seed2-adapter` (`E2_seed<k>_outcomes`)"
+_SEEDS_E5 = _AMENDED + "`e5-mag-b2-seed1`, `e5-mag-b2-seed2` (`E5_seed<k>_magnitude_B2_outcomes`)"
+_SEEDS_E7 = _AMENDED + "`e7-b2-seed1`, `e7-b2-seed2` (`E7_seed<k>_outcomes`)"
 
 COMPARED_ARMS: tuple[ComparedArm, ...] = (
     ComparedArm("E0", "", "`r1-e0-test-outcomes` (RC-R1, `E0_test_outcomes`)"),
-    ComparedArm("E2", "", "`r1-e1-e2-test-outcomes` (RC-R1, `E2_test_outcomes`)"),
+    ComparedArm("E2", "", "`r1-e1-e2-test-outcomes` (RC-R1, `E2_test_outcomes`)" + _SEEDS_E2),
     ComparedArm("E3:w8", "", "`e3-seed0-handoff` (account 3, `E3_seed0_outcomes`)"),
     ComparedArm("E3:w4", "", "`e3-seed0-handoff` (account 3, `E3_seed0_outcomes`)"),
     ComparedArm("E3:w8a8", "", "`e3-seed0-handoff` (account 3, `E3_seed0_outcomes`)"),
     ComparedArm("E3:awq_w4", "", "`e3-seed0-awq` (`E3_seed0_awq_w4_outcomes`)"),
     ComparedArm("E4", "", "the last RC-E4 session's `e4-seed0-s<n>` (`E4_seed0_outcomes`)"),
     ComparedArm("E5:magnitude", "B1", "`e5-mag-b1-seed0` (`E5_seed0_magnitude_B1_outcomes`)"),
-    ComparedArm("E5:magnitude", "B2", _E5_B2_SOHEIL),
+    ComparedArm("E5:magnitude", "B2", _E5_B2_SOHEIL + _SEEDS_E5),
     ComparedArm("E5:magnitude", "B3", "`e5-mag-b3-seed0` (`E5_seed0_magnitude_B3_outcomes`)"),
     ComparedArm("E5:activation", "B1", "`e5-act-b1-seed0` (`E5_seed0_activation_B1_outcomes`)"),
     ComparedArm("E5:activation", "B2", _E5_B2_SOHEIL),
@@ -58,7 +64,7 @@ COMPARED_ARMS: tuple[ComparedArm, ...] = (
     ComparedArm("E6", "B2", "the RC-E6 B2 test session's `E6_seed0_outcomes` (account 3)"),
     ComparedArm("E6", "B3", "`e6-b3-seed0` (`E6_seed0_B3_outcomes`)"),
     ComparedArm("E7", "B1", "`e7-b1-seed0` (`E7_seed0_B1_outcomes`)"),
-    ComparedArm("E7", "B2", "RC-E7's seed-0 B2 test outcomes (Amir)"),
+    ComparedArm("E7", "B2", "RC-E7's seed-0 B2 test outcomes (Amir)" + _SEEDS_E7),
     ComparedArm("E7", "B3", "`e7-b3-seed0` (`E7_seed0_B3_outcomes`)"),
     ComparedArm("E8", "B1", "`stamir/e8-b1-seed0` (`E8_seed0_B1_outcomes`)"),
     ComparedArm("E8", "B2", "`stamir/e8-b2-seed0` (`E8_seed0_B2_outcomes`)"),

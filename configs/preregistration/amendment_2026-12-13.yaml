@@ -1,0 +1,17 @@
+# Amendment of 2026-12-13 (pre-registration section 10; approved by Soheil and Amir).
+# The runs it lets the cards make although results/seed_plan/comparator_B2.json says
+# futility_stop: true. Read by medcompress.cards (amendment_runs); nothing else changes.
+# docs/decisions/seed_noise_h2_external_2026-12-13.md
+date: "2026-12-13"
+decision: docs/decisions/seed_noise_h2_external_2026-12-13.md
+# Seeds 1 and 2 for the seed-noise yardstick (exploratory): E2, E7 at B2, the comparator E5
+# magnitude at B2. Every other card and seed stays refused.
+seed_runs:
+  - {card: RC-E2, seeds: [1, 2]}
+  - {card: RC-E7, budget: B2, seeds: [1, 2]}
+  - {card: RC-E5, variant: magnitude, budget: B2, seeds: [1, 2]}
+# H2's arm on the external test: seed 0 again, its pruned model saved, the validation rows
+# checked against the committed ones (scripts/h2_rerun_check.py); the internal tests are not
+# repeated (the committed rows and the saved test outcomes stay the seed-0 ones).
+reruns:
+  - {card: RC-E5, variant: activation, budget: B3, seed: 0}

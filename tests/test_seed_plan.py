@@ -132,6 +132,7 @@ def test_seeds_1_and_2_wait_for_the_choice_and_stop_on_futility(
             build_plan(card, 1)
     stop = {"comparator": "E6", "futility_stop": True}
     monkeypatch.setattr(cards_mod, "seed_plan_choice", lambda: stop)
+    monkeypatch.setattr(cards_mod, "amendment_runs", dict)  # without the amendment of 2026-12-13
     for card in ("RC-E2", "RC-E6", "RC-E7", "RC-A1"):
         with pytest.raises(CardError, match="futility rule stopped"):
             build_plan(card, 2)
@@ -155,6 +156,49 @@ def test_seeds_1_and_2_wait_for_the_choice_and_stop_on_futility(
     assert "E2 seed2 adapter" in needs
     monkeypatch.setattr(cards_mod, "seed_plan_choice", lambda: stop)
     assert "E2 seed2 adapter" not in [n.label for n in build_plan("RC-R1").needs]
+
+
+def test_the_amendment_lets_only_its_seeds_run_after_the_stop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Amendment of 2026-12-13, read from the committed file: E2, E7 at B2 and the comparator
+    E5 magnitude at B2, seeds 1 and 2; E5 activation B3 seed 0 again with its model saved."""
+    stop = {"comparator": "E5:magnitude", "futility_stop": True}
+    monkeypatch.setattr(cards_mod, "seed_plan_choice", lambda: stop)
+    assert cards_mod.amendment_runs()["date"] == "2026-12-13"  # the committed file
+    for seed in (1, 2):
+        e2 = build_plan("RC-E2", seed)
+        labels = [s.label for s in e2.steps]
+        assert f"test evaluation E2 seed{seed}" in labels
+        assert f"unfiltered test evaluation E2 seed{seed}" in labels
+        assert labels[-1] == f"calibration check seed {seed}"
+        assert {h.name: h.kind for h in e2.handoffs} == {
+            f"E2_seed{seed}_adapter": "adapter",
+            f"E2_seed{seed}_outcomes": "outcomes",
+        }
+        e7 = build_plan("RC-E7", seed)
+        assert [s.label for s in e7.steps if s.label.startswith("run")] == [f"run E7 B2 seed{seed}"]
+        assert [n.label for n in e7.needs][:1] == [f"E2 seed{seed} adapter"]  # E2 of its seed
+        assert "pruned" in {h.kind for h in e7.handoffs}
+        e5 = build_plan("RC-E5", seed)
+        assert [s.label for s in e5.steps if s.label.startswith("run")] == [
+            f"run E5 magnitude B2 seed{seed}"
+        ]
+        assert "pruned" in {h.kind for h in e5.handoffs}
+        for card in ("RC-E3", "RC-A1", "RC-E6"):  # still refused
+            with pytest.raises(CardError, match="futility rule stopped"):
+                build_plan(card, seed)
+    rerun = build_plan("RC-E5", 0, variants=["activation"], budgets=["B3"])
+    assert [s.label for s in rerun.steps] == [
+        "run E5 activation B3 seed0",
+        "reproduction check E5 activation B3 seed0",
+    ]
+    assert rerun.steps[-1].argv[0] == "scripts/h2_rerun_check.py" and not rerun.steps[-1].inputs
+    assert {h.kind for h in rerun.handoffs} == {"pruned", "outcomes"}
+    assert all("rerun" in h.name for h in rerun.handoffs)
+    assert not [s for s in rerun.steps if "test" in s.label]  # internal tests not repeated
+    plain = build_plan("RC-E5", 0, variants=["activation"], budgets=["B1"])  # not the rerun
+    assert "reproduction check" not in " ".join(s.label for s in plain.steps)
 
 
 def test_the_choice_script_writes_the_record_the_cards_read(tmp_path: Path) -> None:

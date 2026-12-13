@@ -364,9 +364,48 @@ def seed_plan_choice() -> dict | None:
     return load_choice(repo_root() / "results")
 
 
+AMENDMENT_FILE = Path("configs") / "preregistration" / "amendment_2026-12-13.yaml"
+"""The amendment of 2026-12-13 (pre-registration section 10): the seed runs and the rerun it
+allows after the futility stop. Read from the committed file, never from the environment."""
+
+
+def amendment_runs() -> dict:
+    """The committed amendment file (``{}`` if absent). A function, so tests can replace it."""
+    import yaml
+
+    from medcompress.config import repo_root
+
+    path = repo_root() / AMENDMENT_FILE
+    if not path.is_file():
+        return {}
+    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+
+
+def _amended_seed(card: str, seed: int) -> dict | None:
+    """The amendment's entry that lets ``card`` run ``seed`` after the futility stop, or None."""
+    for entry in amendment_runs().get("seed_runs") or ():
+        if entry.get("card") == card and seed in (entry.get("seeds") or ()):
+            return dict(entry)
+    return None
+
+
+def amended_rerun(card: str, seed: int, variants: Sequence[str] | None,
+                  budgets: Sequence[str] | None) -> dict | None:  # fmt: skip
+    """The amendment's rerun entry (H2's arm, seed 0) matching exactly this card, seed, one
+    variant and one budget, or None."""
+    for entry in amendment_runs().get("reruns") or ():
+        if (entry.get("card") == card and entry.get("seed") == seed
+                and list(variants or ()) == [entry.get("variant")]
+                and list(budgets or ()) == [entry.get("budget")]):  # fmt: skip
+            return dict(entry)
+    return None
+
+
 def _main_tier_go(card: str, seed: int) -> dict | None:
     """Seed 0 always runs; seeds 1 and 2 of the main tier only after seed 0's comparator choice
-    and only if the futility rule does not stop (pre-registration section 11, 2026-11-08)."""
+    and only if the futility rule does not stop (pre-registration section 11, 2026-11-08).
+    After a stop, only the seeds the amendment of 2026-12-13 lists run (the yardstick,
+    exploratory); the returned choice then carries ``amendment`` (its date) and its entry."""
     if seed == 0:
         return None
     choice = seed_plan_choice()
@@ -375,9 +414,13 @@ def _main_tier_go(card: str, seed: int) -> dict | None:
                         "comparator choice and futility check (scripts/choose_comparator.py, "
                         "committed results/seed_plan/comparator_B2.json)")  # fmt: skip
     if choice["futility_stop"]:
-        raise CardError(f"{card} seed {seed}: the futility rule stopped the study after seed 0 "
-                        f"(E7 ranks below the comparator {choice['comparator']}); seeds 1 and 2 "
-                        "do not run")  # fmt: skip
+        entry = _amended_seed(card, seed)
+        if entry is None:
+            raise CardError(f"{card} seed {seed}: the futility rule stopped the study after seed "
+                            f"0 (E7 ranks below the comparator {choice['comparator']}); seeds 1 "
+                            "and 2 do not run (the amendment of 2026-12-13 allows only E2, E7 "
+                            "at B2 and E5 magnitude at B2)")  # fmt: skip
+        return {**choice, "amendment": str(amendment_runs().get("date", "")), "entry": entry}
     return choice
 
 
@@ -571,11 +614,20 @@ def build_plan(
     if card in ("RC-E1", "RC-E2"):
         exp = card[-2:]
         run = Run(exp, _seed(card, seed, SEEDS))
-        if exp == "E2":
-            _main_tier_go(card, run.seed)
+        steps = _training(run)
+        handoffs = [Handoff("adapter", (run,), f"{exp}_seed{run.seed}_adapter")]
+        if exp == "E2" and (_main_tier_go(card, run.seed) or {}).get("amendment"):
+            # amendment of 2026-12-13: RC-R1 tests E2's seeds only without the futility stop, so
+            # this session scores its own two tests and makes the seed's calibration list
+            # (needed by E7 and E5 of the seed; commit results/calibration/seed<k>_replaced.csv)
+            steps += [*_test_evals(run),
+                      Step(f"calibration check seed {run.seed}",
+                           _script("check_calibration.py", "--exp", "E3", "--seed",
+                                   str(run.seed), "--size", "128"))]  # fmt: skip
+            handoffs.append(Handoff("outcomes", (run,), f"E2_seed{run.seed}_outcomes"))
         return CardPlan(
-            card, f"{exp} training, seed {run.seed}", 1, tuple(_training(run)),
-            handoffs=(Handoff("adapter", (run,), f"{exp}_seed{run.seed}_adapter"),),
+            card, f"{exp} training, seed {run.seed}", 1, tuple(steps),
+            handoffs=tuple(handoffs),
             needs=(Need("teacher_cache"),) if exp == "E2" else (),
             seed=run.seed, internet=True,
         )  # fmt: skip
@@ -683,6 +735,32 @@ def build_plan(
                     raise CardError(f"{card} seed {s}: the comparator is {choice['comparator']}; "
                                     f"{exp} has no seed {s} run (seed 0 only)")  # fmt: skip
                 criteria = (variant or None,)
+            entry = choice.get("entry") or {}
+            if entry.get("variant") not in (None, *criteria) or entry.get("budget") not in (
+                None,
+                "B2",
+            ):
+                raise CardError(f"{card} seed {s}: the amendment's entry {entry} is not the "
+                                f"comparator {choice['comparator']} at B2")  # fmt: skip
+        rerun = amended_rerun(card, s, variants, budgets) if exp == "E5" else None
+        if rerun is not None:  # H2's arm (amendment of 2026-12-13): seed 0 again, model saved
+            run = Run(exp, s, rerun["budget"], rerun["variant"])
+            return CardPlan(
+                card, f"{exp} {run.variant} {run.budget} seed {s}: rerun with its model saved "
+                "(amendment of 2026-12-13)", 1,
+                (_experiment(run),
+                 Step(f"reproduction check {run.label}",
+                      _script("h2_rerun_check.py", *run.args()), inputs=False)),
+                handoffs=(Handoff("pruned", (run,), f"{exp}_seed{s}_{run.variant}_{run.budget}"
+                                  "_rerun_pruned"),
+                          Handoff("outcomes", (run,), f"{exp}_seed{s}_{run.variant}_"
+                                  f"{run.budget}_rerun_outcomes")),
+                needs=(Need("adapter", Run("E2", s)), Need("teacher_cache")), seed=s,
+                internet=True,
+                notes=("the internal tests are not repeated: the committed rows and the saved "
+                       "test outcomes of e5-act-b3-seed0 stay the seed-0 ones; never attach "
+                       "this outcomes hand-off with that dataset (RC-EX1 stops on two copies)",),
+            )  # fmt: skip
         runs = [Run(exp, s, b, v) for v in criteria for b in run_budgets]
         kept = runs if exp == "E7" else [r for r in runs if r.budget == "B2"]  # E8 / RC-T1
         tag = runs_tag(runs, variants=variants, budgets=budgets,
