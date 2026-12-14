@@ -765,6 +765,33 @@ on the same test is "within noise" when its absolute value is below that range. 
 seeds the range is a rough spread: the paper reports it as descriptive and attaches no test or
 p-value to "within noise".
 
+### Amendment of 2026-12-14 (Soheil and Amir; recorded by the research lead's request): a cap on the external test's image-reliance passes
+
+Decided before any PolypGen file exists and before any RC-X2S run. No test-split number was
+read before it. It changes the cost of the external test only; no metric, rule, threshold or
+weight changes, and the internal tests are untouched.
+
+1. **The probe pass has no cap.** It runs on every image of the frozen PolypGen set; every
+   clinical and small-finding result on PolypGen uses all its images.
+2. **The image-reliance passes (base, blank image, other image) and the lesion-mask audit run
+   on a fixed subset of at most 1,000 images.** If the frozen set has 1,000 images or fewer,
+   every image is in it.
+3. **The subset is drawn once, at freeze time,** from the frozen set alone and before any model
+   is scored: a fixed seed, stratified by centre and by label (positive or negative) in
+   proportion. It is the same subset for every model. The other-image pass pairs images within
+   the subset.
+4. **The subset is frozen with the set:** its size and digest are committed, and each scoring
+   run checks them.
+5. **Reporting:** the reliance and mask-audit results on PolypGen are reported as computed on
+   this subset, with its size. Their intervals still resample whole video sequences: the
+   subset's own images grouped by sequence.
+6. **Reason:** without the cap, the time formula gives up to about 5 h per 3B model (about 7 h
+   for the teacher), about 140-150 GPU h for the 28 models; with it, about 1.5 h per model.
+   Time per model: t x (N + 3 S + 3 P_S), with N the images of the frozen set, S the subset's
+   images and P_S the masked positives in it.
+
+`docs/decisions/polypgen_part_b_2026-12-13.md`, section 7.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result

@@ -113,3 +113,29 @@ for the 2B arms (E10, E10Q) or the quantized students; their sessions report the
 the images the synthetic run asks a model to score. H2's arm: the model scored on PolypGen is
 always the rerun's (the only saved one); its `metrics_external.csv` sits in the original run's
 folder beside that model's internal rows, and the paper says so.
+
+## 7. The research lead's answers and the cap (2026-12-14)
+
+- **Answers (research lead, 2026-12-14):** the PolypGen non-finite list with hashed ids is
+  committed, as the internal `nonfinite_drop.csv` (section 2); no free-text suites on PolypGen
+  (section 3).
+- **The cap (Soheil and Amir, 2026-12-14; pre-registration section 10, amendment of
+  2026-12-14), replacing "Caps: none" of section 3:**
+  - the probe pass runs on every image of the frozen set (no cap): every clinical and
+    small-finding result uses all images;
+  - the image-reliance passes (base, blank, other image) and the lesion-mask audit run on a
+    fixed subset of at most 1,000 images (every image if the set has 1,000 or fewer);
+  - the subset is drawn once at freeze time, from the frozen set alone, before any model is
+    scored: a fixed seed (0), stratified by centre and label in proportion (largest remainders),
+    the images of each stratum drawn after sorting by id; the same subset for every model;
+  - its size and digest are committed with the set's (`results/data/polypgen_external.json`)
+    and each scoring run checks them;
+  - the reliance and audit results are reported as computed on the subset, with its size; their
+    intervals resample the subset's images grouped by sequence.
+- **The code takes the cap for every pass.** The other-image pass pairs each probe with an
+  opposite-label probe from the probes it is given, so on the subset every partner is in the
+  subset; the stratification by label keeps both labels in it. Images dropped by the
+  non-finite list after the freeze leave the subset too; the size reported is the one scored.
+- **Time per model:** `T = t x (N + 3 S + 3 P_S) + load time` (N the images of the frozen set
+  after the drop, S the subset's, P_S its masked positives; at most, as the other-image pass
+  covers only paired images). It replaces the formula of section 6 for PolypGen.

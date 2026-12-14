@@ -759,6 +759,14 @@ must be logged here.
   RC-X2S scores exactly the 28 models of item 3, one per session (`blocked` until part A).
   Items for the lead's yes: the hashed ids and the committed external non-finite list, the
   suites, no caps. `docs/decisions/polypgen_part_b_2026-12-13.md`.
+- **2026-12-14 (Soheil and Amir; amendment, recorded before any PolypGen file exists and
+  before any RC-X2S run).** On PolypGen the probe pass covers every image; the image-reliance
+  passes and the lesion-mask audit run on a fixed subset of at most 1,000 images, drawn once at
+  freeze time (fixed seed, stratified by centre and label in proportion), frozen with the set
+  (size and digest committed and checked) and reported with its size. Reason: about 140-150
+  GPU h for the 28 models without it, about 1.5 h per model with it. The research lead also
+  answered: the hashed PolypGen non-finite list is committed; no free-text suites on PolypGen.
+  Pre-registration section 10 (amendment of 2026-12-14); part B decision file, section 7.
 - **2026-12-11 (research lead; records only).** Q1's dataset is `stamir/e8-b2-seed0` (the "name
   to come" of 2026-12-09); RC-C1's arm list names it. Dataset names of notebook A, PA1-PA3 and
   PC1-PC3 recorded on the completion page and in RC-EX1's input table.
