@@ -94,7 +94,7 @@ selects the thresholds root and the `removal.json` root (`evaluation.thresholds_
 `evaluation.removal_root`); without it the card refuses that model. `--only compare` runs the
 comparisons with and without C4 and the aggregation on CPU.
 
-## 6. Time per model
+## 6. Time per model (before the cap of 2026-12-14; section 7 replaces the formula)
 
 Forward passes per image with the suites of section 3 (counted in `score_probes`,
 `reliance_metrics` and `mask_audit`): the probe (1), the image-reliance base, blank and

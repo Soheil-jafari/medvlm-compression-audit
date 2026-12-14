@@ -767,6 +767,12 @@ must be logged here.
   GPU h for the 28 models without it, about 1.5 h per model with it. The research lead also
   answered: the hashed PolypGen non-finite list is committed; no free-text suites on PolypGen.
   Pre-registration section 10 (amendment of 2026-12-14); part B decision file, section 7.
+- **2026-12-14 (agent; the cap's code, no pre-registered setting changed).** The subset is drawn
+  in `polypgen.reliance_subset` (seed 0; floor of each centre-and-label stratum's share, the
+  rest to the largest remainders; the ids of a stratum sorted before the draw), marked in the
+  private set, recorded with its digest and size in `results/data/polypgen_external.json` and
+  checked by every scoring run. The other-image pass pairs within the subset (it pairs within
+  the probes it is given); no pass needed a change of method.
 - **2026-12-11 (research lead; records only).** Q1's dataset is `stamir/e8-b2-seed0` (the "name
   to come" of 2026-12-09); RC-C1's arm list names it. Dataset names of notebook A, PA1-PA3 and
   PC1-PC3 recorded on the completion page and in RC-EX1's input table.

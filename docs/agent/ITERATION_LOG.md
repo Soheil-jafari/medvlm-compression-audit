@@ -1843,3 +1843,14 @@ Append-only, newest at the bottom. One entry per iteration:
   teacher; not measured for the 2B or the quantized models.
 - The summaries regenerate byte-identical on both pandas versions (the figure PDFs differ on
   this machine with or without the change; not committed).
+
+
+## Iteration 122: 2026-12-14 (interactive)
+
+- The amendment of 2026-12-14 (Soheil and Amir) recorded and pushed before its code: on
+  PolypGen the image-reliance passes and the mask audit run on a frozen subset of at most 1,000
+  images; the probe pass on every image.
+- The cap's code, synthetic tests only: the stratified draw at freeze time, its digest and
+  size in the committed record, the check in every scoring run, the reliance passes and the
+  audit on the subset (the other-image pass pairs within it), `reliance_subset_images` in the
+  results. Counted in a test: one model asks for N + 3S + 3P_S images.

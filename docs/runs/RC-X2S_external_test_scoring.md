@@ -32,16 +32,19 @@ Blocked until all of these are committed; the agent sets the status to `ready` t
    set to `$PRIVATE/external_test.csv` (file names: a private dataset, never committed) and
    `results/data/polypgen_external.csv` (counts) and `results/data/polypgen_external.json` (the
    digest and size) to commit. Every scoring session checks the attached set against the
-   digest and stops on any difference.
+   digest and stops on any difference. The freeze also draws the **image-reliance subset**
+   (amendment of 2026-12-14): at most 1,000 images, seed 0, stratified by centre and label in
+   proportion; its size and digest are in the same record and checked the same way. The probe
+   pass scores every image; the image-reliance passes and the mask audit score the subset only,
+   and their results are reported with its size (`reliance_subset_images`).
 3. **The fp16 vision scan of the frozen set** (the second amendment of 2026-11-13), for the
    student and the teacher, then the list:
    `python scripts/scan_vision_finite.py --model student --external $PRIVATE --external-images $POLYPGEN`
    (and `--model teacher`), then
    `python scripts/make_drop_list.py vision_scan_student.csv vision_scan_teacher.csv --external`.
    It writes `results/data/nonfinite_drop_external.csv` (hashed ids only). Scoring stops
-   without it; an empty list means scanned, nothing dropped. **Waits for the research lead's
-   yes** on committing per-image hashed ids for PolypGen (decision file, section 2); if the
-   answer is no, the code changes to keep the list private before any scoring.
+   without it; an empty list means scanned, nothing dropped. The research lead said yes
+   (2026-12-14) to committing it with hashed ids, as the internal list.
 4. For H2's arm only: its rerun's `results/exploratory/rerun/E5_activation_B3_seed0/check.json`
    (round 1). If its validation rows differ from the committed ones, the card reads that
    rerun's thresholds; if its `removal.json` differs, that file too. The committed check
@@ -53,18 +56,20 @@ Platform: Kaggle, 1 T4 for the students, both T4s for E0 and E9 (the 7B teacher)
 internal tests. Inputs per session: the shared data, the PolypGen dataset, the frozen-set
 dataset and the model's hand-offs (the card names them and stops if one is missing).
 
-Runtime: with N images in the frozen set and P mask-annotated positives, one model does at
-most 4N + 3P forward passes (per image: the probe and the image-reliance base, blank and
-other-image passes, the last only for a paired image; per masked positive: the audit's
-original, lesion-masked and random-masked passes):
+Runtime (the cap of the amendment of 2026-12-14): with N images in the frozen set, S in its
+image-reliance subset (at most 1,000) and P_S mask-annotated positives in the subset, one model
+does at most N + 3S + 3P_S forward passes (the probe on every image; the image-reliance base,
+blank and other-image passes on the subset, the last only for a paired image; the audit's
+original, lesion-masked and random-masked passes on the subset's masked positives):
 
-    T(N, P) = t x (4N + 3P) + load time
+    T = t x (N + 3 S + 3 P_S) + load time
 
 t is the time of one yes/no probe at side 672 on a T4, measured in RC-S0b run 2 (synthetic
 probes; D05): 0.414 s for the 3B student, 0.584 s for the base teacher (E0 adds its adapter
 and runs on both T4s, so its t may differ). Not measured for the 2B (E10, E10Q) or the
-quantized models. The count 4N + 3P is checked in the tests by counting the images a model is
-asked to score. N and P come from part A's counts. The
+quantized models. The count N + 3S + 3P_S is checked in the tests by counting the images a
+model is asked to score. N, S and P_S come from the freeze's committed counts
+(`polypgen_external:images`, `:reliance_subset_images`, `:reliance_subset_positives`). The
 comparison session is CPU only (minutes to tens of minutes, as RC-C1).
 
 ## 2b. Shared data, hand-offs and the unattended run (2026-12-13)

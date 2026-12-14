@@ -11,8 +11,11 @@
 before any PolypGen file and any RC-X2S run: on PolypGen the probe pass covers every image; the
 image-reliance passes and the mask audit run on a fixed subset of at most 1,000 images (drawn
 at freeze time, stratified by centre and label, frozen with the set). The lead said yes to the
-committed hashed non-finite list and to no free-text suites. Next: the cap's code (synthetic
-tests), then the round-1 zips when they arrive.
+committed hashed non-finite list and to no free-text suites. The cap's code is written
+(synthetic tests): the freeze draws and records the subset, each scoring run checks it, the
+reliance passes and the audit score it only, and `reliance_subset_images` reports its size.
+Time per model: t x (N + 3 S + 3 P_S) + load time. Next: the round-1 zips when they arrive
+(then confirm round 2's plans build), and RC-X2 part A.
 
 **Before (2026-12-13, iteration 121).** PolypGen part B is written, with synthetic tests only:
 the frozen set (`scripts/polypgen.py freeze`, a committed digest), the split `external_test`

@@ -222,8 +222,13 @@ EXTERNAL_SUITES: tuple[str, ...] = ("clinical", "small_findings", "image_relianc
 SET_FILE = "external_test.csv"
 """The frozen set, in the private folder (it holds file names: never committed)."""
 SET_FIELDS: tuple[str, ...] = (
-    "sample_id", "image", "mask", "centre", "sequence", "cluster", "area", "present",
+    "sample_id", "image", "mask", "centre", "sequence", "cluster", "area", "present", "reliance",
 )  # fmt: skip
+RELIANCE_MAX = 1000
+"""The image-reliance passes and the mask audit run on at most this many images of the frozen
+set (amendment of 2026-12-14); the probe pass runs on all of them."""
+RELIANCE_SEED = 0
+"""The seed of the subset's draw (amendment of 2026-12-14): drawn once, at freeze time."""
 FROZEN_RECORD = Path("data") / "polypgen_external.json"
 """Under ``results/``: the frozen set's digest and size (no file name), committed."""
 ID_PREFIX = "pg-"  # no colon: an internal id is ``<img_id>:<hash>``
@@ -256,7 +261,50 @@ def freeze_rows(
     ids = [r["sample_id"] for r in rows]
     if len(set(ids)) != len(ids):
         raise ValueError("two PolypGen images share a hashed id: use more digits")
+    subset = reliance_subset(rows)
+    for row in rows:
+        row["reliance"] = row["sample_id"] in subset
     return rows
+
+
+def reliance_subset(
+    rows: Sequence[Mapping[str, Any]], size: int | None = None, seed: int = RELIANCE_SEED
+) -> set[str]:
+    """The ids of the image-reliance subset (amendment of 2026-12-14): every image if the set
+    has ``size`` or fewer; otherwise ``size`` images stratified by centre and label in
+    proportion (floor of each stratum's share, the rest to the largest remainders, ties by
+    stratum), drawn with one generator seeded ``seed`` over the strata in order, the images of
+    a stratum sorted by id. It depends on the frozen set alone."""
+    import numpy as np
+
+    size = RELIANCE_MAX if size is None else size
+    if len(rows) <= size:
+        return {str(r["sample_id"]) for r in rows}
+    strata: dict[tuple[str, bool], list[str]] = {}
+    for row in rows:
+        key = (str(row["centre"]) or "unknown", _truthy(row["present"]))
+        strata.setdefault(key, []).append(str(row["sample_id"]))
+    keys = sorted(strata)
+    shares = {k: size * len(strata[k]) / len(rows) for k in keys}
+    quota = {k: int(shares[k]) for k in keys}
+    left = size - sum(quota.values())
+    for k in sorted(keys, key=lambda k: (-(shares[k] - quota[k]), k))[:left]:
+        quota[k] += 1
+    rng = np.random.default_rng(seed)
+    chosen: set[str] = set()
+    for k in keys:
+        ids = sorted(strata[k])
+        picked = rng.choice(len(ids), size=quota[k], replace=False)
+        chosen.update(ids[int(i)] for i in picked)
+    return chosen
+
+
+def subset_digest(rows: Sequence[Mapping[str, Any]]) -> str:
+    """SHA-256 over the sorted ids of the image-reliance subset (committed and checked)."""
+    import hashlib
+
+    ids = sorted(str(r["sample_id"]) for r in rows if _truthy(r["reliance"]))
+    return hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest()
 
 
 def set_digest(rows: Sequence[Mapping[str, Any]]) -> str:
@@ -291,6 +339,9 @@ def freeze_counts(
             ("negatives", len(group) - len(positive)),
             ("small_positives", sum(float(r["area"]) < q1 for r in positive)),
             ("clusters", len({r["cluster"] for r in group})),
+            ("reliance_subset_images", sum(_truthy(r["reliance"]) for r in group)),
+            ("reliance_subset_positives",
+             sum(_truthy(r["reliance"]) for r in positive)),
         ):  # fmt: skip
             row = {"experiment": "DATA", "budget": "", "seed": 0, "value": float(value)}
             out.append({**row, "metric": f"polypgen_external:{name}{metric}"})
@@ -335,7 +386,10 @@ def write_record(results_root: Path | str, rows: Sequence[Mapping[str, Any]]) ->
     path = Path(results_root) / FROZEN_RECORD
     path.parent.mkdir(parents=True, exist_ok=True)
     record = {"digest": set_digest(rows), "images": len(rows),
-              "positives": sum(_truthy(r["present"]) for r in rows)}  # fmt: skip
+              "positives": sum(_truthy(r["present"]) for r in rows),
+              # the image-reliance subset (amendment of 2026-12-14)
+              "reliance_subset": {"digest": subset_digest(rows),
+                                  "images": sum(_truthy(r["reliance"]) for r in rows)}}  # fmt: skip
     path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return path
 
@@ -358,7 +412,9 @@ def external_samples(rows: Sequence[Mapping[str, Any]]) -> list[VQASample]:
                 lesion_area=float(row["area"]) if present else None,
                 # the cluster hashed like the ids: a single frame's cluster holds its path
                 metadata={"external_cluster": sample_id_of(str(row["cluster"])),
-                          "external_centre": str(row["centre"])},
+                          "external_centre": str(row["centre"]),
+                          # in the image-reliance subset (amendment of 2026-12-14)
+                          "external_reliance": _truthy(row["reliance"])},
             )
         )  # fmt: skip
     return samples
@@ -387,4 +443,9 @@ def load_external(config: Mapping[str, Any]) -> list[VQASample]:
     if set_digest(rows) != record["digest"] or len(rows) != int(record["images"]):
         raise ConfigError(f"the PolypGen set at {folder} is not the frozen one "
                           f"({len(rows)} images; the record says {record['images']})")  # fmt: skip
+    subset = record.get("reliance_subset") or {}
+    size = sum(_truthy(r.get("reliance")) for r in rows)
+    if subset_digest(rows) != subset.get("digest") or size != subset.get("images"):
+        raise ConfigError(f"the image-reliance subset at {folder} is not the frozen one ({size} "
+                          f"images; the record says {subset.get('images')})")  # fmt: skip
     return external_samples(rows)

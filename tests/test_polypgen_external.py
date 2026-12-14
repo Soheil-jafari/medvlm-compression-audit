@@ -117,7 +117,10 @@ def test_the_digest_ignores_the_order_and_sees_any_change(tmp_path: Path) -> Non
     record = pg.write_record(tmp_path / "results", rows)
     text = record.read_text(encoding="utf-8")
     assert ".png" not in text and "data_C" not in text  # digest and size only
-    assert json.loads(text) == {"digest": digest, "images": len(rows), "positives": 7}
+    subset = {"digest": pg.subset_digest(rows), "images": len(rows)}  # 13 <= 1,000: all
+    assert json.loads(text) == {
+        "digest": digest, "images": len(rows), "positives": 7, "reliance_subset": subset,
+    }  # fmt: skip
 
 
 def test_the_scoring_stops_on_a_set_that_is_not_the_frozen_one(tmp_path: Path) -> None:
@@ -184,6 +187,7 @@ def test_the_external_split_scores_polyp_with_its_suites_and_sequence_clusters(
     table = pd.read_csv(folder / "metrics_external.csv").set_index("metric")["value"]
     assert table["n_probes_scored"] == len(rows)
     assert "exact_match" not in table and "sensitivity:polyp" in table
+    assert table["reliance_subset_images"] == len(rows)  # 1,000 or fewer: every image
     assert not (folder / "metrics_test.csv").exists()
     out = np.load(run.run_dir(config["paths"]["output_root"]) / "outcomes_external.npz")
     assert all(s.startswith("pg-") for s in out["probe_sample_ids"])
@@ -234,8 +238,8 @@ def test_one_model_does_4n_plus_3p_passes_and_every_interval_draws_sequences(
     model = Counting(min_pixels=20)
     run_evaluation(config, run, model=model)
     n, p = len(rows), sum(r["present"] for r in rows)  # every positive here has a mask
-    assert model.scored == 4 * n + 3 * p
-    assert scoring_seconds(n, p, 1.0) == model.scored
+    assert model.scored == n + 3 * n + 3 * p  # every image is in the subset here
+    assert scoring_seconds(n, n, p, 1.0) == model.scored
     hashed = {pg.sample_id_of(r["cluster"]) for r in rows}
     assert seen and all(c is not None and set(c.tolist()) <= hashed for c in seen)
     assert any(len(set(c.tolist())) < len(c) for c in seen)  # seq7's frames share a cluster
@@ -535,8 +539,90 @@ def test_the_card_builds_through_the_runner_and_has_its_card_file() -> None:
     assert card_status(card_file("RC-X2S", REPO / "docs" / "runs")) in ("blocked", "ready")
 
 
-def test_the_time_is_a_function_of_the_image_count() -> None:
+def test_the_time_is_a_function_of_the_image_counts() -> None:
     from medcompress.external_models import scoring_seconds
 
-    assert scoring_seconds(1000, 0) == pytest.approx(0.414 * 4000)
-    assert scoring_seconds(1000, 600, load_seconds=120) == pytest.approx(0.414 * 5800 + 120)
+    assert scoring_seconds(5000, 1000, 0) == pytest.approx(0.414 * 8000)
+    assert scoring_seconds(5000, 1000, 600, load_seconds=120) == pytest.approx(
+        0.414 * (5000 + 3000 + 1800) + 120
+    )
+
+
+# ------------------------------------------------------------------ the cap (2026-12-14)
+
+
+def _rows(n_per: dict[tuple[str, bool], int]) -> list[dict]:
+    rows = []
+    for (centre, present), count in n_per.items():
+        for k in range(count):
+            image = f"data_{centre}/{int(present)}/{k}.png"
+            rows.append({"sample_id": pg.sample_id_of(image), "centre": centre,
+                         "present": present})  # fmt: skip
+    return rows
+
+
+def test_the_reliance_subset_is_capped_stratified_and_fixed() -> None:
+    sizes = {("C1", True): 900, ("C1", False): 600, ("C2", True): 1100, ("C3", False): 397,
+             ("C4", True): 3}  # fmt: skip
+    rows = _rows(sizes)
+    subset = pg.reliance_subset(rows)
+    assert len(subset) == pg.RELIANCE_MAX == 1000
+    total = sum(sizes.values())
+    for key, count in sizes.items():
+        ids = {r["sample_id"] for r in rows if (r["centre"], r["present"]) == key}
+        share = 1000 * count / total
+        assert int(share) <= len(ids & subset) <= int(share) + 1, key  # in proportion
+    assert pg.reliance_subset(list(reversed(rows))) == subset  # the order does not matter
+    assert pg.reliance_subset(rows, seed=1) != subset  # the seed is what fixes it
+    small = _rows({("C1", True): 4, ("C2", False): 3})
+    assert pg.reliance_subset(small) == {r["sample_id"] for r in small}  # 1,000 or fewer: all
+
+
+def test_a_capped_model_scores_every_image_once_and_the_subset_three_times(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from medcompress.evaluation import statistics
+    from medcompress.evaluation.runner import run_evaluation
+    from medcompress.external_models import scoring_seconds
+
+    monkeypatch.setattr(pg, "RELIANCE_MAX", 6)
+    root, rows = _frozen(tmp_path)
+    in_subset = [r for r in rows if r["reliance"]]
+    assert len(in_subset) == 6
+    assert {r["present"] for r in in_subset} == {True, False}  # both labels: pairs exist
+    config = _config(tmp_path, root, rows)
+    run = RunContext("E2", seed=0)
+    _operating_point(config, run)
+    seen: list[np.ndarray] = []
+    original = statistics.resample_indices
+
+    def spy(n, n_resamples, seed, clusters=None):  # noqa: ANN001, ANN202
+        seen.append(np.asarray(clusters))
+        return original(n, n_resamples, seed, clusters)
+
+    monkeypatch.setattr(statistics, "resample_indices", spy)
+    model = Counting(min_pixels=20)
+    run_evaluation(config, run, model=model)
+    n, s = len(rows), len(in_subset)
+    p_s = sum(r["present"] for r in in_subset)  # every positive here has a mask
+    assert model.scored == n + 3 * s + 3 * p_s == scoring_seconds(n, s, p_s, 1.0)
+    out = np.load(run.run_dir(config["paths"]["output_root"]) / "outcomes_external.npz")
+    assert len(out["probe_sample_ids"]) == n  # the probe pass: every image
+    subset_ids = {r["sample_id"] for r in in_subset}
+    assert set(out["audit_sample_ids"]) == {r["sample_id"] for r in in_subset if r["present"]}
+    assert set(out["audit_sample_ids"]) <= subset_ids
+    folder = run.run_dir(config["paths"]["results_root"])
+    table = pd.read_csv(folder / "metrics_external.csv").set_index("metric")["value"]
+    assert table["reliance_subset_images"] == s and table["n_probes_scored"] == n
+    assert table["n_probes_blank"] == s  # the reliance passes report the subset's size
+    subset_clusters = {pg.sample_id_of(r["cluster"]) for r in in_subset}
+    assert any(set(c.tolist()) <= subset_clusters and len(c) < n for c in seen)
+
+
+def test_the_scoring_stops_on_a_subset_that_is_not_the_frozen_one(tmp_path: Path) -> None:
+    root, rows = _frozen(tmp_path)
+    config = _config(tmp_path, root, rows)
+    changed = [dict(rows[0], reliance=not rows[0]["reliance"]), *rows[1:]]
+    pg.write_set(config["paths"]["external_set"], changed)
+    with pytest.raises(ConfigError, match="image-reliance subset"):
+        pg.load_external(config)

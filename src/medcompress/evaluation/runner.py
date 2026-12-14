@@ -564,11 +564,16 @@ def evaluate_model(
         if fitted is not None:
             arrays["probe_yes_op"] = probe_suites.operating_point_answers(out, fitted)
             arrays["probe_op_threshold"] = np.array([fitted[f] for f in out.findings])
+    subset = reliance_samples(samples)  # PolypGen: the frozen subset (amendment of 2026-12-14)
+    capped = any("external_reliance" in s.metadata for s in samples)
+    if capped and wanted & {"image_reliance", "mask_audit"}:  # reported with its size
+        size = len({s.image_path for s in subset})
+        metrics.append(Metric("reliance_subset_images", float(size)))
     if "image_reliance" in wanted:
-        reliance, audit = _image_reliance(model, samples, settings, data_root, seed)
+        reliance, audit = _image_reliance(model, subset, settings, data_root, seed)
         metrics += reliance
     elif "mask_audit" in wanted:
-        reliance, audit = _mask_audit(model, samples, settings, data_root, seed)
+        reliance, audit = _mask_audit(model, subset, settings, data_root, seed)
         metrics += reliance
     if audit is not None:
         arrays |= {
@@ -595,6 +600,13 @@ def evaluate_model(
 
 
 # --------------------------------------------------------------------- rows
+
+
+def reliance_samples(samples: Sequence[VQASample]) -> list[VQASample]:
+    """The samples the image-reliance passes and the mask audit run on: PolypGen's frozen
+    subset of at most 1,000 images (amendment of 2026-12-14; ``external_reliance`` in the
+    metadata); every sample of the internal tests, which carry no such flag."""
+    return [s for s in samples if s.metadata.get("external_reliance", True)]
 
 
 def split_data_root(config: Mapping[str, Any], split: str) -> Path:

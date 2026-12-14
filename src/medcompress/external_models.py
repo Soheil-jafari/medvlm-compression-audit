@@ -7,11 +7,12 @@ listed in the paper). The scoring card (RC-X2S) scores one of these per call and
 other; each model's hand-offs follow from how ``runner.load_run_model`` loads it. One more
 call, ``--only compare``, runs the comparisons on PolypGen (with and without centre C4) on CPU.
 
-Time (decision of 2026-12-13, section 6): with N images in the frozen set and P of them
-positive with a mask, one model does at most 4N + 3P forward passes: per image the probe and
-the image-reliance base, blank and other-image passes (the last only for a paired image), and
-per masked positive the audit's original, lesion-masked and random-masked passes:
-``T(N, P) = t * (4N + 3P) + load time`` (:func:`scoring_seconds`; the count is tested). t per
+Time (amendment of 2026-12-14): with N images in the frozen set, S in its image-reliance subset
+(at most 1,000) and P_S masked positives in the subset, one model does at most N + 3S + 3P_S
+forward passes: the probe on every image; the image-reliance base, blank and other-image passes
+on the subset (the last only for a paired image); the audit's original, lesion-masked and
+random-masked passes on the subset's masked positives:
+``T = t * (N + 3S + 3P_S) + load time`` (:func:`scoring_seconds`; the count is tested). t per
 yes/no probe at side 672 on a T4, RC-S0b run 2 (synthetic probes): 0.414 s for the 3B student
 and 0.584 s for the teacher (on the base teacher, not E0's adapter on two T4s); not measured for
 the 2B (E10, E10Q) or the quantized models.
@@ -146,11 +147,16 @@ def handoff_name(run: Run) -> str:
     return "_".join(p for p in parts if p)
 
 
-def scoring_seconds(images: int, positives: int, seconds_per_pass: float = SECONDS_PER_PASS_3B_T4,
-                    load_seconds: float = 0.0) -> float:  # fmt: skip
-    """``T(N, P) = t * (4N + 3P) + load time``: the time to score one model on N images with P
-    mask-annotated positives (module docstring)."""
-    return seconds_per_pass * (4 * images + 3 * positives) + load_seconds
+def scoring_seconds(
+    images: int,
+    subset: int,
+    subset_positives: int,
+    seconds_per_pass: float = SECONDS_PER_PASS_3B_T4,
+    load_seconds: float = 0.0,
+) -> float:
+    """``T = t * (N + 3S + 3P_S) + load time``: one model on N images, S of them in the
+    image-reliance subset, P_S of those masked positives (module docstring)."""
+    return seconds_per_pass * (images + 3 * subset + 3 * subset_positives) + load_seconds
 
 
 def external_plan(
