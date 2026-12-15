@@ -1,0 +1,18 @@
+{
+  "identical": true,
+  "largest_difference": 0.0,
+  "moved": [
+    "results/E5/activation/B3/seed0/budget_search.csv",
+    "results/E5/activation/B3/seed0/efficiency.csv",
+    "results/E5/activation/B3/seed0/environment.json",
+    "results/E5/activation/B3/seed0/metrics.csv"
+  ],
+  "moved_to": "results/exploratory/rerun/E5_activation_B3_seed0",
+  "recomputed_rows_not_committed": 0,
+  "removal_json_identical": true,
+  "rows_compared": 77,
+  "rule": "identical: the rerun's model is the seed-0 model; otherwise the committed internal rows stay and the rerun's model is used for the external test only (amendment of 2026-12-13, item 2)",
+  "run": "E5:activation seed 0",
+  "split": "val",
+  "tolerance": 1e-09
+}
