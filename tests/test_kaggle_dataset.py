@@ -214,6 +214,23 @@ def test_a_403_for_the_new_name_is_not_visible_only_after_a_working_login(tmp_pa
         kd.dataset_exists(FakeApi(missing_answer="500 Server Error"), "soheil/x")
 
 
+def test_a_401_for_the_new_name_after_a_working_login_is_read_as_not_visible(
+    tmp_path: Path,
+) -> None:
+    """2026-12-14 (the E5 activation B3 rerun): Kaggle answered "401 Client Error: Unauthorized"
+    to GetDatasetStatus of a new name right after the login check had worked."""
+    answer = "401 Client Error: Unauthorized for url: https://api.kaggle.com/v1/datasets"
+    api = FakeApi(missing_answer=answer)
+    assert kd.dataset_exists(api, "soheil/e5-act-b3-seed0-pruned") is None
+    result = kd.save(api, "soheil", "e5-act-b3-seed0-pruned", [_handoff(tmp_path)],
+                     tmp_path / "s", sleep=lambda s: None)  # fmt: skip
+    assert result.files == 4 and "soheil/e5-act-b3-seed0-pruned" in api.datasets
+    broken = FakeApi(missing_answer=answer)
+    broken.login_ok = False  # a login that does not work still stops before anything
+    with pytest.raises(kd.DatasetError, match="login does not work"):
+        kd.save(broken, "soheil", "x-name", [_handoff(tmp_path)], tmp_path / "s")
+
+
 def test_the_script_reports_ok_or_error(tmp_path: Path, monkeypatch, capsys) -> None:  # noqa: ANN001
     import importlib.util
 
@@ -234,6 +251,21 @@ def test_the_script_reports_ok_or_error(tmp_path: Path, monkeypatch, capsys) -> 
     assert "DATASET OK soheil/e7-b3-seed0 (4 files" in out and "SHARE: not shared" in out
     assert module.main(argv) == 1  # the name exists now
     assert "DATASET ERROR: soheil/e7-b3-seed0 already exists" in capsys.readouterr().out
+
+    # any other failure: a traceback, then a DATASET ERROR line (2026-12-14: none was printed)
+    def crash(ref: str) -> str:
+        raise ValueError("an unexpected answer")
+
+    api.dataset_status = crash
+    other = ["--name", "e5-act-b3-seed0-pruned", "--src", str(handoff), "--staging",
+             str(tmp_path / "st2")]  # fmt: skip
+    assert module.main(other) == 1
+    captured = capsys.readouterr()
+    assert captured.out.rstrip().splitlines()[-1] == (
+        "DATASET ERROR: ValueError: an unexpected answer"
+    )
+    assert "Traceback" in captured.err
+    del api.dataset_status
     assert module.main(["--layout-test", "layout-test-x", "--staging", str(tmp_path / "lt")]) == 0
     out = capsys.readouterr().out
     assert "flat_zip: layout src/rel" in out and "inside_zip: layout src/src/rel" in out

@@ -117,7 +117,8 @@ card_row() {    # ROW EST(s) SLUG "INPUT DATASETS" -- then the run_card.py argum
   local D; D=$(grep -o "DATASET [A-Z]*" "$R/card.txt" | tail -1)
   note "$ROW: exit $CODE (124 = stopped before the 12 h); $SLUG: ${D:-no DATASET line}"
   du -sh "$R"/handoff/* 2>/dev/null | sed "s#$R/##; s/^/    size /" | tee -a "$SUMMARY"   # against the expected sizes
-  grep -E "^Outcome:|rows compared, largest difference|^removal.json|^IDENTICAL|^DIFFERENT|rerun files to|images checked|GB\); make it|not written yet" "$R/card.txt" \
+  du -sh /kaggle/working 2>/dev/null | sed "s/^/    working disk /" | tee -a "$SUMMARY"   # against Kaggle's 20 GB
+  grep -E "^- Outcome:|^- Saved as a dataset|rows compared, largest difference|^removal.json|^IDENTICAL|^DIFFERENT|rerun files to|images checked|GB\); make it|not written yet" "$R/card.txt" \
     | grep -v "^test" | sed -E 's/, [0-9]+ parse failures//; s/ \[[^]]*\]//g; s/^/    /' | tee -a "$SUMMARY"   # validation and counts; no sample id
   [ "$D" = "DATASET OK" ] && rm -rf "$MEDCOMPRESS_CHECKPOINT_ROOT" "$R/handoff"   # saved: free the disk
 }
@@ -128,8 +129,11 @@ echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>
 
 The summary prints, per row: the exit code, the `DATASET` line, the size of each hand-off folder
 (compare with section 2: a missing model shows as a missing or tiny folder, and as a "not
-written yet" line), the card's `Outcome:` line, the calibration check's counts and, for the
-rerun, its reproduction check (validation rows only).
+written yet" line), the disk used under `/kaggle/working`, the report's `- Outcome:` and
+`- Saved as a dataset` lines (the save's result or reason, and its `SHARE` line), the
+calibration check's counts and, for the rerun, its reproduction check (validation rows only).
+(2026-12-15: the grep had `^Outcome:`, but the report prints `- Outcome: ...`, so no round-1
+summary showed it.)
 
 **If the rerun row fails** (any exit other than 0), its zip may hold the rerun's files at the
 committed paths `results/E5/activation/B3/seed0/` (the run step stopped before the check put the
@@ -189,3 +193,101 @@ card_row E5M-B2-s2 17300 e5-mag-b2-seed2 "e0-teacher-cache e2-seed2-adapter" \
 
 The times (seed 0's are the estimates), the disk with a 6 GB model and its hard-linked hand-off,
 whether seed k's training fits one session as seed 0's did, and the dataset sizes.
+
+## 6. Round 1 received (2026-12-15)
+
+Committed unchanged, SHA-256 checked, no test number read (row counts only).
+
+| Zip (SHA-256) | Committed | Rows |
+|---|---|---|
+| `E2-s1_results_RC-E2_seed1.zip` (`ec6ae256baf5759c333f39797e3286f32a691e47df450327683042e09ee6ca7c`) | `results/E2/nobudget/seed1/` (6 files), `results/calibration/seed1_replaced.csv`, `docs/runs/reports/run_report_RC-E2_seed1.md` | `metrics.csv` 123, both test files 119, `efficiency.csv` 13; calibration list 3 (1 checked size, 2 replaced) |
+| `E2-s2_results_RC-E2_seed2.zip` (`b89d92db8412725399422877b8c148357e82f41bdf0e2013fee4ccc2c43f916c`) | `results/E2/nobudget/seed2/` (6 files), `results/calibration/seed2_replaced.csv`, `docs/runs/reports/run_report_RC-E2_seed2.md` | as seed 1; calibration list 2 (1 checked size, 1 replaced) |
+| `E5A-B3-rerun_results_RC-E5_seed0_activation_B3.zip` (`c14221facca99d72473aaca9d501feeb42564d7a56aaf78c84cba4d15f7cdf8a`) | only `results/exploratory/rerun/E5_activation_B3_seed0/` (5 files; the zip holds nothing under `results/E5/`) | `metrics.csv` 120, `efficiency.csv` 13, `budget_search.csv` 8 |
+
+- **Calibration checks:** seed 1, 130 images checked, 2 replaced; seed 2, 129 checked, 1
+  replaced; the first 128 finite in both (the card logs). Round 2's E7 reads them
+  (`require_check`).
+- **The rerun is IDENTICAL.** `check.json`: 77 validation rows compared, largest difference 0.0
+  (tolerance 1e-9), no recomputed row missing from the committed file, `removal.json`
+  byte-identical. The 77 are every probe-suite row of the committed `metrics.csv` (120 rows):
+  the other 43 are rows the check never recomputes (pruning, recovery, budget, free-text,
+  image-reliance and mask-audit rows, `n_probes` and `evaluation_seconds`), checked by running
+  the evaluation's row builder on synthetic outcomes against the committed names. By item 2 of
+  the amendment the rerun's model is the seed-0 model. Its benchmark peak, 5,273,623,712 bytes,
+  is under the B3 target x 1.03 (5,274,812,717). The rerun's run report is not committed (only
+  the rerun folder, as section 1 says).
+- **The rerun's dataset was not saved.** The card log, right after the check:
+  `saving 5 files (5.17 GB) ... as e5-act-b3-seed0-pruned`, `logged in as soheiljafarifard
+  (legacy key)`, then a traceback ending `requests.exceptions.HTTPError: 401 Client Error:
+  Unauthorized for url: https://api.kaggle.com/v1/datasets.DatasetApiService/GetDatasetStatus`,
+  raised in `kaggle_dataset.dataset_exists` after the login check had passed. The report says
+  `Saved as a dataset (--save-dataset): FAILED (e5-act-b3-seed0-pruned): exit code 1`. Why
+  Kaggle answered 401 there is not known (E2-s1's save in the same notebook, same key and
+  client, went through). Fixed (2026-12-15): a 401 for the new name after a working login is
+  read as the 403 already was (not visible; Kaggle's refusal of an existing name at creation
+  stays the guard), and `save_dataset.py` now ends any failure with `DATASET ERROR: <type>:
+  <message>`; the card's report gives the last output line when there is no `DATASET` line. The
+  hand-off is in the notebook version's output: the cell below saves it.
+- **Sharing:** `e2-seed1-adapter`: `SHARE: not shared (MEDCOMPRESS_SHARE_WITH unset)`;
+  `alexbd79/e2-seed2-adapter`: `SHARE OK shared (read) with soheiljafarifard, alexbd79` (account
+  3's secret lists itself, not `stamir`). Round 2 reads each account's own adapter, so neither
+  blocks it; for round 2, Soheil's secret is `stamir,alexbd79` and account 3's
+  `soheiljafarifard,stamir` (section 2).
+- **Summaries:** E2 now has three seeds, so `results/summary/by_arm.csv` gives E2's rows as
+  three-seed rows (tier `3 seeds`), and the tables built from it changed with them, the main
+  table's reference row included; no other arm's row changed.
+
+**Disk if a round-2 save fails.** A row's model is on disk once: stage 05 saves the pruned model
+(about 6.0 GB: 6.03 GB for E7 B2, 6.00 GB for E5 magnitude B2, section 2), the hand-off
+hard-links it and the card drops the checkpoint-side names; the recovery's resume state
+(adapter, optimizer, progress) is removed once the model is saved, and the packing for the
+upload is on `/kaggle/temp`. If the first row's save fails, its hand-off stays (about 6.0 GB,
+needed for the by-hand save) while the second row writes its own (about 6.0 GB): about 12 GB
+plus the rows' small files, under the 20 GB of `/kaggle/working` (the figure as commonly quoted;
+`utils/disk.py`). Not measured here: the rows' cache folders and logs; the summary now prints
+the disk used. The cell needs no change for this.
+
+**Cell: save the rerun's hand-off by hand (Soheil's account; CPU; Internet on; Secrets on; no
+input).** `SRC` is the notebook version that ran round 1 (owner/notebook/version).
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six
+SRC=OWNER/NOTEBOOK/VERSION        # the version of Soheil's round-1 notebook
+DL=/kaggle/working/download_rerun; rm -rf "$DL"; mkdir -p "$DL"
+python - "$SRC" "$DL" ".*rows/E5A-B3-rerun/handoff/" <<'PY' || exit 1
+import subprocess, sys
+sys.path.insert(0, "src")
+from medcompress.utils.kaggle_dataset import DatasetError, load_credentials
+src, out, pattern = sys.argv[1:4]
+try:
+    load_credentials()   # the Kaggle Secrets, into this process only; never printed
+except DatasetError as exc:
+    sys.exit(f"STOP: {exc}")
+usage = subprocess.run(["kaggle", "kernels", "output", "-h"], capture_output=True, text=True)
+usage = usage.stdout + usage.stderr
+if "--file-pattern" not in usage:
+    sys.exit("STOP: this Kaggle client has no --file-pattern for 'kernels output'; nothing downloaded")
+cmd = ["kaggle", "kernels", "output", src, "-p", out, "--file-pattern", pattern]
+cmd += ["--page-size", "200"] if "--page-size" in usage else []
+code = subprocess.call(cmd)
+if code:
+    sys.exit(f"STOP: kaggle kernels output exited {code} (is {src} this account's, with that version?)")
+PY
+H=$(find "$DL" -type d -path "*rows/E5A-B3-rerun/handoff" | head -1)
+[ -n "$H" ] || { echo "STOP: no rows/E5A-B3-rerun/handoff in $SRC"; exit 1; }
+ls -lR "$H" | grep -v "^total"                                   # names and sizes only
+for B in "$H"/*/; do python scripts/handoff.py verify "$B" || exit 1; done
+MEDCOMPRESS_SHARE_WITH=stamir,alexbd79 python scripts/save_dataset.py --name e5-act-b3-seed0-pruned --src "$H"
+```
+
+Send back the `ls` lines, the two verify lines and the `DATASET` and `SHARE` lines.

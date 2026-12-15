@@ -1683,3 +1683,10 @@ must be logged here.
 | Budgets and timing hardware | budgets **decided 2026-11-08** (15 / 30 / 45 % of the decoder bytes; RC-B0 converts); the rented timing GPU (RC-T1) still open, does not block the freeze | team | before RC-T1 |
 | GPTQ kernel for timing | **decided 2026-11-16**: TorchLinear kept (RC-Q0's choice); the paper states the latency is with it | — | — |
 | Venue | e.g. MICCAI (Springer LNCS template) | team | TODO |
+- **2026-12-15 (agent; no pre-registered setting changed).** F8 (E6) crashed at the follow-up's
+  save: `fbr_followup._group_size` read E6's channel-group size, None (whole layers), so the
+  merged model is now saved with `recovery.NO_CHANNEL_GROUPS` as the registered recovery saves
+  E6. The scale-only retry rule of 2026-11-26 is clarified (an update still overflowing after its
+  third retry is skipped and logged as `scale_overflow`), as the code did; not a change of method.
+  A 401 from Kaggle's status call after a working login is read as the 403 already was.
+

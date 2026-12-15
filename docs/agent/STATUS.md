@@ -1,13 +1,30 @@
 # Status
 
-**Last updated:** 2026-12-14, iteration 122 (interactive run mode)
+**Last updated:** 2026-12-15, iteration 123 (interactive run mode)
 **Overall:** IN PROGRESS (not `DONE`)
 **Current stage:** S07 done: **the pre-registration is frozen** (2026-11-08, Soheil and Amir, commit `18f1b47`); every change now needs a dated amendment. RC-B0 done 2026-11-11 (B1 / B2 / B3 = 6,786,040,422.4 / 5,953,608,908.8 / 5,121,177,395.2 bytes). Amendment of 2026-11-20 (exploratory additions A, B, C, fixed before any test-split result of a pruned arm; `docs/decisions/exploratory_additions_2026-11-20.md`): built: A and B (`scripts/exploratory_analysis.py`, card RC-EX1), the mask-audit margins (`scripts/save_outcomes.py` for earlier runs), E3 `awq_w4` (GPTQModel 7.6.0's AWQ, `AwqTorchLinear`; checked on CPU). Next: the AWQ smoke and scale check, then its run; the outcome completions; session 5's resume. Now (2026-11-20): RC-G2's five B2 runs and the 30-group check are committed; Gate 2 read (`docs/results/GATE2.md`): comparator E5 magnitude, and E7 ranks below it, so **the futility rule stopped the main tier after seed 0** (no seed-1/2 runs; seed 0 exploratory; article shape B by Gate 2); next the seed-0 B2 test evaluations (RC-E5, RC-E6, RC-E7 set `ready` for seed 0), RC-G2 session 5's resume (E5R's `removal.json` still to come), then the seed-0 rest (schedule phase B). Before (2026-11-19): E5 magnitude's and E5R's stage-05 files are committed (E5R's `removal.json` still to come; its resume waits for it); RC-G2 sessions 2 and 4 run at 3aa4ecb as full runs; next the session-1 resume (E5 magnitude 06-07, E5 activation in full) and, with E5R's `removal.json`, session 5's. Before (2026-11-18): the pruned-model load ran out of GPU memory in stage 06 (RC-G2 session 5 at 5aa8c69); fixed (the surgery frees what it replaces, the weights stream one tensor at a time); first the full-size stage-06 check on the saved E5R model, then commit each session's `results_to_commit/` and run the four resume sessions (saved first arms do 06 and 07 only; E5 activation, E6, E7:check and E7U run in full; RC-G2 section 3). Before (2026-11-17, amendment: the pruning design is locked: E5 removes the same k MLP channel groups from every unprotected layer, E5R and E7U added as exploratory arms at B2, E7 unchanged; `docs/decisions/pruning_design_2026-11-17.md`): the stage-05 smoke of E5 magnitude, E5R and E7U, then RC-G2 sessions 1, 2 and 4 at the same time on three accounts and session 5 (E5R, E7U) on any; the offline replay estimates k = 29 of 86 at B2 (`results/replay/`); session 1's first runs superseded (`results/superseded/`, the original pre-registered E5); RC-E9 done (benchmark re-measured: 7.35 GB); RC-E3 seed 0 done; kernel kept; the non-finite recovery steps to check on CPU; `ready` (2026-11-14): RC-E3 seed 0 (Amir, full rerun after the Hessian fix), RC-E9 (resume from attempt 3's quantized hand-off) then RC-E4 seed 0 (account 3); agent code still to come: the `external_test` split (E10's 4-bit run, `E10Q` / RC-E10Q, and its two comparisons written 2026-11-14; RC-E10Q waits for RC-SMOKE).
 **Article shape:** not yet known (decided by Gate 2 and H3; see `docs/FINAL_GOAL.md`)
 
 ## Next agent action
 
-**Now (2026-12-14, iteration 122).** Amendment of 2026-12-14 (Soheil and Amir), recorded
+**Now (2026-12-15, iteration 123).** Round 1 of the amendment committed unchanged (SHA-256
+checked, row counts only): E2 seeds 1 and 2 (their tests, run reports and calibration lists:
+seed 1 130 checked / 2 replaced, seed 2 129 / 1), and the E5 activation B3 rerun's folder only
+(`results/exploratory/rerun/`; IDENTICAL: 77 validation rows, every probe row of the committed
+file, largest difference 0, `removal.json` identical). Its dataset was not saved: Kaggle answered
+401 to the dataset-status call after a working login (fixed; by-hand save cell on the amendment
+page, section 6). The follow-up's F4, F5, F9 (notebook A) and F6, F7 (notebook C) committed (own
+label folders; the shared `E2/` and `E5_activation/` files byte-identical); F1 of notebook C
+(E5R, E6) passed. F8 (E6) crashed at the save after training (`_group_size` read E6's None;
+fixed with tests for every arm's post-training path) and runs again alone. Summaries regenerated
+(identical on both pandas versions): E2's rows are now three-seed rows, the main table's
+reference row with them. Next: round 2 (E7 B2 and E5 magnitude B2, seeds 1 and 2), F8 alone, the
+rerun's by-hand save, notebook A's E7U rebuild check and summary block; still open for RC-C1 and
+RC-EX1 as the completion page's section 1 lists (E4's final session, X3c, the five B2
+test-outcome datasets, E9's outcomes, sharing), and RC-C1 waits for round 2 (an arm with two
+seeds stops it).
+
+**Before (2026-12-14, iteration 122).** Amendment of 2026-12-14 (Soheil and Amir), recorded
 before any PolypGen file and any RC-X2S run: on PolypGen the probe pass covers every image; the
 image-reliance passes and the mask audit run on a fixed subset of at most 1,000 images (drawn
 at freeze time, stratified by centre and label, frozen with the set). The lead said yes to the

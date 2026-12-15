@@ -210,11 +210,15 @@ def start_model(config: Mapping[str, Any], run: RunContext) -> tuple[Any, dict[s
 
 
 def _group_size(config: Mapping[str, Any], run: RunContext, model: Any) -> int:
+    """The channel-group size the merged model's manifest records: the arm's, or, for an arm
+    that removes no MLP channel group (E6: whole layers, so the size is None), the value the
+    registered recovery saves (``recovery.NO_CHANNEL_GROUPS``; ``load_pruned`` reads it back)."""
     if run.experiment_id == REFERENCE:
         return int(getattr(model, "mlp_channel_group_size", 128))
-    from medcompress.compression.recovery import read_prune_settings
+    from medcompress.compression.recovery import NO_CHANNEL_GROUPS, read_prune_settings
 
-    return int(read_prune_settings(config, run, need_protocol=False).scoring.mlp_channel_group_size)
+    group = read_prune_settings(config, run, need_protocol=False).scoring.mlp_channel_group_size
+    return int(group or NO_CHANNEL_GROUPS)
 
 
 def save_merged(config: Mapping[str, Any], run: RunContext, model: Any, directory: Path) -> Path:

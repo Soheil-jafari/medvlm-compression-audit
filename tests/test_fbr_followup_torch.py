@@ -252,3 +252,122 @@ def test_a_pruned_arms_merged_model_is_saved_and_loaded_back_onto_e2(
     loaded = fu.load_merged(config, run, tmp_path / "merged")
     a, b = model.module.state_dict(), loaded.module.state_dict()
     assert a.keys() == b.keys() and all(torch.equal(a[k], b[k]) for k in a)
+
+
+# ------------------------------------------- every arm after training (F8, 2026-12-14)
+
+
+def _arm_with_real_units(config: dict[str, Any], run: RunContext) -> list[Any]:
+    """The arm's real unit settings (``configs/experiments/<arm>.yaml``: E6 removes whole layers
+    only, so it has no channel-group size; the others' group of 128 becomes 16, the tiny
+    model's MLP being narrower than 128) in the tiny config, and a committed-style removal of
+    the tiny model written as the rebuild reads it: a whole layer for E6, one unit of each
+    other type in layer 1 for the others."""
+    from medcompress.compression.pruning.units import UnitType, enumerate_units
+    from medcompress.compression.recovery import read_prune_settings, removal_by_layer
+    from medcompress.config import load_config
+    from medcompress.evaluation.efficiency import count_parameters
+
+    units_config = dict(load_config(f"experiments/{run.experiment_id}.yaml")["pruning"]["units"])
+    if "mlp_channel_group" in units_config["types"]:
+        units_config["mlp_channel_group_size"] = 16
+    config["pruning"]["units"] = units_config
+    scoring = read_prune_settings(config, run, need_protocol=False).scoring
+    model = tiny_vlm.tiny_wrapper(seed=0)
+    units = enumerate_units(model, [UnitType(t) for t in scoring.unit_types],
+                            mlp_channel_group_size=scoring.mlp_channel_group_size)  # fmt: skip
+    if run.experiment_id == "E6":
+        chosen = [u for u in units if u.layer_index == 1]
+    else:
+        inner = [u for u in units if u.layer_index == 1 and u.unit_type.value != "decoder_layer"]
+        chosen = list({u.unit_type: u for u in inner}.values())
+    sizes = {i: sum(p.numel() for p in layer.parameters())
+             for i, layer in enumerate(model.module.model.language_model.layers)}  # fmt: skip
+    from medcompress.compression.pruning.apply import remove_units
+
+    remove_units(model, chosen)
+    run_dir = run.run_dir(config["paths"]["results_root"])
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "removal.json").write_text(json.dumps({"units": [u.unit_id for u in chosen]}))
+    with (run_dir / "metrics.csv").open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["experiment", "budget", "seed", "metric", "value", "ci_low", "ci_high"])
+        writer.writerow([run.experiment_id, "B2", 0, "parameters_after",
+                         count_parameters(model), "", ""])  # fmt: skip
+    with (run_dir / "removal_by_layer.csv").open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(
+            ["layer_index", "layer_params", "removed_params", "share_of_removed", "share_of_layer"]
+        )
+        writer.writerows(removal_by_layer(sizes, chosen))
+    return chosen
+
+
+ARM_RUNS = [RunContext(exp, seed=0, budget="B2", variant=variant)
+            for exp, variants in fu.ARMS.items() for variant in variants]  # fmt: skip
+
+
+@pytest.mark.parametrize("run", ARM_RUNS, ids=lambda r: r.experiment_tag)
+def test_every_follow_up_arm_saves_and_loads_back_its_merged_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run: RunContext
+) -> None:
+    """The post-training save of every one of the 7 arms with its real unit settings (F8's
+    crash: E6's channel-group size is None); the manifest records an integer group size."""
+    from test_recovery import _config
+
+    from medcompress.compression import recovery
+
+    write_dataset(tmp_path)
+    config = _config(tmp_path)
+    monkeypatch.setattr(
+        recovery, "_student_factory", lambda cfg, r: lambda: tiny_vlm.tiny_wrapper(seed=0)
+    )
+    chosen = _arm_with_real_units(config, run)
+    model, info = fu.start_model(config, run)
+    assert info["units"] == len(chosen) >= 1
+    assert info["parameters_after"] == info["committed_parameters_after"]
+    with torch.no_grad():
+        for p in model.module.parameters():
+            p.add_(0.01)
+    fu.save_merged(config, run, model, tmp_path / "merged")
+    manifest = json.loads((tmp_path / "merged" / "pruning_manifest.json").read_text())
+    assert isinstance(manifest["mlp_channel_group_size"], int)
+    if run.experiment_id == "E6":
+        assert manifest["mlp_channel_group_size"] == recovery.NO_CHANNEL_GROUPS
+    loaded = fu.load_merged(config, run, tmp_path / "merged")
+    a, b = model.module.state_dict(), loaded.module.state_dict()
+    assert a.keys() == b.keys() and all(torch.equal(a[k], b[k]) for k in a)
+
+
+def test_e6_runs_the_whole_follow_up_after_training_with_both_reloads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F8's path end to end on the tiny model with E6's real unit settings (whole layers): the
+    recipe, the adapter saved and the merged model saved, the reload check, the hand-off and
+    both tests; then the merged-model fallback and the tests-only path from it."""
+    config, margins_file = _setup(tmp_path, monkeypatch)
+    e6 = RunContext("E6", seed=0, budget="B2")
+    chosen = _arm_with_real_units(config, e6)
+    out, handoff = tmp_path / "rows", tmp_path / "handoff"
+    folder = fu.run_followup(config, e6, margins_file=margins_file, out=out, handoff_root=handoff)
+    training = json.loads((folder / "training.json").read_text())
+    assert training["start_model"]["units"] == len(chosen) == 1
+    assert training["reload_check"]["ok"] and training["reload_check"]["model"] == "adapter"
+    assert set(training["tests"]) == {"test", "test_unfiltered"}
+    for split in ("val", "test", "test_unfiltered"):
+        assert _rows(fu.rows_path(out, "E6", split))
+    assert (handoff / "FBRF_E6_seed0_model" / "bundle_manifest.json").is_file()
+    # the fallback: the adapter does not reproduce the margins, so the merged model is used
+    monkeypatch.setattr(
+        fu, "load_with_adapter", lambda cfg, run, adapter: tiny_vlm.tiny_wrapper(seed=1)
+    )
+    out2, handoff2 = tmp_path / "rows2", tmp_path / "handoff2"
+    fu.run_followup(config, e6, margins_file=margins_file, out=out2, handoff_root=handoff2)
+    check = json.loads((out2 / "E6" / "training.json").read_text())["reload_check"]
+    assert check["model"] == "merged" and check["fallback"]["ok"]
+    merged = fu.model_dir(config, "E6") / "merged" / "pruning_manifest.json"
+    assert json.loads(merged.read_text())["mlp_channel_group_size"] > 0
+    # a test it did not reach, scored from the saved merged model
+    fu.rows_path(out2, "E6", "test_unfiltered").unlink()
+    fu.run_followup_tests(config, e6, out=out2, handoff_root=tmp_path / "handoff3")
+    assert _rows(fu.rows_path(out2, "E6", "test_unfiltered"))

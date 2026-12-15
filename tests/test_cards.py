@@ -282,6 +282,16 @@ def test_the_dataset_is_skipped_after_a_failed_run_and_a_failed_save_is_reported
         return subprocess.CompletedProcess(command, 0, "DATASET OK soheil/e2-seed1 (1 files)\n"
                                            "SHARE ERROR: RuntimeError: 403\n", "")  # fmt: skip
 
+    def crashed(command: Sequence[str], **kwargs: object) -> subprocess.CompletedProcess:
+        return subprocess.CompletedProcess(command, 1, "saving 5 files\n", "Traceback (most "
+                                           "recent call last):\n  ...\nrequests.exceptions."
+                                           "HTTPError: 401 Client Error\n\n")  # fmt: skip
+
+    runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=crashed)  # no DATASET line
+    assert session.dataset == (
+        "FAILED (e2-seed1): exit code 1: requests.exceptions.HTTPError: "
+        "401 Client Error; save handoff/ by hand (the fallback cell)"
+    )
     runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=saved_not_shared)
     assert session.dataset == "soheil/e2-seed1 (1 files); SHARE ERROR: RuntimeError: 403"
     assert any("saved but not shared" in u for u in session.unusual)

@@ -645,7 +645,9 @@ def save_handoff_dataset(
             if shared[-1].startswith("SHARE ERROR"):
                 session.unusual.append(f"dataset {slug} saved but not shared: {shared[-1]}")
     else:
-        reason = lines[-1] if lines else f"exit code {done.returncode}"
+        last = [ln.strip() for ln in output.splitlines() if ln.strip()]
+        reason = (lines[-1] if lines else f"exit code {done.returncode}"
+                  + (f": {last[-1]}" if last else ""))  # fmt: skip
         session.dataset = f"FAILED ({slug}): {reason}; save handoff/ by hand (the fallback cell)"
         session.unusual.append(f"dataset {slug} not saved")
 

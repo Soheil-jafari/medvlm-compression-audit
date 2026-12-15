@@ -33,6 +33,10 @@ under 6 h. A T4 x2 session counts once against the quota.
 
 ## 1. What each final step still lacks
 
+**2026-12-15:** the follow-up's F4, F5, F9 (notebook A) and F6, F7 (notebook C) are committed;
+F8 (E6) crashed at its save after training (fixed) and runs again alone (section 7). Neither
+RC-C1 nor RC-EX1 reads the follow-up. The rest of this block is unchanged since 2026-12-11.
+
 **As of 2026-12-11** (the text after this block is the record of 2026-12-06 to 2026-12-08).
 Apart from E4 (its final session, then PS3), the follow-up's notebooks A and C (F4-F9, read by
 neither step) and X3c (E5R's and E7U's test outcomes), RC-C1 and RC-EX1 lack:
@@ -569,12 +573,12 @@ own dataset; nothing else needs sharing until PolypGen.
 | F1 | inside notebooks A and C of section 7 (research lead, 2026-12-09), on the CPU | the rebuild check of E6, E5R and E7U, each before its own model | section 7 | not measured (CPU of a GPU notebook) | nothing; in the summaries |
 | F2 | Soheil (F0 fits, 2026-12-09); chained notebook S (section 7) | the E2 reference | `E2` / `e2` | about 3.5 h | `fbrf-e2-seed0` |
 | F3 | Soheil, notebook S (section 7) | E5 activation | `E5 --variant activation --budget B2` / `e5-activation` | about 3.5 h | `fbrf-e5-activation-seed0` |
-| F4 | Amir, notebook A (section 7) | E5 Taylor | `E5 --variant taylor --budget B2` / `e5-taylor` | about 3.5 h | `fbrf-e5-taylor-seed0` |
-| F5 | Amir, notebook A (section 7) | E7 | `E7 --budget B2` / `e7` | about 3.5 h | `fbrf-e7-seed0` |
-| F6 | account 3, notebook C (section 7) | E5 magnitude | `E5 --variant magnitude --budget B2` / `e5-magnitude` | about 3.5 h | `fbrf-e5-magnitude-seed0` |
-| F7 | account 3, notebook C (section 7; its rebuild check first) | E5R | `E5R --budget B2` / `e5r` | about 3.5 h | `fbrf-e5r-seed0` |
-| F8 | account 3, notebook C (section 7; its rebuild check first) | E6 | `E6 --budget B2` / `e6` | about 3.5 h | `fbrf-e6-seed0` |
-| F9 | Amir, notebook A (section 7; its rebuild check first) | E7U | `E7U --budget B2` / `e7u` | about 3.5 h | `fbrf-e7u-seed0` |
+| F4 | Amir, notebook A (section 7); **done 2026-12-15** | E5 Taylor | `E5 --variant taylor --budget B2` / `e5-taylor` | about 3.5 h | `fbrf-e5-taylor-seed0` |
+| F5 | Amir, notebook A (section 7); **done 2026-12-15** | E7 | `E7 --budget B2` / `e7` | about 3.5 h | `fbrf-e7-seed0` |
+| F6 | account 3, notebook C (section 7); **done 2026-12-15** | E5 magnitude | `E5 --variant magnitude --budget B2` / `e5-magnitude` | about 3.5 h | `fbrf-e5-magnitude-seed0` |
+| F7 | account 3, notebook C (section 7; its rebuild check first); **done 2026-12-15** | E5R | `E5R --budget B2` / `e5r` | about 3.5 h | `fbrf-e5r-seed0` |
+| F8 | account 3, notebook C (section 7; its rebuild check first); **crashed at the save 2026-12-15 (fixed); runs again alone** | E6 | `E6 --budget B2` / `e6` | about 3.5 h | `fbrf-e6-seed0` |
+| F9 | Amir, notebook A (section 7; its rebuild check first); **done 2026-12-15** | E7U | `E7U --budget B2` / `e7u` | about 3.5 h | `fbrf-e7u-seed0` |
 
 **F0 ran (Soheil, one T4; 2026-12-09): it fits.** `start model E2: {'units': 0,
 'parameters_after': 3754622976}`; 10 updates, 10 effective, none skipped (update 1: a loss-scale
@@ -1304,3 +1308,54 @@ echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>
 Committed back per model as in section 5: `results/exploratory/fbr_followup/<label>/` unchanged,
 SHA-256 checked, test rows by count only. A chain cloned after earlier follow-up rows were
 committed puts their folders in every zip too; only the row's own label folder is committed.
+
+**Notebooks A and C ran (received 2026-12-15; committed unchanged, SHA-256 checked, each row's
+own label folder only; no test file opened).** Each zip also holds `E2/` and `E5_activation/`:
+all 8 of those files in each of the six zips (F8's included) are byte-identical to the committed
+blobs, so none is committed again.
+
+| Row | Zip (SHA-256) | Committed | Rows |
+|---|---|---|---|
+| F4 (E5 Taylor; Amir) | `results_FBRF_e5-taylor.zip` (`38f1414add834bb8efdcb69486ace95c703f7faee64ea5035d0e38f39f98d3df`) | `results/exploratory/fbr_followup/E5_taylor/` (4 files) | validation 113, both tests 119 |
+| F5 (E7; Amir) | `results_FBRF_e7.zip` (`8d085a9671ba2f2d5a6a0f69e6085b9b6fe082dde2100cdc972ee5935e13b650`) | `.../E7/` (4 files) | validation 113, both tests 119 |
+| F9 (E7U; Amir) | `results_FBRF_e7u.zip` (`3a7b25146cfb67e1e544d6a0f592da48ffe937c18eb2deaf72bb9742907908eb`) | `.../E7U/` (4 files) | validation 113, both tests 119 |
+| F6 (E5 magnitude; account 3) | `results_FBRF_e5-magnitude.zip` (`32d5ca6eb34b818de829e85abd19c51f9604b989a797c2c1e4f744662263cb6d`) | `.../E5_magnitude/` (4 files) | validation 110, both tests 119 |
+| F7 (E5R; account 3) | `results_FBRF_e5r.zip` (`b9b19262ecc225abe33c2ed22c1f6d9c42b206f4846e380354e85c596fa1e913`) | `.../E5R/` (4 files) | validation 113, both tests 119 |
+| F8 (E6; account 3) | `results_FBRF_e6.zip` (`97d9bd3393feb2008744f243c8efd0ed7c12934c9b221a695776758f23bc5b86`) | nothing (no E6 folder; crashed at the save) | - |
+| F1 (notebook C) | `rebuild_check.txt` (`56ef402b3068dcb913a298c3dcc715473ff6a4502900a7dc8df090e842f686a6`) | `results/exploratory/fbr_followup/F1_rebuild_check_notebook_C.txt` | - |
+
+- **F4, F5, F9, F6, F7 (logs and `training.json`):** exit 0; 157 updates, 154 effective, skipped
+  35, 47 and 92 (a non-finite ordinary loss, as F2 and F3); retried for the loss scale: F4 [1]
+  (2 retries), F5 [26], F9 none, F6 [1] (2 retries), F7 [1, 6]; reload check ok (adapter, 681
+  probes, largest margin difference 0.0); start models 957 / 885 / 957 / 957 / 957 units with
+  `parameters_after` equal to the committed one (3,002,007,552; E7 3,015,362,816). Datasets
+  `stamir/fbrf-e5-taylor-seed0`, `stamir/fbrf-e7-seed0`, `stamir/fbrf-e7u-seed0`,
+  `alexbd79/fbrf-e5-magnitude-seed0`, `alexbd79/fbrf-e5r-seed0`: each `DATASET OK` (11 files) and
+  `SHARE OK shared (read) with soheiljafarifard, alexbd79` (account 3's secret lists itself, not
+  `stamir`: Amir does not see F6's and F7's datasets until they are shared with him). F6's
+  validation file has 110 rows, the others 113.
+- **F1 in notebook C:** E5R B2 957 units, E6 B2 10 units, `parameters_after` 3,002,007,552 and
+  2,983,853,056, both equal to the committed ones, exit 0. E7U's check (notebook A) is not in the
+  zips: F9 ran, so by the cell it passed; its `rebuild_check.txt` and Amir's summary block are
+  recorded when they arrive, with the commit the notebook cloned.
+- **F8 (E6) crashed after training, at the save.** Training finished: 157 updates, 153
+  effective, skipped [1, 35, 47, 92]; update 1 overflowed for the loss scale alone, was retried 3
+  times (scales 32768, 16384, 8192), still overflowed and was skipped (causes
+  `['scale_overflow', 'probe_gradient']`, scale 65536 to 4096), as the code does (decision file
+  section 14, clarification of 2026-12-15). Then `save_merged` -> `_group_size`:
+  `TypeError: int() argument must be ... not 'NoneType'`: E6 removes whole layers, so its
+  channel-group size is None. Fixed (2026-12-15) as the registered recovery does
+  (`recovery.NO_CHANNEL_GROUPS`); tests now run the save and load-back for all seven arms with
+  their real unit settings and E6's whole follow-up after training (`tests/test_fbr_followup_torch.py`).
+  No F8 result exists, so it runs again alone.
+
+**Notebook C again: F8 alone (account 3; about 3.5 h).** The notebook C cell above with one line
+in `ROWS`, run on a commit that holds the fix: the rebuild check of E6, then F8. Attach exactly
+`medcompress-data`, `e2-seed0-adapter`, `e0-teacher-cache`, `fbr-e2-margins-v2`; GPU T4, Internet
+on, Secrets on with `MEDCOMPRESS_SHARE_WITH` = `soheiljafarifard,stamir`.
+
+```bash
+ROWS=(
+  "F8|E6 --budget B2|e6"
+)
+```

@@ -146,6 +146,12 @@ def main(argv: list[str] | None = None) -> int:
     except DatasetError as exc:
         print(f"DATASET ERROR: {exc}", flush=True)
         return 1
+    except Exception as exc:  # any other failure still ends with a DATASET line (2026-12-14)
+        import traceback
+
+        traceback.print_exc()
+        print(f"DATASET ERROR: {type(exc).__name__}: {exc}", flush=True)
+        return 1
     rate = result.bytes / 1e6 / result.upload_seconds if result.upload_seconds else float("nan")
     print(f"uploaded {result.bytes / 1e9:.2f} GB in {result.upload_seconds / 60:.1f} min "
           f"({rate:.0f} MB/s); processed by Kaggle in {result.ready_seconds / 60:.1f} min; "

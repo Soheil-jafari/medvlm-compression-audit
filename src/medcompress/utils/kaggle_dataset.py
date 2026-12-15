@@ -243,17 +243,25 @@ def _forbidden(exc: Exception) -> bool:
     return _status_code(exc) == 403 or "403" in text or "forbidden" in text
 
 
+def _unauthorized(exc: Exception) -> bool:
+    text = f"{type(exc).__name__} {exc}".lower()
+    return _status_code(exc) == 401 or "401" in text or "unauthorized" in text
+
+
 def dataset_exists(api: Any, ref: str) -> bool | None:
     """True when ``ref`` exists, False on "not found", ``None`` on 403 (Kaggle's answer for a
     dataset that does not exist or that this login cannot see; read so only after
-    :func:`check_login`); any other error is raised. The real guard against writing over an
-    existing dataset is Kaggle's refusal of an existing name at creation."""
+    :func:`check_login`) and on 401 (2026-12-14: Kaggle answered 401 to the status of a new
+    name right after a working login, in the E5 activation B3 rerun; read as 403); any other
+    error is raised. The real guard against writing over an existing dataset is Kaggle's
+    refusal of an existing name at creation, and a login that really stopped working fails
+    there with its own error."""
     try:
         api.dataset_status(ref)
     except Exception as exc:
         if _not_found(exc):
             return False
-        if _forbidden(exc):
+        if _forbidden(exc) or _unauthorized(exc):
             return None
         raise
     return True

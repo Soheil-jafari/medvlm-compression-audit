@@ -1854,3 +1854,21 @@ Append-only, newest at the bottom. One entry per iteration:
   size in the committed record, the check in every scoring run, the reliance passes and the
   audit on the subset (the other-image pass pairs within it), `reliance_subset_images` in the
   results. Counted in a test: one model asks for N + 3S + 3P_S images.
+
+## Iteration 123: 2026-12-15 (interactive)
+
+- Round 1 of the amendment of 2026-12-13 committed unchanged (three zips, SHA-256 checked, no
+  test number read): E2 seeds 1 and 2 with their calibration lists; the E5 activation B3 rerun's
+  folder only (IDENTICAL; the 77 rows compared are every probe row of the committed file).
+- The rerun's failed save: a 401 from Kaggle's dataset-status call after the login check had
+  passed, escaping as a traceback with no `DATASET` line. `dataset_exists` reads that 401 as a
+  403; `save_dataset.py` ends any failure with `DATASET ERROR`; the report quotes the last output
+  line when there is none. The chain cell's summary greps `^- Outcome:` and `^- Saved as a
+  dataset` and prints the disk used.
+- The follow-up: F4, F5, F9, F6, F7 committed (own label folders; 48 shared files byte-identical
+  to the committed blobs); F1 of notebook C recorded. F8's crash (`_group_size` on E6's None)
+  fixed as the registered recovery does; tests for every arm's save and load-back and for E6's
+  whole post-training path (they fail without the fix). Clarification of the scale-only retry
+  rule (decision file section 14) before F8's rerun.
+- Summaries regenerated: E2's rows now three-seed rows (main table's reference row included).
+
