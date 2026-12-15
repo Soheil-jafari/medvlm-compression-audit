@@ -224,3 +224,14 @@ scale-only skip. Recovery fingerprint a4c937ef3607ccad, as every pruning arm. Ha
 `E5_seed0_taylor_B1_outcomes` (dataset `e5-tay-b1-seed0`). Report
 `docs/runs/reports/run_report_RC-E5_seed0_taylor_B1.md`. With G5 the E5 grid of seed 0 is
 complete (three criteria x B1 / B2 / B3).
+
+**E5 activation B3, seed 0 again (H2's arm; amendment of 2026-12-13, item 2; received
+2026-12-15; committed unchanged, SHA-256 checked).** Soheil, commit f305149, all steps ok. Only
+`results/exploratory/rerun/E5_activation_B3_seed0/` is committed (`check.json` and the rerun's
+`metrics.csv` 120 rows, `efficiency.csv` 13, `budget_search.csv` 8, `environment.json`); nothing
+under `results/E5/activation/B3/seed0/` changed. `check.json`: IDENTICAL (77 validation rows, every
+probe row of the committed file, largest difference 0; `removal.json` byte-identical), so the
+rerun's model is the seed-0 model. Benchmark peak 5,273,623,712 bytes, under the B3 target x 1.03.
+Its dataset `e5-act-b3-seed0-pruned` was not saved (a 401 from Kaggle; fixed): it is saved by hand
+from the notebook's output (the amendment's session page, section 6).
+

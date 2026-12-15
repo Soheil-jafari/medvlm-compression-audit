@@ -176,6 +176,16 @@ same). Seeds 1 and 2: not run yet.
   checks them and would have stopped with exit 6). Which examples the skipped steps hold:
   section 6b. No retry, no setting changed.
 
+**Seeds 1 and 2 (amendment of 2026-12-13, round 1; received 2026-12-15; committed unchanged,
+SHA-256 checked; no test number read).** Seed 1 (Soheil), seed 2 (account 3), both at commit
+f305149, all steps ok. Per seed: `results/E2/nobudget/seed<k>/` (6 files: `metrics.csv` 123 rows,
+both test files 119, `efficiency.csv` 13), `results/calibration/seed<k>_replaced.csv` (seed 1:
+130 images checked, 2 replaced; seed 2: 129 checked, 1 replaced; the first 128 finite) and the
+run reports `docs/runs/reports/run_report_RC-E2_seed1.md`, `..._seed2.md`. Datasets
+`soheiljafarifard/e2-seed1-adapter` (not shared: `MEDCOMPRESS_SHARE_WITH` unset) and
+`alexbd79/e2-seed2-adapter` (shared with soheiljafarifard), 9 files each. Exploratory (the
+futility stop stands); the amendment's session page, section 6.
+
 ## 6b. The skipped steps (CPU, report only)
 
 The per-step history is in the adapter folder (`train_history.json`: `losses`,

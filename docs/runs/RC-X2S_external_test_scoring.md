@@ -50,7 +50,9 @@ Blocked until all of these are committed; the agent sets the status to `ready` t
    rerun's thresholds; if its `removal.json` differs, that file too. The committed check
    decides; there is no flag. The model scored is always the rerun's (the only saved one): its
    `metrics_external.csv` sits in `results/E5/activation/B3/seed0/` beside the original
-   model's internal rows, and the paper says so.
+   model's internal rows, and the paper says so. **Met (2026-12-15):** the committed
+   `check.json` says IDENTICAL and `removal.json` identical, so the committed thresholds and
+   removal set are used (no override).
 
 Platform: Kaggle, 1 T4 for the students, both T4s for E0 and E9 (the 7B teacher), as on the
 internal tests. Inputs per session: the shared data, the PolypGen dataset, the frozen-set
