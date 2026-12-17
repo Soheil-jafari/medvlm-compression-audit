@@ -1,6 +1,11 @@
 #!/usr/bin/env python
 """PolypGen (RC-X2): describe the download, and check its overlap with our Kvasir images (CPU).
 
+``layout``: whether the release's folders are what the loader reads correctly (counts and folder
+patterns only, digits shown as #); run it first. It exits 6 with the differences if they are not,
+and nothing else is run on it then. ``--link-images`` also makes the images-only folder that the
+dHash count (``prepare_data.py overlap``) needs.
+
 ``describe``: counts per centre (images, masks, sequences, clusters, positives, negatives,
 unlabelled frames) to ``results/data/polypgen_describe.csv``; run it first and read the counts
 before anything is used (the loader's layout rules are in ``data/polypgen.py``).
@@ -34,6 +39,32 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+
+LAYOUT_DIFFERS = 6
+
+
+def layout(args: argparse.Namespace) -> int:
+    from medcompress.data.polypgen import folder_patterns, layout_problems, link_images, scan
+
+    print("files per folder pattern (digits as #):")
+    for (folder, suffix), count in sorted(folder_patterns(args.root).items()):
+        print(f"  {folder}/*{suffix}: {count}")
+    items = scan(args.root)
+    problems = layout_problems(args.root, items)
+    labelled = sum(i.labelled for i in items)
+    print(f"the loader reads {len(items)} images, {labelled} labelled, "
+          f"{sum(i.mask is not None for i in items)} with a mask, "
+          f"{len({i.cluster for i in items})} clusters")  # fmt: skip
+    if problems:
+        print("STOP: the layout differs from what src/medcompress/data/polypgen.py expects:")
+        for problem in problems:
+            print(f"  - {problem}")
+        return LAYOUT_DIFFERS
+    if args.link_images is not None:
+        print(f"linked {link_images(args.root, items, args.link_images)} images (no masks)")
+    print("LAYOUT OK")
+    return 0
 
 
 def describe(args: argparse.Namespace) -> int:
@@ -170,6 +201,9 @@ def freeze(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
+    zero = sub.add_parser("layout", help="do the release's folders fit the loader?")
+    zero.add_argument("--root", type=Path, required=True)
+    zero.add_argument("--link-images", type=Path, default=None, help="make this folder of links")
     one = sub.add_parser("describe", help="counts per centre")
     one.add_argument("--root", type=Path, required=True)
     one.add_argument("--results-root", type=Path, default=Path("results"))
@@ -185,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
     three.add_argument("--private-dir", type=Path, required=True, help="overlap's folder")
     three.add_argument("--results-root", type=Path, default=Path("results"))
     args = parser.parse_args(argv)
-    commands = {"describe": describe, "overlap": overlap, "freeze": freeze}
+    commands = {"layout": layout, "describe": describe, "overlap": overlap, "freeze": freeze}
     return commands[args.command](args)
 
 

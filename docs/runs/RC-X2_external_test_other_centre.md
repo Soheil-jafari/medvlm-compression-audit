@@ -18,7 +18,8 @@
   - before the agent writes a loader, the team confirms that we may use PolypGen, that its
     images come from other centres than our Kvasir images, what its masks hold, and how many
     of its images are near-copies of ours.
-- Who: **Amir** (the download and the two CPU steps; 2026-11-08).
+- Who: **Amir** (the download and the two CPU steps; 2026-11-08). Steps 1 to 3 are under way
+  (2026-12-17); the download cell is section 3b, the cells after it section 3c.
 - Status: `blocked` until the download (2026-11-08; after it, the fp16 vision scan of the second amendment of 2026-11-13: images non-finite for the student or the teacher are dropped for every arm before any test evaluation): the licence is recorded from the paper
   (Ali et al., Sci Data 2023: **CC BY 4.0**, research use allowed, citation and acknowledgement
   required; the paper's commercial-use wording is inconsistent, irrelevant for academic use);
@@ -81,10 +82,11 @@ identifiers, no per-image rows, no file names.
    - whether one mask can hold several polyps, and the mask format (one binary image per
      frame, or something else);
    - any other labels (classes and counts).
-4. **Download** with your own access, outside the repository, only if steps 1 and 2 passed.
-   Keep it private: ONE private Kaggle dataset, shared with the team only. Write its name in
-   section 6.
-5. **Overlap** against our splits (counts only), on CPU, with run 4b's shared data attached:
+4. **Download** with your own access, only if steps 1 and 2 passed: the cell of section 3b
+   (2026-12-17). It also runs step 5 and saves the release as the private dataset `polypgen-raw`.
+5. **Overlap** against our splits (counts only). **Section 3b's cell runs it** on an images-only
+   folder: the command below reads every image file under `IMAGES`, the masks included, so it
+   needs a folder of images alone. Kept for the record:
 
 ```bash
 git clone -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git
@@ -103,6 +105,183 @@ python scripts/prepare_data.py overlap --data-root $DATA --images $IMAGES --name
    within 4 dHash bits of an image of each of our splits. Images of another centre should show
    none; a large count suggests shared sources. This is the first, cheap count; the full check
    of section 7 is part B.
+
+## 3b. The download cell (2026-12-17; steps 4 and 5)
+
+**What the release is (its public Synapse metadata, read 2026-12-17 without an account; nothing
+downloaded).** `syn26376615` is a project with **two archives**: `PolypGen2021_MultiCenterData_v2.zip`
+(`syn29367913`, 2022-04-12) and `PolypGen2021_MultiCenterData_v3.zip` (`syn45200214`,
+2022-11-16), 5.99 GB together. Syncing the project would fetch both, every image twice, so the
+cell downloads v3 only (research lead to confirm). Synapse lists no conditions of use to accept
+for it (level OPEN); an account and its token are still needed, and the cell checks the account's
+own access before it downloads.
+
+**Before it runs: the layout.** Whether the loader fits the release **is not known** until Amir's
+record of the folder structure (step 3) arrives. The cell checks it and stops if it differs. The
+loader (`src/medcompress/data/polypgen.py`) assumes:
+
+| Assumed | If not | What the paper's text says (arXiv 2106.04463v3) |
+|---|---|---|
+| every image has a centre token (`C1` to `C6`) in its path | the image's centre is unknown and the analysis without C4 cannot leave it out | single frames lie in one folder per centre; **sequence folders are named by number, with no centre mentioned** |
+| `seq<k>` folders name one video each | `seq1` and `seq1_neg` would be read as one video (one bootstrap cluster) | positive sequences `seq1` to `seq23`, negative ones `seq1_neg` to `seq23_neg` |
+| the folder with the images has `images` in its name and its masks lie in the same path with `masks` | the images count as unlabelled and are left out | image and mask folders per centre; their exact names are not given |
+| frames without a polyp lie under a folder whose name starts with `negative` | they count as unlabelled | a folder of negative sequences; its exact name is not given |
+| no other folder holds images | drawn-box copies would be read as further images | a folder of images with the boxes drawn is mentioned |
+
+The first two rows probably differ. The loader is changed only once the real names are known
+(no guess); if the sequences have no centre in the release, the research lead decides how the
+analysis without C4 treats them. **To ask Amir in step 3:** the folder names down to the folders
+that hold images, for one centre, one positive and one negative sequence, and whether anything in
+the release gives each sequence's centre.
+
+**Settings.** Amir's account, CPU, Internet on, input `medcompress-data` only, Secrets attached:
+`SYNAPSE_AUTH_TOKEN` (View and Download scopes), `KAGGLE_USERNAME`, `KAGGLE_KEY`. **First** sign in
+on https://www.synapse.org/Synapse:syn26376615 and accept the conditions of use if the page asks.
+The release goes to `/kaggle/temp`, not `/kaggle/working` (20 GB of output, kept with the
+notebook). Free space needed there: 2.2 times the archive plus 1 GB (the extracted files and the
+copy `save_dataset.py` packs; the archive is deleted in between), about 7.6 GB for a 3 GB archive;
+the cell checks it. Time: not measured; about 1 h is expected (an estimate).
+
+```bash
+%%bash
+set -o pipefail
+SAVE_ANYWAY=no    # yes: if the layout differs, still save the raw release (so it is not downloaded again)
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+OUT=/kaggle/working/rcx2a; TMP=/kaggle/temp; RAW=$TMP/polypgen-raw; LINKS=$TMP/polypgen-links
+rm -rf "$OUT" "$RAW" "$LINKS" /kaggle/working/results_RCX2A.zip; mkdir -p "$OUT" "$TMP"
+hide() { sed -uE "s#[^ '\"/*]+\.(jpe?g|png|tiff?|bmp|txt)#<file>#gI"; }   # no file name in the output or the zip
+run() { "$@" 2>&1 | hide | tee -a "$OUT/log.txt"; }
+finish() {        # always leaves results_RCX2A.zip (counts only)
+  cp results/data/polypgen_describe.csv results/data/polypgen_overlap.csv "$OUT/" 2>/dev/null
+  git log -1 --format=%H > "$OUT/commit.txt"
+  python -c "import shutil; shutil.make_archive('/kaggle/working/results_RCX2A', 'zip', '/kaggle/working', 'rcx2a')"
+  echo "exit $1"; ls -l /kaggle/working/results_RCX2A.zip; exit $1
+}
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six
+pip install -q --target "$TMP/synapse_pkgs" "synapseclient==4.15.0" \
+  || { echo "STOP: synapseclient was not installed"; finish 1; }  # its own folder: no other package changes
+DATA=$(python scripts/find_inputs.py data) || finish 1
+python -c "from medcompress.utils.kaggle_dataset import load_credentials as c; c()" 2>/dev/null \
+  || { echo "STOP: the Secrets KAGGLE_USERNAME and KAGGLE_KEY are not attached"; finish 1; }
+# 1-3: login, access, disk, download, counts
+run env PYTHONPATH="$TMP/synapse_pkgs" python scripts/polypgen_download.py --out "$RAW" \
+  --summary "$OUT/release.json" || finish 5
+# 4: the layout against the loader's rules
+run python scripts/polypgen.py layout --root "$RAW" --link-images "$LINKS"; LAYOUT=$?
+[ "$LAYOUT" = 0 ] || [ "$SAVE_ANYWAY" = yes ] || finish 6
+CODE=$LAYOUT
+if [ "$LAYOUT" = 0 ]; then   # 5: the counts, and the dHash overlap on the images alone
+  run python scripts/polypgen.py describe --root "$RAW" || CODE=1
+  run python scripts/prepare_data.py overlap --data-root "$DATA" --images "$LINKS" --name polypgen \
+    --dedup-threshold 4 || CODE=1
+fi
+# 6: the raw release as one private dataset
+run env MEDCOMPRESS_SHARE_WITH=soheiljafarifard,alexbd79 \
+  python scripts/save_dataset.py --name polypgen-raw --src "$RAW" || CODE=1
+finish $CODE
+```
+
+Send `results_RCX2A.zip` and the printed output. The zip holds `log.txt`, `release.json` (the
+archive's id, version, size and MD5; files per top-level folder), `commit.txt` and the two count
+files. Exit codes: 5 access, disk or download; 6 the layout differs (the list says how); 1
+another step.
+
+## 3c. The cells after it, in order
+
+| # | What | Account | Inputs | Time (estimates) | Starts when |
+|---|---|---|---|---|---|
+| 1 | The held-out filter (`overlap`) and the **freeze** (cell below) | Amir, CPU | `medcompress-data`, `polypgen-raw` | about 1 to 2 h: DINOv2 embeddings of 4,513 training and about 8,000 PolypGen images on a CPU (RC-D1-embed planned 20 to 50 min for 6,449 images on a CPU, never tested) | the research lead has read `results_RCX2A.zip` and section 6 |
+| - | **Stop.** The number of small polyps in the frozen set is reported (a count), and the team decides whether the external test is worth about 45 GPU h | - | - | - | - |
+| 2 | The fp16 vision scan, student then teacher, and the drop list (cell below) | Amir, one T4 | `medcompress-data`, `polypgen-raw`, `polypgen-external-set` | under 1 h (the internal scan's time was not recorded) | the freeze's three files are committed |
+| 3 | RC-X2S | - | - | - | blocked; no cell yet |
+
+**Cell 1: the filter and the freeze** (Internet on; the Kaggle Secrets attached).
+
+```bash
+%%bash
+set -o pipefail
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six
+OUT=/kaggle/working/rcx2_freeze; SET=/kaggle/temp/polypgen-external-set
+rm -rf "$OUT" "$SET"; mkdir -p "$OUT" "$SET"
+DATA=$(python scripts/find_inputs.py data) || exit 1
+RAW=$(find /kaggle/input -type d -name polypgen-raw | awk '{print length($0), $0}' | sort -n | tail -1 | cut -d' ' -f2-)
+[ -n "$RAW" ] || { echo "STOP: polypgen-raw is not attached"; exit 1; }   # the innermost folder of that name
+python scripts/polypgen.py layout --root "$RAW" | tail -1 | grep "LAYOUT OK" || { echo "STOP: the layout differs"; exit 6; }
+python scripts/polypgen.py overlap --root "$RAW" --data-root "$DATA" --private-dir "$SET" || exit 1
+python scripts/polypgen.py freeze --root "$RAW" --private-dir "$SET" || exit 1
+cp results/data/polypgen_heldout_filter.csv results/data/polypgen_external.csv results/data/polypgen_external.json "$OUT/"
+python -c "import shutil; shutil.make_archive('/kaggle/working/results_RCX2_freeze', 'zip', '/kaggle/working', 'rcx2_freeze')"
+MEDCOMPRESS_SHARE_WITH=soheiljafarifard,alexbd79 python scripts/save_dataset.py --name polypgen-external-set --src "$SET"
+grep -E "polypgen_external:(images|positives|negatives|small_positives|clusters)," "$OUT/polypgen_external.csv"
+echo "STOP HERE: send results_RCX2_freeze.zip; no scoring cell runs before the team's decision"
+```
+
+**Cell 2: the vision scan** (one T4; Internet on; after cell 1's files are committed).
+
+```bash
+%%bash
+set -o pipefail
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+OUT=/kaggle/working/rcx2_scan; rm -rf "$OUT"; mkdir -p "$OUT"
+RAW=$(find /kaggle/input -type d -name polypgen-raw | awk '{print length($0), $0}' | sort -n | tail -1 | cut -d' ' -f2-)
+SET=$(dirname "$(find /kaggle/input -name external_test.csv | head -1)")
+[ -n "$RAW" ] && [ -f "$SET/external_test.csv" ] || { echo "STOP: polypgen-raw or polypgen-external-set is not attached"; exit 1; }
+export CUDA_VISIBLE_DEVICES=0 HF_HOME=/kaggle/temp/hf
+for M in student teacher; do
+  python scripts/scan_vision_finite.py --model $M --external "$SET" --external-images "$RAW" --out "$OUT" || exit 1
+done
+python scripts/make_drop_list.py "$OUT/vision_scan_student.csv" "$OUT/vision_scan_teacher.csv" --external || exit 1
+cp results/data/nonfinite_drop_external.csv "$OUT/"
+python -c "import shutil; shutil.make_archive('/kaggle/working/results_RCX2_scan', 'zip', '/kaggle/working', 'rcx2_scan')"
+```
+
+Its zip holds hashed ids only.
+
+**Not tested here:** a logged-in download (the client's calls were tried without an account up to
+the access check, on public metadata), the real folder names, and every time and disk figure.
 
 ## 4. What to paste back and commit
 

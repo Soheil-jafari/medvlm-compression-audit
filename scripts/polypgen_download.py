@@ -1,0 +1,254 @@
+#!/usr/bin/env python
+"""Download PolypGen's release from Synapse with the person's own access (RC-X2 part A, CPU).
+
+1. Logs in with a Synapse personal access token (View and Download scopes) read from the Kaggle
+   Secret ``SYNAPSE_AUTH_TOKEN`` into this process only; it is never printed or written.
+2. Lists the project's archives. The project holds two releases (v2 and v3, read from its public
+   metadata on 2026-12-17), so only ``--file`` is downloaded: syncing the project would fetch
+   every image twice.
+3. Stops, naming the page to open, if the account may not download the file (the conditions of use
+   are accepted on the web page, not here).
+4. Stops if the disk does not hold the archive and then the extracted files twice (the release and
+   ``save_dataset.py``'s staging copy).
+5. Downloads with ``synapseutils.syncFromSynapse``, checks size and MD5, extracts, deletes the
+   archive, and prints the files per top-level folder and the total bytes. No file name inside
+   the release is printed.
+
+Writes ``--summary`` (JSON: the archive's id, version, size and MD5, and the counts).
+
+Example (Kaggle CPU notebook, Internet on, the Secret attached):
+    pip install -q synapseclient==4.15.0
+    python scripts/polypgen_download.py --out /kaggle/temp/polypgen-raw \\
+        --summary /kaggle/working/rcx2a/release.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import sys
+import zipfile
+from collections import Counter
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+PROJECT = "syn26376615"
+"""PolypGen's project on Synapse (https://doi.org/10.7303/syn26376615)."""
+RELEASE = "syn45200214"
+"""``PolypGen2021_MultiCenterData_v3.zip`` (2022-11-16), the later of the project's two archives."""
+TOKEN = "SYNAPSE_AUTH_TOKEN"
+DISK_FACTOR = 2.2
+"""Free space over the archive's size before the download. The peak is the extracted files and
+their staging copy (the archive is deleted between the two); images hardly compress, so each is
+about the archive's size."""
+SPARE = 1 << 30
+JUNK = ("__MACOSX", ".DS_Store", "Thumbs.db")
+ARCHIVES = (".zip", ".tar", ".gz", ".7z", ".rar")
+
+
+class Stop(RuntimeError):
+    """A reason to stop; the message says what to do."""
+
+
+def gb(size: float) -> str:
+    return f"{size / 1e9:.2f} GB"
+
+
+def read_token() -> str:
+    value = os.environ.get(TOKEN)
+    if not value:
+        try:
+            from kaggle_secrets import UserSecretsClient  # type: ignore[import-not-found]
+
+            value = UserSecretsClient().get_secret(TOKEN)
+        except Exception:  # not on Kaggle, or the secret is missing or not attached
+            value = None
+    if not value:
+        raise Stop(f"no {TOKEN}: add the Kaggle Secret and attach it to this notebook "
+                   "(Add-ons -> Secrets)")  # fmt: skip
+    return value.strip()
+
+
+def login(cache: Path) -> Any:
+    from synapseclient import Synapse
+
+    token = read_token()
+    syn = Synapse(silent=True, skip_checks=True, cache_root_dir=str(cache))
+    try:
+        syn.login(authToken=token, silent=True)
+    except Exception as exc:  # the client's message could repeat what it was given: not shown
+        raise Stop(
+            f"the Synapse login failed ({type(exc).__name__}): make a new personal access "
+            f"token with the View and Download scopes and store it as {TOKEN}"
+        ) from None
+    return syn
+
+
+def page(entity: str) -> str:
+    return f"https://www.synapse.org/Synapse:{entity}"
+
+
+def denied(project: str, file_id: str, why: str) -> Stop:
+    return Stop(
+        f"this Synapse account may not download {file_id} ({why}). Sign in on "
+        f"{page(project)} and on {page(file_id)}, accept the conditions of use if the "
+        "page asks, check that the token has the Download scope, then run this again"
+    )
+
+
+def find_release(syn: Any, project: str, file_id: str) -> None:
+    children = list(syn.getChildren(project, includeTypes=["file", "folder"]))
+    print(f"{project} holds {len(children)} entries:")
+    for child in children:
+        print(f"  {child['id']}  {child['name']}")
+    if file_id not in {child["id"] for child in children}:
+        raise Stop(f"{file_id} is not in {project} any more: send this list to the research lead")
+
+
+def check_access(syn: Any, project: str, file_id: str) -> None:
+    body = json.dumps({"objectId": file_id, "restrictableObjectType": "ENTITY"})
+    info = syn.restPOST("/restrictionInformation", body)
+    permissions = info.get("userEntityPermissions") or syn.restGET(f"/entity/{file_id}/permissions")
+    print(f"access: level {info.get('restrictionLevel')}, conditions not yet accepted: "
+          f"{info.get('hasUnmetAccessRequirement')}, may download: "
+          f"{permissions.get('canDownload')}")  # fmt: skip
+    if info.get("hasUnmetAccessRequirement"):
+        raise denied(project, file_id, "its conditions of use are not accepted yet")
+    if not permissions.get("canDownload"):
+        raise denied(project, file_id, "no download permission")
+
+
+def release_facts(syn: Any, file_id: str) -> dict[str, Any]:
+    entity = syn.get(file_id, downloadFile=False)
+    handle = entity.get("_file_handle") or {}
+    size = handle.get("contentSize")
+    if not size:
+        raise Stop(f"Synapse did not give the size of {file_id}: the disk cannot be checked")
+    return {"id": file_id, "name": entity.get("name"), "version": entity.get("versionNumber"),
+            "bytes": int(size), "md5": handle.get("contentMd5")}  # fmt: skip
+
+
+def check_disk(folder: Path, size: int, free: int | None = None) -> None:
+    free = shutil.disk_usage(folder).free if free is None else free
+    need = int(DISK_FACTOR * size) + SPARE
+    print(f"disk: {gb(free)} free in {folder}; the archive is {gb(size)}; needed {gb(need)}")
+    if free < need:
+        raise Stop(f"not enough disk in {folder}: {gb(free)} free, {gb(need)} needed")
+
+
+def download(syn: Any, project: str, facts: dict[str, Any], folder: Path) -> Path:
+    import synapseutils
+
+    try:
+        got = synapseutils.syncFromSynapse(syn, facts["id"], path=str(folder), manifest="suppress")
+    except Exception as exc:
+        code = getattr(getattr(exc, "response", None), "status_code", None)
+        if code in (401, 403) or "403" in str(exc) or "Unmet" in type(exc).__name__:
+            raise denied(project, facts["id"], f"{type(exc).__name__} at the download") from None
+        raise
+    paths = [Path(e.path) for e in got if getattr(e, "path", None)]
+    if len(paths) != 1 or not paths[0].is_file():
+        raise Stop(f"the download gave {len(paths)} files, expected the one archive")
+    archive = paths[0]
+    if archive.stat().st_size != facts["bytes"]:
+        raise Stop(f"the archive has {archive.stat().st_size} bytes, Synapse says {facts['bytes']}")
+    if facts["md5"]:
+        digest = hashlib.md5(usedforsecurity=False)
+        with archive.open("rb") as handle:
+            for block in iter(lambda: handle.read(1 << 22), b""):
+                digest.update(block)
+        if digest.hexdigest() != facts["md5"]:
+            raise Stop("the archive's MD5 differs from Synapse's")
+    print(f"downloaded {facts['name']} ({gb(facts['bytes'])}); size"
+          f"{' and MD5' if facts['md5'] else ''} match Synapse's")  # fmt: skip
+    return archive
+
+
+def extract(archive: Path, out: Path, free: int | None = None) -> dict[str, Any]:
+    """The archive's files in ``out`` (an operating system's own files left out), then the archive
+    deleted; returns the counts."""
+    if out.exists() and any(out.iterdir()):
+        raise Stop(f"{out} is not empty")
+    out.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(archive) as bundle:
+        members = [m for m in bundle.infolist() if not m.is_dir()]
+        kept = [m for m in members
+                if not any(part in JUNK or part.startswith("._")
+                           for part in PurePosixPath(m.filename).parts)]  # fmt: skip
+        size = sum(m.file_size for m in kept)
+        free = shutil.disk_usage(out).free if free is None else free
+        after = free - size + archive.stat().st_size  # once the archive is deleted
+        if free < size + SPARE // 4 or after < 1.05 * size + SPARE // 4:
+            raise Stop(f"not enough disk: {gb(size)} once extracted, and the same again to save it "
+                       f"as a dataset; {gb(free)} free now")  # fmt: skip
+        if any(m.flag_bits & 1 for m in kept):
+            raise Stop("the archive is encrypted")
+        nested = sum(m.filename.lower().endswith(ARCHIVES) for m in kept)
+        if nested:
+            raise Stop(f"the archive holds {nested} further archives: tell the agent (they would "
+                       "need a second extraction)")  # fmt: skip
+        for member in kept:
+            bundle.extract(member, out)
+    archive.unlink()
+    files = [p for p in out.rglob("*") if p.is_file()]
+    if len(files) != len(kept):
+        raise Stop(f"{len(files)} files extracted, the archive lists {len(kept)}")
+    return {"files": len(files), "bytes": sum(p.stat().st_size for p in files),
+            "system_files_left_out": len(members) - len(kept), **top_level(out, files)}  # fmt: skip
+
+
+def top_level(out: Path, files: list[Path]) -> dict[str, Any]:
+    """Files per top-level folder; below a single wrapping folder, one level further down."""
+    depth, wrapper = 0, []
+    while True:
+        names = {p.relative_to(out).parts[depth] if len(p.relative_to(out).parts) > depth + 1
+                 else "(files)" for p in files}  # fmt: skip
+        if len(names) != 1 or names == {"(files)"}:
+            break
+        wrapper.append(names.pop())
+        depth += 1
+    counts = Counter(p.relative_to(out).parts[depth] if len(p.relative_to(out).parts) > depth + 1
+                     else "(files)" for p in files)  # fmt: skip
+    return {"inside": "/".join(wrapper), "files_per_top_folder": dict(sorted(counts.items()))}
+
+
+def main(argv: list[str] | None = None, syn: Any = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--project", default=PROJECT)
+    parser.add_argument("--file", default=RELEASE, help="the archive to download (a Synapse id)")
+    parser.add_argument("--out", type=Path, required=True, help="the extracted release")
+    parser.add_argument("--summary", type=Path, required=True)
+    args = parser.parse_args(argv)
+    work = args.out.parent / "polypgen_download"
+    work.mkdir(parents=True, exist_ok=True)
+    try:
+        syn = syn or login(work / "cache")
+        find_release(syn, args.project, args.file)
+        check_access(syn, args.project, args.file)
+        facts = release_facts(syn, args.file)
+        print(f"release: {facts['name']}, version {facts['version']}, {gb(facts['bytes'])}")
+        check_disk(work, facts["bytes"])
+        archive = download(syn, args.project, facts, work)
+        counts = extract(archive, args.out)
+    except Stop as exc:
+        print(f"STOP: {exc}", file=sys.stderr)
+        return 5
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"{counts['files']} files, {gb(counts['bytes'])}; below "
+          f"{counts['inside'] or 'the top level'}:")  # fmt: skip
+    for folder, count in counts["files_per_top_folder"].items():
+        print(f"  {folder}: {count} files")
+    args.summary.parent.mkdir(parents=True, exist_ok=True)
+    args.summary.write_text(json.dumps({"project": args.project, "archive": facts, **counts},
+                                       indent=2) + "\n", encoding="utf-8")  # fmt: skip
+    print("DOWNLOAD OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

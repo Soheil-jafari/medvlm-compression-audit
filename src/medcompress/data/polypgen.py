@@ -125,6 +125,97 @@ def scan(root: Path | str) -> list[PolypGenItem]:
     return items
 
 
+CENTRES: tuple[str, ...] = tuple(f"C{k}" for k in range(1, 7))
+"""PolypGen's six centres (Ali et al., Sci Data 2023)."""
+_OVERLAY = re.compile(r"box|overlay", re.IGNORECASE)
+
+
+def folder_patterns(root: Path | str) -> Counter[tuple[str, str]]:
+    """``{(folder with its digits as #, file suffix): files}`` under ``root``: the release's
+    structure without a file name or a running number."""
+    root = Path(root)
+    found: Counter[tuple[str, str]] = Counter()
+    for path in root.rglob("*"):
+        if path.is_file():
+            folder = path.relative_to(root).parent.as_posix()
+            found[(re.sub(r"\d+", "#", folder), path.suffix.lower() or "(none)")] += 1
+    return found
+
+
+def _sequence_folder(relative: str) -> str:
+    """The path down to the part :func:`sequence_of` read (one video's folder)."""
+    parts = Path(relative).parts
+    for k, part in enumerate(parts[:-1]):
+        if _SEQUENCE.match(part):
+            return "/".join(parts[: k + 1])
+    return relative
+
+
+def layout_problems(root: Path | str, items: Sequence[PolypGenItem]) -> list[str]:
+    """Where a release differs from what this module's rules read correctly (counts only); empty:
+    it fits. A file that is read wrongly gives no error by itself, so every case that would
+    change the external set silently is looked for."""
+    if not items:
+        return ["no image found"]
+    root, out = Path(root), []
+    unknown = [i for i in items if not i.centre]
+    if unknown:
+        in_sequence = sum(i.sequence is not None for i in unknown)
+        out.append(
+            f"{len(unknown)} images have no centre (C<k>) in their path, {in_sequence} of "
+            "them in a sequence folder: the analysis without C4 cannot leave them out"
+        )
+    seen = {i.centre for i in items if i.centre}
+    if seen != set(CENTRES):
+        out.append(f"centres found: {', '.join(sorted(seen)) or 'none'}; expected C1 to C6")
+    folders: dict[str, set[str]] = {}
+    for item in items:
+        if item.sequence is not None:
+            folders.setdefault(item.cluster, set()).add(_sequence_folder(item.image))
+    merged = sum(len(f) > 1 for f in folders.values())
+    if merged:
+        out.append(
+            f"{merged} clusters join the frames of more than one sequence folder (for "
+            "example seq1 and seq1_neg): the bootstrap would draw them as one video"
+        )
+    overlays = sum(any(_OVERLAY.search(p) for p in Path(i.image).parts[:-1]) for i in items)
+    if overlays:
+        out.append(f"{overlays} images lie in a folder named like drawn boxes or overlays: they "
+                   "would be read as further images")  # fmt: skip
+    unlabelled = sum(not i.labelled for i in items)
+    if unlabelled:
+        out.append(f"{unlabelled} images have neither a mask nor a negative* folder")
+    if not any(i.negative_folder for i in items):
+        out.append("no folder named negative*: no frame would count as a negative by its folder")
+    both = sum(i.negative_folder and i.mask is not None for i in items)
+    if both:
+        out.append(f"{both} images under a negative* folder have a mask file")
+    masks = sum(
+        p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES
+        and any("mask" in part.lower() for part in p.relative_to(root).parts)
+        for p in root.rglob("*")
+    )  # fmt: skip
+    used = len({i.mask for i in items if i.mask})
+    if masks != used:
+        out.append(f"{masks} mask files, {used} of them matched to an image")
+    return out
+
+
+def link_images(root: Path | str, items: Sequence[PolypGenItem], folder: Path | str) -> int:
+    """Links to the images alone (no masks, hashed names) in ``folder``: the dHash overlap count
+    reads every image file it is given, so the release's root would count its masks as images."""
+    root, folder = Path(root).resolve(), Path(folder)
+    folder.mkdir(parents=True, exist_ok=False)
+    for item in items:
+        source = root / item.image
+        target = folder / f"{sample_id_of(item.image)}{source.suffix.lower()}"
+        try:
+            target.symlink_to(source)
+        except OSError:  # no symlink right (Windows): a hard link
+            target.hardlink_to(source)
+    return len(items)
+
+
 def polyp_area(root: Path | str, item: PolypGenItem) -> float:
     """The polyp pixels over all pixels of the item's mask (0 for a negative frame)."""
     from medcompress.data.masks import lesion_area_fraction, load_mask
