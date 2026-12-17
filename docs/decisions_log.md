@@ -1729,3 +1729,11 @@ must be logged here.
   Section 5's "final loss finite" check of RC-E4 is therefore for the research lead to read.
 - **2026-12-17 (agent; no pre-registered setting changed).** The benchmark flag (peak above target x
   1.03) is kept per run, not per arm and budget: round 2's E7 B2 seed 1 had marked E7's seed-0 rows.
+- **2026-12-18 (Soheil and Amir; amendment, pre-registration section 10; recorded 2026-12-17).**
+  PolypGen's sequences, decided before any of its files was downloaded. The authors'
+  sequence-to-centre map is used if they give one, with its source. Otherwise every image counts
+  overall; anything per centre uses only images whose centre the release states; images of unknown
+  centre are a stratum of their own in the subset's draw and are left out of the analysis without C4.
+  Figure 7's colours are not used and no sequence is dropped. Each sequence folder is its own cluster;
+  `seqN` and `seqN_neg` are merged only if the authors say they are one video (this replaces the note
+  of 2026-12-17).

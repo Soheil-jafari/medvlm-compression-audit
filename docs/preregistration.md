@@ -795,6 +795,43 @@ weight changes, and the internal tests are untouched.
 
 `docs/decisions/polypgen_part_b_2026-12-13.md`, section 7.
 
+### Amendment of 2026-12-18 (Soheil and Amir; recorded 2026-12-17 at the research lead's request): the centres and the clusters of PolypGen's sequences
+
+Decided before any PolypGen file was downloaded and before the external set is frozen. No
+test-split number was read before it. It concerns the external test only; no metric, threshold or
+weight changes, and the internal tests are untouched.
+
+**Why.** The design uses a centre for every image: the per-centre counts, the analysis without C4
+(Oslo) and the strata of the image-reliance subset (amendment of 2026-12-14). By the release's own
+folder tree (its Synapse page, read 2026-12-17) the single frames lie in one folder per centre, but
+the 46 video sequences (23 with polyps, 23 without) are numbered only.
+
+1. **If the authors give a sequence-to-centre map,** it is used, and its source is recorded.
+2. **If they do not, or if there is no answer when the freeze is due:**
+   - every image counts in the overall external analysis;
+   - anything per centre (the per-centre counts, the analysis without C4, the centre part of the
+     subset's strata) uses only images whose centre the release itself states: the single frames,
+     and any sequence whose centre the release gives;
+   - images of unknown centre form their own stratum, "centre unknown", in the subset's draw;
+   - they are left out of the analysis without C4, because they might be from C4.
+3. **Not used: the colours of the paper's Figure 7** (arXiv 2106.04463v3). They show 11 of the 23
+   positive sequences, and they contradict the paper's counts (`seq11` has C3's colour; by the
+   counts C3 has single frames only). **Not done: dropping the sequences.** Every negative image
+   would go with them.
+4. **Clusters.** Each sequence folder is its own bootstrap cluster. `seqN` and `seqN_neg` are two
+   clusters unless the authors say they are the same video. A single frame stays its own cluster.
+   This replaces the key `<centre>:<sequence>` of the external comparisons.
+5. **Cost of item 2.** By the paper all 4,275 negative frames are sequence frames, so per-centre
+   results have negatives only where a negative sequence's centre is known. Per-centre specificity
+   may therefore not exist.
+
+Agent's readings, recorded with the entry: (a) a sequence that the authors' map does not name is
+treated as in item 2; (b) item 5 holds for every measure that needs both labels (the balanced
+accuracy, the AUROC), and for the analysis without C4: with no map it may hold positive images only;
+(c) the single frames have a centre in the release's own folder tree, so a single frame without one
+is a difference of the layout, and stops the check. Options and costs as they were weighed:
+`docs/runs/RC-X2_external_test_other_centre.md`, section 3b.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result
