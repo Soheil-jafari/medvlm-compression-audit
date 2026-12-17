@@ -130,9 +130,13 @@ loader (`src/medcompress/data/polypgen.py`) assumes:
 
 The first two rows probably differ. The loader is changed only once the real names are known
 (no guess); if the sequences have no centre in the release, the research lead decides how the
-analysis without C4 treats them. **To ask Amir in step 3:** the folder names down to the folders
-that hold images, for one centre, one positive and one negative sequence, and whether anything in
-the release gives each sequence's centre.
+analysis without C4 treats them. **For Amir in step 3:** Synapse shows
+the two archives, not the folders inside them, so without a download he can report only what the
+project's pages say; the question there is whether anything gives each sequence's centre. The real
+names come from this cell's own list (folder patterns and counts, no file name). So its first run
+may well stop with exit 6, and with `SAVE_ANYWAY=no` the release is then downloaded again later;
+`yes` saves the raw release in that case (still exit 6, nothing read further). The research lead
+chooses.
 
 **Settings.** Amir's account, CPU, Internet on, input `medcompress-data` only, Secrets attached:
 `SYNAPSE_AUTH_TOKEN` (View and Download scopes), `KAGGLE_USERNAME`, `KAGGLE_KEY`. **First** sign in
@@ -280,7 +284,8 @@ python -c "import shutil; shutil.make_archive('/kaggle/working/results_RCX2_scan
 
 Its zip holds hashed ids only.
 
-**Not tested here:** a logged-in download (the client's calls were tried without an account up to
+**Tested here:** the download cell from start to end on a synthetic release and synthetic shared
+data, with a fake Synapse client and a fake save. **Not tested here:** a logged-in download (the client's calls were tried without an account up to
 the access check, on public metadata), the real folder names, and every time and disk figure.
 
 ## 4. What to paste back and commit
