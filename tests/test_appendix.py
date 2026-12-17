@@ -236,8 +236,10 @@ def test_the_appendix_run_tables_carry_the_benchmark_dagger() -> None:
                      ("removed_params_in_protected_layers", 0),
                      ("parameters_before", 3.75e9), ("parameters_after", 2.6e9))
     ])  # fmt: skip
-    flagged = {("E5:activation", "B3")}
+    flagged = {("E5:activation", "B3", 0)}
     for table in (updates_table(rows, flagged), protected_layers_table(rows, flagged)):
         assert f"E5:activation @B3 seed 0{BENCHMARK_FLAG} &" in table
         assert "E7 @B3 seed 0 &" in table and f"E7 @B3 seed 0{BENCHMARK_FLAG}" not in table
     assert BENCHMARK_FLAG not in updates_table(rows)  # nothing flagged, no dagger
+    other_seed = {("E5:activation", "B3", 1)}  # the dagger belongs to the run (2026-12-17)
+    assert BENCHMARK_FLAG not in updates_table(rows, other_seed)

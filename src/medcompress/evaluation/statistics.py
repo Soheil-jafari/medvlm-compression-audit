@@ -338,7 +338,11 @@ def aggregate_results(
     figures = Path(figures_dir or root / "paper" / "figures")
     from medcompress.evaluation.report import benchmark_excesses
 
-    flagged = {(e, b) for e, b, _seed, _x in benchmark_excesses(everything)}  # 2026-11-28
+    # the dagger marks the run it was measured on (2026-11-28): a row at seed 0 carries seed 0's
+    # only (2026-12-17: round 2's seed 1 of E7 at B2 had marked seed 0's rows too)
+    flagged_runs = {(e, b, seed) for e, b, seed, _x in benchmark_excesses(everything)}
+    seed0_only = futility_stopped(Path(results_root))
+    flagged = {(e, b) for e, b, seed in flagged_runs if seed == 0 or not seed0_only}
     written += write_tables(rows, summary, tables, flagged)
     from medcompress.evaluation.report import write_budget_match
 
@@ -350,7 +354,7 @@ def aggregate_results(
     primary = primary_rows(summary)  # without the sensitivity analyses (strict, unfiltered)
     written += write_figures(primary, figures, headline=headline)
     # compute used and the student checks are bookkeeping of every run, tied to no split
-    written += write_appendix(everything, primary, tables, figures, flagged)
+    written += write_appendix(everything, primary, tables, figures, flagged_runs)
     written.append(
         write_verdicts(
             primary,

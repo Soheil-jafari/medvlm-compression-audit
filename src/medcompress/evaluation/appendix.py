@@ -160,17 +160,17 @@ UPDATE_METRICS: tuple[tuple[str, str, str, str], ...] = (
 
 
 def _run_cell(experiment: object, budget: str, seed: object,
-              flagged: Collection[tuple[str, str]]) -> str:  # fmt: skip
+              flagged: Collection[tuple[str, str, int]]) -> str:  # fmt: skip
     """``<run> seed <k>``, with the dagger of the note of 2026-11-28 when the run's benchmark
-    peak is above target x 1.03 (``flagged``: ``(experiment, budget)`` pairs)."""
+    peak is above target x 1.03 (``flagged``: ``(experiment, budget, seed)``, the run itself)."""
     from medcompress.evaluation.report import BENCHMARK_FLAG
 
     run = f"{experiment} @{budget}" if budget else str(experiment)
-    mark = BENCHMARK_FLAG if (str(experiment), budget) in flagged else ""
+    mark = BENCHMARK_FLAG if (str(experiment), budget, int(seed)) in flagged else ""
     return latex_escape(f"{run} seed {int(seed)}") + mark  # type: ignore[call-overload]
 
 
-def updates_table(rows: pd.DataFrame, flagged: Collection[tuple[str, str]] = ()) -> str:
+def updates_table(rows: pd.DataFrame, flagged: Collection[tuple[str, str, int]] = ()) -> str:
     """Every training and recovery run: its optimizer updates, the updates the fp16 loss scaler
     skipped (inf / NaN gradients; the first updates while the scale settles) and the steps with
     a non-finite loss (Soheil and Amir, 2026-11-14: reported per arm, the frozen scaler kept)."""
@@ -193,7 +193,9 @@ def updates_table(rows: pd.DataFrame, flagged: Collection[tuple[str, str]] = ())
     return tabular(header, table or [[MISSING] * len(header)])
 
 
-def protected_layers_table(rows: pd.DataFrame, flagged: Collection[tuple[str, str]] = ()) -> str:
+def protected_layers_table(
+    rows: pd.DataFrame, flagged: Collection[tuple[str, str, int]] = ()
+) -> str:
     """Every pruning run: its removed units and how many of them lie inside the protected layers
     (the first two and the last decoder layer, never removed whole; pre-registration section 10,
     clarification of 2026-11-15), with their share of the removed parameters."""
@@ -442,7 +444,7 @@ def write_appendix(
     summary: pd.DataFrame,
     tables_dir: Path,
     figures_dir: Path,
-    flagged: Collection[tuple[str, str]] = (),
+    flagged: Collection[tuple[str, str, int]] = (),
 ) -> list[Path]:
     """Write the appendix tables and figures; ``rows`` are all committed rows, ``summary``
     the test-split summary, ``flagged`` the runs whose benchmark peak is above target x 1.03

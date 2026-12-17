@@ -226,6 +226,8 @@ def test_after_the_futility_stop_the_paper_reads_seed_0_and_the_seeds_have_their
 ) -> None:
     """Item 1 of the amendment of 2026-12-13, applied on 2026-12-17: one reference row (seed 0)
     beside the seed-0 arms; the 3-seed rows only in ``appendix_seeds.tex``."""
+    from medcompress.evaluation.report import BENCHMARK_FLAG
+
     results = tmp_path / "results"
 
     def row(experiment: str, metric: str, value: float, seed: int = 0, **ci: float) -> dict:
@@ -237,6 +239,12 @@ def test_after_the_futility_stop_the_paper_reads_seed_0_and_the_seeds_have_their
             [row("E2", "op_small_finding_recall", value, seed)],
             results / "E2" / "nobudget" / f"seed{seed}" / "metrics_test.csv",
         )
+    for seed, peak in ((0, 1.02), (1, 1.04)):  # only seed 1's benchmark is above target x 1.03
+        append_results(
+            [row("E7", m, v, seed) | {"budget": "B2"}
+             for m, v in (("budget_target", 1.0), ("peak_memory_bytes", peak))],
+            results / "E7" / "B2" / f"seed{seed}" / "efficiency.csv",
+        )  # fmt: skip
     stop = results / "seed_plan" / "comparator_B2.json"
     stop.parent.mkdir()
 
@@ -252,6 +260,8 @@ def test_after_the_futility_stop_the_paper_reads_seed_0_and_the_seeds_have_their
     assert "0.780 $\\pm$" in before["main.tex"]  # the confirmatory plan: 3-seed means
     assert "ref & E2 & 1 (expl.) & -- & -- & 0.700 & --" in after["main.tex"]
     assert "{0.700}" in after["numbers.tex"] and "0.780" not in after["numbers.tex"]
+    assert f"E7{BENCHMARK_FLAG}" in before["main.tex"]
+    assert BENCHMARK_FLAG not in after["main.tex"]  # seed 1's dagger is not seed 0's
     assert after["all_rows.csv"] == before["all_rows.csv"]  # the summary files keep every seed
     assert after["by_arm.csv"] == before["by_arm.csv"]
     assert "E2 & -- & -- & -- & --" in after["appendix_seeds.tex"]  # until stage 09 wrote them
