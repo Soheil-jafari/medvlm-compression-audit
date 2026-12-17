@@ -1737,3 +1737,29 @@ must be logged here.
   Figure 7's colours are not used and no sequence is dropped. Each sequence folder is its own cluster;
   `seqN` and `seqN_neg` are merged only if the authors say they are one video (this replaces the note
   of 2026-12-17).
+- **2026-12-18 (research lead).** PolypGen: no download on Kaggle, not even into `/kaggle/temp`, until
+  the release's authors answer (Amir writes to the lead contact; the date goes in RC-X2, section 6, not
+  the text). If they say no to any Kaggle use, a rented GPU (about 45 GPU h) or PolypGen dropped as a
+  stated limitation: Soheil's and Amir's choice then; both written in RC-X2, section 3d.
+- **2026-12-18 (agent; follows the amendment of the same date, no pre-registered setting changed).**
+  The loader: a sequence folder is a cluster (no centre in its key); images of unknown centre are
+  `unknown`, a recorded state and not a stop (`layout` exits 0, `freeze` writes the branch and the
+  counts into `polypgen_external.json`); the authors' map is read from a JSON file with its source and
+  SHA-256, and stops the check if it names a missing sequence or contradicts a path; a single frame
+  without a centre, or a sequence folder with two, stops the check (exit 6). The analysis without C4
+  keeps images of a known centre other than C4 only, and records how many were left out and why.
+- **2026-12-18 (research lead).** E7 B2 seed 1's benchmark peak (0.0036 % above target x 1.03) is
+  flagged with the dagger as E7 B1 seed 0's is, under the 0.1 % rule. The 3-seed table now marks an
+  arm one of whose seeds is flagged (E7 at B2). E4's removed non-finite row is accepted as E1's was; the
+  underflow reading goes into the paper's limitations as derived from the counts, not measured. The
+  lower-casing of `MEDCOMPRESS_SHARE_WITH` is accepted.
+- **2026-12-18 (research lead).** RC-X2 section 6: Amir's part-A record committed as sent (formatting
+  only), with three notes: the signed-in Synapse page is not checked yet, so "no access requirement"
+  stays unconfirmed; the archive is 3,419,253,506 bytes (the free-disk rule asks for 8.60 GB); its
+  centre table records the paper, and the archive's own counts replace it after the download. X3d:
+  E7's test run is `stamir/e7-b2` (public), E9's outcomes are in `stamir/rc-e9` version 2 or 1; Amir
+  runs `E7`, then `E9`.
+- **2026-12-18 (agent; no pre-registered setting changed).** F8 (E6) of the FBR follow-up committed
+  unchanged: its own label folder and its rebuild check only; the 29 other files of its zip are the
+  committed blobs byte for byte. F4-F9 are done; notebook A's summary and E7U's rebuild check are still
+  to come.

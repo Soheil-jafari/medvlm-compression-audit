@@ -375,7 +375,9 @@ Every file has the metric names of seed 0's file, none missing and none extra.
   unset)`. RC-C1 runs on his account, so only the others' access is missing.
 - **Budget band:** E7 B2 seed 1's benchmark peak, 6,132,438,176 bytes, is 221,000 bytes (0.0036 %)
   above target x 1.03. Flagged as E7 B1 seed 0's was (`docs/decisions/budget_band_2026-11-28.md`,
-  written for that run; the research lead confirms it holds here). The other three are under it.
+  written for that run). **Confirmed by the research lead (2026-12-18): flagged with the dagger, as E7
+  B1's, under the 0.1 % rule.** The other three are under it. The lower-casing fix below is accepted
+  (same day); account 3's secret was fixed by hand on Kaggle.
 - **Summaries:** regenerated, identical on both pandas versions. The flag above first marked E7's
   seed-0 rows in the main and the ablation table too, because it was kept per arm and budget; it is
   now kept per run. Both tables and `numbers.tex` are then byte-identical to their version before

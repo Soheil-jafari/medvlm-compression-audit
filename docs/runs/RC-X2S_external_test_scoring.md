@@ -18,7 +18,8 @@
 - Purpose: the external co-primary test. Each model gives `metrics_external.csv` (committed)
   and `outcomes_external.npz` (a private hand-off). The comparisons go to
   `results/comparisons_external/` and, without centre C4, `results/comparisons_external_noC4/`
-  (a sensitivity analysis). `VERDICTS.md` then gives each hypothesis per test and the two
+  (a sensitivity analysis; images of unknown centre are left out of it too, and every sequence
+  folder is its own bootstrap cluster: amendment of 2026-12-18). `VERDICTS.md` then gives each hypothesis per test and the two
   combined (`verdicts.combine_tests`: supported only if supported on both).
 - Status: `blocked` (section 2)
 
@@ -34,7 +35,7 @@ Blocked until all of these are committed; the agent sets the status to `ready` t
    digest and size) to commit. Every scoring session checks the attached set against the
    digest and stops on any difference. The freeze also draws the **image-reliance subset**
    (amendment of 2026-12-14): at most 1,000 images, seed 0, stratified by centre and label in
-   proportion; its size and digest are in the same record and checked the same way. The probe
+   proportion, images of unknown centre a stratum of their own (amendment of 2026-12-18); its size and digest are in the same record and checked the same way. The probe
    pass scores every image; the image-reliance passes and the mask audit score the subset only,
    and their results are reported with its size (`reliance_subset_images`).
 3. **The fp16 vision scan of the frozen set** (the second amendment of 2026-11-13), for the

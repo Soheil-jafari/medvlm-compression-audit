@@ -104,3 +104,9 @@ flagged by the same computed set, in the main budget-match table, the ablation t
 takes the flagged set as the main table does) and the appendix tables; far below the 0.1 % rule.
 A4 n32 B2 (P4: 6,131,000,992 and 6,132,164,768), A1 B2 (P1: 6,130,931,872 and 6,130,586,272) and
 E6 B1 (G7: 6,837,343,904 and 6,836,995,232) are inside the band on both measures; no flag.
+
+**Addendum of 2026-12-18 (research lead).** E7 B2 seed 1 (round 2 of the amendment of 2026-12-13):
+benchmark peak 6,132,438,176 bytes, 221,000 bytes (0.0036 %) above target x 1.03 (6,132,217,176);
+flagged with the dagger as E7 B1 (G9) is, far below the 0.1 % rule. Since 2026-12-17 the flag is kept
+per run, so it marks seed 1's rows only, not E7's seed-0 rows. Seed 2 (38,584 bytes under) and E5
+magnitude B2 seeds 1 and 2 are inside the band on both measures; no flag.

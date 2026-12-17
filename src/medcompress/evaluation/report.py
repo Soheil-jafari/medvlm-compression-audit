@@ -277,16 +277,18 @@ SEED_ARMS: tuple[tuple[str, str], ...] = (("E2", ""), ("E7", "B2"), ("E5:magnitu
 """The arms with their own 3-seed rows (amendment of 2026-12-13, item 1)."""
 
 
-def seeds_table(summary: pd.DataFrame) -> str:
+def seeds_table(summary: pd.DataFrame, flagged: Collection[tuple[str, str]] = ()) -> str:
     """The exploratory 3-seed rows of the amendment of 2026-12-13, item 1, apart from the seed-0
     tables: the per-image outcomes averaged over the seeds with their image bootstrap, and the
     seed mean and SD beside them. Read from stage 09's ``<arm>_vs_own_seeds`` rows; an arm
-    without them (its seeds are not all scored and compared yet) shows ``--``."""
+    without them (its seeds are not all scored and compared yet) shows ``--``. ``flagged``: the
+    arms one of whose seeds has the benchmark dagger (E7 B2 seed 1; research lead, 2026-12-18)."""
     look = lookup_summary(summary)
     rows = []
     for arm, budget in SEED_ARMS:
         name = f"{arm}_vs_own_seeds"
         label = latex_escape(f"{arm} @{budget}" if budget else arm)
+        label += BENCHMARK_FLAG if (arm, budget) in flagged else ""
         metrics = [m[len("three_seed:") :] for e, b, m in look
                    if (e, b) == (name, budget) and m.startswith("three_seed:")]  # fmt: skip
         for metric in metrics:
@@ -434,9 +436,11 @@ def write_tables(
     summary: pd.DataFrame,
     tables_dir: Path,
     flagged: Collection[tuple[str, str]] = (),
+    seeds_flagged: Collection[tuple[str, str]] = (),
 ) -> list[Path]:
     """Write every table and ``numbers.tex`` to ``tables_dir``; return the paths. ``flagged``:
-    the arms the main and ablation tables mark (:func:`benchmark_excesses`, note of 2026-11-28)."""
+    the arms the main and ablation tables mark (:func:`benchmark_excesses`, note of 2026-11-28);
+    ``seeds_flagged``: the arms the 3-seed table marks (a flagged run among their seeds)."""
     tables_dir = Path(tables_dir)
     tables_dir.mkdir(parents=True, exist_ok=True)
     written = []
@@ -444,7 +448,12 @@ def write_tables(
     for name, writer in TABLE_WRITERS.items():
         path = tables_dir / name
         marked = writer in (main_table, ablation_table)  # the dagger of 2026-11-28
-        text = writer(primary, flagged) if marked else writer(primary)
+        if marked:
+            text = writer(primary, flagged)
+        elif writer is seeds_table:
+            text = writer(primary, seeds_flagged)
+        else:
+            text = writer(primary)
         path.write_text(text, encoding="utf-8")
         written.append(path)
     setup = tables_dir / "setup_data.tex"

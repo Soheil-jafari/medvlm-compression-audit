@@ -9,8 +9,9 @@
    never synced.
 3. Stops, naming the page to open, if the account may not download the file (the conditions of use
    are accepted on the web page, not here).
-4. Stops if the disk does not hold the archive and then the extracted files twice (the release and
-   ``save_dataset.py``'s staging copy).
+4. Stops if the disk does not hold 2.2 times the archive plus 1 GiB (8.60 GB for v3's 3,419,253,506
+   bytes). The peak is the archive and its extracted files during the extraction; the rule was set
+   for a staging copy that is no longer made (nothing is saved), so the rest is a margin.
 5. Downloads with ``synapseutils.syncFromSynapse``, checks size and MD5, extracts, deletes the
    archive, and prints the files per top-level folder and the total bytes. No file name inside
    the release is printed.
@@ -47,9 +48,9 @@ RELEASE_NAME = "PolypGen2021_MultiCenterData_v3.zip"
 """Its file by Synapse's public metadata (read 2026-12-17: version 1, 2022-11-16)."""
 TOKEN = "SYNAPSE_AUTH_TOKEN"
 DISK_FACTOR = 2.2
-"""Free space over the archive's size before the download. The peak is the extracted files and
-their staging copy (the archive is deleted between the two); images hardly compress, so each is
-about the archive's size."""
+"""Free space over the archive's size before the download. Set when the release was to be saved
+as a dataset (its staging copy); since 2026-12-17 nothing is saved, and the peak is the archive
+and its extracted files together (images hardly compress: about twice the archive)."""
 SPARE = 1 << 30
 JUNK = ("__MACOSX", ".DS_Store", "Thumbs.db")
 ARCHIVES = (".zip", ".tar", ".gz", ".7z", ".rar")
@@ -195,8 +196,8 @@ def extract(archive: Path, out: Path, free: int | None = None) -> dict[str, Any]
         free = shutil.disk_usage(out).free if free is None else free
         after = free - size + archive.stat().st_size  # once the archive is deleted
         if free < size + SPARE // 4 or after < 1.05 * size + SPARE // 4:
-            raise Stop(f"not enough disk: {gb(size)} once extracted, and the same again to save it "
-                       f"as a dataset; {gb(free)} free now")  # fmt: skip
+            raise Stop(f"not enough disk: {gb(size)} once extracted, and a margin of as much; "
+                       f"{gb(free)} free now")  # fmt: skip
         if any(m.flag_bits & 1 for m in kept):
             raise Stop("the archive is encrypted")
         nested = sum(m.filename.lower().endswith(ARCHIVES) for m in kept)

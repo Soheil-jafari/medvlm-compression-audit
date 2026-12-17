@@ -118,8 +118,14 @@ def test_the_digest_ignores_the_order_and_sees_any_change(tmp_path: Path) -> Non
     text = record.read_text(encoding="utf-8")
     assert ".png" not in text and "data_C" not in text  # digest and size only
     subset = {"digest": pg.subset_digest(rows), "images": len(rows)}  # 13 <= 1,000: all
+    centres = {
+        "branch": "no map (item 2)",
+        "map": None,
+        "unknown_centre": {"images": 2, "clusters": 1},
+    }  # seq3_neg (2026-12-18)
     assert json.loads(text) == {
         "digest": digest, "images": len(rows), "positives": 7, "reliance_subset": subset,
+        "centres": centres,
     }  # fmt: skip
 
 
@@ -151,14 +157,12 @@ def test_the_freeze_command_writes_counts_and_the_record_but_keeps_the_set_priva
             "--results-root", str(results)]  # fmt: skip
     assert cli.main(argv) == 5  # overlap's private list first
     (private / "polypgen_removed.json").write_text(json.dumps([rows[0]["image"]]))
-    assert cli.main(argv) == 7 and not results.exists()  # the negative sequence has no centre
-    negative = root / "sequenceData" / "negativeOnly"
-    (negative / "seq3_neg").rename(negative / "seq3_neg_C2")
-    assert cli.main(argv) == 0
+    assert cli.main(argv) == 0  # seq3_neg has no centre: recorded, not a stop (2026-12-18)
     counts = pd.read_csv(results / "data" / "polypgen_external.csv")
     values = dict(zip(counts["metric"], counts["value"], strict=True))
     assert values["polypgen_external:images"] == len(rows) - 1
     assert values["polypgen_external:images:C4"] == 4
+    assert values["polypgen_external:images:unknown"] == 2  # seq3_neg's two frames
     assert values["polypgen_external:removed_by_filter"] == 1
     assert values["polypgen_external:unlabelled_left_out"] == 1
     committed = (results / "data" / "polypgen_external.csv").read_text() + (
@@ -344,9 +348,11 @@ def test_a_sequence_is_drawn_whole_by_the_bootstrap() -> None:
 # ------------------------------------------------------------------ comparisons and verdicts
 
 
-def _external_tree(tmp_path: Path) -> dict:
+def _external_tree(tmp_path: Path, negatives_unknown: bool = False) -> dict:
     """The compare-stage tree of ``test_compare_stage``, its outcomes turned into PolypGen's:
-    polyp only, with clusters (4 images per sequence) and centres (C4 every fourth sequence)."""
+    polyp only, with clusters (4 images per sequence) and centres (C4 every fourth sequence).
+    ``negatives_unknown``: every image without a polyp is of unknown centre, in a sequence of
+    its own (the release by the paper, without the authors' map; amendment of 2026-12-18)."""
     import test_compare_stage as tcs
 
     from medcompress.evaluation import compare_stage as cs
@@ -358,12 +364,18 @@ def _external_tree(tmp_path: Path) -> dict:
         keep = arrays["probe_findings"] == "polyp"
         out = {k: v[keep] for k, v in arrays.items() if k.startswith("probe_")}
         out |= {k: v for k, v in arrays.items() if k.startswith("audit_")}
+        negative = {str(s) for s, t in zip(out["probe_sample_ids"], out["probe_truth"],
+                                           strict=True) if not t}  # fmt: skip
         for prefix in ("probe", "audit"):
-            number = np.array([int(s[1:]) for s in out[f"{prefix}_sample_ids"]])
+            ids = [str(s) for s in out[f"{prefix}_sample_ids"]]
+            number = np.array([int(s[1:]) for s in ids])
             centre = [f"C{n // 4 % 4 + 1}" for n in number]  # 4 images a sequence
-            out[f"{prefix}_clusters"] = np.array(
-                [f"{c}:seq{n // 4}" for c, n in zip(centre, number, strict=True)]
-            )
+            clusters = [f"seq{n // 4}" for n in number]
+            if negatives_unknown:
+                for k, s in enumerate(ids):
+                    if s in negative:
+                        centre[k], clusters[k] = pg.UNKNOWN_CENTRE, f"neg{number[k]}"
+            out[f"{prefix}_clusters"] = np.array(clusters)
             out[f"{prefix}_centres"] = np.array(centre)
         np.savez_compressed(path.with_name(cs.EXTERNAL_OUTCOMES_FILE), **out)
         path.unlink()
@@ -424,6 +436,50 @@ def test_the_external_comparisons_resample_sequences_and_leave_c4_out_in_their_o
     assert not (results / "comparisons").exists()  # the internal folders are untouched
     with pytest.raises(ConfigError, match="one of"):
         cs.run_comparisons(config, external=True, unfiltered=True)
+
+
+def test_without_the_map_the_analysis_without_c4_leaves_unknown_centres_out_and_still_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Amendment of 2026-12-18, item 2: images of unknown centre count overall, are left out
+    without C4; there the set may have no negative, and every row written is still valid."""
+    from medcompress.evaluation import compare_stage as cs
+    from medcompress.evaluation.aggregate import (
+        external_rows,
+        load_results,
+        paper_rows,
+        summarise_over_seeds,
+        validate_results_tree,
+    )
+    from medcompress.evaluation.verdicts import all_verdicts
+
+    config = _external_tree(tmp_path, negatives_unknown=True)
+    _with_e0(config)
+    results = Path(config["paths"]["results_root"])
+    monkeypatch.setattr(cs, "require_external_arms", lambda output_root: [])
+    cs.run_comparisons(config, n_resamples=60, external=True)
+    overall = json.loads((results / cs.EXTERNAL_DIR / cs.CHOICES_FILE).read_text())
+    assert overall["n_images"] == 80  # every image counts overall
+    cs.run_comparisons(config, n_resamples=60, external_no_c4=True)
+    no_c4 = json.loads((results / cs.EXTERNAL_NO_C4_DIR / cs.CHOICES_FILE).read_text())
+    left = no_c4["images_left_out"]
+    assert left["unknown centre"] > 0 and left["C4"] > 0
+    assert no_c4["n_images"] == 80 - left["C4"] - left["unknown centre"]
+    assert no_c4["n_negatives"] == 0  # positives only: the cost the amendment states
+    assert "unknown centre" in no_c4["subset"]
+    assert validate_results_tree(results) == []  # no non-finite row anywhere
+    summary = summarise_over_seeds(paper_rows(load_results(results)))
+    assert "external_test_noC4" in set(summary["split"].dropna())
+    all_verdicts(external_rows(summary))  # the verdicts read the overall rows as before
+
+
+def test_the_reliance_subset_gives_unknown_centres_their_own_stratum() -> None:
+    sizes = {("C1", True): 600, ("C2", True): 600, (pg.UNKNOWN_CENTRE, False): 800}
+    rows = _rows(sizes)
+    subset = pg.reliance_subset(rows)
+    unknown = {r["sample_id"] for r in rows if r["centre"] == pg.UNKNOWN_CENTRE}
+    assert len(subset & unknown) == 400  # in proportion: 800 of 2,000
+    assert all(not r["present"] for r in rows if r["sample_id"] in subset & unknown)
 
 
 def test_external_rows_stay_out_of_the_internal_tables_and_get_their_own_verdicts(

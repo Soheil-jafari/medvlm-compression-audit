@@ -246,7 +246,9 @@ checked). E4 starts from the pretrained checkpoint; the attached `e2-seed0-adapt
   E4's are the same updates. Open point for the research lead: each skip halves the loss scale and
   it doubles only after 2,000 clean updates, so 24 skips end at 65,536 x 0.5^24 = 0.004 (E2 seed 0:
   1.0, after 16). Small fp16 gradients can underflow at that scale; whether the last updates were
-  affected is not known from the counts. Derived, not measured.
+  affected is not known from the counts. Derived, not measured. **Research lead, 2026-12-18:** the
+  removed row is accepted, as for E1; the underflow analysis goes into the paper's limitations, as
+  "derived from the counts, not measured"; the section-8 printout is read when it comes.
 - **The update numbers.** `progress.json` of `e4-seed0-s2` lists those up to update 396. The final
   session's state was removed when its model was saved, as the code does, so the numbers after 396
   were never written to a file; the log gives counts every 25 updates. Section 8 prints the first

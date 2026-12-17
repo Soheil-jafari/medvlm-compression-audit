@@ -11,4 +11,8 @@
 % TODO: one model pair and one domain; dataset size and label noise; masks only for
 % some findings; budgets on specific hardware; probe-based criterion depends on the
 % finding list and weights.
+% E4 (research lead, 2026-12-18; docs/runs/RC-E4_qakd.md, section 6): 24 skipped updates left a
+% loss scale of 0.004 (E2 seed 0: 1.0), at which small fp16 gradients underflow; derived from the
+% counts, not measured. PolypGen (amendment of 2026-12-18): images of unknown centre are left out
+% of the analysis without C4, which may then have no negative image.
 \todo{limitations}

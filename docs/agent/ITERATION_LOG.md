@@ -1905,3 +1905,20 @@ Append-only, newest at the bottom. One entry per iteration:
   paper's Figure 7 with its totals; the freeze refuses images without a centre. The Synapse page
   forbids redistribution and names Kaggle, so the save step is gone.
 - RC-E4: which tensors are fp16 in the backward pass, traced on CPU; the cell that saves the model.
+
+## Iteration 126: 2026-12-17 (interactive)
+
+- Amendment of 2026-12-18 (Soheil and Amir, recorded 2026-12-17), committed alone before any code:
+  PolypGen's sequences take the authors' map if given, else count overall only (stratum `unknown`, left
+  out of the analysis without C4); each sequence folder is its own cluster.
+- The loader, the freeze and the comparisons follow it, with a test for each branch (map, no map, a map
+  that does not fit) and a test that the analysis without C4 still writes only valid rows when it holds
+  no negative image.
+- RC-X2: on hold until the authors answer (no Kaggle download at all); the mail's date to fill in; the
+  two options if they say no (section 3d), neither chosen.
+- E7 B2 seed 1 flagged (research lead); the 3-seed table marks it. E4's row and the share fix accepted.
+- RC-X2 section 6: Amir's part-A record committed as sent, with the research lead's three notes (access
+  unconfirmed, 3,419,253,506 bytes against the disk rule, the centre table is the paper's). X3d's owners
+  and notebooks for E7 and E9 recorded.
+- F8 (E6) committed: its label folder and rebuild check; the zip's 29 other files byte-identical to the
+  committed ones. F4-F9 all done.

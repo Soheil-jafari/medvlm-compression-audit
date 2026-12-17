@@ -72,11 +72,12 @@ def test_a_release_that_fits_passes_and_gives_an_images_only_folder(
     assert all(p.name.startswith("pg-") and p.is_file() for p in links.iterdir())
 
 
-def test_the_published_folders_are_read_and_only_the_centres_are_missing(
+def test_the_published_folders_are_read_and_unknown_centres_are_a_recorded_state(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The second copies are counted, not read; seq1 and seq1_neg are a note, not a stop
-    (2026-12-17); a missing centre lets the counts run and stops the freeze."""
+    """The second copies are counted, not read; without the authors' map the sequences are of
+    unknown centre, recorded and not a stop, and seq1 and seq1_neg are two clusters (amendment
+    of 2026-12-18, the branch without a map)."""
     raw = tmp_path / "raw"
     _release(raw, published_names=True)
     (raw / "data_C6" / "dataDetails_EndoCV2021_csv").mkdir()
@@ -86,10 +87,10 @@ def test_the_published_folders_are_read_and_only_the_centres_are_missing(
     links = tmp_path / "links"
     script = _script("polypgen")
     argv = ["layout", "--root", str(raw), "--link-images", str(links)]
-    assert script.main(argv) == script.CENTRES_MISSING == 7
+    assert script.main(argv) == 0
     out = capsys.readouterr().out
     assert len(list(links.iterdir())) == 10  # as many as without the copies
-    assert "note: 2 clusters join the frames of more than one sequence folder" in out
+    assert "clusters join" not in out  # seq1 and seq1_neg: two clusters
     assert "1 files are second copies (drawn boxes)" in out
     assert "2 files are second copies (gathered)" in out
     assert "paths: 0 of 4 sequences tied to one centre" in out
@@ -99,17 +100,109 @@ def test_the_published_folders_are_read_and_only_the_centres_are_missing(
     assert "frames per sequence: seq1 1, seq2 1, seq1_neg 1, seq2_neg 1" in out
     assert "negative sequences by Figure 7's colours (2 of 2 shown)" in out
     assert "C4 2 of 1566" in out
-    assert "CENTRES MISSING: 4 images have no centre (C<k>) in their path, 4 of them in a" in out
-    assert "LAYOUT OK" not in out and "secret" not in out
+    assert "centres: no map" in out
+    assert "CENTRE UNKNOWN (recorded, not a stop): 4 images in 4 sequence folders" in out
+    assert out.rstrip().endswith("LAYOUT OK") and "secret" not in out  # cell 1 reads the last line
     assert script.main(["describe", "--root", str(raw), "--results-root", str(tmp_path)]) == 0
+    described = (tmp_path / "data" / "polypgen_describe.csv").read_text()
+    assert "polypgen:images:unknown,4" in described.replace(".0", "")
+    assert "polypgen:sequences:unknown,4" in described.replace(".0", "")  # seq1, seq1_neg: two
     private = tmp_path / "private"
     private.mkdir()
     (private / "polypgen_removed.json").write_text("[]")
     frozen = ["freeze", "--root", str(raw), "--private-dir", str(private),
               "--results-root", str(tmp_path / "res")]  # fmt: skip
-    assert script.main(frozen) == 7
-    assert "not frozen: 4 images have no centre" in capsys.readouterr().err
-    assert not (tmp_path / "res").exists()
+    assert script.main(frozen) == 0
+    record = json.loads((tmp_path / "res" / pg.FROZEN_RECORD).read_text())
+    assert record["centres"] == {"branch": "no map (item 2)", "map": None,
+                                 "unknown_centre": {"images": 4, "clusters": 4}}  # fmt: skip
+    rows = pg.read_set(private)
+    assert {r["centre"] for r in rows if r["sequence"]} == {pg.UNKNOWN_CENTRE}
+    assert {r["centre"] for r in rows if not r["sequence"]} == set(pg.CENTRES)
+
+
+def _centre_map(path: Path, **fields: object) -> Path:
+    data = {
+        "source": "the authors' answer of 2027-01-05",
+        "centres": {"seq1": "C4", "seq2": "C2", "seq1_neg": "C4", "seq2_neg": "C1"},
+        **fields,
+    }
+    path.write_text(json.dumps(data))
+    return path
+
+
+def test_the_authors_map_gives_the_sequences_their_centres_and_is_recorded(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Amendment of 2026-12-18, the branch with a map: its centres, its videos, its source."""
+    raw = tmp_path / "raw"
+    _release(raw, published_names=True)
+    script = _script("polypgen")
+    mapped = _centre_map(tmp_path / "map.json", same_video=[["seq1", "seq1_neg"]])
+    assert script.main(["layout", "--root", str(raw), "--centre-map", str(mapped)]) == 0
+    out = capsys.readouterr().out
+    assert "centres: the authors map, the authors' answer of 2027-01-05" in out
+    assert "CENTRE UNKNOWN" not in out and "1 clusters join 2 sequence folders" in out
+    private, results = tmp_path / "private", tmp_path / "res"
+    private.mkdir()
+    (private / "polypgen_removed.json").write_text("[]")
+    argv = ["freeze", "--root", str(raw), "--private-dir", str(private), "--results-root",
+            str(results), "--centre-map", str(mapped)]  # fmt: skip
+    assert script.main(argv) == 0
+    record = json.loads((results / pg.FROZEN_RECORD).read_text())["centres"]
+    assert record["branch"] == "the authors' map (item 1)"
+    assert record["map"]["sha256"] == hashlib.sha256(mapped.read_bytes()).hexdigest()
+    assert record["map"]["sequences"] == 4 and record["unknown_centre"]["images"] == 0
+    rows = pg.read_set(private)
+    assert {r["centre"] for r in rows if r["sequence"]} == {"C4", "C2", "C1"}
+    assert len({r["cluster"] for r in rows if r["sequence"]}) == 3  # seq1 + seq1_neg: one video
+    partial = _centre_map(tmp_path / "partial.json", centres={"seq1": "C4"})
+    assert script.main([*argv[:-1], str(partial)]) == 0  # the rest: unknown centre
+    record = json.loads((results / pg.FROZEN_RECORD).read_text())["centres"]
+    assert record["unknown_centre"] == {"images": 3, "clusters": 3}
+
+
+def test_a_map_that_does_not_fit_the_release_stops(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    raw = tmp_path / "raw"
+    _release(raw)  # the sequences' paths hold C2
+    script = _script("polypgen")
+
+    def run(**fields: object) -> str:
+        mapped = _centre_map(tmp_path / "m.json", **fields)
+        assert script.main(["layout", "--root", str(raw), "--centre-map", str(mapped)]) == 6
+        return capsys.readouterr().err
+
+    assert "2 sequences another centre than their path: seq1, seq2" in run(
+        centres={"seq1": "C3", "seq2": "C3"}
+    )
+    assert "the release does not have: seq9" in run(centres={"seq9": "C1"})
+    assert "not a centre C1 to C6: C7" in run(centres={"seq1": "C7"})
+    assert "holds an address" in run(source="x@example.org")
+    assert "one video with two centres" in run(centres={"seq1": "C2", "seq21_neg": "C1"},
+                                               same_video=[["seq1", "seq21_neg"]])  # fmt: skip
+
+
+def test_a_single_frame_without_a_centre_or_a_folder_with_two_stops(tmp_path: Path) -> None:
+    """The release gives every single frame its centre: one without is a layout difference."""
+    raw = tmp_path / "raw"
+    _release(raw)
+    _image(raw / "data_C1" / "images_C1" / "x.jpg", 50)
+    _mask(raw / "data_C1" / "masks_C1" / "x.jpg")
+    _image(raw / "loose" / "images_loose" / "y.jpg", 51)
+    _mask(raw / "loose" / "masks_loose" / "y.jpg")
+    _image(raw / "sequenceData" / "positive" / "seq1" / "images_seq1_C5" / "z.jpg", 52)
+    _mask(raw / "sequenceData" / "positive" / "seq1" / "masks_seq1_C5" / "z.jpg")
+    _image(raw / "sequenceData" / "positive" / "seq2" / "images_more" / "w.jpg", 53)
+    _mask(raw / "sequenceData" / "positive" / "seq2" / "masks_more" / "w.jpg")
+    problems = pg.centre_problems(pg.scan(raw))
+    assert problems == [
+        "1 single frames (outside a sequence) have no centre",
+        "1 sequence folders give their frames more than one centre",
+        "1 sequence folders give a centre to some of their frames only",
+    ]
+    assert _script("polypgen").main(["layout", "--root", str(raw)]) == 6
 
 
 def test_what_the_loader_would_read_wrongly_stops_the_check(

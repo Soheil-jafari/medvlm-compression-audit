@@ -3,9 +3,11 @@
 
 ``layout``: whether the release's folders are what the loader reads correctly (counts and folder
 patterns only, digits shown as #), and where the release gives a video sequence's centre; run it
-first. It exits 6 with the differences if they are not, and nothing else is run on it then; it
-exits 7 if only centres are missing: the counts can run, ``freeze`` refuses until every image has
-one (how the missing ones are treated is an amendment). ``--link-images`` also makes the
+first. It exits 6 with the differences if they are not, and nothing else is run on it then.
+Sequences without a centre are a recorded state, not a stop (amendment of 2026-12-18): their
+images count in the overall analysis only. ``--centre-map`` (every command): the authors'
+sequence-to-centre map, a JSON file (``data/polypgen.read_centre_map``); a map that names a
+sequence the release lacks, or contradicts a path, exits 6. ``--link-images`` also makes the
 images-only folder that the dHash count (``prepare_data.py overlap``) needs.
 
 ``describe``: counts per centre (images, masks, sequences, clusters, positives, negatives,
@@ -44,7 +46,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 
 LAYOUT_DIFFERS = 6
-CENTRES_MISSING = 7
+
+
+def read_items(args: argparse.Namespace) -> list:
+    """The release's items, with the authors' map applied if ``--centre-map`` gives one."""
+    from medcompress.data.polypgen import apply_centre_map, scan
+
+    return apply_centre_map(scan(args.root), centre_map(args))
+
+
+def centre_map(args: argparse.Namespace):  # noqa: ANN201
+    from medcompress.data.polypgen import read_centre_map
+
+    path = getattr(args, "centre_map", None)
+    return None if path is None else read_centre_map(path)
 
 
 def layout(args: argparse.Namespace) -> int:
@@ -54,14 +69,13 @@ def layout(args: argparse.Namespace) -> int:
         layout_notes,
         layout_problems,
         link_images,
-        missing_centres,
-        scan,
+        unknown_centres,
     )
 
     print("files per folder pattern (digits as #):")
     for (folder, suffix), count in sorted(folder_patterns(args.root).items()):
         print(f"  {folder}/*{suffix}: {count}")
-    items = scan(args.root)
+    items = read_items(args)
     problems = layout_problems(args.root, items)
     labelled = sum(i.labelled for i in items)
     print(f"the loader reads {len(items)} images, {labelled} labelled, "
@@ -79,20 +93,20 @@ def layout(args: argparse.Namespace) -> int:
         return LAYOUT_DIFFERS
     if args.link_images is not None:
         print(f"linked {link_images(args.root, items, args.link_images)} images (no masks)")
-    missing = missing_centres(items)
-    if missing:
-        print(f"CENTRES MISSING: {missing}; nothing is frozen before the dated amendment says how "
-              "they are treated")  # fmt: skip
-        return CENTRES_MISSING
+    mapped = centre_map(args)
+    print(f"centres: {'the authors map, ' + mapped.source if mapped else 'no map'}")
+    unknown = unknown_centres(items)
+    if unknown:
+        print(f"CENTRE UNKNOWN (recorded, not a stop): {unknown}")
     print("LAYOUT OK")
     return 0
 
 
 def describe(args: argparse.Namespace) -> int:
-    from medcompress.data.polypgen import describe_rows, polyp_area, scan
+    from medcompress.data.polypgen import describe_rows, polyp_area
     from medcompress.utils.io import append_results
 
-    items = scan(args.root)
+    items = read_items(args)
     if not items:
         print(f"STOP: no images under {args.root}", file=sys.stderr)
         return 5
@@ -118,7 +132,7 @@ def overlap(args: argparse.Namespace) -> int:
         load_embeddings,
         make_embedder,
     )
-    from medcompress.data.polypgen import heldout_flags, overlap_rows, scan
+    from medcompress.data.polypgen import heldout_flags, overlap_rows
     from medcompress.data.prepare import crop_settings
     from medcompress.data.prepared import load_prepared
     from medcompress.utils.bundles import BundleError, attach_data
@@ -132,7 +146,7 @@ def overlap(args: argparse.Namespace) -> int:
         return 5
     data_root, private = paths.root / "data", paths.root / "private"
     train = sorted({s.image_path for s in load_prepared(data_root, dataset, private)["train"]})
-    items = [i for i in scan(args.root) if i.labelled]
+    items = [i for i in read_items(args) if i.labelled]
     crop = crop_settings(dataset)
     ours = {f"kvasir/{p}": data_root / p for p in train}
     theirs = {f"polypgen/{i.image}": Path(args.root) / i.image for i in items}
@@ -180,11 +194,11 @@ def freeze(args: argparse.Namespace) -> int:
     images minus those the held-out filter removed (``overlap``'s private list)."""
     from medcompress.config import load_config
     from medcompress.data.polypgen import (
+        centre_problems,
         freeze_counts,
         freeze_rows,
-        missing_centres,
         polyp_area,
-        scan,
+        unknown_centres,
         write_record,
         write_set,
     )
@@ -195,20 +209,23 @@ def freeze(args: argparse.Namespace) -> int:
         print(f"STOP: {removed_path} is missing: run `overlap` first", file=sys.stderr)
         return 5
     removed = set(json.loads(removed_path.read_text(encoding="utf-8")))
-    items = scan(args.root)
+    items = read_items(args)
     if not items:
         print(f"STOP: no images under {args.root}", file=sys.stderr)
         return 5
-    missing = missing_centres([i for i in items if i.labelled])
-    if missing:
-        print(f"STOP: not frozen: {missing}", file=sys.stderr)
-        return CENTRES_MISSING
+    problems = centre_problems(items)
+    if problems:
+        print(f"STOP: not frozen: {'; '.join(problems)}", file=sys.stderr)
+        return LAYOUT_DIFFERS
+    unknown = unknown_centres([i for i in items if i.labelled])
+    if unknown:
+        print(f"CENTRE UNKNOWN (recorded in the record): {unknown}")
     areas = {i.image: polyp_area(args.root, i) for i in items if i.labelled}
     rows = freeze_rows(items, areas, removed)
     domain = load_config("domain/endoscopy.yaml")["domain"]
     q1 = float(domain["small_findings"]["thresholds"][0])  # our training q1, unchanged
     private = write_set(args.private_dir, rows)
-    record = write_record(args.results_root, rows)
+    record = write_record(args.results_root, rows, centre_map(args))
     target = args.results_root / "data" / "polypgen_external.csv"
     target.unlink(missing_ok=True)
     labelled = [i for i in items if i.labelled]
@@ -244,9 +261,18 @@ def main(argv: list[str] | None = None) -> int:
     three.add_argument("--root", type=Path, required=True)
     three.add_argument("--private-dir", type=Path, required=True, help="overlap's folder")
     three.add_argument("--results-root", type=Path, default=Path("results"))
+    for command in (zero, one, two, three):
+        command.add_argument("--centre-map", type=Path, default=None,
+                             help="the authors' sequence-to-centre map (JSON)")  # fmt: skip
     args = parser.parse_args(argv)
     commands = {"layout": layout, "describe": describe, "overlap": overlap, "freeze": freeze}
-    return commands[args.command](args)
+    from medcompress.data.polypgen import CentreMapError
+
+    try:
+        return commands[args.command](args)
+    except CentreMapError as exc:
+        print(f"STOP: the centre map: {exc}", file=sys.stderr)
+        return LAYOUT_DIFFERS
 
 
 if __name__ == "__main__":

@@ -43,12 +43,30 @@ def test_the_loader_finds_centres_sequences_masks_and_negatives(tmp_path: Path) 
     assert set(items) == {"a.jpg", "b.jpg", "f0.jpg", "f1.jpg", "f2.jpg", "n0.jpg", "orphan.jpg"}
     assert items["a.jpg"].centre == "C1" and items["a.jpg"].mask.endswith("a_mask.jpg")
     assert items["f0.jpg"].centre == "C2" and items["f0.jpg"].sequence == "seq7"
-    assert items["f0.jpg"].cluster == items["f2.jpg"].cluster == "C2:seq7"  # frames together
+    seq7 = "sequenceData/positive/seq7"  # the folder, no centre in it (2026-12-18)
+    assert items["f0.jpg"].cluster == items["f2.jpg"].cluster == seq7  # frames together
     assert items["a.jpg"].cluster != items["b.jpg"].cluster  # single frames: their own clusters
     assert items["n0.jpg"].mask is None and items["n0.jpg"].labelled  # negative-only folder
     assert not items["orphan.jpg"].labelled  # no mask, not a negative folder: left out
     assert pg.polyp_area(tmp_path, items["a.jpg"]) == 64 / 4096
     assert pg.polyp_area(tmp_path, items["b.jpg"]) == 0.0
+
+
+def test_seq_k_and_seq_k_neg_are_two_clusters_unless_the_map_says_one_video(
+    tmp_path: Path,
+) -> None:
+    """Amendment of 2026-12-18, item 4: each sequence folder is its own cluster."""
+    _tree(tmp_path)
+    _image(tmp_path / "sequenceData" / "negativeOnly" / "seq7_neg" / "n1.jpg", 21)
+    items = pg.scan(tmp_path)
+    folders = {i.cluster for i in items if i.sequence == "seq7"}
+    assert folders == {"sequenceData/positive/seq7", "sequenceData/negativeOnly/seq7_neg"}
+    one = pg.CentreMap("test", {}, (("seq7", "seq7_neg"),), "0" * 64)
+    joined = {i.cluster for i in pg.apply_centre_map(items, one) if i.sequence == "seq7"}
+    assert joined == {"video:seq7+seq7_neg"}
+    assert any("1 clusters join 2 sequence folders" in n
+               for n in pg.layout_notes(tmp_path, pg.apply_centre_map(items, one)))  # fmt: skip
+    assert pg.layout_notes(tmp_path, items) == []  # no map: nothing joined
 
 
 def test_the_counts_are_per_centre_and_aggregate_only(tmp_path: Path) -> None:

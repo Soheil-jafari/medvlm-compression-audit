@@ -343,7 +343,8 @@ def aggregate_results(
     flagged_runs = {(e, b, seed) for e, b, seed, _x in benchmark_excesses(everything)}
     seed0_only = futility_stopped(Path(results_root))
     flagged = {(e, b) for e, b, seed in flagged_runs if seed == 0 or not seed0_only}
-    written += write_tables(rows, summary, tables, flagged)
+    any_seed = {(e, b) for e, b, _seed in flagged_runs}  # the 3-seed table (2026-12-18)
+    written += write_tables(rows, summary, tables, flagged, any_seed)
     from medcompress.evaluation.report import write_budget_match
 
     written.append(write_budget_match(everything, tables))  # the search's rows (2026-11-16)

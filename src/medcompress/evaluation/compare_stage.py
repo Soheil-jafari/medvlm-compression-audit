@@ -92,7 +92,8 @@ EXTERNAL_NO_C4_DIR = "comparisons_external_noC4"
 EXTERNAL_OUTCOMES_FILE = "outcomes_external.npz"
 """PolypGen, the external co-primary test (RC-X2 part B, decision of 2026-12-13): the models of
 the amendment's item 3 that are scored there; the bootstrap draws whole video sequences, and
-the sensitivity analysis leaves centre C4 out."""
+the sensitivity analysis leaves centre C4 out, and the images of unknown centre with it
+(amendment of 2026-12-18)."""
 """The unfiltered test (D02 amendment 6): the same comparisons on its outcomes."""
 
 OUTCOMES_FILE = "outcomes_test.npz"
@@ -390,9 +391,9 @@ def arm_outcomes(
 
 
 def with_clusters(table: ProbeTable, arrays: Mapping[str, np.ndarray]) -> ProbeTable:
-    """The table resampled by PolypGen's clusters (``<centre>:<sequence>``; a single frame is
-    its own) in place of images (RC-X2 part B). The reference arm's arrays give them, in the
-    table's order (the keys are the same rows)."""
+    """The table resampled by PolypGen's clusters (one per sequence folder, hashed; a single
+    frame is its own; amendment of 2026-12-18) in place of images (RC-X2 part B). The
+    reference arm's arrays give them, in the table's order (the keys are the same rows)."""
     from dataclasses import replace
 
     if "probe_clusters" not in arrays or "audit_clusters" not in arrays:
@@ -411,15 +412,27 @@ def with_clusters(table: ProbeTable, arrays: Mapping[str, np.ndarray]) -> ProbeT
 def centre_masks(
     table: ProbeTable, arrays: Mapping[str, np.ndarray], centre: str
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Which probes and audit probes are not from ``centre`` (the C4 sensitivity analysis)."""
+    """Which probes and audit probes are from a known centre other than ``centre`` (the C4
+    sensitivity analysis): an image of unknown centre might be from C4, so it is left out too
+    (amendment of 2026-12-18, item 2)."""
+    from medcompress.data.polypgen import known_centre
+
+    probe, audit = probe_centres(table, arrays)
+    return (
+        np.array([known_centre(c) and c != centre for c in probe], dtype=bool),
+        np.array([known_centre(c) and c != centre for c in audit], dtype=bool),
+    )
+
+
+def probe_centres(
+    table: ProbeTable, arrays: Mapping[str, np.ndarray]
+) -> tuple[list[str], list[str]]:
+    """The centre of every probe and audit probe of ``table``, in its order."""
     probe = dict(zip(_keys(arrays["probe_sample_ids"], arrays["probe_findings"]),
                      arrays["probe_centres"].astype(str), strict=True))  # fmt: skip
     audit = dict(zip(_keys(arrays["audit_sample_ids"], arrays["audit_findings"]),
                      arrays["audit_centres"].astype(str), strict=True))  # fmt: skip
-    return (
-        np.array([probe[k] != centre for k in table.keys], dtype=bool),
-        np.array([audit[k] != centre for k in table.audit_keys], dtype=bool),
-    )
+    return [probe[k] for k in table.keys], [audit[k] for k in table.audit_keys]
 
 
 def image_of(sample_ids: np.ndarray) -> np.ndarray:
@@ -1088,9 +1101,16 @@ def run_comparisons(
         table, outcomes = restrict(table, outcomes, keep)
         folder = STRICT_DIR
     if external_no_c4:
-        from medcompress.data.polypgen import SENSITIVITY_CENTRE
+        from medcompress.data.polypgen import SENSITIVITY_CENTRE, known_centre
 
-        masks = centre_masks(table, found[Arm(REFERENCE)].arrays[0], SENSITIVITY_CENTRE)
+        reference_arrays = found[Arm(REFERENCE)].arrays[0]
+        centres = np.array(probe_centres(table, reference_arrays)[0])
+        masks = centre_masks(table, reference_arrays, SENSITIVITY_CENTRE)
+        left_out = {
+            SENSITIVITY_CENTRE: int(len(set(sample_ids[centres == SENSITIVITY_CENTRE].tolist()))),
+            "unknown centre": int(len(set(sample_ids[[not known_centre(c) for c in centres]]
+                                      .tolist()))),
+        }  # fmt: skip
         table, outcomes = restrict(table, outcomes, masks=masks)
         n_images = int(len(set(sample_ids[masks[0]].tolist())))
         folder = EXTERNAL_NO_C4_DIR
@@ -1130,13 +1150,16 @@ def run_comparisons(
             if strict
             else "unfiltered test (D02 amendment 6)"
             if unfiltered
-            else "external test without centre C4 (PolypGen)"
+            else "external test without centre C4 and images of unknown centre (PolypGen)"
             if external_no_c4
             else "external test (PolypGen)"
             if external
             else "test"
         ),
     }
+    if external_no_c4:  # the images left out, by reason (amendment of 2026-12-18)
+        choices["images_left_out"] = left_out
+        choices["n_negatives"] = int((~table.truth).sum())
     if external:
         choices["n_clusters"] = int(len(set(table.images.tolist())))
         choices["not_scored_externally"] = {

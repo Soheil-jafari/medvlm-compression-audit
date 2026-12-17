@@ -262,6 +262,7 @@ def test_after_the_futility_stop_the_paper_reads_seed_0_and_the_seeds_have_their
     assert "{0.700}" in after["numbers.tex"] and "0.780" not in after["numbers.tex"]
     assert f"E7{BENCHMARK_FLAG}" in before["main.tex"]
     assert BENCHMARK_FLAG not in after["main.tex"]  # seed 1's dagger is not seed 0's
+    assert f"E7 @B2{BENCHMARK_FLAG}" in after["appendix_seeds.tex"]  # 3 seeds hold seed 1's
     assert after["all_rows.csv"] == before["all_rows.csv"]  # the summary files keep every seed
     assert after["by_arm.csv"] == before["by_arm.csv"]
     assert "E2 & -- & -- & -- & --" in after["appendix_seeds.tex"]  # until stage 09 wrote them
@@ -271,4 +272,4 @@ def test_after_the_futility_stop_the_paper_reads_seed_0_and_the_seeds_have_their
                    results / "comparisons" / name / "nobudget" / "comparison.csv")  # fmt: skip
     table = written(True)["appendix_seeds.tex"]
     assert "E2 & ece & 0.210 & [0.110, 0.310] & 0.220 $\\pm$ 0.040" in table
-    assert "E7 @B2 & -- & -- & -- & --" in table and "E5:magnitude @B2 & --" in table
+    assert "E7 @B2$^\\dagger$ & -- & -- & -- & --" in table and "E5:magnitude @B2 & --" in table

@@ -42,7 +42,8 @@ RC-EX1 read in place of "the last `e4-seed0-s<n>`". F8 moves to Amir.
 lacks. The outcomes that may be gone (E9's, E7's and the other B2 arms') have a recovery cell, X3d
 below. E8 at B1 and B3: both results zips are committed byte for byte (`193ac520...` and
 `0edc13e2...`, 2026-12-09). F8's rerun reported `DATASET OK stamir/fbrf-e6-seed0`; its results zip has
-not arrived (the file sent was E7's older one, `8d085a96...`).
+not arrived (the file sent was E7's older one, `8d085a96...`). 2026-12-18: F8's zip and rebuild check
+are committed (section 7); F4-F9 are all done.
 
 **2026-12-15:** the follow-up's F4, F5, F9 (notebook A) and F6, F7 (notebook C) are committed;
 F8 (E6) crashed at its save after training (fixed) and runs again alone (section 7). Neither
@@ -243,12 +244,13 @@ runs whose outcomes dataset is not found. Two cases:
   and saves them. The validation file is kept too: no other dataset is known to hold it.
 
 **Which version.** Each run report names the run's start and commit; the right version's log shows the
-same two.
+same two. **Order (research lead, 2026-12-18):** Amir runs `E7` first, then `E9`; the other three
+rows only if their owners do not find the dataset.
 
 | `ROW` | Run report | Started (UTC), commit | Owner, notebook, version | Dataset it makes |
 |---|---|---|---|---|
-| `E7` | RC-E7 seed 0, the B2 tests | 2026-11-22 22:31, `ba77598` | being confirmed | `e7-b2-test-outcomes` |
-| `E9` | RC-E9 (validation, benchmark, both tests; "quantize ... skipped") | 2026-11-15 18:46, `74104b4` | Amir checks `stamir/rc-e9` versions 1 and 2; **not** version 3 (the benchmark alone, 2026-11-16, `4f54655`) | `e9-seed0-outcomes` |
+| `E7` | RC-E7 seed 0, the B2 tests | 2026-11-22 22:31, `ba77598` | Amir, `stamir/e7-b2` (public), the version of 2026-11-22: `SRC=stamir/e7-b2/<that version's number>` | `e7-b2-test-outcomes` |
+| `E9` | RC-E9 (validation, benchmark, both tests; "quantize ... skipped") | 2026-11-15 18:46, `74104b4` | Amir, `stamir/rc-e9`: `SRC=stamir/rc-e9/2`, else `/1` (the latest version holds the benchmark files only; version 3 is the benchmark alone, 2026-11-16, `4f54655`) | `e9-seed0-outcomes` |
 | `E5MA` | `run_report_RC-E5_seed0_test_mag_act.md` | 2026-11-21 00:00, `2ecf302` | Soheil; only if the dataset is gone | `e5-mag-act-b2-test-outcomes` |
 | `E5T` | `run_report_RC-E5_seed0_test_taylor.md` | 2026-11-21 00:14, `ba77598` | account 3; only if the dataset is gone | `e5-tay-b2-test-outcomes` |
 | `E6` | `run_report_RC-E6_seed0_test.md` | 2026-11-21 01:48, `ba77598` | account 3; only if the dataset is gone | `e6-b2-test-outcomes` |
@@ -695,7 +697,7 @@ own dataset; nothing else needs sharing until PolypGen.
 | F5 | Amir, notebook A (section 7); **done 2026-12-15** | E7 | `E7 --budget B2` / `e7` | about 3.5 h | `fbrf-e7-seed0` |
 | F6 | account 3, notebook C (section 7); **done 2026-12-15** | E5 magnitude | `E5 --variant magnitude --budget B2` / `e5-magnitude` | about 3.5 h | `fbrf-e5-magnitude-seed0` |
 | F7 | account 3, notebook C (section 7; its rebuild check first); **done 2026-12-15** | E5R | `E5R --budget B2` / `e5r` | about 3.5 h | `fbrf-e5r-seed0` |
-| F8 | account 3, notebook C (section 7; its rebuild check first); **crashed at the save 2026-12-15 (fixed); Amir runs it again alone (research lead, 2026-12-17; end of section 7)** | E6 | `E6 --budget B2` / `e6` | about 3.5 h | `fbrf-e6-seed0` |
+| F8 | account 3, notebook C (section 7; its rebuild check first); crashed at the save 2026-12-15 (fixed); **run again alone by Amir, done 2026-12-17 (committed 2026-12-18; end of section 7)** | E6 | `E6 --budget B2` / `e6` | about 3.5 h | `fbrf-e6-seed0` |
 | F9 | Amir, notebook A (section 7; its rebuild check first); **done 2026-12-15** | E7U | `E7U --budget B2` / `e7u` | about 3.5 h | `fbrf-e7u-seed0` |
 
 **F0 ran (Soheil, one T4; 2026-12-09): it fits.** `start model E2: {'units': 0,
@@ -1479,3 +1481,22 @@ ROWS=(
   "F8|E6 --budget B2|e6"
 )
 ```
+
+**F8 ran (Amir; received and committed 2026-12-18, unchanged, SHA-256 checked; no test file
+opened).** `results_FBRF_e6 (1).zip` (`317fb8fc5e242078a0198536a48699b04a074d987424abd345276f4065fe91a7`):
+only `results/exploratory/fbr_followup/E6/` (4 files: validation 113 rows, both tests 119 rows; metric
+names equal to the other arms') is committed. The zip also holds the other seven label folders and
+`F1_rebuild_check_notebook_C.txt`: all 29 files are byte for byte the committed blobs, so none is
+committed again. Its rebuild check (`rebuild_check.txt`,
+`c1f417ef9728e20526f5026cfb382d894e891c1563b2ee94722487b55c232690`) is committed as
+`results/exploratory/fbr_followup/F8_rebuild_check_E6.txt`: E6 B2, 10 units, `parameters_after`
+2,983,853,056, equal to the committed count, exit 0.
+
+- `training.json`: recipe `sampling_only`, margin coefficient 0; 157 updates, 153 effective; skipped
+  [1, 35, 47, 92], retried [1]. Update 1 overflowed for the loss scale alone, failed its 3 retries
+  (scale 65536 to 4096) and was skipped, under the clarification of 2026-12-15; 35, 47 and 92 are the
+  known non-finite ordinary losses. The same pattern as the crashed first run. Reload check ok (adapter,
+  681 probes, largest margin difference 0.0).
+- `DATASET OK stamir/fbrf-e6-seed0` (11 files), `SHARE OK` with soheiljafarifard and alexbd79.
+- **F4-F9 are all done.** Still open: notebook A's `SUMMARY` block and E7U's `rebuild_check.txt`
+  (Amir sends them).

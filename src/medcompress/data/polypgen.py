@@ -8,9 +8,12 @@ downloader's step; nothing here downloads anything.
 step prints counts for before anything is used (aggregate counts only leave the machine):
 
 - an image is any image file under the root whose path has no ``mask`` part;
-- its **centre** is the first ``C<k>`` token in its path (``data_C1``, ``images_C4``, ...);
-- its **sequence** is the first path part like ``seq<k>`` (a video sequence); a frame outside a
-  sequence is its own cluster;
+- its **centre** is the first ``C<k>`` token in its path (``data_C1``, ``images_C4``, ...), or
+  the authors' sequence-to-centre map's (:func:`read_centre_map`), or unknown
+  (:data:`UNKNOWN_CENTRE`; amendment of 2026-12-18);
+- its **sequence** is the first path part like ``seq<k>`` (a video sequence); each sequence
+  folder (``seq1`` and ``seq1_neg`` are two) is its own cluster, unless the authors' map says
+  two folders hold one video; a frame outside a sequence is its own cluster;
 - its **mask** is the file with the same stem (optionally with a ``_mask`` suffix) in the
   folder whose path replaces ``images`` by ``masks``; a frame without a mask file counts as a
   negative only when it lies under a folder named ``negative*`` (negative-only sequences),
@@ -25,6 +28,12 @@ step prints counts for before anything is used (aggregate counts only leave the 
 absent; the lesion area is the mask's polyp pixels over all pixels, stratified with **our**
 training quartiles (unchanged). **The bootstrap clusters by video sequence, not by frame**
 (:attr:`PolypGenItem.cluster`).
+
+**Centres (amendment of 2026-12-18).** The release's single frames carry their centre in their
+folder; its sequences do not. With the authors' map, a sequence gets the map's centre. Without
+it (or for a sequence the map does not name), its images are of unknown centre: they count in
+the overall analysis, form their own stratum of the image-reliance subset's draw, and are left
+out of the analysis without C4 (they might be from C4). This is a recorded state, not a stop.
 
 **Overlap check** (:func:`heldout_flags`): the held-out filter of D02 amendment 6 against our
 training split, with the same settings as for our test (full-view cosine >= F = 0.86 with the
@@ -64,13 +73,19 @@ class PolypGenItem:
     centre: str
     sequence: str | None
     negative_folder: bool
+    video: str | None = None
+    """The video the authors' map says two or more sequence folders share (else None)."""
 
     @property
     def cluster(self) -> str:
-        """The bootstrap cluster: the video sequence, or the frame itself outside one."""
+        """The bootstrap cluster (amendment of 2026-12-18): the sequence folder, or the video
+        the authors' map joins it to; a frame outside a sequence is its own. No centre is part
+        of it, so a map cannot change the clusters of folders it does not join."""
+        if self.video is not None:
+            return f"video:{self.video}"
         if self.sequence is not None:
-            return f"{self.centre}:{self.sequence}"
-        return f"{self.centre}:{self.image}"
+            return _sequence_folder(self.image)
+        return self.image
 
     @property
     def labelled(self) -> bool:
@@ -147,6 +162,14 @@ def scan(root: Path | str) -> list[PolypGenItem]:
 
 CENTRES: tuple[str, ...] = tuple(f"C{k}" for k in range(1, 7))
 """PolypGen's six centres (Ali et al., Sci Data 2023)."""
+UNKNOWN_CENTRE = "unknown"
+"""The centre of an image the release (or the authors' map) gives none for (amendment of
+2026-12-18): its own stratum in the subset's draw; left out of the analysis without C4."""
+
+
+def known_centre(centre: str) -> bool:
+    """Whether ``centre`` is one of :data:`CENTRES` (not empty, not unknown)."""
+    return str(centre) in CENTRES
 
 
 def folder_patterns(root: Path | str) -> Counter[tuple[str, str]]:
@@ -174,10 +197,10 @@ def layout_problems(root: Path | str, items: Sequence[PolypGenItem]) -> list[str
     """Where a release differs from what this module's rules read correctly (counts only); empty:
     it fits. A file that is read wrongly gives no error by itself, so every case that would
     change the external set silently is looked for. Images without a centre are
-    :func:`missing_centres`' answer, and what is only recorded :func:`layout_notes`'."""
+    :func:`unknown_centres`' recorded state, and what is only recorded :func:`layout_notes`'."""
     if not items:
         return ["no image found"]
-    root, out = Path(root), []
+    root, out = Path(root), centre_problems(items)
     seen = {i.centre for i in items if i.centre}
     if seen != set(CENTRES):
         out.append(f"centres found: {', '.join(sorted(seen)) or 'none'}; expected C1 to C6")
@@ -206,18 +229,38 @@ def layout_problems(root: Path | str, items: Sequence[PolypGenItem]) -> list[str
     return out
 
 
-def missing_centres(items: Sequence[PolypGenItem]) -> str | None:
-    """The images whose path gives no centre, as a sentence (counts only); None: every image has
-    one. The set is not frozen then: the subset's draw, the analysis without C4 and the counts
-    per centre need a centre for every image (the choice is an amendment, RC-X2 section 3b)."""
-    unknown = [i for i in items if not i.centre]
+def centre_problems(items: Sequence[PolypGenItem]) -> list[str]:
+    """What the centres' rules cannot read (counts only; these stop the check): a single frame
+    without a centre (the release's own folders give every single frame one), and a sequence
+    folder whose frames give more than one centre, or a centre for some frames only."""
+    out = []
+    singles = sum(i.sequence is None and not known_centre(i.centre) for i in items)
+    if singles:
+        out.append(f"{singles} single frames (outside a sequence) have no centre")
+    by_folder: dict[str, list[str]] = {}
+    for item in items:
+        if item.sequence is not None:
+            by_folder.setdefault(_sequence_folder(item.image), []).append(item.centre)
+    several = sum(len({c for c in cs if c}) > 1 for cs in by_folder.values())
+    partly = sum(len({c for c in cs if c}) == 1 and "" in cs for cs in by_folder.values())
+    if several:
+        out.append(f"{several} sequence folders give their frames more than one centre")
+    if partly:
+        out.append(f"{partly} sequence folders give a centre to some of their frames only")
+    return out
+
+
+def unknown_centres(items: Sequence[PolypGenItem]) -> str | None:
+    """The images of unknown centre, as a sentence (counts only); None: every image has one.
+    A recorded state, not a stop (amendment of 2026-12-18, item 2)."""
+    unknown = [i for i in items if not known_centre(i.centre)]
     if not unknown:
         return None
-    in_sequence = sum(i.sequence is not None for i in unknown)
+    folders = {_sequence_folder(i.image) for i in unknown if i.sequence is not None}
     return (
-        f"{len(unknown)} images have no centre (C<k>) in their path, {in_sequence} of them in a "
-        f"sequence folder ({len({_sequence_folder(i.image) for i in unknown if i.sequence})} "
-        "folders)"
+        f"{len(unknown)} images in {len(folders)} sequence folders have no centre: they count in "
+        "the overall analysis only, form the stratum 'unknown' of the subset's draw and are "
+        "left out of the analysis without C4 (amendment of 2026-12-18, item 2)"
     )
 
 
@@ -226,13 +269,12 @@ def layout_notes(root: Path | str, items: Sequence[PolypGenItem]) -> list[str]:
     out = []
     folders: dict[str, set[str]] = {}
     for item in items:
-        if item.sequence is not None:
-            folders.setdefault(item.cluster, set()).add(_sequence_folder(item.image))
-    merged = sum(len(f) > 1 for f in folders.values())
-    if merged:  # a note, not a stop (research lead, 2026-12-17)
+        if item.video is not None:
+            folders.setdefault(item.video, set()).add(_sequence_folder(item.image))
+    if folders:  # only where the authors' map says so (amendment of 2026-12-18, item 4)
         out.append(
-            f"{merged} clusters join the frames of more than one sequence folder (for "
-            "example seq1 and seq1_neg): the bootstrap draws them as one video"
+            f"{len(folders)} clusters join {sum(len(f) for f in folders.values())} sequence "
+            "folders: the authors' map says each is one video"
         )
     copies = Counter(
         second_copy(p.relative_to(root).as_posix())
@@ -270,6 +312,113 @@ def gathered_copies(
     return gathered, {rel: item for rel, item in found.items() if item is not None}
 
 
+# ------------------------------------------- the authors' map (amendment of 2026-12-18, item 1)
+
+_PUBLISHED_SEQUENCE = re.compile(r"^seq\d+(_neg)?$")
+
+
+class CentreMapError(ValueError):
+    """The authors' map cannot be applied as it is (the check stops)."""
+
+
+@dataclass(frozen=True)
+class CentreMap:
+    """The authors' sequence-to-centre map: ``centres`` by published sequence name (``seq5``,
+    ``seq5_neg``), the groups of names that are ``same_video``, its ``source`` (recorded) and
+    the SHA-256 of its file."""
+
+    source: str
+    centres: Mapping[str, str]
+    same_video: tuple[tuple[str, ...], ...]
+    sha256: str
+
+
+def read_centre_map(path: Path | str) -> CentreMap:
+    """The map from a JSON file: ``{"source": "...", "centres": {"seq5": "C5", ...},
+    "same_video": [["seq1", "seq1_neg"], ...]}`` (``same_video`` optional). ``source`` says
+    where it comes from (the authors' answer and its date, or the release's own file); it is
+    committed, so it may not hold an address."""
+    import hashlib
+    import json
+
+    data = Path(path).read_bytes()
+    try:
+        raw = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise CentreMapError(f"the centre map is not JSON: {exc}") from exc
+    source = str(raw.get("source") or "").strip()
+    if not source:
+        raise CentreMapError("the centre map has no source (where it comes from)")
+    if "@" in source:
+        raise CentreMapError("the centre map's source holds an address: it is committed")
+    centres = {str(k): str(v) for k, v in dict(raw.get("centres") or {}).items()}
+    groups = tuple(tuple(str(n) for n in g) for g in raw.get("same_video") or ())
+    named = [*centres, *(n for g in groups for n in g)]
+    if bad := sorted({n for n in named if not _PUBLISHED_SEQUENCE.match(n)}):
+        raise CentreMapError(f"not a sequence folder's name: {', '.join(bad)}")
+    if bad := sorted({c for c in centres.values() if c not in CENTRES}):
+        raise CentreMapError(f"not a centre C1 to C6: {', '.join(bad)}")
+    flat = [n for g in groups for n in g]
+    if len(flat) != len(set(flat)) or any(len(g) < 2 for g in groups):
+        raise CentreMapError("same_video: groups of two or more names, each name once")
+    for group in groups:
+        if len({centres[n] for n in group if n in centres}) > 1:
+            raise CentreMapError(f"one video with two centres: {', '.join(group)}")
+    return CentreMap(source, centres, groups, hashlib.sha256(data).hexdigest())
+
+
+def apply_centre_map(
+    items: Sequence[PolypGenItem], centre_map: CentreMap | None
+) -> list[PolypGenItem]:
+    """The items with the map's centres and videos (None: unchanged). Stops if the map names a
+    sequence the release does not have, or gives a sequence another centre than its path."""
+    from dataclasses import replace
+
+    if centre_map is None:
+        return list(items)
+    present = {_sequence_name(i) for i in items if i.sequence is not None}
+    named = set(centre_map.centres) | {n for g in centre_map.same_video for n in g}
+    if absent := sorted(named - present):
+        raise CentreMapError(f"the map names {len(absent)} sequences the release does not have: "
+                             f"{', '.join(absent)}")  # fmt: skip
+    video = {n: "+".join(g) for g in centre_map.same_video for n in g}
+    out, clashes = [], set()
+    for item in items:
+        if item.sequence is None:
+            out.append(item)
+            continue
+        name = _sequence_name(item)
+        mapped = centre_map.centres.get(name, "")
+        if mapped and item.centre and item.centre != mapped:
+            clashes.add(name)
+        out.append(replace(item, centre=item.centre or mapped, video=video.get(name)))
+    if clashes:
+        raise CentreMapError(f"the map gives {len(clashes)} sequences another centre than their "
+                             f"path: {', '.join(sorted(clashes))}")  # fmt: skip
+    for group in centre_map.same_video:
+        centres = {i.centre for i in out if i.video == "+".join(group) and i.centre}
+        if len(centres) > 1:
+            raise CentreMapError(f"one video with two centres: {', '.join(group)}")
+    return out
+
+
+def centre_record(
+    rows: Sequence[Mapping[str, Any]], centre_map: CentreMap | None
+) -> dict[str, Any]:
+    """What the frozen record says about the centres (amendment of 2026-12-18): the branch, the
+    map's source and SHA-256, and the images and clusters of unknown centre."""
+    unknown = [r for r in rows if not known_centre(str(r["centre"]))]
+    return {
+        "branch": "the authors' map (item 1)" if centre_map else "no map (item 2)",
+        "map": None if centre_map is None else {
+            "source": centre_map.source, "sha256": centre_map.sha256,
+            "sequences": len(centre_map.centres), "same_video_groups": len(centre_map.same_video),
+        },
+        "unknown_centre": {"images": len(unknown),
+                           "clusters": len({str(r["cluster"]) for r in unknown})},
+    }  # fmt: skip
+
+
 # ------------------------------------------- where a sequence's centre could be read (RC-X2 3b)
 
 FIGURE_7: Mapping[str, str] = {
@@ -283,7 +432,7 @@ FIGURE_7: Mapping[str, str] = {
 """Centre by the colour of the sequence's mark in Figure 7 of arXiv 2106.04463v3 (read from the
 figure's pixels, 2026-12-17): every negative sequence, 11 of the 23 positive ones. **No analysis
 uses it**: :func:`centre_search` only compares it with the paper's totals; using it would be an
-amendment."""
+amendment, and the amendment of 2026-12-18 (item 3) says it is not used."""
 PAPER_SEQUENCE_FRAMES: Mapping[str, Mapping[str, int]] = {
     "positive": {"C1": 228, "C2": 865, "C3": 0, "C4": 450, "C5": 250, "C6": 432},
     "negative": {"C1": 223, "C4": 1566, "C5": 731, "C6": 1755},
@@ -405,13 +554,14 @@ def describe_rows(items: Sequence[PolypGenItem], areas: Mapping[str, float] | No
 
     by_centre: dict[str, list[PolypGenItem]] = {}
     for item in items:
-        by_centre.setdefault(item.centre or "unknown", []).append(item)
+        by_centre.setdefault(item.centre or UNKNOWN_CENTRE, []).append(item)
     row("polypgen:images", len(items))
     row("polypgen:clusters", len({i.cluster for i in items}))
     for centre, group in sorted(by_centre.items()):
         row(f"polypgen:images:{centre}", len(group))
         row(f"polypgen:with_mask:{centre}", sum(i.mask is not None for i in group))
-        row(f"polypgen:sequences:{centre}", len({i.sequence for i in group if i.sequence}))
+        row(f"polypgen:sequences:{centre}",
+            len({_sequence_folder(i.image) for i in group if i.sequence}))  # fmt: skip
         row(f"polypgen:clusters:{centre}", len({i.cluster for i in group}))
         row(f"polypgen:unlabelled:{centre}", sum(not i.labelled for i in group))
         if areas is not None:
@@ -450,21 +600,22 @@ def overlap_rows(items: Sequence[PolypGenItem], flags: Mapping[str, Mapping[str,
     rows = []
     removed = Counter()
     reasons = Counter()
+
+    def centre(item: PolypGenItem) -> str:
+        return item.centre or UNKNOWN_CENTRE
+
     for item in items:
         why = flags.get(item.image) or {}
         if any(why.values()):
-            removed[item.centre] += 1
+            removed[centre(item)] += 1
             for reason, hit in why.items():
-                reasons[(item.centre, reason)] += int(hit)
-    centres = sorted({i.centre for i in items})
-    for centre in centres:
-        total = sum(i.centre == centre for i in items)
-        rows.append(("polypgen:heldout_removed:" + centre, removed[centre]))
-        rows.append(("polypgen:heldout_checked:" + centre, total))
+                reasons[(centre(item), reason)] += int(hit)
+    for name in sorted({centre(i) for i in items}):
+        total = sum(centre(i) == name for i in items)
+        rows.append(("polypgen:heldout_removed:" + name, removed[name]))
+        rows.append(("polypgen:heldout_checked:" + name, total))
         for reason in ("cosine", "crop", "dhash"):
-            rows.append(
-                (f"polypgen:heldout_removed_by:{reason}:{centre}", reasons[(centre, reason)])
-            )
+            rows.append((f"polypgen:heldout_removed_by:{reason}:{name}", reasons[(name, reason)]))
     rows.append(("polypgen:heldout_removed", sum(removed.values())))
     rows.append(("polypgen:heldout_f", HELDOUT_F))
     return [{"experiment": "DATA", "budget": "", "seed": 0, "metric": m, "value": float(v)}
@@ -514,7 +665,7 @@ def freeze_rows(
         area = float(areas[item.image])
         rows.append({
             "sample_id": sample_id_of(item.image), "image": item.image,
-            "mask": item.mask if area > 0 else "", "centre": item.centre,
+            "mask": item.mask if area > 0 else "", "centre": item.centre or UNKNOWN_CENTRE,
             "sequence": item.sequence or "", "cluster": item.cluster,
             "area": area, "present": area > 0,
         })  # fmt: skip
@@ -532,7 +683,8 @@ def reliance_subset(
 ) -> set[str]:
     """The ids of the image-reliance subset (amendment of 2026-12-14): every image if the set
     has ``size`` or fewer; otherwise ``size`` images stratified by centre and label in
-    proportion (floor of each stratum's share, the rest to the largest remainders, ties by
+    proportion (images of unknown centre are their own stratum, amendment of 2026-12-18;
+    floor of each stratum's share, the rest to the largest remainders, ties by
     stratum), drawn with one generator seeded ``seed`` over the strata in order, the images of
     a stratum sorted by id. It depends on the frozen set alone."""
     import numpy as np
@@ -542,7 +694,7 @@ def reliance_subset(
         return {str(r["sample_id"]) for r in rows}
     strata: dict[tuple[str, bool], list[str]] = {}
     for row in rows:
-        key = (str(row["centre"]) or "unknown", _truthy(row["present"]))
+        key = (str(row["centre"]) or UNKNOWN_CENTRE, _truthy(row["present"]))
         strata.setdefault(key, []).append(str(row["sample_id"]))
     keys = sorted(strata)
     shares = {k: size * len(strata[k]) / len(rows) for k in keys}
@@ -639,8 +791,12 @@ def read_set(folder: Path | str) -> list[dict[str, Any]]:
         return [dict(r) for r in csv.DictReader(handle)]
 
 
-def write_record(results_root: Path | str, rows: Sequence[Mapping[str, Any]]) -> Path:
-    """The committed record of the frozen set: digest and size, no file name."""
+def write_record(
+    results_root: Path | str, rows: Sequence[Mapping[str, Any]],
+    centre_map: CentreMap | None = None,
+) -> Path:  # fmt: skip
+    """The committed record of the frozen set: digest and size, no file name; and the centres'
+    branch (:func:`centre_record`)."""
     import json
 
     path = Path(results_root) / FROZEN_RECORD
@@ -649,7 +805,8 @@ def write_record(results_root: Path | str, rows: Sequence[Mapping[str, Any]]) ->
               "positives": sum(_truthy(r["present"]) for r in rows),
               # the image-reliance subset (amendment of 2026-12-14)
               "reliance_subset": {"digest": subset_digest(rows),
-                                  "images": sum(_truthy(r["reliance"]) for r in rows)}}  # fmt: skip
+                                  "images": sum(_truthy(r["reliance"]) for r in rows)},
+              "centres": centre_record(rows, centre_map)}  # fmt: skip
     path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return path
 

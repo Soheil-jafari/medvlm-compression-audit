@@ -62,8 +62,9 @@ commits it; if the lead prefers, the external rows go to the private folder inst
 ## 4. Inference on it
 
 - **Clusters:** every bootstrap on PolypGen (per-model intervals, the paired comparisons, the
-  mask audit, the flip analysis) draws whole video sequences (`<centre>:<sequence>`); a frame
-  outside a sequence is its own cluster. The outcomes file carries `probe_clusters`,
+  mask audit, the flip analysis) draws whole video sequences (`<centre>:<sequence>`; since the
+  amendment of 2026-12-18 the sequence folder, without the centre, and `seqN` and `seqN_neg` two
+  clusters unless the authors say one video); a frame outside a sequence is its own cluster. The outcomes file carries `probe_clusters`,
   `audit_clusters` and the centres. The internal tests keep the image as the cluster
   (unchanged: their outcomes carry no clusters).
 - **Memory:** the image-reliance passes and the mask audit now open the images one scoring
