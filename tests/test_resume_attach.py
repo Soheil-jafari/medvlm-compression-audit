@@ -18,6 +18,7 @@ need symlinks (Windows here); the test that attaches it as a hand-off runs where
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import shutil
 import tempfile
@@ -27,7 +28,7 @@ import pytest
 
 from medcompress import card_runner
 from medcompress.card_runner import run_config
-from medcompress.cards import Run
+from medcompress.cards import Run, build_plan
 from medcompress.config import experiment_config_path, load_config
 from medcompress.handoffs import handoff_items
 from medcompress.utils import bundles
@@ -112,7 +113,7 @@ class Steps:
         resume = _resume_path(self.out)
         state = (resume / "progress.json").read_text() if resume.is_dir() else None
         self.seen.append((script, 0, state))
-        if script != "run_experiment.py":
+        if script != "02_train_student.py":
             return 0
         (resume / "progress.json").write_text("update 300")  # training saved its state
         if self.training == "pause":
@@ -167,12 +168,14 @@ def test_rc_e4_with_a_resume_hand_off_reaches_training_and_its_tests(
     steps = Steps(out)
     code = _run_card(tmp_path, monkeypatch, [resume], steps)
     assert [(script, code) for script, code, _ in steps.seen] == [
-        ("run_experiment.py", 0),
+        ("02_train_student.py", 0),
+        ("06_evaluate.py", 0),
+        ("07_benchmark_efficiency.py", 0),
         ("06_evaluate.py", 0),
         ("06_evaluate.py", 0),
     ]
     assert steps.seen[0][2] == "update 150"  # training starts from the attached state
-    assert steps.seen[1][2] is None and steps.seen[2][2] is None  # not copied back after use
+    assert all(state is None for _, _, state in steps.seen[1:])  # not copied back after use
     assert not _resume_path(out).exists()
     assert not (out / "handoff" / "E4_seed0_resume").exists()  # no stale resume exported
     assert (out / "handoff" / "E4_seed0_quantized").is_dir()
@@ -189,7 +192,7 @@ def test_a_paused_session_exports_the_advanced_state_not_the_attached_one(
     _teacher_cache_in_session(out)
     steps = Steps(out, training="pause")
     assert _run_card(tmp_path, monkeypatch, [resume], steps) == card_runner.PAUSED
-    assert [script for script, _, _ in steps.seen] == ["run_experiment.py"]
+    assert [script for script, _, _ in steps.seen] == ["02_train_student.py"]
     exported = out / "handoff" / "E4_seed0_resume"
     assert (exported / "checkpoint_root" / "E4" / "nobudget" / "seed0" / "resume" /
             "progress.json").read_text() == "update 300"  # fmt: skip
@@ -251,6 +254,71 @@ def test_rc_e4_with_the_teacher_cache_and_a_resume_hand_off_both_attached(
     cache = _handoff(tmp_path / "e0b", "teacher_cache", None, "cache")
     steps = Steps(out)
     assert _run_card(tmp_path, monkeypatch, [cache, resume], steps) == 0
-    assert [code for _, code, _ in steps.seen] == [0, 0, 0]
+    assert [code for _, code, _ in steps.seen] == [0] * 5
     assert steps.seen[0][2] == "update 150"
     assert (out / "cache" / "teacher").is_symlink()
+
+
+def _quantized_content(tmp: Path) -> Path:
+    """A complete ``E4_seed0_quantized`` hand-off (manifest and codes; contents are not read)."""
+    from medcompress.compression.quantization.ptq import MANIFEST_NAME, TENSORS_NAME
+
+    config = _writer(tmp / "writer")
+    (root, rel), *_ = items = handoff_items("quantized", config, E4.context)
+    folder = Path(config["paths"][root]) / rel
+    folder.mkdir(parents=True)
+    (folder / MANIFEST_NAME).write_text(json.dumps({"recipe": {"backend": "gptq"}}))
+    (folder / TENSORS_NAME).write_bytes(b"codes")
+    meta = bundles.handoff_meta(run_config(E4, BASE), experiment="E4", seed=0)
+    return bundles.export_handoff(config, items, tmp / "bundle", kind="quantized", meta=meta).root
+
+
+def test_rc_e4_with_its_trained_model_skips_the_training_and_needs_no_teacher_cache(
+    tmp_path: Path,
+) -> None:
+    """The evaluation-only session (2026-12-17): validation, benchmark and both tests; without
+    the model the teacher cache is still required and the training runs."""
+    plan = build_plan("RC-E4", 0)
+    config = _writer(tmp_path / "session")
+    assert any("teacher cache" in m for m in card_runner.missing_needs(plan, config))
+    saved = _quantized_content(tmp_path)
+    root, rel = handoff_items("quantized", config, E4.context)[0]
+    shutil.copytree(saved / root / rel, Path(config["paths"][root]) / rel)
+    assert card_runner.missing_needs(plan, config) == []
+    calls: list[list[str]] = []
+
+    def runner(command, env, log) -> int:  # noqa: ANN001
+        calls.append([Path(command[1]).name, *[a for a in command if a.startswith("evaluation.")]])
+        return 0
+
+    for rows, noted in (("", True), ("metric\ntrain_steps\n", False)):
+        repo = tmp_path / f"repo{noted}"
+        metrics = repo / E4.context.run_dir(config["paths"]["results_root"]) / "metrics.csv"
+        metrics.parent.mkdir(parents=True, exist_ok=True)
+        metrics.write_text(rows)
+        session = card_runner.Session(plan, tmp_path / "out", "now")
+        calls.clear()
+        card_runner.run_steps(session, config, {}, repo=repo, data_root=None, handoffs=[],
+                              runner=runner)  # fmt: skip
+        assert calls == [["06_evaluate.py"], ["07_benchmark_efficiency.py"],
+                         ["06_evaluate.py", "evaluation.split=test"],
+                         ["06_evaluate.py", "evaluation.split=test_unfiltered"]]  # fmt: skip
+        assert [s.status for s in session.steps] == ["skipped"] + ["ok"] * 4 and session.ok
+        assert any("training rows" in u for u in session.unusual) is noted
+
+
+@pytest.mark.skipif(not _symlinks_work(), reason="symlinks need privileges here (Kaggle: Linux)")
+def test_the_evaluation_only_session_saves_the_outcomes_and_not_the_model_again(
+    tmp_path: Path, monkeypatch
+) -> None:  # noqa: ANN001
+    out = tmp_path / "work"
+    saved = _quantized_content(tmp_path)
+    steps = Steps(out)
+    outcomes = out / "outputs" / "E4" / "nobudget" / "seed0"
+    outcomes.mkdir(parents=True)
+    (outcomes / "outcomes_test.npz").write_bytes(b"o")
+    assert _run_card(tmp_path, monkeypatch, [saved], steps) == 0
+    assert [s for s, _, _ in steps.seen] == ["06_evaluate.py", "07_benchmark_efficiency.py",
+                                             "06_evaluate.py", "06_evaluate.py"]  # fmt: skip
+    made = {p.name for p in (out / "handoff").iterdir()}
+    assert made == {"E4_seed0_outcomes"}

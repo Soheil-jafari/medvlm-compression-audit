@@ -18,7 +18,13 @@ from importlib import metadata
 from pathlib import Path
 
 _PIN = re.compile(r"^\s*([A-Za-z0-9_.\-]+)\s*(==|>=)\s*([0-9][0-9A-Za-z.+\-]*)")
-QUANTIZATION_PACKAGES = frozenset({"gptqmodel", "bitsandbytes"})
+QUANTIZATION_PACKAGES = frozenset({"gptqmodel", "tokenicer", "bitsandbytes"})
+QUANTIZATION_IMPORTS = (
+    "from tokenicer import Tokenicer; import gptqmodel; "
+    "from gptqmodel.nn_modules.qlinear.torch import TorchLinear"
+)
+"""What every quantized arm imports to load its kernels: tried before step 1 of a quantization
+card, in a child process (E4 trained its 625 updates, then stage 06 failed at this import)."""
 
 
 @dataclass(frozen=True)
@@ -88,6 +94,23 @@ def check_versions(
             hint = " (run `pip uninstall -y torchao` first, RC-M1)" if pin.name == "torchao" else ""
             problems.append(f"{pin.name} {have} does not meet {pin.op}{pin.version}{hint}")
     return problems, lines
+
+
+def check_quantization_imports(run: Callable[..., object] = subprocess.run) -> list[str]:
+    """Problems importing the quantization libraries (:data:`QUANTIZATION_IMPORTS`), from a child
+    process: the versions can meet every pin while the import fails."""
+    try:
+        done = run(
+            [sys.executable, "-c", QUANTIZATION_IMPORTS],
+            capture_output=True, text=True, check=False, timeout=600,
+        )  # fmt: skip
+    except (OSError, subprocess.SubprocessError) as exc:
+        return [f"the quantization libraries could not be tried: {exc}"]
+    if done.returncode == 0:  # type: ignore[attr-defined]
+        return []
+    lines = [x.strip() for x in (done.stderr or "").splitlines() if x.strip()]  # type: ignore[attr-defined]
+    why = lines[-1] if lines else f"exit code {done.returncode}"  # type: ignore[attr-defined]
+    return [f"gptqmodel does not import ({why}); install requirements/train.txt as it is pinned"]
 
 
 def gpu_report() -> tuple[int, list[str]]:

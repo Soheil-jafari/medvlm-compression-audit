@@ -49,7 +49,7 @@ COMPARED_ARMS: tuple[ComparedArm, ...] = (
     ComparedArm("E3:w4", "", "`e3-seed0-handoff` (account 3, `E3_seed0_outcomes`)"),
     ComparedArm("E3:w8a8", "", "`e3-seed0-handoff` (account 3, `E3_seed0_outcomes`)"),
     ComparedArm("E3:awq_w4", "", "`e3-seed0-awq` (`E3_seed0_awq_w4_outcomes`)"),
-    ComparedArm("E4", "", "the last RC-E4 session's `e4-seed0-s<n>` (`E4_seed0_outcomes`)"),
+    ComparedArm("E4", "", "`e4-seed0-outcomes` (`E4_seed0_outcomes`)"),
     ComparedArm("E5:magnitude", "B1", "`e5-mag-b1-seed0` (`E5_seed0_magnitude_B1_outcomes`)"),
     ComparedArm("E5:magnitude", "B2", _E5_B2_SOHEIL + _SEEDS_E5),
     ComparedArm("E5:magnitude", "B3", "`e5-mag-b3-seed0` (`E5_seed0_magnitude_B3_outcomes`)"),

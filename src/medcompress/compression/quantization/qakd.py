@@ -462,7 +462,7 @@ def run_qakd_training(
     )
     from medcompress.compression.quantization.ptq import PTQRecipe, quantized_dir, save_quantized
     from medcompress.config import load_config
-    from medcompress.utils.io import upsert_results
+    from medcompress.utils.io import upsert_results, write_json
 
     if run is None:
         raise ConfigError("--exp is required")
@@ -553,6 +553,10 @@ def run_qakd_training(
     )
     from medcompress.compression.distillation.resume import ResumeStore
 
+    # the update numbers, which only the resume state held (as recovery_steps.json, 2026-12-17)
+    write_json({"nonfinite_steps": list(result.nonfinite_steps),
+                "skipped_steps": list(result.skipped_steps)},
+               run.run_dir(paths["results_root"]) / "training_steps.json")  # fmt: skip
     ResumeStore(resume_dir, "").clear()
     values = {
         "train_steps": result.steps,

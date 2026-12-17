@@ -251,10 +251,24 @@ def missing_needs(plan: CardPlan, config: Mapping[str, Any]) -> list[str]:
     """The required inputs that are not there (attach them with ``--from``)."""
     missing = []
     for need in plan.needs:
+        instead = need_path(need.unless, config) if need.unless is not None else None
+        if instead is not None and instead.exists():
+            continue  # the step that reads it will be skipped
         path = need_path(need, config)
         if path is not None and not need.optional and not path.exists():
             missing.append(f"{need.label} (expected at {path})")
     return missing
+
+
+def missing_training_rows(run: Any, config: Mapping[str, Any], repo: Path) -> str | None:
+    """A note when a run whose training is skipped has no training rows in the clone's results:
+    the training session wrote them (``train_steps`` and the others), and only its zip has them."""
+    metrics = Path(repo) / run.context.run_dir(config["paths"]["results_root"]) / "metrics.csv"
+    text = metrics.read_text(encoding="utf-8") if metrics.is_file() else ""
+    if "train_steps" in text:
+        return None
+    return (f"{run.label}: the training rows (train_steps, ...) are not in this clone's "
+            "metrics.csv; they are in the training session's results zip")  # fmt: skip
 
 
 def made_by_g2(run: Any, config: Mapping[str, Any], repo: Path) -> bool:
@@ -359,6 +373,11 @@ def run_steps(
                     break
             session.steps.append(StepOutcome(step.label, "skipped"))
             print(f"== {step.label}: skipped, {step.skip_if_present.label} is already there")  # type: ignore[union-attr]
+            if step.skip_if_present.kind == "quantized" and "02_train" in step.argv[0]:  # type: ignore[union-attr]
+                note = missing_training_rows(step.skip_if_present.run, config, repo)  # type: ignore[union-attr]
+                if note:
+                    session.unusual.append(note)
+                    print(f"NOTE: {note}")
             continue
         tested = getattr(step, "skip_if_tested", None)
         if tested is not None and test_already_done(tested[0], tested[1], config, repo):

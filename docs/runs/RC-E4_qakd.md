@@ -52,8 +52,11 @@ training per seed (an estimate), plus the validation pass (about 0.5 h).
 - **Attach (Add Input), all private datasets:** the shared data of RC-D1; teacher cache.
 - **Checks before anything runs:** every stage command takes `--data-root $DATA` and one `--from` per hand-off, found by their manifests, never by fixed paths: `DATA=$(python scripts/find_inputs.py data) || exit 1` (the folder of a `bundle_manifest.json` with `private/` next to it) and `X=$(python scripts/find_inputs.py handoff <name>) || exit 1` (the folder of a `bundle_manifest.json` whose path contains the hand-off's name); a missing input stops the cell with a clear message. The SHA-256 of every file is compared with the dataset's manifest; if one differs, or a hand-off the card needs is missing, the run stops before a model is loaded.
 - **Unattended (Save & Run All):** `notebooks/run_card.ipynb` with `CARD = "RC-E4"` and `SEED = <k>` (`DATA` and `FROM` stay empty); it runs `python scripts/run_card.py --card RC-E4 --seed <k>`, which finds the shared data and every attached hand-off by their manifests. The runner checks the library versions (torchao 0.16.0 or newer, optimum 1.24.0 or newer, the pins of `requirements/`) and the GPUs, runs the steps below, and prints section 6 (also saved as `/kaggle/working/run_report_<card>.md`). Steps:
-  - run E4 seed<k>
+  - train E4 seed<k> (skipped when `E4_seed<k>_quantized` is attached)
+  - validation E4 seed<k>
+  - benchmark E4 seed<k>
   - test evaluation E4 seed<k>
+  - unfiltered test evaluation E4 seed<k>
 - **Hand-offs it writes** (each folder under `/kaggle/working/handoff/` becomes ONE private dataset, shared with the team only; manifest with SHA-256, commit, config hash, experiment, seed, budget): `E4_seed<k>_quantized`, `E4_seed<k>_outcomes`.
 - **Results to commit:** the copies under `/kaggle/working/results_to_commit/` (`docs/team_setup.md`).
 - **Session limits:** a T4 x2 session counts **once** against the weekly quota (measured 2026-10-19: a 17-minute T4 x2 session used 16 minutes). The session time limit is unknown here (TODO: the team checks on Kaggle). A training run saves its state every 50 updates and continues from it in a new session (`docs/team_setup.md`, "If a session stops").
@@ -217,6 +220,37 @@ checked). E4 starts from the pretrained checkpoint; the attached `e2-seed0-adapt
   non-finite, and none was skipped for the loss scale alone after T1's first 25 updates. The
   update numbers still come from `progress.json` (`skipped_steps`, `nonfinite_steps`), now in
   `e4-seed0-s2`, not yet printed.
+- **The final session trained, then failed (reported 2026-12-14; recorded 2026-12-17).** 625 of
+  625 updates, the model saved, then `06_evaluate.py` stopped at `import gptqmodel`: `cannot
+  import name 'Tokenicer' from 'tokenicer'`. GPTQModel 7.6.0 asks for `tokenicer>=0.0.14` with no
+  upper limit, and the class it imports is gone from 0.0.31 on (2026-12-11). Reproduced here with
+  a fresh install of `requirements/*.txt` (it takes 0.1.14). Fixed: `tokenicer==0.0.23` in
+  `requirements/train.txt`; a fresh install with the pin imports (Windows, Python 3.11; Kaggle has
+  not run it yet). Every quantization card now tries that import before its first step, so a
+  broken install costs minutes, not a training.
+- **Evaluation only (2026-12-17).** With `E4_seed0_quantized` attached the card skips the
+  training (the teacher cache is then not needed) and runs the validation, the benchmark and
+  both tests. Cell: section 7.
+- **The training rows** (`train_steps`, `train_loss_final`, `quantized_matrices` and the others)
+  are only in the failed session's `results_to_commit`: that zip is committed **before** the
+  evaluation-only session clones the repository, which then adds its rows to the same
+  `metrics.csv`. Without it the card prints a note, and section 5's first, second and fourth
+  checks cannot be read.
+- **The 24 skipped updates against the rules.** No rule limits skipped updates (section 5; the
+  addendum of 2026-12-07 to the note of 2026-11-26), and the scale-only retry belongs to the FBR
+  study, not to this loop. By the logged counts: 16 updates had a non-finite loss and 8 were
+  skipped for the loss scale alone, all 8 in updates 1-25. From update 376 on, 13 more were
+  skipped and all 13 were non-finite. **E2 seed 0 has the same count, 16 non-finite of 625, on the
+  same pool, order and seed** (12 of them after update 400), where the training images with a
+  non-finite fp16 vision output are the known cause (RC-CAL0: 24 of 4,513); section 8 checks that
+  E4's are the same updates. Open point for the research lead: each skip halves the loss scale and
+  it doubles only after 2,000 clean updates, so 24 skips end at 65,536 x 0.5^24 = 0.004 (E2 seed 0:
+  1.0, after 16). Small fp16 gradients can underflow at that scale; whether the last updates were
+  affected is not known from the counts. Derived, not measured.
+- **The update numbers.** `progress.json` of `e4-seed0-s2` lists those up to update 396. The final
+  session's state was removed when its model was saved, as the code does, so the numbers after 396
+  were never written to a file; the log gives counts every 25 updates. Section 8 prints the first
+  and rebuilds the rest. From now on the stage writes `training_steps.json` beside `metrics.csv`.
 
 - Run by / date / seeds:
 - Commit actually used:
@@ -226,3 +260,95 @@ checked). E4 starts from the pretrained checkpoint; the attached `e2-seed0-adapt
 - Pass criteria: all met / not met (list):
 - Anything unusual:
 - Names of the private datasets with the checkpoints and `outcomes*.npz` files:
+
+## 7. Evaluation only, from the trained model (2026-12-17)
+
+Soheil, GPU T4, Internet on, Secrets attached. Inputs: `medcompress-data` and
+`e4-seed0-quantized` only. The dataset must hold the hand-off folder `E4_seed0_quantized` with its
+`bundle_manifest.json` (the failed session wrote it under `/kaggle/working/handoff/`). First commit
+the failed session's zip (section 6). About 2.5 h by estimate (validation and benchmark about
+0.8 h, the two tests about 1.4 h as E8 at B1, setup). Saves `e4-seed0-outcomes`.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+python - <<'PY' || pip uninstall -y -q torchao   # peft needs torchao 0.16.0 or newer, or none
+import sys
+from importlib import metadata
+try:
+    version = tuple(int(x) for x in metadata.version("torchao").split(".")[:2])
+except metadata.PackageNotFoundError:
+    sys.exit(0)
+sys.exit(0 if version >= (0, 16) else 1)
+PY
+pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
+export HF_HOME=/kaggle/temp/hf PYTHONUNBUFFERED=1
+Q=$(python scripts/find_inputs.py handoff E4_seed0_quantized) || exit 1   # without it the card would train
+python scripts/handoff.py verify "$Q" || exit 1
+grep -q "train_steps" results/E4/nobudget/seed0/metrics.csv 2>/dev/null \
+  || echo "NOTE: the training rows are not committed yet (section 6)"
+python scripts/run_card.py --card RC-E4 --seed 0 --from "$Q" --save-dataset e4-seed0-outcomes \
+  > /kaggle/working/card_full.txt 2>&1; CODE=$?
+grep -E "^== |^- Outcome|^- Saved as a dataset|^environment check|^input check|does not import|NOTE:|DATASET" /kaggle/working/card_full.txt
+echo "run_card exit code: $CODE"; ls -l /kaggle/working/results_*.zip
+```
+
+Send the zip and the printed lines, not `card_full.txt` (it holds test numbers). Then PS3 runs with
+`medcompress-data`, `e2-seed0-adapter` and `e4-seed0-quantized` (completion page, section 3).
+
+## 8. The skipped updates' numbers (CPU, a few minutes; prints numbers only)
+
+Inputs: `medcompress-data`, `e4-seed0-s2`, the dataset with RC-CAL0's `vision_scan_student.csv`
+(for example `rc-cal0-scan`) and, if it can be attached, the final session's notebook output (for
+its log). Internet on.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+P=$(find /kaggle/input -path "*E4_seed0_resume*" -name progress.json | head -1)
+[ -n "$P" ] || { echo "STOP: e4-seed0-s2 is not attached"; exit 1; }
+python - "$P" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1]))
+skipped, bad = p["skipped_steps"], p["nonfinite_steps"]
+print("saved at update", p["step"])
+print("skipped updates:", skipped)
+print("non-finite updates:", bad)
+print("skipped for the loss scale alone:", sorted(set(skipped) - set(bad)))
+PY
+DATA=$(python scripts/find_inputs.py data) || exit 1
+SCAN=$(find /kaggle/input -name vision_scan_student.csv | head -1)
+[ -n "$SCAN" ] || { echo "STOP: vision_scan_student.csv is not attached"; exit 1; }
+echo "updates whose 16 examples hold an image with a non-finite vision output:"
+python scripts/check_nonfinite_steps.py --exp E4 --seed 0 --section training --data-root "$DATA" \
+  --scan "$SCAN" | grep -vE "^  step"                            # the sample ids stay out of the output
+echo "the final session's log, if attached:"
+find /kaggle/input -name "*.txt" -path "*" -exec grep -hE "^step (4|5|6)[0-9][0-9]/625" {} + | sort -u | sort -t' ' -k2 -n
+```
+
+**How it is read:** the non-finite updates of `progress.json` are in the rebuilt list, the rebuilt
+list has 3 updates up to 375 and 16 up to 625, and its counts every 25 updates equal the log's.
+Then the 16 non-finite updates are those images and the list gives their numbers. Any difference
+goes to the research lead.

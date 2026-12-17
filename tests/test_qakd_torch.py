@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import json
 from pathlib import Path
 
 import numpy as np
@@ -130,6 +131,9 @@ def test_the_e4_stage_trains_exports_and_reloads_the_same_model(tmp_path: Path) 
     with (tmp_path / "results/E4/nobudget/seed0/metrics.csv").open() as handle:
         rows = {r["metric"]: float(r["value"]) for r in csv.DictReader(handle)}
     assert rows["train_steps"] == 2 and rows["quantized_matrices"] == 21
+    steps = json.loads((tmp_path / "results/E4/nobudget/seed0/training_steps.json").read_text())
+    assert len(steps["skipped_steps"]) == rows["train_skipped_steps"]
+    assert len(steps["nonfinite_steps"]) == rows["train_nonfinite_steps"]
     manifest, saved = read_quantized(quantized_dir(config, run))
     assert manifest["start_from"]["experiment"] == "pretrained" and len(saved) == 21
     image = [tiny_vlm.tiny_image(0)]

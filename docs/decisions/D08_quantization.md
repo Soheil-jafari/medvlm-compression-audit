@@ -26,7 +26,9 @@ synthetic images matched the 16-bit model for all three recipes. Pinned in
 `requirements/train.txt`: gptqmodel 7.6.0 and bitsandbytes 0.50.2; tested with torch
 2.11.0+cu128, transformers 5.19.0, peft 0.21.2, accelerate 1.14.0 and torchao 0.18.0
 (`quantization.library_versions`). Kaggle's preinstalled torchao 0.10.0 breaks peft 0.21.2,
-which needs 0.16.0 or newer; the requirements now ask for that.
+which needs 0.16.0 or newer; the requirements now ask for that. **2026-12-17:** `tokenicer==0.0.23`
+pinned as well: GPTQModel 7.6.0 imports a class that tokenicer dropped in 0.0.31 (2026-12-11), so
+an unpinned install no longer imports.
 
 **E4 loss (option B), taken from GRACE's code** (`qwen-vl-finetune/qwenvl/train/grace_modules.py`,
 read 2026-10-12) and adapted to the cache:

@@ -55,7 +55,7 @@ it; every one is found by its manifest, not by its name.
 | `E3:w4` | `e3-seed0-handoff` (account 3, `E3_seed0_outcomes`) |
 | `E3:w8a8` | `e3-seed0-handoff` (account 3, `E3_seed0_outcomes`) |
 | `E3:awq_w4` | `e3-seed0-awq` (`E3_seed0_awq_w4_outcomes`) |
-| `E4` | the last RC-E4 session's `e4-seed0-s<n>` (`E4_seed0_outcomes`) |
+| `E4` | `e4-seed0-outcomes` (`E4_seed0_outcomes`) |
 | `E5:magnitude@B1` | `e5-mag-b1-seed0` (`E5_seed0_magnitude_B1_outcomes`) |
 | `E5:magnitude@B2` | the RC-E5 B2 test session's `E5_seed0_outcomes` (Soheil: magnitude and activation); seeds 1 and 2 (amendment of 2026-12-13): `e5-mag-b2-seed1`, `e5-mag-b2-seed2` (`E5_seed<k>_magnitude_B2_outcomes`) |
 | `E5:magnitude@B3` | `e5-mag-b3-seed0` (`E5_seed0_magnitude_B3_outcomes`) |

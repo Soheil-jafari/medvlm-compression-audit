@@ -89,13 +89,15 @@ class Need:
 
     ``kind`` is a hand-off kind; ``run`` the run it belongs to (``None`` for the teacher
     cache). An ``optional`` need is used when present (RC-G2's pruned models in the grid's
-    seed-0 sessions). ``text`` describes a need that is not a single path.
+    seed-0 sessions). ``text`` describes a need that is not a single path. ``unless``: not
+    needed when that other hand-off is attached (E4's teacher cache, when its trained model is).
     """
 
     kind: str
     run: Run | None = None
     optional: bool = False
     text: str = ""
+    unless: Need | None = None
 
     @property
     def label(self) -> str:
@@ -685,14 +687,24 @@ def build_plan(
         )  # fmt: skip
     if card == "RC-E4":
         run = Run("E4", _seed(card, seed, EXPLORATORY_ONLY))
+        # with the trained model attached (``E4_seed<k>_quantized``) the training is skipped and
+        # only the evaluation runs (2026-12-17: the final session trained, then stage 06 failed)
+        saved = Need("quantized", run)
+        steps = (
+            Step(f"train {run.label}", _script("02_train_student.py", *run.args()),
+                 skip_if_present=saved),
+            Step(f"validation {run.label}", _script("06_evaluate.py", *run.args())),
+            Step(f"benchmark {run.label}", _script("07_benchmark_efficiency.py", *run.args())),
+            *_test_evals(run),
+        )  # fmt: skip
         return CardPlan(
-            card, f"E4 quantization-aware distillation, seed {run.seed}", 1,
-            (_experiment(run), *_test_evals(run)),
+            card, f"E4 quantization-aware distillation, seed {run.seed}", 1, steps,
             handoffs=(Handoff("quantized", (run,), f"E4_seed{run.seed}_quantized"),
                       Handoff("outcomes", (run,), f"E4_seed{run.seed}_outcomes"),
                       # a paused session's state (MEDCOMPRESS_STOP_AFTER_HOURS; 2026-11-24)
                       Handoff("resume", (run,), f"E4_seed{run.seed}_resume")),
-            needs=(Need("teacher_cache"), Need("resume", run, optional=True)), seed=run.seed,
+            needs=(Need("teacher_cache", unless=saved), Need("resume", run, optional=True)),
+            seed=run.seed,
             quantization=True, internet=True,
         )  # fmt: skip
     if card == "RC-E9":

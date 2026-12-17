@@ -419,8 +419,28 @@ def test_the_environment_check_knows_the_kaggle_pitfalls() -> None:
     assert not any("gptqmodel" in p for p in problems)  # only quantization cards need it
     quant, _ = kaggle.check_versions(pins, quantization=True, version_of=version_of)
     assert any("gptqmodel is not installed" in p for p in quant)
+    # gptqmodel imports a class that tokenicer 0.0.31 dropped: pinned, for quantized cards only
+    assert by_name["tokenicer"] == kaggle.Pin("tokenicer", "==", "0.0.23")
+    assert any(p.startswith("tokenicer 99.0") for p in quant)
+    assert not any("tokenicer" in p for p in problems)
     assert kaggle.satisfied("2.11.0+cu128", kaggle.Pin("torch", ">=", "2.8"))
     assert kaggle.check_gpus(2, 1) and not kaggle.check_gpus(1, 2) and not kaggle.check_gpus(0, 0)
+
+
+def test_a_quantization_card_tries_the_kernel_import_before_its_first_step() -> None:
+    """E4's final session trained, then stage 06 failed on ``from tokenicer import Tokenicer``."""
+    from types import SimpleNamespace
+
+    seen: list[list[str]] = []
+
+    def fails(command, **kwargs):  # noqa: ANN001, ANN003
+        seen.append(command)
+        err = "Traceback\nImportError: cannot import name 'Tokenicer' from 'tokenicer'\n"
+        return SimpleNamespace(returncode=1, stderr=err)
+
+    (problem,) = kaggle.check_quantization_imports(fails)
+    assert "cannot import name 'Tokenicer'" in problem and "Tokenicer" in seen[0][-1]
+    assert not kaggle.check_quantization_imports(lambda *a, **k: SimpleNamespace(returncode=0))
 
 
 def test_kvasir_seg_is_found_below_the_attached_dataset(tmp_path: Path) -> None:
@@ -669,7 +689,7 @@ def test_e4_pauses_on_the_session_limit_and_exports_its_resume_state(
     runner_mod.run_steps(session, config, {}, repo=tmp_path, data_root=None, handoffs=[],
                          runner=lambda c, e, log: 8)  # fmt: skip
     assert [s.status for s in session.steps] == ["paused"] and not session.ok
-    assert session.outcome.startswith("PAUSED: run E4 seed0")
+    assert session.outcome.startswith("PAUSED: train E4 seed0")
     resume = Path(config["paths"]["checkpoint_root"]) / "E4" / "nobudget" / "seed0" / "resume"
     (resume / "step").mkdir(parents=True)
     (resume / "step" / "trainable.pt").write_bytes(b"x")

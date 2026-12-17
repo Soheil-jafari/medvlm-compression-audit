@@ -15,6 +15,9 @@ datasets
 
 # Quantization backends (E3, E4, E8, E9), chosen by the smoke test RC-Q0 (D08).
 gptqmodel==7.6.0      # GPTQ codes and the TorchLinear kernel module (w4, w8)
+tokenicer==0.0.23     # gptqmodel 7.6.0 asks for >=0.0.14 and imports `Tokenicer` from it; from
+                      # 0.0.31 (2026-12-11) that class is gone, so an unpinned install fails at
+                      # `import gptqmodel` (E4's final session). 0.0.23: the GPTQ tests pass on it
 bitsandbytes==0.50.2  # LLM.int8 for w8a8
 optimum>=1.24.0       # tested with 2.3.0. With gptqmodel installed, peft 0.21.2 raises
                       # "gptqmodel requires optimum version 1.24.0 or higher" on every LoRA layer

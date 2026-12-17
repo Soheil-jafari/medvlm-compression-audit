@@ -104,7 +104,13 @@ def _out_dir(args: argparse.Namespace) -> Path | None:
 
 
 def _environment(session: Session) -> list[str]:
-    from medcompress.utils.kaggle import check_gpus, check_versions, gpu_report, parse_requirements
+    from medcompress.utils.kaggle import (
+        check_gpus,
+        check_quantization_imports,
+        check_versions,
+        gpu_report,
+        parse_requirements,
+    )
 
     plan = session.plan
     requirements = REPO / "requirements" / ("train.txt" if plan.gpus else "base.txt")
@@ -112,6 +118,8 @@ def _environment(session: Session) -> list[str]:
         parse_requirements(requirements), quantization=plan.quantization
     )
     session.environment.insert(0, f"python {sys.version.split()[0]}")
+    if plan.quantization and not problems:  # before hours of work, not after them (E4)
+        problems += check_quantization_imports()
     if any("export" in step.argv for step in plan.steps):  # it downloads with `datasets`
         from medcompress.utils.kaggle import installed_version
 

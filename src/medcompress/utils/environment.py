@@ -21,7 +21,7 @@ from typing import Any
 ENVIRONMENT_FILE = "environment.json"
 PACKAGES: tuple[str, ...] = (
     "torch", "transformers", "peft", "accelerate", "optimum", "torchao", "bitsandbytes",
-    "safetensors", "numpy", "tensorflow",
+    "gptqmodel", "tokenicer", "pypcre", "safetensors", "numpy", "tensorflow",
 )  # fmt: skip
 
 
