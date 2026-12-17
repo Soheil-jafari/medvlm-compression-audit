@@ -273,6 +273,34 @@ def external_table(summary: pd.DataFrame) -> str:
     return tabular(["Arm", "Accuracy", "Small-finding recall", "Lesion-mask effect"], rows)
 
 
+SEED_ARMS: tuple[tuple[str, str], ...] = (("E2", ""), ("E7", "B2"), ("E5:magnitude", "B2"))
+"""The arms with their own 3-seed rows (amendment of 2026-12-13, item 1)."""
+
+
+def seeds_table(summary: pd.DataFrame) -> str:
+    """The exploratory 3-seed rows of the amendment of 2026-12-13, item 1, apart from the seed-0
+    tables: the per-image outcomes averaged over the seeds with their image bootstrap, and the
+    seed mean and SD beside them. Read from stage 09's ``<arm>_vs_own_seeds`` rows; an arm
+    without them (its seeds are not all scored and compared yet) shows ``--``."""
+    look = lookup_summary(summary)
+    rows = []
+    for arm, budget in SEED_ARMS:
+        name = f"{arm}_vs_own_seeds"
+        label = latex_escape(f"{arm} @{budget}" if budget else arm)
+        metrics = [m[len("three_seed:") :] for e, b, m in look
+                   if (e, b) == (name, budget) and m.startswith("three_seed:")]  # fmt: skip
+        for metric in metrics:
+            averaged = look[(name, budget, f"three_seed:{metric}")]
+            mean = look.get((name, budget, f"seed_mean:{metric}"), {}).get("mean")
+            sd = look.get((name, budget, f"seed_sd:{metric}"), {}).get("mean")
+            rows.append([label, latex_escape(metric), fmt_value(averaged["mean"]),
+                         fmt_ci(averaged), fmt_mean_sd({"mean": mean, "sd": sd})])  # fmt: skip
+        if not metrics:
+            rows.append([label, *[MISSING] * 4])
+    columns = ["Arm", "Metric", "Averaged over seeds", "95\\% CI", "Seed mean $\\pm$ SD"]
+    return tabular(columns, rows)
+
+
 def setup_data_table(rows: pd.DataFrame) -> str:
     """T1: aggregate data statistics from ``results/data/summary.csv`` (metric, value)."""
     data = rows[rows["source"] == "data/summary.csv"] if not rows.empty else rows
@@ -397,6 +425,7 @@ TABLE_WRITERS = {
     "ablations.tex": ablation_table,
     "efficiency.tex": efficiency_table,
     "external.tex": external_table,
+    "appendix_seeds.tex": seeds_table,
 }
 
 

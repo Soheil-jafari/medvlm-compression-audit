@@ -383,6 +383,10 @@ def test_after_a_futility_stop_three_seeds_give_exploratory_rows_only(tmp_path: 
     own = summary[summary["experiment"] == "E7_vs_own_seeds"]
     assert {"spread:small_finding_recall", "spread:drop_gap", "seed_sd:ece"} <= set(own["metric"])
     spread = own.set_index("metric")["mean"]
+    averaged = own[own["metric"].str.startswith("three_seed:")].set_index("metric")
+    assert "three_seed:small_finding_recall" in averaged.index
+    assert (averaged["ci_low"] <= averaged["mean"]).all()  # the image bootstrap
+    assert (averaged["mean"] <= averaged["ci_high"]).all()
     seed0 = summary[summary["experiment"] == "E7_vs_best_seed0"].set_index("metric")["mean"]
     within = seed0["within_noise:small_finding_recall"]
     assert within == float(

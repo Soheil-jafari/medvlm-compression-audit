@@ -21,6 +21,7 @@ validation and test numbers of the same metric together.
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from collections.abc import Iterable
@@ -30,6 +31,7 @@ from pathlib import Path
 import pandas as pd
 
 from medcompress.registry import BUDGET_IDS, REGISTRY
+from medcompress.seed_plan import CHOICE_FILE
 from medcompress.utils.io import RESULTS_COLUMNS, parse_float, write_frame
 
 RUN_FILES: tuple[str, ...] = (
@@ -334,6 +336,26 @@ def paper_rows(frame: pd.DataFrame) -> pd.DataFrame:
     if frame.empty or "split" not in frame:
         return frame
     return frame[frame["split"].fillna("") != "val"]
+
+
+def futility_stopped(results_root: Path) -> bool:
+    """Whether the committed comparator choice records the futility stop (``seed_plan``)."""
+    path = Path(results_root) / CHOICE_FILE
+    if not path.is_file():
+        return False
+    return bool(json.loads(path.read_text(encoding="utf-8")).get("futility_stop"))
+
+
+def seed0_rows(frame: pd.DataFrame) -> pd.DataFrame:
+    """The rows without seeds 1 and 2 of the registry's arms: what the paper's tables, figures
+    and ``numbers.tex`` read after the futility stop (amendment of 2026-12-13, item 1). Every
+    compression arm starts from E2 seed 0 and is compared with it, so a 3-seed E2 beside them
+    would be another reference; the 3-seed rows have their own table (``report.seeds_table``).
+    Comparison rows, data summaries and smoke tests are kept as they are."""
+    if frame.empty:
+        return frame
+    arms = frame["experiment"].astype(str).str.partition(":")[0].isin(set(REGISTRY))
+    return frame[~arms | (frame["seed"].astype(int) == 0)]
 
 
 def primary_rows(frame: pd.DataFrame) -> pd.DataFrame:

@@ -307,9 +307,11 @@ def aggregate_results(
     from medcompress.config import repo_root
     from medcompress.evaluation.aggregate import (
         external_rows,
+        futility_stopped,
         load_results,
         paper_rows,
         primary_rows,
+        seed0_rows,
         summarise_over_seeds,
         write_summary,
     )
@@ -329,6 +331,8 @@ def aggregate_results(
     everything = load_results(Path(results_root))
     written = write_summary(everything, Path(out_dir))
     rows = paper_rows(everything)  # the paper reports the test split, never validation rows
+    if futility_stopped(Path(results_root)):  # every row at seed 0; 3 seeds: appendix_seeds.tex
+        rows = seed0_rows(rows)
     summary = summarise_over_seeds(rows)
     tables = Path(tables_dir or root / "paper" / "tables")
     figures = Path(figures_dir or root / "paper" / "figures")

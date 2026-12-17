@@ -111,8 +111,9 @@ THREE_SEED_SUFFIX = "_3seed"
 """After the futility stop (amendment of 2026-12-13): the 3-seed rows of E2, E7 at B2 and the
 comparator, exploratory; no verdict reads them (H1 reads ``_vs_E2``, H3 ``E7_vs_best``)."""
 SEEDS_SUFFIX = "_vs_own_seeds"
-"""``<arm>_vs_own_seeds``: the seed means and SDs of a 3-seed arm (``seed_mean:`` /
-``seed_sd:``); for E7 at B2 also the yardstick's ``spread:`` rows. Exploratory."""
+"""``<arm>_vs_own_seeds``: a 3-seed arm's own value with its interval (``three_seed:``) and the
+seed means and SDs beside it (``seed_mean:`` / ``seed_sd:``); for E7 at B2 also the yardstick's
+``spread:`` rows. Exploratory."""
 YARDSTICK_ARM = ("E7", "B2")
 YARDSTICK = "E7" + SEEDS_SUFFIX
 """The seed-noise yardstick (pre-registration item 12.6; amendment of 2026-12-13): ``spread:``
@@ -753,6 +754,21 @@ def descriptive_rows(
     return rows
 
 
+def averaged_rows(
+    observed: np.ndarray, draws: np.ndarray, arm: int, name: str, budget: str,
+    names: Sequence[str], alpha: float,
+) -> list[dict[str, Any]]:  # fmt: skip
+    """``three_seed:<metric>``: a 3-seed arm's own value, its per-image outcomes averaged over
+    the seeds, with the image bootstrap (amendment of 2026-12-13, item 1)."""
+    rows = []
+    for column, metric in zip((HEAD, SMALL_COL, RARE_COL, ECE_COL), names, strict=True):
+        value = float(observed[arm, column])
+        if not math.isnan(value):
+            ci = percentile_ci(draws[:, arm, column], alpha)
+            rows.append(_row(name, budget, f"three_seed:{metric}", value, ci))
+    return rows
+
+
 def seed_rows(
     values: np.ndarray, name: str, budget: str, names: Sequence[str]
 ) -> list[dict[str, Any]]:
@@ -1287,7 +1303,10 @@ def run_comparisons(
     for arm, loaded in found.items():
         if loaded.main:
             values = observed[[per_seed[(arm, s)] for s in loaded.seeds]]
-            rows += seed_rows(values, f"{arm.label}{SEEDS_SUFFIX}", arm.budget, names)
+            own = f"{arm.label}{SEEDS_SUFFIX}"
+            rows += averaged_rows(observed, draws, index[(arm, True)], own, arm.budget, names,
+                                  alpha)  # fmt: skip
+            rows += seed_rows(values, own, arm.budget, names)
     rows += yardstick_rows(rows, observed, per_seed, headline, choices)
     choices["rare_group"] = (
         "none: the domain has no rare prevalence group, so no rare-group rows"

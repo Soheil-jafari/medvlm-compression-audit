@@ -219,3 +219,46 @@ def test_the_sensitivity_analyses_get_their_own_macros_and_stay_out_of_the_table
         text = (tmp_path / "tables" / table).read_text()
         assert "0.555" not in text and "0.333" not in text and "0.444" not in text
     assert "0.050" in (tmp_path / "tables" / "primary.tex").read_text()
+
+
+def test_after_the_futility_stop_the_paper_reads_seed_0_and_the_seeds_have_their_own_table(
+    tmp_path: Path,
+) -> None:
+    """Item 1 of the amendment of 2026-12-13, applied on 2026-12-17: one reference row (seed 0)
+    beside the seed-0 arms; the 3-seed rows only in ``appendix_seeds.tex``."""
+    results = tmp_path / "results"
+
+    def row(experiment: str, metric: str, value: float, seed: int = 0, **ci: float) -> dict:
+        return {"experiment": experiment, "budget": "", "seed": seed, "metric": metric,
+                "value": value, **ci}  # fmt: skip
+
+    for seed, value in enumerate([0.70, 0.81, 0.83]):
+        append_results(
+            [row("E2", "op_small_finding_recall", value, seed)],
+            results / "E2" / "nobudget" / f"seed{seed}" / "metrics_test.csv",
+        )
+    stop = results / "seed_plan" / "comparator_B2.json"
+    stop.parent.mkdir()
+
+    def written(stopped: bool) -> dict[str, str]:
+        stop.write_text(f'{{"futility_stop": {str(stopped).lower()}}}')
+        out = tmp_path / f"out{stopped}"
+        aggregate_results(results, out / "summary", tables_dir=out / "tables",
+                          figures_dir=out / "figures", verdicts_path=out / "V.md")  # fmt: skip
+        return {p.name: p.read_text(encoding="utf-8") for p in out.rglob("*.*")
+                if p.suffix in (".tex", ".csv")}  # fmt: skip
+
+    before, after = written(False), written(True)
+    assert "0.780 $\\pm$" in before["main.tex"]  # the confirmatory plan: 3-seed means
+    assert "ref & E2 & 1 (expl.) & -- & -- & 0.700 & --" in after["main.tex"]
+    assert "{0.700}" in after["numbers.tex"] and "0.780" not in after["numbers.tex"]
+    assert after["all_rows.csv"] == before["all_rows.csv"]  # the summary files keep every seed
+    assert after["by_arm.csv"] == before["by_arm.csv"]
+    assert "E2 & -- & -- & -- & --" in after["appendix_seeds.tex"]  # until stage 09 wrote them
+    name = "E2_vs_own_seeds"
+    append_results([row(name, "three_seed:ece", 0.21, ci_low=0.11, ci_high=0.31),
+                    row(name, "seed_mean:ece", 0.22), row(name, "seed_sd:ece", 0.04)],
+                   results / "comparisons" / name / "nobudget" / "comparison.csv")  # fmt: skip
+    table = written(True)["appendix_seeds.tex"]
+    assert "E2 & ece & 0.210 & [0.110, 0.310] & 0.220 $\\pm$ 0.040" in table
+    assert "E7 @B2 & -- & -- & -- & --" in table and "E5:magnitude @B2 & --" in table
