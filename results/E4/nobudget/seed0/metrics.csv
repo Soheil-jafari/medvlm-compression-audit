@@ -1,0 +1,11 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+E4,,0,train_steps,625.0,,
+E4,,0,train_examples_seen,10000.0,,
+E4,,0,train_loss_final,,,
+E4,,0,train_seconds,75822.07962507001,,
+E4,,0,train_skipped_steps,24.0,,
+E4,,0,train_nonfinite_steps,16.0,,
+E4,,0,train_nonfinite_microbatches,16.0,,
+E4,,0,quantized_matrices,252.0,,
+E4,,0,quantization_weight_bits,4.0,,
+E4,,0,train_peak_gpu_bytes,12765958656.0,,

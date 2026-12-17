@@ -1,0 +1,5 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+E7,,1,scoring_units,3204,,
+E7,,1,scoring_calibration_images,128,,
+E7,,1,scoring_seconds,6072.438234511999,,
+E7,,1,scoring_peak_gpu_bytes,8288574464.0,,

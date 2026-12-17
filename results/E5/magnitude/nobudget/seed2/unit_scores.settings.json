@@ -1,0 +1,16 @@
+{
+  "calibration_size": null,
+  "criterion": "magnitude",
+  "criterion_settings": {
+    "section": null
+  },
+  "mlp_channel_group_size": 128,
+  "parent_adapter": "1ea51d75a7d130a365def922dd832a5b028e167db202eed804a0a9cd7a4f533e",
+  "seed": 2,
+  "unit_types": [
+    "decoder_layer",
+    "attention_head",
+    "mlp_channel_group"
+  ],
+  "variant": "magnitude"
+}
