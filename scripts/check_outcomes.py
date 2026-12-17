@@ -23,26 +23,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from medcompress.cli import INPUT_CHECK_EXIT_CODE, build_parser, resolve_config  # noqa: E402
 from medcompress.config import ConfigError, RunContext  # noqa: E402
 
-SPLITS: tuple[str, ...] = ("test", "test_unfiltered")
+SPLITS: tuple[str, ...] = ("test", "test_unfiltered")  # the default
 
 
 def main(argv: list[str] | None = None) -> int:
     from medcompress.evaluation.runner import check_saved_outcomes
 
     parser = build_parser(__doc__.splitlines()[0])
+    parser.add_argument("--splits", nargs="+", choices=("val", *SPLITS), default=list(SPLITS),
+                        help="add val where the validation outcomes are kept too (E9)")  # fmt: skip
     args = parser.parse_args(argv)
     if args.exp is None:
         parser.error("--exp is required")
     run = RunContext(args.exp, seed=args.seed, budget=args.budget, variant=args.variant)
     config = resolve_config(args)
-    for split in SPLITS:
+    for split in args.splits:
         try:
             found = check_saved_outcomes(config, run, split)
         except ConfigError as exc:
             print(f"STOP: {run.experiment_tag} seed {run.seed}, {split}: {exc}", file=sys.stderr)
             return INPUT_CHECK_EXIT_CODE
         print(f"{run.experiment_tag} seed {run.seed}, {found.line()}")
-    print("OK: the saved outcomes reproduce the committed test rows")
+    print(f"OK: the saved outcomes reproduce the committed {' and '.join(args.splits)} rows"
+          if args.splits != list(SPLITS)
+          else "OK: the saved outcomes reproduce the committed test rows")  # fmt: skip
     return 0
 
 

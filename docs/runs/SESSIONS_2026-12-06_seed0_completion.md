@@ -38,6 +38,12 @@ under 6 h. A T4 x2 session counts once against the quota.
 `e4-seed0-quantized` (RC-E4 card, section 7) and saves `e4-seed0-outcomes`, which RC-C1 and
 RC-EX1 read in place of "the last `e4-seed0-s<n>`". F8 moves to Amir.
 
+**2026-12-17:** round 2 of the amendment is committed; RC-C1's card (section 2a) lists what it still
+lacks. The outcomes that may be gone (E9's, E7's and the other B2 arms') have a recovery cell, X3d
+below. E8 at B1 and B3: both results zips are committed byte for byte (`193ac520...` and
+`0edc13e2...`, 2026-12-09). F8's rerun reported `DATASET OK stamir/fbrf-e6-seed0`; its results zip has
+not arrived (the file sent was E7's older one, `8d085a96...`).
+
 **2026-12-15:** the follow-up's F4, F5, F9 (notebook A) and F6, F7 (notebook C) are committed;
 F8 (E6) crashed at its save after training (fixed) and runs again alone (section 7). Neither
 RC-C1 nor RC-EX1 reads the follow-up. The rest of this block is unchanged since 2026-12-11.
@@ -215,6 +221,110 @@ python scripts/save_dataset.py --name "$NAME" --src /kaggle/working/handoff
 
 Send back the `ls -l` lines (names and sizes), the two `rows compared` lines, `OK`, the export
 line and the `DATASET` line; nothing to commit.
+
+**X3c, checked again 2026-12-17 (against the branch as it stands): both rows are current, no line
+changes.** Read in the source of the client the cell installs (2.2.5): a version number in `SRC` is
+taken and sent as `v<N>`, `--file-pattern` is a regular expression searched in the file's path, and
+every page of files is fetched whatever `--page-size` says. `check_outcomes.py`, `handoff.py` and
+`save_dataset.py` take the same arguments as before. What it still needs: the section 3c notebook
+version for `SRC`. The same holds for `E7U` and `E5R` alike.
+
+**Cell X3d: the other outcomes, recovered from a card's notebook version (CPU; 2026-12-17).** For the
+runs whose outcomes dataset is not found. Two cases:
+
+- **E7, E5 (magnitude and activation), E5 Taylor, E6 at B2:** their test sessions wrote an outcomes
+  hand-off, named in the run report. The cell downloads that hand-off alone, checks it against its
+  own manifest (SHA-256), recomputes the probe-suite rows from it and compares them with the
+  committed files (`check_outcomes.py`: counts and the largest difference only), then saves it
+  unchanged.
+- **E9:** its card exports the quantized model only, so **its outcomes were never a hand-off**: they
+  exist only under `outputs/E9/nobudget/seed0/` of the notebook version that ran validation and both
+  tests. The cell takes the three files, checks all three splits (`--splits val ...`), then exports
+  and saves them. E9's validation outcomes exist nowhere else, so nothing is duplicated.
+
+**Which version.** Each run report names the run's start and commit; the right version's log shows the
+same two.
+
+| `ROW` | Run report | Started (UTC), commit | Owner, notebook, version | Dataset it makes |
+|---|---|---|---|---|
+| `E7` | RC-E7 seed 0, the B2 tests | 2026-11-22 22:31, `ba77598` | being confirmed | `e7-b2-test-outcomes` |
+| `E9` | RC-E9 (validation, benchmark, both tests; "quantize ... skipped") | 2026-11-15 18:46, `74104b4` | Amir checks `stamir/rc-e9` versions 1 and 2; **not** version 3 (the benchmark alone, 2026-11-16, `4f54655`) | `e9-seed0-outcomes` |
+| `E5MA` | `run_report_RC-E5_seed0_test_mag_act.md` | 2026-11-21 00:00, `2ecf302` | Soheil; only if the dataset is gone | `e5-mag-act-b2-test-outcomes` |
+| `E5T` | `run_report_RC-E5_seed0_test_taylor.md` | 2026-11-21 00:14, `ba77598` | account 3; only if the dataset is gone | `e5-tay-b2-test-outcomes` |
+| `E6` | `run_report_RC-E6_seed0_test.md` | 2026-11-21 01:48, `ba77598` | account 3; only if the dataset is gone | `e6-b2-test-outcomes` |
+
+On the account that owns the notebook; no GPU; Internet on; `KAGGLE_USERNAME`, `KAGGLE_KEY` and
+`MEDCOMPRESS_SHARE_WITH` attached; no input. Two lines change: `SRC=` and `ROW=`.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
+SRC=OWNER/NOTEBOOK/VERSION        # the notebook version that ran the row, for example stamir/rc-e9/1
+ROW=E7                            # E7, E9, E5MA, E5T or E6
+case "$ROW" in
+  E7)   BUNDLE=E7_seed0_outcomes; NAME=e7-b2-test-outcomes; RUNS="E7 --budget B2" ;;
+  E5MA) BUNDLE=E5_seed0_outcomes; NAME=e5-mag-act-b2-test-outcomes; RUNS="E5 --budget B2 --variant magnitude;E5 --budget B2 --variant activation" ;;
+  E5T)  BUNDLE=E5_seed0_outcomes; NAME=e5-tay-b2-test-outcomes; RUNS="E5 --budget B2 --variant taylor" ;;
+  E6)   BUNDLE=E6_seed0_outcomes; NAME=e6-b2-test-outcomes; RUNS="E6 --budget B2" ;;
+  E9)   BUNDLE=; NAME=e9-seed0-outcomes; RUNS="E9" ;;
+  *) echo "STOP: ROW=$ROW is not one of E7, E9, E5MA, E5T, E6"; exit 1 ;;
+esac
+PATTERN="(^|/)handoff/$BUNDLE/"; [ -n "$BUNDLE" ] || PATTERN="(^|/)E9/nobudget/seed0/outcomes(_test|_test_unfiltered)?[.]npz$"
+DL=/kaggle/temp/download_$ROW; SAVE=/kaggle/temp/recovered_$ROW; rm -rf "$DL" "$SAVE"; mkdir -p "$DL" "$SAVE"
+python - "$SRC" "$DL" "$PATTERN" <<'PY' || exit 1
+import subprocess, sys
+sys.path.insert(0, "src")
+from medcompress.utils.kaggle_dataset import DatasetError, load_credentials
+src, out, pattern = sys.argv[1:4]
+try:
+    load_credentials()   # the Kaggle Secrets, into this process only; never printed
+except DatasetError as exc:
+    sys.exit(f"STOP: {exc}")
+code = subprocess.call(["kaggle", "kernels", "output", src, "-p", out, "--file-pattern", pattern, "--page-size", "200"])
+if code:
+    sys.exit(f"STOP: kaggle kernels output exited {code} (is {src} this account's, with that version?)")
+PY
+if [ -n "$BUNDLE" ]; then
+  FOUND=$(find "$DL" -path "*handoff/$BUNDLE/bundle_manifest.json")
+else
+  FOUND=$(find "$DL" -path "*E9/nobudget/seed0/outcomes_test.npz")
+fi
+[ "$(echo "$FOUND" | grep -c .)" = 1 ] || { echo "STOP: expected one copy in $SRC, found: ${FOUND:-none} (none: that version did not keep it, or it is another version)"; exit 1; }
+if [ -n "$BUNDLE" ]; then
+  cp -r "$(dirname "$FOUND")" "$SAVE/$BUNDLE"
+  python scripts/handoff.py verify "$SAVE/$BUNDLE" --kind outcomes || exit 1   # its own SHA-256 list
+  mkdir -p "$MEDCOMPRESS_OUTPUT_ROOT" && cp -r "$SAVE/$BUNDLE/output_root/." "$MEDCOMPRESS_OUTPUT_ROOT/"
+  SPLITS="test test_unfiltered"
+else
+  mkdir -p "$MEDCOMPRESS_OUTPUT_ROOT/E9/nobudget/seed0" && cp "$(dirname "$FOUND")"/outcomes*.npz "$MEDCOMPRESS_OUTPUT_ROOT/E9/nobudget/seed0/"
+  SPLITS="val test test_unfiltered"
+fi
+ls -lR "$SAVE" "$MEDCOMPRESS_OUTPUT_ROOT" | grep npz               # names and sizes only
+echo "$RUNS" | tr ';' '\n' | while read -r R; do
+  python scripts/check_outcomes.py --exp $R --seed 0 --splits $SPLITS || exit 1   # counts and the largest difference only
+done || exit 1
+if [ -z "$BUNDLE" ]; then
+  python scripts/handoff.py export --kind outcomes --exp E9 --seed 0 --out "$SAVE/E9_seed0_outcomes" || exit 1
+  python scripts/handoff.py verify "$SAVE/E9_seed0_outcomes" --kind outcomes || exit 1
+fi
+python scripts/save_dataset.py --name "$NAME" --src "$SAVE"
+```
+
+Send back the printed lines (names, sizes, `rows compared`, `OK`, `DATASET`, `SHARE`); nothing to
+commit. A stop of `check_outcomes.py` is a finding for the research lead. Not tested here: the download
+itself; the rest ran here on synthetic runs with a stand-in client (E7 and E9).
 
 **Decoding in the same session: yes for E8 B1 and B3 (research lead, 2026-12-07).** E8 B1 / B3
 keep no model, but the card leaves it on disk at the end of the session (only an exported model

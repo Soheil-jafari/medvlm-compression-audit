@@ -294,7 +294,8 @@ def test_rows_written_by_the_evaluation_itself_are_reproduced(tmp_path: Path) ->
         assert found.not_committed == 0
 
 
-@pytest.mark.parametrize(("experiment", "budget"), [("E10", None), ("E5R", "B2"), ("E7U", "B2")])
+@pytest.mark.parametrize(("experiment", "budget"), [("E10", None), ("E5R", "B2"), ("E7U", "B2"),
+                                                    ("E7", "B2"), ("E9", None)])  # fmt: skip
 def test_the_check_script_runs_with_the_real_config(
     tmp_path: Path,
     capsys,  # noqa: ANN001
@@ -354,6 +355,20 @@ def test_the_check_script_runs_with_the_real_config(
     assert handoff.main(["verify", str(bundle), "--kind", "outcomes"]) == 0
     saved = sorted(p.name for p in bundle.rglob("*.npz"))
     assert saved == ["outcomes_test.npz", "outcomes_test_unfiltered.npz"]
+    if experiment != "E9":
+        return
+    # E9's validation outcomes are recovered too (2026-12-17): --splits checks them as well
+    settings = runner.resolve_settings(config)  # the config's own split: validation
+    metrics, _ = runner.probe_metrics(
+        runner.probe_outcomes_from_arrays(arrays), settings, 0, fitted
+    )
+    upsert_results(runner.to_rows(metrics, experiment, tag, 0), run.run_dir(res) / "metrics.csv")
+    np.savez_compressed(run.run_dir(out) / "outcomes.npz", **arrays)
+    every = [*argv, "--splits", "val", "test", "test_unfiltered"]
+    assert _script("check_outcomes.py").main(every) == 0
+    assert capsys.readouterr().out.count("largest difference 0") == 3
+    (run.run_dir(out) / "outcomes.npz").unlink()
+    assert _script("check_outcomes.py").main(every) == 5
 
 
 # ------------------------------------------- the rerun of H2's arm (amendment of 2026-12-13)

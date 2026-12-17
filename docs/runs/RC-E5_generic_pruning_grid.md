@@ -235,3 +235,6 @@ rerun's model is the seed-0 model. Benchmark peak 5,273,623,712 bytes, under the
 Its dataset `e5-act-b3-seed0-pruned` was not saved (a 401 from Kaggle; fixed): it is saved by hand
 from the notebook's output (the amendment's session page, section 6).
 
+**E5 magnitude at B2, seeds 1 and 2 (amendment of 2026-12-13; received 2026-12-17, committed unchanged,
+SHA-256 checked; no test number read).** 14 files each; rows and datasets:
+`docs/runs/SESSIONS_2026-12-13_amendment.md`, section 8.

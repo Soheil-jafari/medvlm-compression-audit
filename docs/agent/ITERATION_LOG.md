@@ -1888,3 +1888,20 @@ Append-only, newest at the bottom. One entry per iteration:
   masks), the cells of part A, the freeze and the vision scan. Tested on a synthetic release and a
   fake client; the real client only on public metadata, without an account.
 - Records: the section-10 addendum, the owners and sharing, the simpler save cell.
+
+## Iteration 125: 2026-12-17 (interactive)
+
+- Round 2 and E4's training session committed unchanged (five zips, 63 files, SHA-256 checked, no test
+  number read). E4's `train_loss_final` row without a finite value removed in its own commit.
+- The failed saves of account 3 were share failures (an unknown user name); a share failure no longer
+  reads as a failed save. Tests with a client that exits as the real one does.
+- The benchmark flag per run; after the fix the main and ablation tables are byte-identical to their
+  version before round 2, on both pandas versions.
+- X3c checked against the client's source; X3d written for the other outcomes and run here on
+  synthetic E7 and E9 runs with a stand-in client. RC-E9's card never exported outcomes: they exist
+  only in that notebook version's `outputs/`.
+- PolypGen: the entity checked; the token from Kaggle Secrets only; the loader leaves out the release's
+  two kinds of copies; the cell searches the release for the sequences' centres and compares the
+  paper's Figure 7 with its totals; the freeze refuses images without a centre. The Synapse page
+  forbids redistribution and names Kaggle, so the save step is gone.
+- RC-E4: which tensors are fp16 in the backward pass, traced on CPU; the cell that saves the model.

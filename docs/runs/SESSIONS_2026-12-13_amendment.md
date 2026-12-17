@@ -343,3 +343,42 @@ Send back the `ls` lines, the two verify lines and the `DATASET` and `SHARE` lin
 E2's reference row included. The 3-seed rows have their own exploratory table,
 `paper/tables/appendix_seeds.tex`, filled by RC-C1 (after round 2); it shows `--` until then.
 `results/summary/*.csv` keep every seed.
+
+## 8. Round 2 received (2026-12-17)
+
+All four rows ended "all steps ok". Committed unchanged, SHA-256 checked file by file, no test number
+read (row counts only). Account 3 ran seed 2, Soheil seed 1.
+
+| Zip (SHA-256) | Committed (files) | Rows |
+|---|---|---|
+| `E7-B2-s1_results_RC-E7_seed1.zip` (`2d32fb1881e63d4b185d5750bf0816c18d523b6a740cfe041b8e54b06663b348`) | `results/E7/B2/seed1/`, `results/E7/nobudget/seed1/`, the run report (16) | `metrics.csv` 134, both test files 119, `efficiency.csv` 13, `budget_search.csv` 13, `removal_by_layer.csv` 36, `unit_scores.csv` 3,204, `unit_effects.csv` 9,612 |
+| `E7-B2-s2_results_RC-E7_seed2.zip` (`2b2ea31a65cebe13380161f4298ff3be6f07599af121ee4ac503f7da7ff22eb5`) | the same for seed 2 (16) | as seed 1 |
+| `E5M-B2-s1` (`b6d76a699996ef1b62710d465a31caf22958c5772f237b8f6d1793e346597ac4`) | `results/E5/magnitude/B2/seed1/`, `results/E5/magnitude/nobudget/seed1/`, the run report (14) | `metrics.csv` 135, both test files 119, `efficiency.csv` 13, `budget_search.csv` 8, `removal_by_layer.csv` 36, `unit_scores.csv` 3,204 |
+| `E5M-B2-s2` (`3dfcbcd15d7dcbafd40abce40e016d467daca7725b74bfa4603a1b71c13b899a`) | the same for seed 2 (14) | as seed 1 |
+
+Every file has the metric names of seed 0's file, none missing and none extra.
+
+- **Datasets:** `e7-b2-seed1`, `e5-mag-b2-seed1` (Soheil), `alexbd79/e7-b2-seed2`,
+  `alexbd79/e5-mag-b2-seed2`; 7 files each, `DATASET OK` with names and sizes checked.
+- **Account 3's two reports say FAILED, but the datasets are saved.** After `DATASET OK` both logs end
+  with `The following collaborator usernames don't exist: "Stamir"`. So it was the share step: the
+  secret spells the name with a capital S. The log does not print the exit code; the client's source
+  (2.2.5) prints that line and calls `exit(1)`, which the script did not catch. Nobody is confirmed
+  to have access. **By hand:** account 3 shares both datasets with `soheiljafarifard` and `stamir`
+  and changes the secret to `soheiljafarifard,stamir`.
+- **Fixed (2026-12-17):** names in `MEDCOMPRESS_SHARE_WITH` are lower-cased; a share failure prints
+  `SHARE ERROR: <reason>; the dataset is saved; share <dataset> on Kaggle by hand` and ends with exit
+  0; the report says "saved, not shared" with the reason. Tests: `tests/test_kaggle_dataset.py`,
+  `tests/test_cards.py`.
+- **Soheil's two datasets** were not shared either: `SHARE: not shared (MEDCOMPRESS_SHARE_WITH
+  unset)`. RC-C1 runs on his account, so only the others' access is missing.
+- **Budget band:** E7 B2 seed 1's benchmark peak, 6,132,438,176 bytes, is 221,000 bytes (0.0036 %)
+  above target x 1.03; kept and flagged, as E7 B1 seed 0's was
+  (`docs/decisions/budget_band_2026-11-28.md`). The other three are under it.
+- **Summaries:** regenerated, identical on both pandas versions. The flag above first marked E7's
+  seed-0 rows in the main and the ablation table too, because it was kept per arm and budget; it is
+  now kept per run. Both tables and `numbers.tex` are then byte-identical to their version before
+  round 2; the tables that list runs (compute, updates, protected layers, budget match) and the two
+  summary files gained the new runs' rows.
+- **The 3-seed table (RC-C1) cannot run yet:** `docs/runs/RC-C1_paired_comparisons.md`, section 2a,
+  names what is missing.

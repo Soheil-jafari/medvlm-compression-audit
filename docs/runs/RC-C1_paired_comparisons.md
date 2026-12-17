@@ -79,6 +79,23 @@ it; every one is found by its manifest, not by its name.
 | `E10Q` | `e10q-seed0` (Z1, `E10Q_seed0_outcomes`) |
 <!-- end of compared arms -->
 
+**What is missing on 2026-12-17.** The step reads each run's per-probe outcomes files, which are never
+in git, and stops if any of the 28 arms lacks its seed-0 test outcomes. Committed results do not
+replace them, so it runs on Kaggle only.
+
+| Missing | Needed by the 3-seed rows | How it comes |
+|---|---|---|
+| `E7@B2` seed 0, `E7_seed0_outcomes` | **yes** | the owner's dataset, else cell X3d (completion page), `ROW=E7` |
+| `E5:magnitude@B2` and `E5:activation@B2` seed 0, Soheil's `E5_seed0_outcomes` | **yes** (magnitude) | the dataset, else X3d `ROW=E5MA` |
+| `E5:taylor@B2` seed 0, account 3's `E5_seed0_outcomes` | no, the step stops without it | the dataset, else X3d `ROW=E5T` |
+| `E6@B2` seed 0, `E6_seed0_outcomes` (account 3) | no, the step stops without it | the dataset, else X3d `ROW=E6` |
+| `E4`, `e4-seed0-outcomes` | no, the step stops without it | RC-E4, section 7 |
+| Access for the account that runs it to `alexbd79/e7-b2-seed2` and `alexbd79/e5-mag-b2-seed2` | **yes** | shared by hand (amendment page, section 8) |
+
+There now: E2 seeds 1 and 2 (`e2-seed1-adapter`, `e2-seed2-adapter`), E7 and E5 magnitude at B2, seeds
+1 and 2. The other arms' datasets are recorded, but sharing is not confirmed for all of them
+(completion page, section 1).
+
 Main-tier seeds: the stop covers seed 0. Seeds 1 and 2 of the main tier did not run (the
 futility rule, RC-E7 section 1); such an arm is read at seed 0 and listed under `incomplete`
 in `choices.json`, as before.

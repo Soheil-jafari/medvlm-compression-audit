@@ -1714,3 +1714,18 @@ must be logged here.
 - **2026-12-17 (agent; for the research lead to confirm).** PolypGen's Synapse project holds two
   archives (v2 and v3); RC-X2's download cell takes v3 only. Whether the loader fits the
   release's folders is open until Amir's record of them (RC-X2, section 3b).
+- **2026-12-17 (research lead).** PolypGen: the entity is the one the paper names, `syn45200214` (one
+  file, the v3 archive, by its public metadata); the Synapse token is read from Kaggle Secrets only;
+  `seq<k>` and `seq<k>_neg` read as one cluster is a recorded note, not a stop.
+- **2026-12-17 (agent; for the research lead to decide).** PolypGen's Synapse page is stricter than the
+  paper's CC BY 4.0: no redistribution, not on Kaggle, no derived dataset, three papers to cite. By the
+  research lead's rule (the page wins), the release is not saved as a Kaggle dataset and the cells
+  after the download are on hold. The pre-registration's licence line is left as frozen; this entry is
+  the finding. Also open: the centre of each video sequence (the paper's Figure 7 shows 34 of 46, with
+  one contradiction) and the cluster of `seq<k>` / `seq<k>_neg`. Options and costs: RC-X2, section 3b;
+  the choice is an amendment dated before the freeze.
+- **2026-12-17 (agent; no pre-registered setting changed).** E4 seed 0's `train_loss_final` row, which
+  had no finite value, removed from `metrics.csv` as E1 seed 0's was (the schema accepts numbers only).
+  Section 5's "final loss finite" check of RC-E4 is therefore for the research lead to read.
+- **2026-12-17 (agent; no pre-registered setting changed).** The benchmark flag (peak above target x
+  1.03) is kept per run, not per arm and budget: round 2's E7 B2 seed 1 had marked E7's seed-0 rows.

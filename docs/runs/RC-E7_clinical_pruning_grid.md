@@ -171,3 +171,6 @@ also for the scale alone (addendum to the note of 2026-11-26). Hand-offs `E7_see
 (0.0070 %) above target x 1.03; its search footprint is inside the band. Kept and flagged
 (`docs/decisions/budget_band_2026-11-28.md`).
 
+**E7 at B2, seeds 1 and 2 (amendment of 2026-12-13; received 2026-12-17, committed unchanged, SHA-256
+checked; no test number read).** 16 files each; rows, datasets and the budget flag of seed 1 (0.0036 %
+above target x 1.03): `docs/runs/SESSIONS_2026-12-13_amendment.md`, section 8.
