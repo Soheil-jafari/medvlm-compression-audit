@@ -136,7 +136,7 @@ commit, the run report, the card log): the one file to download. Other cells cal
    the legacy keys are retired: a new-style API token as the Secret `KAGGLE_API_TOKEN` (no user
    name needed); the legacy pair is used when both are there.
 4. Optional but needed for hand-offs other accounts read: a third secret
-   `MEDCOMPRESS_SHARE_WITH` with the other two members' Kaggle user names, comma-separated. The
+   `MEDCOMPRESS_SHARE_WITH` with the other two members' Kaggle user names, comma-separated (lower case, as in the profile's address). The
    script gives them read access and reads the settings back; the dataset stays private.
 5. Notebook settings: **Internet on**.
 

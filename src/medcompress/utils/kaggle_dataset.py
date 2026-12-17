@@ -314,6 +314,29 @@ def wait_ready(api: Any, ref: str, timeout_s: float, sleep: Callable[[float], No
         sleep(READY_POLL_S)
 
 
+def quiet_exit(call: Callable[..., Any], *args: Any) -> Any:
+    """Call the Kaggle client and turn its ``exit(1)`` into a :class:`DatasetError` that carries
+    what it printed. Client 2.2.5 prints the server's errors and exits when it refuses a settings
+    update (an unknown collaborator); ``SystemExit`` is not an ``Exception``, so until 2026-12-17
+    it ended ``save_dataset.py`` with exit code 1 after ``DATASET OK``."""
+    import contextlib
+    import io
+
+    said = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(said):
+            return call(*args)
+    except SystemExit as exc:
+        text = " ".join(said.getvalue().split())
+        raise DatasetError(text or f"the Kaggle client ended with exit code {exc.code}") from None
+
+
+def user_names(value: str | None) -> list[str]:
+    """Comma-separated Kaggle user names, in lower case as in their page addresses (Kaggle
+    refused ``Stamir`` for ``stamir``, 2026-12-17)."""
+    return [u.strip().lower() for u in (value or "").split(",") if u.strip()]
+
+
 def share_with_default(secrets: Callable[[str], str | None] | None = None) -> list[str]:
     """The Kaggle user names a hand-off is shared with (read access): ``MEDCOMPRESS_SHARE_WITH``
     from the environment, else the Kaggle Secret of that name, comma-separated; none if unset."""
@@ -327,7 +350,7 @@ def share_with_default(secrets: Callable[[str], str | None] | None = None) -> li
             value = secrets("MEDCOMPRESS_SHARE_WITH")
         except Exception:  # optional: no secret, or not on Kaggle
             value = None
-    return [u.strip() for u in (value or "").split(",") if u.strip()]
+    return user_names(value)
 
 
 def share(api: Any, ref: str, title: str, users: Sequence[str], workdir: Path) -> list[str]:
@@ -339,10 +362,10 @@ def share(api: Any, ref: str, title: str, users: Sequence[str], workdir: Path) -
     meta = {"id": ref, "title": title, "isPrivate": True, "licenses": [{"name": LICENSE}],
             "collaborators": [{"username": u, "role": "reader"} for u in users]}  # fmt: skip
     (workdir / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-    api.dataset_metadata_update(ref, str(workdir))
+    quiet_exit(api.dataset_metadata_update, ref, str(workdir))
     notes = []
     try:
-        back = Path(api.dataset_metadata(ref, str(workdir / "read_back")))
+        back = Path(quiet_exit(api.dataset_metadata, ref, str(workdir / "read_back")))
         info = json.loads(back.read_text(encoding="utf-8"))
     except Exception as exc:  # the settings were sent; only the check is missing
         return [f"shared with {', '.join(users)}; the read-back failed ({exc})"]

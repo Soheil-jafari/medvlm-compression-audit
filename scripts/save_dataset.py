@@ -17,7 +17,8 @@ and Kaggle's refusal of an existing name at creation stays the guard. Tested cli
 cells pin it); 2.0.2 (the notebook image) has the same signatures for every call used here.
 Sharing: ``--share-with a,b`` (or the environment variable or Kaggle Secret
 ``MEDCOMPRESS_SHARE_WITH``) gives those Kaggle users read access; the dataset stays private and
-its settings are read back (a public read-back stops with an error).
+its settings are read back. After ``DATASET OK`` nothing about sharing changes the exit code: a
+failure prints ``SHARE ERROR: <reason>`` and the exit stays 0 (the data are safe).
 
 ``--layout-test <slug>`` uploads a tiny tree packed three ways (zip with entries relative to the
 folder, as the Kaggle client packs it; zip with the folder name inside; tar with the folder name
@@ -46,7 +47,7 @@ def _staging(given: Path | None) -> Path:
 
 def share_line(api, ref: str, title: str, users: list[str], staging: Path) -> str:  # noqa: ANN001
     """Share after the dataset is saved and checked; its own result line, never hiding OK."""
-    from medcompress.utils.kaggle_dataset import share
+    from medcompress.utils.kaggle_dataset import DatasetError, share
 
     if not users:
         return ("SHARE: not shared (MEDCOMPRESS_SHARE_WITH unset); share it on Kaggle if another "
@@ -54,7 +55,8 @@ def share_line(api, ref: str, title: str, users: list[str], staging: Path) -> st
     try:
         notes = share(api, ref, title, users, staging / "share")
     except Exception as exc:  # the dataset exists and was checked; only the sharing failed
-        return f"SHARE ERROR: {type(exc).__name__}: {exc}; share {ref} on Kaggle by hand"
+        why = str(exc) if isinstance(exc, DatasetError) else f"{type(exc).__name__}: {exc}"
+        return f"SHARE ERROR: {why}; the dataset is saved; share {ref} on Kaggle by hand"
     return "SHARE OK " + "; ".join(notes)
 
 
@@ -116,12 +118,13 @@ def main(argv: list[str] | None = None) -> int:
         save,
         share_with_default,
         source_files,
+        user_names,
     )
 
+    if args.layout_test is None and (not args.name or not args.src):
+        parser.error("give --name and at least one --src (or --layout-test SLUG)")
     try:
         if args.layout_test is None:
-            if not args.name or not args.src:
-                parser.error("give --name and at least one --src (or --layout-test SLUG)")
             check_slug(args.name)
             files = source_files(args.src)  # checked before any credential is read
             print(f"saving {len(files)} files ({sum(f.size for f in files) / 1e9:.2f} GB) from "
@@ -139,14 +142,14 @@ def main(argv: list[str] | None = None) -> int:
         staging = _staging(args.staging)
         if args.layout_test is not None:
             return layout_test(api, user, check_slug(args.layout_test), staging)
-        users = ([u.strip() for u in args.share_with.split(",") if u.strip()]
-                 if args.share_with is not None else share_with_default())  # fmt: skip
+        users = user_names(args.share_with) if args.share_with is not None else share_with_default()
         result = save(api, user, args.name, args.src, staging, new_version=args.new_version,
                       title=args.title, ready_timeout_s=args.ready_timeout_min * 60)  # fmt: skip
     except DatasetError as exc:
         print(f"DATASET ERROR: {exc}", flush=True)
         return 1
-    except Exception as exc:  # any other failure still ends with a DATASET line (2026-12-14)
+    except (Exception, SystemExit) as exc:  # any other failure, the client's own exit included,
+        # still ends with a DATASET line (2026-12-14)
         import traceback
 
         traceback.print_exc()

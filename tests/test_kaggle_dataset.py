@@ -311,3 +311,19 @@ def test_a_failed_share_never_hides_a_saved_dataset(tmp_path: Path, monkeypatch,
     assert module.main(argv) == 0
     out = capsys.readouterr().out
     assert out.index("DATASET OK soheil/e7-b3-seed0") < out.index("SHARE ERROR: RuntimeError")
+
+    # the client itself: prints the server's message, then exit(1) (round 2, 2026-12-17)
+    def refuses(ref: str, path: str) -> None:
+        print('The following collaborator usernames don\'t exist: "stamirr"')
+        raise SystemExit(1)
+
+    api.dataset_metadata_update = refuses  # type: ignore[method-assign]
+    argv[1], argv[-1] = "e7-b2-seed2", str(tmp_path / "st2")
+    assert module.main(argv) == 0
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert lines[-2].startswith("DATASET OK soheil/e7-b2-seed2 (4 files")
+    assert lines[-1] == (
+        'SHARE ERROR: The following collaborator usernames don\'t exist: "stamirr"; the dataset '
+        "is saved; share soheil/e7-b2-seed2 on Kaggle by hand"
+    )
+    assert kd.user_names("soheiljafarifard, Stamir,") == ["soheiljafarifard", "stamir"]

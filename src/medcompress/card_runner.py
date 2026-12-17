@@ -657,12 +657,16 @@ def save_handoff_dataset(
     sys.stdout.write(output)
     lines = [ln for ln in output.splitlines() if ln.startswith(("DATASET OK", "DATASET ERROR"))]
     shared = [ln for ln in output.splitlines() if ln.startswith("SHARE")]
-    if done.returncode == 0 and lines and lines[-1].startswith("DATASET OK"):
+    if lines and lines[-1].startswith("DATASET OK"):  # saved and checked: whatever came after
         session.dataset = lines[-1].removeprefix("DATASET OK ").strip()
-        if shared:
+        said = [ln.strip() for ln in output.splitlines() if ln.strip()]
+        if done.returncode != 0 and not (shared and shared[-1].startswith("SHARE ERROR")):
+            shared = [f"SHARE ERROR: exit code {done.returncode} after DATASET OK: {said[-1]}"]
+        if shared and shared[-1].startswith("SHARE ERROR"):
+            session.dataset += f"; saved, not shared: {shared[-1]}"
+            session.unusual.append(f"dataset {slug} saved, not shared: {shared[-1]}")
+        elif shared:
             session.dataset += f"; {shared[-1]}"
-            if shared[-1].startswith("SHARE ERROR"):
-                session.unusual.append(f"dataset {slug} saved but not shared: {shared[-1]}")
     else:
         last = [ln.strip() for ln in output.splitlines() if ln.strip()]
         reason = (lines[-1] if lines else f"exit code {done.returncode}"

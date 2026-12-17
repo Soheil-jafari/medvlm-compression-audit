@@ -293,8 +293,25 @@ def test_the_dataset_is_skipped_after_a_failed_run_and_a_failed_save_is_reported
         "401 Client Error; save handoff/ by hand (the fallback cell)"
     )
     runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=saved_not_shared)
-    assert session.dataset == "soheil/e2-seed1 (1 files); SHARE ERROR: RuntimeError: 403"
-    assert any("saved but not shared" in u for u in session.unusual)
+    assert session.dataset == (
+        "soheil/e2-seed1 (1 files); saved, not shared: SHARE ERROR: RuntimeError: 403"
+    )
+    assert any("saved, not shared" in u for u in session.unusual)
+
+    def ended_after_ok(command: Sequence[str], **kwargs: object) -> subprocess.CompletedProcess:
+        return subprocess.CompletedProcess(command, 1, "DATASET OK acc3/e7-b2-seed2 (7 files, "
+                                           "names and sizes match the source)\nThe following "
+                                           "collaborator usernames don't exist: \"Stamir\"\n",
+                                           "")  # fmt: skip
+
+    session.unusual.clear()
+    runner_mod.save_handoff_dataset(session, "e7-b2-seed2", REPO, run=ended_after_ok)  # 2026-12-17
+    assert session.dataset.startswith("acc3/e7-b2-seed2 (7 files") and "FAILED" not in (
+        session.dataset
+    )
+    assert "saved, not shared: SHARE ERROR: exit code 1" in session.dataset
+    assert "usernames don't exist" in session.dataset
+    assert not any("not saved" in u for u in session.unusual)
     session.steps[0] = runner_mod.StepOutcome("train E4 seed0", "paused", 8)  # E4 on its limit
     session.unusual.clear()
     runner_mod.save_handoff_dataset(session, "e2-seed1", REPO, run=refused)  # still tried
