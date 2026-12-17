@@ -291,3 +291,55 @@ MEDCOMPRESS_SHARE_WITH=stamir,alexbd79 python scripts/save_dataset.py --name e5-
 ```
 
 Send back the `ls` lines, the two verify lines and the `DATASET` and `SHARE` lines.
+
+This cell is now the **fallback** (research lead, 2026-12-17); section 7 has the simpler one.
+
+## 7. Who runs what from here (research lead, 2026-12-17)
+
+| What | Account | Cell | `MEDCOMPRESS_SHARE_WITH` |
+|---|---|---|---|
+| Round 2, seed 1 (E7 B2, then E5 magnitude B2) | Soheil | sections 3 and 4 | `stamir,alexbd79` |
+| Round 2, seed 2 (E7 B2, then E5 magnitude B2) | account 3 | sections 3 and 4 | `soheiljafarifard,stamir` |
+| F8 (E6 + the recovery data), alone | **Amir** (before: account 3) | completion page, end of section 7; same cell, same inputs | `soheiljafarifard,alexbd79` |
+| The rerun's model, `e5-act-b3-seed0-pruned` | Soheil, CPU | below | `stamir,alexbd79` |
+| E4, evaluation only, then PS3 | Soheil | RC-E4 card, section 7 | `stamir,alexbd79` |
+| PolypGen part A | Amir, CPU | RC-X2 card, section 3b | set in the cell |
+
+**Sharing by hand.** Soheil: `e2-seed1-adapter` with `stamir` and `alexbd79`. Account 3: `stamir`
+on `e2-seed2-adapter`, `fbrf-e5-magnitude-seed0` and `fbrf-e5r-seed0`, and its secret changed to
+`soheiljafarifard,stamir` before round 2.
+
+**Cell: save the rerun's model from the notebook's output (Soheil; CPU; Internet on; Secrets
+on).** Input: the round-1 notebook (Add Input, Your Work, Notebooks), **before that notebook gets a
+newer version**, and nothing else. `--src` may be read-only: `save_dataset.py` only reads it, and
+packs its copy in `/kaggle/temp/save_dataset` (about 5.5 GB free needed there); `handoff.py verify`
+only reads too.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six
+H=$(find /kaggle/input -type d -path "*rows/E5A-B3-rerun/handoff" | head -1)
+[ -n "$H" ] || { echo "STOP: no rows/E5A-B3-rerun/handoff under /kaggle/input: use the cell of section 6"; exit 1; }
+N=$(find "$H" -mindepth 2 -maxdepth 2 -name bundle_manifest.json | wc -l)
+[ "$N" = 2 ] || { echo "STOP: $N hand-offs in $H, expected 2 (the pruned model and the outcomes)"; exit 1; }
+ls -lR "$H" | grep -v "^total"                                   # names and sizes only
+for B in "$H"/*/; do python scripts/handoff.py verify "$B" || exit 1; done
+MEDCOMPRESS_SHARE_WITH=stamir,alexbd79 python scripts/save_dataset.py --name e5-act-b3-seed0-pruned --src "$H"
+```
+
+Send back the `ls` lines, the two verify lines and the `DATASET` and `SHARE` lines.
+
+**E2's row in the tables (research lead, 2026-12-17; item 1 of the amendment applied).** Section 6's
+"Summaries" line is superseded: every row of the main table and its companions is seed 0 again,
+E2's reference row included. The 3-seed rows have their own exploratory table,
+`paper/tables/appendix_seeds.tex`, filled by RC-C1 (after round 2); it shows `--` until then.
+`results/summary/*.csv` keep every seed.

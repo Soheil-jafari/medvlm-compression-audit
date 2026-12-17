@@ -89,6 +89,13 @@ ruff check . && ruff format --check . && pytest
 All three must pass before committing. For documents: links resolve, IDs match
 `src/medcompress/registry.py`, nothing contradicts `docs/preregistration.md`.
 
+**Files that may hold test-split values (research lead, 2026-12-17).** Never print `paper/`
+macros or tables, `results/summary/`, or any other file that may hold test values, not even a
+few lines to check a label. Check a change by file name, row count and column names
+(`git diff --stat`, `wc -l`); if a check needs the values, compare by hash or `cmp`.
+`python scripts/compare_outputs.py --against <commit>` does all of this and prints no value. A
+helper that shows a table prints names and shapes only.
+
 ### 6. Record
 
 - `docs/agent/STATUS.md`: stage table, current stage, next action, the

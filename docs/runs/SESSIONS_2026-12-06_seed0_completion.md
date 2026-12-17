@@ -33,6 +33,11 @@ under 6 h. A T4 x2 session counts once against the quota.
 
 ## 1. What each final step still lacks
 
+**2026-12-17:** E4's final session trained all 625 updates and saved its model, then failed at
+`import gptqmodel` (an unpinned `tokenicer`; pinned now). Its evaluation runs alone from
+`e4-seed0-quantized` (RC-E4 card, section 7) and saves `e4-seed0-outcomes`, which RC-C1 and
+RC-EX1 read in place of "the last `e4-seed0-s<n>`". F8 moves to Amir.
+
 **2026-12-15:** the follow-up's F4, F5, F9 (notebook A) and F6, F7 (notebook C) are committed;
 F8 (E6) crashed at its save after training (fixed) and runs again alone (section 7). Neither
 RC-C1 nor RC-EX1 reads the follow-up. The rest of this block is unchanged since 2026-12-11.
@@ -248,7 +253,7 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 | E8-B3 | Amir, after PS2's summary; chained, notebook A | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h; **ran 2026-12-08 at e4d9b3d: all steps ok (run 64.2 min, tests 28.8 + 44.1 min); committed 2026-12-09** | `stamir/e8-b3-seed0` (4 files), `stamir/ex1-passes-e8-b3` (both shared with all three accounts) |
 | PS1 | Soheil | passes: validation E1, E2; decoded tests E1, E2, E7 B1, E7 B3 | D, A, `e1-seed0-adapter`, `e7-b1-seed0`, `e7-b3-seed0` | about 4.0 h (validation about 0.6 h per arm; decoding about 0.25 h filtered + 0.4 h unfiltered per model); **ran 2026-12-09: every pass exit 0; validation E1 and E2 110 rows each, largest difference 0; the four E7 B1 / B3 bundles verified and linked** | `ex1-passes-soheil-a` (DATASET OK, 10 files) |
 | PS2 | Soheil (run first: the first decoding of a test split on Kaggle) | passes: validation E10; decoded tests E10 | D, `e10-seed0-adapter` only (a 2B row: never attach a 3B arm's hand-off with it) | about 1.1 h; **ran: `save_outcomes.py` on validation 114 rows, largest difference 0; both test decoding passes exit 0** | `ex1-passes-soheil-e10` (DATASET OK) |
-| PS3 | Soheil (after E4's last session) | passes: decoded tests E4 | D, A, the last `e4-seed0-s<n>` | about 0.8 h | `ex1-passes-soheil-e4` |
+| PS3 | Soheil (after E4's last session) | passes: decoded tests E4 | D, A, `e4-seed0-quantized` (2026-12-17) | about 0.8 h | `ex1-passes-soheil-e4` |
 | PA1 | Amir, **T4 x2**; chained, notebook B (section 6) | passes: E9 audit-only (val, test, unfiltered); decoded tests E0, E9 (both on two T4s) | D, `e0-teacher-adapter`, `e9-seed0-quantized`; RC-E9's outputs dataset if Amir still has it (its name is not recorded; with it the audit flips are checked against the saved ones) | about 3.6 h (E9's validation pass took 56 min in full; the teacher's decoding about twice a student's, an estimate); **reported 2026-12-11: every pass exit 0; E9 audit-only on validation, test and unfiltered test, 14 rows compared with the committed results on each, largest difference 0 (this compares with the committed rows, not with the saved outcomes, so it does not show whether RC-E9's outputs dataset was attached; the summary does not say the audit flips equal the saved ones); decoded tests of E0 and E9 written (678 probes on the test split, 1,275 on the unfiltered)** | `stamir/ex1-passes-amir-teacher` (7 files) |
 | PA2 | Amir; chained, notebook B | passes: decoded tests E7 B2, E8 B2 | D, A, `g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | about 1.5 h; **reported 2026-12-11: every pass exit 0; decoded tests of E7 B2 and E8 B2 written (678 / 1,275 probes)** | `stamir/ex1-passes-amir-e8` (4 files) |
 | PA3 | Amir; chained, notebook B | passes: decoded tests E10Q (a 2B row) | D, `e10-seed0-adapter`, `stamir/e10q-seed0` | about 0.8 h; **reported 2026-12-11: every pass exit 0; decoded tests of E10Q written (678 / 1,275 probes)** | `stamir/ex1-passes-amir-e10q` (2 files) |
@@ -403,10 +408,12 @@ JOBS=(
 )
 ```
 
-PS3 (Soheil, after E4's last session):
+PS3 (Soheil, after E4's evaluation-only session, RC-E4 card, section 7; its second line stops the
+cell if gptqmodel does not import, 2026-12-17):
 
 ```bash
 SLUG=ex1-passes-soheil-e4
+python -c "import sys; from medcompress.utils.kaggle import check_quantization_imports as c; sys.exit('; '.join(c()) or 0)" || exit 1
 JOBS=(
   "0|fbr_probe_answers.py --exp E4 --any-split -o evaluation.split=test"
   "0|fbr_probe_answers.py --exp E4 --any-split -o evaluation.split=test_unfiltered"
@@ -522,7 +529,8 @@ section 7 (F6-F8, F1 inside it) alongside PC3. After T2,
    (research lead, 2026-12-08); A needs `e7-b1-seed0` rebuilt and `e7-b3-seed0` checked (section
    2) and shared with him; then notebook A of section 7 (F4, F5, F9). The follow-up's chained
    notebooks are in section 7.
-3. After E4's last session: PS3.
+3. E4 (2026-12-17): its final session trained but did not evaluate; Soheil commits that zip's
+   files, runs the evaluation-only cell (RC-E4 card, section 7), then PS3.
 4. Last, on CPU: C1 (RC-C1), then EX1 (RC-EX1's full pass). The follow-up does not hold them up
    (it is exploratory and read by neither).
 
@@ -577,7 +585,7 @@ own dataset; nothing else needs sharing until PolypGen.
 | F5 | Amir, notebook A (section 7); **done 2026-12-15** | E7 | `E7 --budget B2` / `e7` | about 3.5 h | `fbrf-e7-seed0` |
 | F6 | account 3, notebook C (section 7); **done 2026-12-15** | E5 magnitude | `E5 --variant magnitude --budget B2` / `e5-magnitude` | about 3.5 h | `fbrf-e5-magnitude-seed0` |
 | F7 | account 3, notebook C (section 7; its rebuild check first); **done 2026-12-15** | E5R | `E5R --budget B2` / `e5r` | about 3.5 h | `fbrf-e5r-seed0` |
-| F8 | account 3, notebook C (section 7; its rebuild check first); **crashed at the save 2026-12-15 (fixed); runs again alone** | E6 | `E6 --budget B2` / `e6` | about 3.5 h | `fbrf-e6-seed0` |
+| F8 | account 3, notebook C (section 7; its rebuild check first); **crashed at the save 2026-12-15 (fixed); Amir runs it again alone (research lead, 2026-12-17; end of section 7)** | E6 | `E6 --budget B2` / `e6` | about 3.5 h | `fbrf-e6-seed0` |
 | F9 | Amir, notebook A (section 7; its rebuild check first); **done 2026-12-15** | E7U | `E7U --budget B2` / `e7u` | about 3.5 h | `fbrf-e7u-seed0` |
 
 **F0 ran (Soheil, one T4; 2026-12-09): it fits.** `start model E2: {'units': 0,
@@ -1349,10 +1357,12 @@ blobs, so none is committed again.
   their real unit settings and E6's whole follow-up after training (`tests/test_fbr_followup_torch.py`).
   No F8 result exists, so it runs again alone.
 
-**Notebook C again: F8 alone (account 3; about 3.5 h).** The notebook C cell above with one line
+**Notebook C again: F8 alone (Amir, research lead, 2026-12-17; before: account 3; about 3.5 h).**
+The same cell and inputs. The notebook C cell above with one line
 in `ROWS`, run on a commit that holds the fix: the rebuild check of E6, then F8. Attach exactly
 `medcompress-data`, `e2-seed0-adapter`, `e0-teacher-cache`, `fbr-e2-margins-v2`; GPU T4, Internet
-on, Secrets on with `MEDCOMPRESS_SHARE_WITH` = `soheiljafarifard,stamir`.
+on, Secrets on with `MEDCOMPRESS_SHARE_WITH` = `soheiljafarifard,alexbd79`. It saves
+`stamir/fbrf-e6-seed0`.
 
 ```bash
 ROWS=(

@@ -1872,3 +1872,19 @@ Append-only, newest at the bottom. One entry per iteration:
   rule (decision file section 14) before F8's rerun.
 - Summaries regenerated: E2's rows now three-seed rows (main table's reference row included).
 
+## Iteration 124: 2026-12-17 (interactive)
+
+- Item 1 of the amendment of 2026-12-13 applied: after the futility stop the paper's tables,
+  figures and macros read seed 0 of every arm; a separate 3-seed table filled by RC-C1. The
+  eight tables and `numbers.tex` that round 1 had changed are identical to their earlier version
+  (hash), on both pandas versions.
+- `scripts/compare_outputs.py` (names, shapes, hashes; no value) and the rule in PROTOCOL.md.
+- E4: the ImportError reproduced with a fresh install (tokenicer 0.1.14; the class is gone from
+  0.0.31 on); `tokenicer==0.0.23` pinned and imported in a fresh environment; an import check
+  before step 1 of every quantization card; the evaluation-only path; `training_steps.json`
+  from now on; the cell that prints and rebuilds the skipped updates.
+- RC-X2: the download script (one release, access and disk checks, MD5, counts only), the layout
+  check against the loader, an images-only folder for the dHash count (it would have counted the
+  masks), the cells of part A, the freeze and the vision scan. Tested on a synthetic release and a
+  fake client; the real client only on public metadata, without an account.
+- Records: the section-10 addendum, the owners and sharing, the simpler save cell.

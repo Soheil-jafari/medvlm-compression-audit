@@ -640,6 +640,9 @@ seed 0 (QAT training, not a recovery; T1): at least 8 of its 9 skipped updates i
 were for the scale alone (9 skipped, 1 non-finite); the update numbers are in the resume
 state's `progress.json` (of `e4-seed0-s2`, after T2) and are added when read. No rule limits
 them.
+Addendum of 2026-12-17 (research lead; a clarification of what the code has always done, recorded
+before F8's rerun, no F8 result exists): after the third failed scale-only retry the update is
+skipped and logged as `scale_overflow`.
 
 ### Note of 2026-11-28 (research lead): stage-07 benchmark peaks just above target x 1.03
 

@@ -1689,4 +1689,28 @@ must be logged here.
   E6. The scale-only retry rule of 2026-11-26 is clarified (an update still overflowing after its
   third retry is skipped and logged as `scale_overflow`), as the code did; not a change of method.
   A 401 from Kaggle's status call after a working login is read as the 403 already was.
-
+- **2026-12-17 (research lead; item 1 of the amendment of 2026-12-13 applied, no rule changed).**
+  Every row of the main table and its companions stays seed 0, E2's reference row included: every
+  compression arm starts from E2 seed 0 and is compared with it. The commit of round 1 had made
+  E2's row a 3-seed row there. Now, after the recorded futility stop, the paper's tables, figures
+  and `numbers.tex` read seed 0 of every arm (`aggregate.seed0_rows`); the 3-seed rows of E2, E7 B2
+  and E5 magnitude B2 have their own exploratory table (`paper/tables/appendix_seeds.tex`), filled
+  from the rows RC-C1 writes (`<arm>_vs_own_seeds`), where stage 09 now also writes each arm's
+  seed-averaged value with its image bootstrap (`three_seed:`), as item 1 describes. Tables whose
+  E2 row went back to seed 0: main, sensitivity, specificity, AUROC, yes rate, calibration,
+  free text, E9, and E2's macros in `numbers.tex`; each is identical to its version before round 1
+  (compared by hash). E1 needed no change: its test rows are seed 0 only (seeds 1 and 2 have
+  validation rows alone; pre-registration section 11, item 11). The compute and updates tables
+  list every run, so they keep E2's seeds 1 and 2.
+- **2026-12-17 (research lead).** Files that may hold test values are never printed; changes are
+  checked by name, count and hash (`docs/agent/PROTOCOL.md`, section 5;
+  `scripts/compare_outputs.py`).
+- **2026-12-17 (research lead).** The scale-only retry clarification of 2026-12-15 is also in the
+  pre-registration's section 10 (addendum to the note of 2026-11-26). F8 moves to Amir; round 2:
+  Soheil seed 1, account 3 seed 2 (`docs/runs/SESSIONS_2026-12-13_amendment.md`, section 7).
+- **2026-12-17 (agent; no pre-registered setting changed).** `tokenicer==0.0.23` pinned (E4's
+  final session trained, then failed at `import gptqmodel`); every quantization card tries that
+  import before its first step; RC-E4 can run its evaluation alone from the trained model.
+- **2026-12-17 (agent; for the research lead to confirm).** PolypGen's Synapse project holds two
+  archives (v2 and v3); RC-X2's download cell takes v3 only. Whether the loader fits the
+  release's folders is open until Amir's record of them (RC-X2, section 3b).
