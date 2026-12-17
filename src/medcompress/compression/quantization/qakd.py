@@ -553,15 +553,14 @@ def run_qakd_training(
     )
     from medcompress.compression.distillation.resume import ResumeStore
 
-    # the update numbers, which only the resume state held (as recovery_steps.json, 2026-12-17)
-    write_json({"nonfinite_steps": list(result.nonfinite_steps),
-                "skipped_steps": list(result.skipped_steps)},
-               run.run_dir(paths["results_root"]) / "training_steps.json")  # fmt: skip
+    # the update numbers and the loss of every step, which only the resume state held (2026-12-17)
+    write_json(result.history(), run.run_dir(paths["results_root"]) / "training_steps.json")
     ResumeStore(resume_dir, "").clear()
     values = {
         "train_steps": result.steps,
         "train_examples_seen": result.examples_seen,
         "train_loss_final": result.final_loss(),
+        "train_loss_final_finite": result.final_loss_finite(),  # as E1 and E2 (2026-12-17)
         "train_seconds": result.seconds,
         # recorded for every E4 run like every recovery's (Soheil and Amir, 2026-11-14)
         "train_skipped_steps": len(result.skipped_steps),
@@ -582,6 +581,7 @@ def run_qakd_training(
                 "value": float(v),
             }
             for k, v in values.items()
+            if math.isfinite(float(v))  # the results schema refuses a NaN row (E4 seed 0)
         ],
         run.run_dir(paths["results_root"]) / "metrics.csv",
     )

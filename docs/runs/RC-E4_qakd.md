@@ -251,6 +251,54 @@ checked). E4 starts from the pretrained checkpoint; the attached `e2-seed0-adapt
   session's state was removed when its model was saved, as the code does, so the numbers after 396
   were never written to a file; the log gives counts every 25 updates. Section 8 prints the first
   and rebuilds the rest. From now on the stage writes `training_steps.json` beside `metrics.csv`.
+- **The failed session's zip is committed (received 2026-12-17; SHA-256
+  `db538c7dcf6129d031a51fc1e5fdba796e05ddd77b03bc5ead0cf3154d1e253f`; 3 files, unchanged):**
+  `results/E4/nobudget/seed0/metrics.csv` (10 rows), `environment.json` and the run report. Training
+  rows: `train_steps` 625, `train_examples_seen` 10,000, `quantized_matrices` 252 (7 x 36), 24 skipped and 16 non-finite updates, 75,822 s over the sessions, peak 12,765,958,656
+  bytes.
+- **One row removed, in its own commit, as for E1 seed 0 (RC-E1, section 6).** `train_loss_final` had no
+  finite value (it is the mean of the last 10 updates, and at least one was non-finite), which the
+  results schema does not accept: the aggregation stopped on it. Nine rows are left. The stage now
+  writes `train_loss_final_finite` (as E1 and E2 do), leaves a non-finite row out, and keeps every
+  update's loss in `training_steps.json`.
+- **Section 5's fourth check, for the research lead.** Read to the letter ("`train_loss_final`
+  finite") it is not met, for the same reason as E1's and E2's seed 0. The finite mean of the last 10
+  updates was not recorded and cannot be recovered. The logged losses of updates 400 to 625 (every 25)
+  are all finite: 0.6989, 0.5624, 0.6390, 0.6032, 0.7591, 0.5031, 0.5735, 0.4623, 0.5635, 0.5710. The
+  first two checks are met; the third waits for the benchmark.
+- **What is fp16 in the backward pass (from the code, 2026-12-17; types traced with a small CPU run of
+  the layer).**
+
+  | Tensor | Type |
+  |---|---|
+  | Base weights (frozen) | fp16 in memory; converted to fp32 inside the quantizer |
+  | The quantized weight in the matrix product | fp16 |
+  | Activations, and **their gradients** (`grad_out`, `grad_x`) | fp16 |
+  | **The gradient of each quantized weight** (`grad_w` = `grad_out`' x activations) | computed and stored in fp16 |
+  | LoRA A and B, the LSQ step sizes, and their gradients | fp32 |
+  | The merged weight and the quantizer's arithmetic in the backward pass | fp32 |
+  | The distillation loss, accumulation, unscaling, clipping, AdamW | fp32 |
+
+  Every LoRA and step-size gradient is computed from `grad_w`, so what fp16 has already rounded to
+  zero there is gone before fp32 starts. **In plain words: yes, a scale of 0.004 can turn small
+  gradients into zeros, and those gradients feed everything that is trained.** The value stored is
+  the true one x scale / 16 (16 micro-batches), and fp16 rounds anything below about 3e-8 to zero:
+
+  | Loss scale | In updates (from the logged counts) | True gradient elements below this become 0 |
+  |---|---|---|
+  | 128 | 25 to 125 | 4e-9 |
+  | 16 | about 400 | 3e-8 |
+  | 4 | 425 to 525 | 1.2e-7 |
+  | 0.5 | 550 | 9.5e-7 |
+  | 0.25 | 575 | 1.9e-6 |
+  | 0.016 | 600 | 3.1e-5 |
+  | 0.004 | 625 | 1.2e-4 |
+
+  Large elements survive, and each LoRA gradient is a sum over many elements, so an update is
+  weakened or distorted rather than lost. E2 seed 0 ended at a scale of 1. So E4 is more exposed than
+  E2 in about its last 75 updates of 625, strongly in the last 25 to 50. **Derived, not measured:**
+  how many elements were lost depends on the gradients' sizes, which no log holds. Nothing in E4
+  changes; the paper reports it as a limitation (research lead, 2026-12-17).
 
 - Run by / date / seeds:
 - Commit actually used:
@@ -265,9 +313,48 @@ checked). E4 starts from the pretrained checkpoint; the attached `e2-seed0-adapt
 
 Soheil, GPU T4, Internet on, Secrets attached. Inputs: `medcompress-data` and
 `e4-seed0-quantized` only. The dataset must hold the hand-off folder `E4_seed0_quantized` with its
-`bundle_manifest.json` (the failed session wrote it under `/kaggle/working/handoff/`). First commit
-the failed session's zip (section 6). About 2.5 h by estimate (validation and benchmark about
+`bundle_manifest.json` (the failed session wrote it under `/kaggle/working/handoff/`). The failed
+session's zip is committed (section 6). About 2.5 h by estimate (validation and benchmark about
 0.8 h, the two tests about 1.4 h as E8 at B1, setup). Saves `e4-seed0-outcomes`.
+
+**How `e4-seed0-quantized` is made (Soheil; CPU; Internet on; Secrets on; before that notebook gets a
+newer version).** Input: the notebook of E4's failed final session (Add Input, Your Work, Notebooks),
+and nothing else. `/kaggle/temp` holds two copies of the model (its size was not recorded; E3
+`awq_w4`'s hand-off is 3.41 GB; the cell prints the size and the free space).
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots outside the clone,
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six
+Q=$(find /kaggle/input -path "*handoff/E4_seed0_quantized/bundle_manifest.json")
+[ "$(echo "$Q" | grep -c .)" = 1 ] || { echo "STOP: expected one handoff/E4_seed0_quantized, found: ${Q:-none}"; exit 1; }
+Q=$(dirname "$Q"); du -sh "$Q"; df -h /kaggle/temp | tail -1
+python scripts/handoff.py verify "$Q" --kind quantized || exit 1
+SAVE=/kaggle/temp/e4_quantized; rm -rf "$SAVE"; mkdir -p "$SAVE" && cp -r "$Q" "$SAVE/E4_seed0_quantized"   # alone: not the resume state beside it
+python scripts/handoff.py verify "$SAVE/E4_seed0_quantized" --kind quantized || exit 1
+MEDCOMPRESS_SHARE_WITH=stamir,alexbd79 python scripts/save_dataset.py --name e4-seed0-quantized --src "$SAVE"
+```
+
+Send back the two `OK` lines and the `DATASET` and `SHARE` lines.
+
+**The layout section 7 needs: this one, no other.** `find_inputs.py handoff E4_seed0_quantized` takes the
+folder of the one `bundle_manifest.json` whose path contains that name (case, `-` and `_` do not
+matter), at any depth, so the dataset's `E4_seed0_quantized/` folder is found, and so would be a
+dataset with a `handoff/` folder above it. It stops if two attached folders match: attach the dataset
+**or** the notebook's output, not both.
+
+**The evaluation.**
 
 ```bash
 %%bash
