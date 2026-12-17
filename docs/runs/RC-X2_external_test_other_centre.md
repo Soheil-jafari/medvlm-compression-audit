@@ -151,7 +151,8 @@ draw, the analysis without C4, the counts per centre). The single frames have on
   11 to 13; C6: 14 to 23) and **11 of the 23 positive ones** (C4: 1, 2, 3, 6, 10; C5: 5; C3: 11; C2:
   12, 13; C6: 16, 23). Not shown: 4, 7, 8, 9, 14, 15, 17 to 22;
 - it does not agree with the rest of the paper everywhere: `seq11` has C3's colour, while the paper's
-  counts give C3 single frames only (its 457 positives are the 457 accepted single frames);
+  counts give C3 single frames only (its 457 positives are the 457 accepted single frames). The
+  published version's figure (Sci Data 10, 75) was not compared with this preprint's;
 - the release has two places that may hold more: `data_C6/dataDetails_EndoCV2021_csv` and
   `imagesAll_positive` (copies whose names may carry the centre).
 
@@ -177,7 +178,9 @@ paper takes the negative sequences from videos without polyps, or from areas awa
 **Figure 7 gives five of the shared numbers (5, 6, 11, 12, 13) different centres**, so the number does
 not link them. Joining unrelated videos has no error in it that favours a result, but it lowers the
 number of clusters (46 sequences would become 23) without a reason; one cluster per folder is the exact reading of the
-registered "video sequence". For the research lead to settle in the same amendment.
+registered "video sequence". The key also
+depends on the centres: without them all 23 pairs are joined, with them only the pairs of one centre.
+So the same amendment has to settle the key.
 
 **The layout.** The page also prints the release's folder tree. The loader
 (`src/medcompress/data/polypgen.py`) fits it as written there:

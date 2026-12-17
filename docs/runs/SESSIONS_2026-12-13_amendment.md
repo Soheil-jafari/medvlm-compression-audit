@@ -362,7 +362,8 @@ Every file has the metric names of seed 0's file, none missing and none extra.
   `alexbd79/e5-mag-b2-seed2`; 7 files each, `DATASET OK` with names and sizes checked.
 - **Account 3's two reports say FAILED, but the datasets are saved.** After `DATASET OK` both logs end
   with `The following collaborator usernames don't exist: "Stamir"`. So it was the share step: the
-  secret spells the name with a capital S. The log does not print the exit code; the client's source
+  secret spells the name with a capital S. Neither the log nor the run report gives the
+  exit code (the report quotes the `DATASET OK` line in its place); the client's source
   (2.2.5) prints that line and calls `exit(1)`, which the script did not catch. Nobody is confirmed
   to have access. **By hand:** account 3 shares both datasets with `soheiljafarifard` and `stamir`
   and changes the secret to `soheiljafarifard,stamir`.
@@ -373,8 +374,8 @@ Every file has the metric names of seed 0's file, none missing and none extra.
 - **Soheil's two datasets** were not shared either: `SHARE: not shared (MEDCOMPRESS_SHARE_WITH
   unset)`. RC-C1 runs on his account, so only the others' access is missing.
 - **Budget band:** E7 B2 seed 1's benchmark peak, 6,132,438,176 bytes, is 221,000 bytes (0.0036 %)
-  above target x 1.03; kept and flagged, as E7 B1 seed 0's was
-  (`docs/decisions/budget_band_2026-11-28.md`). The other three are under it.
+  above target x 1.03. Flagged as E7 B1 seed 0's was (`docs/decisions/budget_band_2026-11-28.md`,
+  written for that run; the research lead confirms it holds here). The other three are under it.
 - **Summaries:** regenerated, identical on both pandas versions. The flag above first marked E7's
   seed-0 rows in the main and the ablation table too, because it was kept per arm and budget; it is
   now kept per run. Both tables and `numbers.tex` are then byte-identical to their version before

@@ -212,7 +212,7 @@ checked). E4 starts from the pretrained checkpoint; the attached `e2-seed0-adapt
   Loss 1.25, 0.92, 0.86, 0.89, 0.83, 0.78, 0.78, 0.83, 0.73, 0.69, 0.67 at updates 125-375. About
   2.0 min per update (283 updates in 9.5 h of training). No results files (the run is not
   finished); the report is committed as `docs/runs/reports/run_report_RC-E4_seed0_s2.md` (T1's
-  stays `run_report_RC-E4_seed0.md`). The final session (`e4-seed0-s3`) is running: 229 updates,
+  is `run_report_RC-E4_seed0_s1.md` since 2026-12-17, the last session's `run_report_RC-E4_seed0.md`). The final session (`e4-seed0-s3`) is running: 229 updates,
   about 7.6 h of training, under the 9.5 h stop, then the export, validation, benchmark and tests.
 - **Skipped updates after T2 (2026-12-09; for the addendum).** The log reads, at updates 125, 150,
   300 and 375: non-finite steps 1, 2, 3, 3 and skipped updates 9, 10, 11, 11. The counts rise

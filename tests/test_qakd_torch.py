@@ -121,7 +121,13 @@ def _config(root: Path) -> dict:
     }
 
 
-def test_the_e4_stage_trains_exports_and_reloads_the_same_model(tmp_path: Path) -> None:
+def test_the_e4_stage_trains_exports_and_reloads_the_same_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from medcompress.compression.distillation.offline_kd import TrainResult
+
+    # E4 seed 0's case: a non-finite loss among the last updates (2026-12-17)
+    monkeypatch.setattr(TrainResult, "final_loss", lambda self, last=10: float("nan"))
     train = write_dataset(tmp_path)
     records = teacher_records(train, tmp_path)
     student = tiny_vlm.tiny_wrapper(seed=0)
@@ -132,6 +138,8 @@ def test_the_e4_stage_trains_exports_and_reloads_the_same_model(tmp_path: Path) 
         rows = {r["metric"]: float(r["value"]) for r in csv.DictReader(handle)}
     assert rows["train_steps"] == 2 and rows["quantized_matrices"] == 21
     steps = json.loads((tmp_path / "results/E4/nobudget/seed0/training_steps.json").read_text())
+    assert "train_loss_final" not in rows and rows["train_loss_final_finite"] > 0  # no NaN row
+    assert len(steps["losses"]) == 2 and steps["steps"] == 2  # every update's loss is kept
     assert len(steps["skipped_steps"]) == rows["train_skipped_steps"]
     assert len(steps["nonfinite_steps"]) == rows["train_nonfinite_steps"]
     manifest, saved = read_quantized(quantized_dir(config, run))

@@ -237,10 +237,10 @@ runs whose outcomes dataset is not found. Two cases:
   own manifest (SHA-256), recomputes the probe-suite rows from it and compares them with the
   committed files (`check_outcomes.py`: counts and the largest difference only), then saves it
   unchanged.
-- **E9:** its card exports the quantized model only, so **its outcomes were never a hand-off**: they
-  exist only under `outputs/E9/nobudget/seed0/` of the notebook version that ran validation and both
+- **E9:** its card exports the quantized model only, so **its outcomes were never a hand-off**: unless
+  Amir saved them by hand (RC-E9's card asked for it, no dataset is recorded), they exist only under `outputs/E9/nobudget/seed0/` of the notebook version that ran validation and both
   tests. The cell takes the three files, checks all three splits (`--splits val ...`), then exports
-  and saves them. E9's validation outcomes exist nowhere else, so nothing is duplicated.
+  and saves them. The validation file is kept too: no other dataset is known to hold it.
 
 **Which version.** Each run report names the run's start and commit; the right version's log shows the
 same two.

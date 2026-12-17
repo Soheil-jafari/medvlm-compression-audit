@@ -15,7 +15,8 @@ two new datasets. Recovery cell X3d (completion page) covers E7, E9, E5 and E6; 
 3b: the download cell saves counts only; the freeze and scan cells are on hold), the centre of each
 sequence, the clusters of `seq<k>` and `seq<k>_neg`, and how RC-E4's "final loss finite" check is read.
 **Waiting for others:** Soheil: `e4-seed0-quantized` (RC-E4, section 7), then E4's evaluation and PS3;
-account 3: sharing by hand; Amir: the download cell with the new token, E9's notebook version, F8's
+account 3: sharing by hand; Amir: the download cell with the new token (it saves counts only; the
+research lead says whether it runs before the authors answer), E9's notebook version, F8's
 right zip, notebook A's summary; the owner of E7's B2 test session.
 
 **Before (2026-12-17, iteration 124).** The paper's tables are seed 0 again in every row (item 1 of

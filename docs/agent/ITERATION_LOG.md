@@ -1898,8 +1898,8 @@ Append-only, newest at the bottom. One entry per iteration:
 - The benchmark flag per run; after the fix the main and ablation tables are byte-identical to their
   version before round 2, on both pandas versions.
 - X3c checked against the client's source; X3d written for the other outcomes and run here on
-  synthetic E7 and E9 runs with a stand-in client. RC-E9's card never exported outcomes: they exist
-  only in that notebook version's `outputs/`.
+  synthetic E7 and E9 runs with a stand-in client. RC-E9's card never exported outcomes: unless saved
+  by hand, they are only in that notebook version's `outputs/`.
 - PolypGen: the entity checked; the token from Kaggle Secrets only; the loader leaves out the release's
   two kinds of copies; the cell searches the release for the sequences' centres and compares the
   paper's Figure 7 with its totals; the freeze refuses images without a centre. The Synapse page
