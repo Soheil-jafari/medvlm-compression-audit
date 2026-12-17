@@ -14,7 +14,12 @@ step prints counts for before anything is used (aggregate counts only leave the 
 - its **mask** is the file with the same stem (optionally with a ``_mask`` suffix) in the
   folder whose path replaces ``images`` by ``masks``; a frame without a mask file counts as a
   negative only when it lies under a folder named ``negative*`` (negative-only sequences),
-  otherwise it is reported as unlabelled and left out.
+  otherwise it is reported as unlabelled and left out;
+- the release's second copies of its images are not images of their own: the folders with the
+  boxes drawn in (``bbox_image_*``) and the one that gathers the positive images again
+  (``imagesAll_positive``). Both are named in the folder tree of the release's Synapse page
+  (read 2026-12-17). They have no masks, so they were never labelled images; ``layout`` counts
+  them and checks that the gathered ones are byte for byte images found elsewhere.
 
 **Probes** (part B plan of RC-X2): one per image, polyp present (a mask with a polyp pixel) or
 absent; the lesion area is the mask's polyp pixels over all pixels, stratified with **our**
@@ -102,6 +107,21 @@ def _mask_for(root: Path, image: Path) -> Path | None:
     return None
 
 
+_OVERLAY = re.compile(r"box|overlay", re.IGNORECASE)
+_GATHERED = re.compile(r"^imagesAll", re.IGNORECASE)
+
+
+def second_copy(relative: str) -> str | None:
+    """``"drawn boxes"`` or ``"gathered"`` for a file in one of the release's folders of copies
+    (module rules), else None."""
+    folders = Path(relative).parts[:-1]
+    if any(_OVERLAY.search(p) for p in folders):
+        return "drawn boxes"
+    if any(_GATHERED.match(p) for p in folders):
+        return "gathered"
+    return None
+
+
 def scan(root: Path | str) -> list[PolypGenItem]:
     """Every image under ``root`` with its mask, centre and sequence (see the module rules)."""
     root = Path(root)
@@ -110,7 +130,7 @@ def scan(root: Path | str) -> list[PolypGenItem]:
         if not path.is_file() or path.suffix.lower() not in IMAGE_SUFFIXES:
             continue
         rel = path.relative_to(root).as_posix()
-        if any("mask" in part.lower() for part in Path(rel).parts):
+        if any("mask" in part.lower() for part in Path(rel).parts) or second_copy(rel):
             continue
         mask = _mask_for(root, path)
         items.append(
@@ -127,7 +147,6 @@ def scan(root: Path | str) -> list[PolypGenItem]:
 
 CENTRES: tuple[str, ...] = tuple(f"C{k}" for k in range(1, 7))
 """PolypGen's six centres (Ali et al., Sci Data 2023)."""
-_OVERLAY = re.compile(r"box|overlay", re.IGNORECASE)
 
 
 def folder_patterns(root: Path | str) -> Counter[tuple[str, str]]:
@@ -154,34 +173,20 @@ def _sequence_folder(relative: str) -> str:
 def layout_problems(root: Path | str, items: Sequence[PolypGenItem]) -> list[str]:
     """Where a release differs from what this module's rules read correctly (counts only); empty:
     it fits. A file that is read wrongly gives no error by itself, so every case that would
-    change the external set silently is looked for."""
+    change the external set silently is looked for. Images without a centre are
+    :func:`missing_centres`' answer, and what is only recorded :func:`layout_notes`'."""
     if not items:
         return ["no image found"]
     root, out = Path(root), []
-    unknown = [i for i in items if not i.centre]
-    if unknown:
-        in_sequence = sum(i.sequence is not None for i in unknown)
-        out.append(
-            f"{len(unknown)} images have no centre (C<k>) in their path, {in_sequence} of "
-            "them in a sequence folder: the analysis without C4 cannot leave them out"
-        )
     seen = {i.centre for i in items if i.centre}
     if seen != set(CENTRES):
         out.append(f"centres found: {', '.join(sorted(seen)) or 'none'}; expected C1 to C6")
-    folders: dict[str, set[str]] = {}
-    for item in items:
-        if item.sequence is not None:
-            folders.setdefault(item.cluster, set()).add(_sequence_folder(item.image))
-    merged = sum(len(f) > 1 for f in folders.values())
-    if merged:
+    gathered, elsewhere = gathered_copies(root, items)
+    if len(elsewhere) != len(gathered):
         out.append(
-            f"{merged} clusters join the frames of more than one sequence folder (for "
-            "example seq1 and seq1_neg): the bootstrap would draw them as one video"
+            f"{len(gathered) - len(elsewhere)} of {len(gathered)} files in the imagesAll* folder "
+            "are no copy of an image found elsewhere: the loader would leave them out"
         )
-    overlays = sum(any(_OVERLAY.search(p) for p in Path(i.image).parts[:-1]) for i in items)
-    if overlays:
-        out.append(f"{overlays} images lie in a folder named like drawn boxes or overlays: they "
-                   "would be read as further images")  # fmt: skip
     unlabelled = sum(not i.labelled for i in items)
     if unlabelled:
         out.append(f"{unlabelled} images have neither a mask nor a negative* folder")
@@ -199,6 +204,170 @@ def layout_problems(root: Path | str, items: Sequence[PolypGenItem]) -> list[str
     if masks != used:
         out.append(f"{masks} mask files, {used} of them matched to an image")
     return out
+
+
+def missing_centres(items: Sequence[PolypGenItem]) -> str | None:
+    """The images whose path gives no centre, as a sentence (counts only); None: every image has
+    one. The set is not frozen then: the subset's draw, the analysis without C4 and the counts
+    per centre need a centre for every image (the choice is an amendment, RC-X2 section 3b)."""
+    unknown = [i for i in items if not i.centre]
+    if not unknown:
+        return None
+    in_sequence = sum(i.sequence is not None for i in unknown)
+    return (
+        f"{len(unknown)} images have no centre (C<k>) in their path, {in_sequence} of them in a "
+        f"sequence folder ({len({_sequence_folder(i.image) for i in unknown if i.sequence})} "
+        "folders)"
+    )
+
+
+def layout_notes(root: Path | str, items: Sequence[PolypGenItem]) -> list[str]:
+    """What is recorded and does not stop the check (counts only)."""
+    out = []
+    folders: dict[str, set[str]] = {}
+    for item in items:
+        if item.sequence is not None:
+            folders.setdefault(item.cluster, set()).add(_sequence_folder(item.image))
+    merged = sum(len(f) > 1 for f in folders.values())
+    if merged:  # a note, not a stop (research lead, 2026-12-17)
+        out.append(
+            f"{merged} clusters join the frames of more than one sequence folder (for "
+            "example seq1 and seq1_neg): the bootstrap draws them as one video"
+        )
+    copies = Counter(
+        second_copy(p.relative_to(root).as_posix())
+        for p in Path(root).rglob("*")
+        if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES
+    )
+    for kind in ("drawn boxes", "gathered"):
+        if copies[kind]:
+            out.append(f"{copies[kind]} files are second copies ({kind}): not read as images")
+    return out
+
+
+def _sha256(path: Path) -> str:
+    import hashlib
+
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def gathered_copies(
+    root: Path | str, items: Sequence[PolypGenItem]
+) -> tuple[list[str], dict[str, PolypGenItem]]:
+    """The files of the ``imagesAll*`` folder, and for each that is byte for byte an image found
+    elsewhere, that image."""
+    root = Path(root)
+    gathered = sorted(
+        rel
+        for p in root.rglob("*")
+        if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES
+        and second_copy(rel := p.relative_to(root).as_posix()) == "gathered"
+    )  # fmt: skip
+    if not gathered:
+        return [], {}
+    known = {_sha256(root / item.image): item for item in items}
+    found = {rel: known.get(_sha256(root / rel)) for rel in gathered}
+    return gathered, {rel: item for rel, item in found.items() if item is not None}
+
+
+# ------------------------------------------- where a sequence's centre could be read (RC-X2 3b)
+
+FIGURE_7: Mapping[str, str] = {
+    **{f"seq{k}": "C4" for k in (1, 2, 3, 6, 10)},
+    **{"seq5": "C5", "seq11": "C3", "seq12": "C2", "seq13": "C2", "seq16": "C6", "seq23": "C6"},
+    **{f"seq{k}_neg": "C4" for k in (1, 2, 3, 8, 9, 10)},
+    **{f"seq{k}_neg": "C1" for k in range(4, 8)},
+    **{f"seq{k}_neg": "C5" for k in range(11, 14)},
+    **{f"seq{k}_neg": "C6" for k in range(14, 24)},
+}
+"""Centre by the colour of the sequence's mark in Figure 7 of arXiv 2106.04463v3 (read from the
+figure's pixels, 2026-12-17): every negative sequence, 11 of the 23 positive ones. **No analysis
+uses it**: :func:`centre_search` only compares it with the paper's totals; using it would be an
+amendment."""
+PAPER_SEQUENCE_FRAMES: Mapping[str, Mapping[str, int]] = {
+    "positive": {"C1": 228, "C2": 865, "C3": 0, "C4": 450, "C5": 250, "C6": 432},
+    "negative": {"C1": 223, "C4": 1566, "C5": 731, "C6": 1755},
+}
+"""Sequence frames per centre by the same paper. Positive: C2, C4 and C6 as its text gives them;
+C1, C3 and C5 are the text's total of the centre minus Figure 6's accepted single frames (they add
+up to its 2,225). Negative: Figure 2a, where the share of C6's colour is labelled "C5"."""
+_DOCUMENTS: tuple[str, ...] = (".csv", ".txt", ".md", ".json", ".xml", ".yaml", ".yml")
+_SEQUENCE_WORD = re.compile(r"seq[_\-]?\d+", re.IGNORECASE)
+_CENTRE_WORD = re.compile(r"(?<![A-Za-z0-9])C[1-6](?![0-9])")
+
+
+def _sequence_name(item: PolypGenItem) -> str:
+    """``seq<k>`` or ``seq<k>_neg``: the published name of the item's sequence folder."""
+    negative = item.negative_folder or _sequence_folder(item.image).lower().endswith("_neg")
+    return f"{item.sequence}{'_neg' if negative else ''}"
+
+
+def centre_search(root: Path | str, items: Sequence[PolypGenItem]) -> list[str]:
+    """Where the release itself ties a sequence to a centre, as lines of counts (no file name):
+    its paths, the names of the gathered copies, its documents; then the frames per sequence, and
+    the colours of the paper's Figure 7 against the paper's totals."""
+    root = Path(root)
+    by_sequence: dict[str, list[PolypGenItem]] = {}
+    for item in items:
+        if item.sequence is not None:
+            by_sequence.setdefault(_sequence_name(item), []).append(item)
+    if not by_sequence:
+        return ["no sequence folder found"]
+
+    def stem(relative: str) -> str:
+        return Path(relative).with_suffix("").as_posix()
+
+    def tied(names: Mapping[str, list[str]]) -> str:
+        centres = {s: {centre_of(stem(n)) for n in ns} - {""} for s, ns in names.items()}
+        one = sum(len(c) == 1 for c in centres.values())
+        several = sum(len(c) > 1 for c in centres.values())
+        return f"{one} of {len(by_sequence)} sequences tied to one centre, {several} to several"
+
+    _, copies = gathered_copies(root, items)
+    named: dict[str, list[str]] = {}
+    for rel, item in copies.items():
+        if item.sequence is not None:
+            named.setdefault(_sequence_name(item), []).append(rel)
+    documents = [
+        p for p in root.rglob("*")
+        if p.is_file() and p.suffix.lower() not in IMAGE_SUFFIXES
+        and not any(re.match(r"bbox", part, re.IGNORECASE) for part in p.relative_to(root).parts)
+    ]  # fmt: skip
+    readable = [p for p in documents if p.suffix.lower() in _DOCUMENTS]
+    lines = [
+        "paths: " + tied({s: [i.image for i in group] for s, group in by_sequence.items()}),
+        "names of the gathered copies: " + tied(named),
+        f"documents (no image, no box file): {len(documents)}, {len(readable)} of them read",
+    ]
+    for path in sorted(readable):
+        text = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        both = [t for t in text if _SEQUENCE_WORD.search(t) and _CENTRE_WORD.search(t)]
+        video = sum(bool(re.search(r"same (video|patient)", t, re.IGNORECASE)) for t in text)
+        folder = path.relative_to(root).parent.name or "(top)"
+        line = (f"  a {path.suffix.lower()} in {folder}: {len(text)} lines, {len(both)} with a "
+                f"sequence and a centre, {video} with 'same video' or 'same patient'")  # fmt: skip
+        if path.suffix.lower() == ".csv" and text:
+            head = [c.strip().strip('"') for c in text[0].split(",")]
+            words = [c for c in head if re.fullmatch(r"[A-Za-z][A-Za-z _()%-]{0,40}", c)]
+            line += f"; columns: {', '.join(words) if len(words) == len(head) else '(no header)'}"
+        lines.append(line)
+    frames = {s: len(group) for s, group in by_sequence.items()}
+    order = sorted(frames, key=lambda s: (s.endswith("_neg"), int(re.findall(r"\d+", s)[0])))
+    lines.append("frames per sequence: " + ", ".join(f"{s} {frames[s]}" for s in order))
+    for kind, totals in PAPER_SEQUENCE_FRAMES.items():
+        mine = [s for s in order if s.endswith("_neg") == (kind == "negative")]
+        shown = [s for s in mine if s in FIGURE_7]
+        found = Counter()
+        for s in shown:
+            found[FIGURE_7[s]] += frames[s]
+        pairs = ", ".join(f"{c} {found[c]} of {totals.get(c, 0)}" for c in CENTRES
+                          if found[c] or totals.get(c))  # fmt: skip
+        lines.append(
+            f"{kind} sequences by Figure 7's colours ({len(shown)} of {len(mine)} shown), frames "
+            f"against the paper's total: {pairs}; {sum(frames[s] for s in mine if s not in shown)} "
+            "frames in sequences the figure does not show"
+        )
+    return lines
 
 
 def link_images(root: Path | str, items: Sequence[PolypGenItem], folder: Path | str) -> int:

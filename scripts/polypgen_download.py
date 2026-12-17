@@ -2,10 +2,11 @@
 """Download PolypGen's release from Synapse with the person's own access (RC-X2 part A, CPU).
 
 1. Logs in with a Synapse personal access token (View and Download scopes) read from the Kaggle
-   Secret ``SYNAPSE_AUTH_TOKEN`` into this process only; it is never printed or written.
-2. Lists the project's archives. The project holds two releases (v2 and v3, read from its public
-   metadata on 2026-12-17), so only ``--file`` is downloaded: syncing the project would fetch
-   every image twice.
+   Secret ``SYNAPSE_AUTH_TOKEN`` and from nowhere else, into this process only; it is never
+   printed or written.
+2. Checks that ``--file`` (the entity the paper's Data Records section names) is one file, the v3
+   archive, and stops saying what it is if not. Its project holds v2 as well, so the project is
+   never synced.
 3. Stops, naming the page to open, if the account may not download the file (the conditions of use
    are accepted on the web page, not here).
 4. Stops if the disk does not hold the archive and then the extracted files twice (the release and
@@ -14,7 +15,9 @@
    archive, and prints the files per top-level folder and the total bytes. No file name inside
    the release is printed.
 
-Writes ``--summary`` (JSON: the archive's id, version, size and MD5, and the counts).
+Writes ``--summary`` (JSON: the archive's Synapse id, version, file name, size and MD5, and the
+counts). The extracted images stay in ``--out``: the release's Synapse page forbids redistribution
+and names Kaggle, so nothing here saves them as a dataset (RC-X2 section 3b).
 
 Example (Kaggle CPU notebook, Internet on, the Secret attached):
     pip install -q synapseclient==4.15.0
@@ -27,7 +30,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import shutil
 import sys
 import zipfile
@@ -40,7 +42,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 PROJECT = "syn26376615"
 """PolypGen's project on Synapse (https://doi.org/10.7303/syn26376615)."""
 RELEASE = "syn45200214"
-"""``PolypGen2021_MultiCenterData_v3.zip`` (2022-11-16), the later of the project's two archives."""
+"""The entity named in the paper's Data Records section (Ali et al., Sci Data 2023)."""
+RELEASE_NAME = "PolypGen2021_MultiCenterData_v3.zip"
+"""Its file by Synapse's public metadata (read 2026-12-17: version 1, 2022-11-16)."""
 TOKEN = "SYNAPSE_AUTH_TOKEN"
 DISK_FACTOR = 2.2
 """Free space over the archive's size before the download. The peak is the extracted files and
@@ -60,14 +64,14 @@ def gb(size: float) -> str:
 
 
 def read_token() -> str:
-    value = os.environ.get(TOKEN)
-    if not value:
-        try:
-            from kaggle_secrets import UserSecretsClient  # type: ignore[import-not-found]
+    """The Kaggle Secret only (research lead, 2026-12-17): not an environment variable, which a
+    cell would have to spell out."""
+    try:
+        from kaggle_secrets import UserSecretsClient  # type: ignore[import-not-found]
 
-            value = UserSecretsClient().get_secret(TOKEN)
-        except Exception:  # not on Kaggle, or the secret is missing or not attached
-            value = None
+        value = UserSecretsClient().get_secret(TOKEN)
+    except Exception:  # not on Kaggle, or the secret is missing or not attached
+        value = None
     if not value:
         raise Stop(f"no {TOKEN}: add the Kaggle Secret and attach it to this notebook "
                    "(Add-ons -> Secrets)")  # fmt: skip
@@ -101,13 +105,20 @@ def denied(project: str, file_id: str, why: str) -> Stop:
     )
 
 
-def find_release(syn: Any, project: str, file_id: str) -> None:
-    children = list(syn.getChildren(project, includeTypes=["file", "folder"]))
-    print(f"{project} holds {len(children)} entries:")
-    for child in children:
-        print(f"  {child['id']}  {child['name']}")
-    if file_id not in {child["id"] for child in children}:
-        raise Stop(f"{file_id} is not in {project} any more: send this list to the research lead")
+def check_entity(syn: Any, file_id: str, name: str = RELEASE_NAME) -> None:
+    """``file_id`` must be one file, the release's archive; otherwise stop and say what it is."""
+    entity = syn.restGET(f"/entity/{file_id}")
+    kind = str(entity.get("concreteType", "")).rsplit(".", 1)[-1]
+    print(f"{file_id}: {kind} {entity.get('name')}, version {entity.get('versionNumber')}")
+    if kind != "FileEntity":
+        children = list(syn.getChildren(file_id, includeTypes=["file", "folder"]))
+        for child in children:
+            print(f"  {child['id']}  {child['name']}")
+        raise Stop(f"{file_id} is a {kind} with {len(children)} entries, not one archive: send "
+                   "this list to the research lead")  # fmt: skip
+    if entity.get("name") != name:
+        raise Stop(f"{file_id} holds {entity.get('name')}, expected {name}: send this line to "
+                   "the research lead")  # fmt: skip
 
 
 def check_access(syn: Any, project: str, file_id: str) -> None:
@@ -190,8 +201,8 @@ def extract(archive: Path, out: Path, free: int | None = None) -> dict[str, Any]
             raise Stop("the archive is encrypted")
         nested = sum(m.filename.lower().endswith(ARCHIVES) for m in kept)
         if nested:
-            raise Stop(f"the archive holds {nested} further archives: tell the agent (they would "
-                       "need a second extraction)")  # fmt: skip
+            raise Stop(f"the archive holds {nested} further archives, which would need a "
+                       "second extraction: tell the research lead")  # fmt: skip
         for member in kept:
             bundle.extract(member, out)
     archive.unlink()
@@ -221,6 +232,7 @@ def main(argv: list[str] | None = None, syn: Any = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--project", default=PROJECT)
     parser.add_argument("--file", default=RELEASE, help="the archive to download (a Synapse id)")
+    parser.add_argument("--name", default=RELEASE_NAME, help="the archive's expected file name")
     parser.add_argument("--out", type=Path, required=True, help="the extracted release")
     parser.add_argument("--summary", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -228,10 +240,11 @@ def main(argv: list[str] | None = None, syn: Any = None) -> int:
     work.mkdir(parents=True, exist_ok=True)
     try:
         syn = syn or login(work / "cache")
-        find_release(syn, args.project, args.file)
+        check_entity(syn, args.file, args.name)
         check_access(syn, args.project, args.file)
         facts = release_facts(syn, args.file)
-        print(f"release: {facts['name']}, version {facts['version']}, {gb(facts['bytes'])}")
+        print(f"release: {facts['id']}, version {facts['version']}, {facts['name']}, "
+              f"{facts['bytes']} bytes, MD5 {facts['md5'] or 'not given by Synapse'}")  # fmt: skip
         check_disk(work, facts["bytes"])
         archive = download(syn, args.project, facts, work)
         counts = extract(archive, args.out)

@@ -2,9 +2,11 @@
 """PolypGen (RC-X2): describe the download, and check its overlap with our Kvasir images (CPU).
 
 ``layout``: whether the release's folders are what the loader reads correctly (counts and folder
-patterns only, digits shown as #); run it first. It exits 6 with the differences if they are not,
-and nothing else is run on it then. ``--link-images`` also makes the images-only folder that the
-dHash count (``prepare_data.py overlap``) needs.
+patterns only, digits shown as #), and where the release gives a video sequence's centre; run it
+first. It exits 6 with the differences if they are not, and nothing else is run on it then; it
+exits 7 if only centres are missing: the counts can run, ``freeze`` refuses until every image has
+one (how the missing ones are treated is an amendment). ``--link-images`` also makes the
+images-only folder that the dHash count (``prepare_data.py overlap``) needs.
 
 ``describe``: counts per centre (images, masks, sequences, clusters, positives, negatives,
 unlabelled frames) to ``results/data/polypgen_describe.csv``; run it first and read the counts
@@ -42,10 +44,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 
 LAYOUT_DIFFERS = 6
+CENTRES_MISSING = 7
 
 
 def layout(args: argparse.Namespace) -> int:
-    from medcompress.data.polypgen import folder_patterns, layout_problems, link_images, scan
+    from medcompress.data.polypgen import (
+        centre_search,
+        folder_patterns,
+        layout_notes,
+        layout_problems,
+        link_images,
+        missing_centres,
+        scan,
+    )
 
     print("files per folder pattern (digits as #):")
     for (folder, suffix), count in sorted(folder_patterns(args.root).items()):
@@ -56,6 +67,11 @@ def layout(args: argparse.Namespace) -> int:
     print(f"the loader reads {len(items)} images, {labelled} labelled, "
           f"{sum(i.mask is not None for i in items)} with a mask, "
           f"{len({i.cluster for i in items})} clusters")  # fmt: skip
+    for note in layout_notes(args.root, items):
+        print(f"note: {note}")
+    print("a centre for each video sequence, searched in the release (counts only):")
+    for line in centre_search(args.root, items):
+        print(f"  {line}")
     if problems:
         print("STOP: the layout differs from what src/medcompress/data/polypgen.py expects:")
         for problem in problems:
@@ -63,6 +79,11 @@ def layout(args: argparse.Namespace) -> int:
         return LAYOUT_DIFFERS
     if args.link_images is not None:
         print(f"linked {link_images(args.root, items, args.link_images)} images (no masks)")
+    missing = missing_centres(items)
+    if missing:
+        print(f"CENTRES MISSING: {missing}; nothing is frozen before the dated amendment says how "
+              "they are treated")  # fmt: skip
+        return CENTRES_MISSING
     print("LAYOUT OK")
     return 0
 
@@ -161,6 +182,7 @@ def freeze(args: argparse.Namespace) -> int:
     from medcompress.data.polypgen import (
         freeze_counts,
         freeze_rows,
+        missing_centres,
         polyp_area,
         scan,
         write_record,
@@ -177,6 +199,10 @@ def freeze(args: argparse.Namespace) -> int:
     if not items:
         print(f"STOP: no images under {args.root}", file=sys.stderr)
         return 5
+    missing = missing_centres([i for i in items if i.labelled])
+    if missing:
+        print(f"STOP: not frozen: {missing}", file=sys.stderr)
+        return CENTRES_MISSING
     areas = {i.image: polyp_area(args.root, i) for i in items if i.labelled}
     rows = freeze_rows(items, areas, removed)
     domain = load_config("domain/endoscopy.yaml")["domain"]

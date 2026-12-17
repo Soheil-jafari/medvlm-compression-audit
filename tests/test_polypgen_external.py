@@ -151,6 +151,9 @@ def test_the_freeze_command_writes_counts_and_the_record_but_keeps_the_set_priva
             "--results-root", str(results)]  # fmt: skip
     assert cli.main(argv) == 5  # overlap's private list first
     (private / "polypgen_removed.json").write_text(json.dumps([rows[0]["image"]]))
+    assert cli.main(argv) == 7 and not results.exists()  # the negative sequence has no centre
+    negative = root / "sequenceData" / "negativeOnly"
+    (negative / "seq3_neg").rename(negative / "seq3_neg_C2")
     assert cli.main(argv) == 0
     counts = pd.read_csv(results / "data" / "polypgen_external.csv")
     values = dict(zip(counts["metric"], counts["value"], strict=True))

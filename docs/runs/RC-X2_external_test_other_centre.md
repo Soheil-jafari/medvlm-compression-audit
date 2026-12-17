@@ -22,9 +22,9 @@
   (2026-12-17); the download cell is section 3b, the cells after it section 3c.
 - Status: `blocked` until the download (2026-11-08; after it, the fp16 vision scan of the second amendment of 2026-11-13: images non-finite for the student or the teacher are dropped for every arm before any test evaluation): the licence is recorded from the paper
   (Ali et al., Sci Data 2023: **CC BY 4.0**, research use allowed, citation and acknowledgement
-  required; the paper's commercial-use wording is inconsistent, irrelevant for academic use);
-  confirming the Synapse page's terms is Amir's step when he downloads, and does not block the
-  freeze. The loader and the overlap check are written (`src/medcompress/data/polypgen.py`,
+  required; the paper's commercial-use wording is inconsistent, irrelevant for academic use).
+  **The Synapse page is stricter (read 2026-12-17: no redistribution, not on Kaggle, three papers to
+  cite; section 3b)**; Amir records its wording. The loader and the overlap check are written (`src/medcompress/data/polypgen.py`,
   `scripts/polypgen.py describe` and `overlap`), to be run before any download is used. Centre
   C4 is Oslo: its counts are reported apart, and the external test without C4 is a
   sensitivity analysis. The bootstrap clusters by video sequence, not by frame. The small-polyp
@@ -83,7 +83,7 @@ identifiers, no per-image rows, no file names.
      frame, or something else);
    - any other labels (classes and counts).
 4. **Download** with your own access, only if steps 1 and 2 passed: the cell of section 3b
-   (2026-12-17). It also runs step 5 and saves the release as the private dataset `polypgen-raw`.
+   (2026-12-17). It also runs step 5; it saves counts only, never the release (its page's terms).
 5. **Overlap** against our splits (counts only). **Section 3b's cell runs it** on an images-only
    folder: the command below reads every image file under `IMAGES`, the masks included, so it
    needs a folder of images alone. Kept for the record:
@@ -108,48 +108,100 @@ python scripts/prepare_data.py overlap --data-root $DATA --images $IMAGES --name
 
 ## 3b. The download cell (2026-12-17; steps 4 and 5)
 
-**What the release is (its public Synapse metadata, read 2026-12-17 without an account; nothing
-downloaded).** `syn26376615` is a project with **two archives**: `PolypGen2021_MultiCenterData_v2.zip`
-(`syn29367913`, 2022-04-12) and `PolypGen2021_MultiCenterData_v3.zip` (`syn45200214`,
-2022-11-16), 5.99 GB together. Syncing the project would fetch both, every image twice, so the
-cell downloads v3 only (research lead to confirm). Synapse lists no conditions of use to accept
-for it (level OPEN); an account and its token are still needed, and the cell checks the account's
-own access before it downloads.
+**The entity (2026-12-17, public Synapse metadata; nothing downloaded).** The paper's Data Records
+section names `syn45200214`. It is **one file**, `PolypGen2021_MultiCenterData_v3.zip`, version 1
+(2022-11-16), so it is the v3 archive; `syn26376615` is the project that holds it (the paper's DOI)
+and an older v2. The cell checks this again (file entity, that name) before it downloads, and stops
+saying what it found if not. Synapse lists no access requirement for it (level OPEN); an account and
+its token are still needed. `release.json` records the Synapse id, version, file name, size and MD5
+with the counts; it is committed as `results/data/polypgen_release.json`.
 
-**Before it runs: the layout.** Whether the loader fits the release **is not known** until Amir's
-record of the folder structure (step 3) arrives. The cell checks it and stops if it differs. The
-loader (`src/medcompress/data/polypgen.py`) assumes:
+**The terms on the Synapse page differ from the paper's, so nothing is saved on Kaggle.** Read
+2026-12-17 without an account (the project's wiki, last modified 2026-05-16; SHA-256 of its text
+`b3c308dd09b9121a1eae62b1711d1d8740f7866a6a9fb5e4d61fdfadf9b8e8bb`):
 
-| Assumed | If not | What the paper's text says (arXiv 2106.04463v3) |
+| | The paper | The Synapse page |
 |---|---|---|
-| every image has a centre token (`C1` to `C6`) in its path | the image's centre is unknown and the analysis without C4 cannot leave it out | single frames lie in one folder per centre; **sequence folders are named by number, with no centre mentioned** |
-| `seq<k>` folders name one video each | `seq1` and `seq1_neg` would be read as one video (one bootstrap cluster) | positive sequences `seq1` to `seq23`, negative ones `seq1_neg` to `seq23_neg` |
-| the folder with the images has `images` in its name and its masks lie in the same path with `masks` | the images count as unlabelled and are left out | image and mask folders per centre; their exact names are not given |
-| frames without a polyp lie under a folder whose name starts with `negative` | they count as unlabelled | a folder of negative sequences; its exact name is not given |
-| no other folder holds images | drawn-box copies would be read as further images | a folder of images with the boxes drawn is mentioned |
+| Licence | CC BY 4.0 | no licence name; its own "usage rules" |
+| Redistribution | allowed by CC BY with credit | not allowed; **posting the data on Kaggle is named as not allowed** |
+| Derived sets | allowed by CC BY | no new dataset may be created from it or redistributed |
+| Citation | the Sci Data paper | **three** papers: Ali et al. Sci Data 10, 75 (2023); Ali et al. Sci Rep 14, 2032 (2024); Ali et al. Med Image Anal 2021, 102002 |
+| Companies | - | a form first (does not apply to academic use; the team confirms) |
 
-The first two rows probably differ. The loader is changed only once the real names are known
-(no guess); if the sequences have no centre in the release, the research lead decides how the
-analysis without C4 treats them. **For Amir in step 3:** Synapse shows
-the two archives, not the folders inside them, so without a download he can report only what the
-project's pages say; the question there is whether anything gives each sequence's centre. The real
-names come from this cell's own list (folder patterns and counts, no file name). So its first run
-may well stop with exit 6, and with `SAVE_ANYWAY=no` the release is then downloaded again later;
-`yes` saves the raw release in that case (still exit 6, nothing read further). The research lead
-chooses.
+The research lead's rule of 2026-12-17 is that the page wins where the two differ, so the `SAVE_ANYWAY=yes`
+and the sharing agreed the same day are **not** applied: the cell has no save step. Whether a *private*
+Kaggle dataset shared between the authors counts is **not decided here**: it is a question for the
+release's lead contact (named on the page). Until it is answered:
 
-**Settings.** Amir's account, CPU, Internet on, input `medcompress-data` only, Secrets attached:
-`SYNAPSE_AUTH_TOKEN` (View and Download scopes), `KAGGLE_USERNAME`, `KAGGLE_KEY`. **First** sign in
-on https://www.synapse.org/Synapse:syn26376615 and accept the conditions of use if the page asks.
-The release goes to `/kaggle/temp`, not `/kaggle/working` (20 GB of output, kept with the
-notebook). Free space needed there: 2.2 times the archive plus 1 GB (the extracted files and the
-copy `save_dataset.py` packs; the archive is deleted in between), about 7.6 GB for a 3 GB archive;
-the cell checks it. Time: not measured; about 1 h is expected (an estimate).
+- every session that reads PolypGen would download it itself into `/kaggle/temp` with
+  `polypgen_download.py`, and so needs its account's own Synapse account and Secret: the freeze, the
+  vision scan, and each scoring session of RC-X2S (28 models). The cells of section 3c still read a
+  `polypgen-raw` dataset and are **on hold** until the answer;
+- `polypgen-external-set` (file names, labels and areas; no image) is a question for the same mail
+  ("no new dataset").
+
+**A centre for each sequence.** The design needs a centre for every image (the strata of the subset's
+draw, the analysis without C4, the counts per centre). The single frames have one in their folder
+(`data_C1` to `data_C6`); the sequences do not (`sequenceData/positive/seq1` to `seq23`,
+`sequenceData/negativeOnly/seq1_neg` to `seq23_neg`). What was found before the download:
+
+- the Synapse page, its annotations and the authors' benchmark README give no map;
+- the paper's Figure 7 does, in part: the text says its colours give each sequence's centre. Read from
+  the pixels of arXiv 2106.04463v3: all 23 negative sequences (C4: 1, 2, 3, 8, 9, 10; C1: 4 to 7; C5:
+  11 to 13; C6: 14 to 23) and **11 of the 23 positive ones** (C4: 1, 2, 3, 6, 10; C5: 5; C3: 11; C2:
+  12, 13; C6: 16, 23). Not shown: 4, 7, 8, 9, 14, 15, 17 to 22;
+- it does not agree with the rest of the paper everywhere: `seq11` has C3's colour, while the paper's
+  counts give C3 single frames only (its 457 positives are the 457 accepted single frames);
+- the release has two places that may hold more: `data_C6/dataDetails_EndoCV2021_csv` and
+  `imagesAll_positive` (copies whose names may carry the centre).
+
+After the download the cell searches the paths, the names of the copies and the documents, and prints
+counts only: sequences tied to one centre or to several, lines with a sequence and a centre, the
+column names of a CSV, the frames per sequence. It also adds up the frames per centre by Figure 7's
+colours against the paper's totals (negative: C1 223, C4 1,566, C5 731, C6 1,755; positive sequence
+frames: C1 228, C2 865, C3 0, C4 450, C5 250, C6 432). Nothing in the loader uses that figure.
+
+**The options if the release has no map** (the research lead chooses; the choice is an amendment
+dated before the freeze):
+
+| Option | Cost |
+|---|---|
+| A. Ask the authors for the map (one mail, with the Kaggle question) | waiting time; nothing is lost |
+| B. Figure 7's colours, for the sequences it shows, if its frame totals match the paper's | a map read from a figure with one known contradiction; 12 positive sequences stay without a centre and need A, C or D |
+| C. Sequences without a centre only in the overall analysis; single frames for anything per centre | by the paper **every negative frame is a sequence frame**: the analysis without C4 and the counts per centre would have positives only, so no specificity, balanced accuracy or AUROC there; the subset's draw puts those images in a stratum of unknown centre; Oslo's sequences stay in the overall analysis |
+| D. The sequences dropped | 1,537 of 8,037 images left, **with no negative frame by the paper**: only sensitivity and small-finding recall could be computed on PolypGen at all |
+
+**`seq1` and `seq1_neg`.** The loader gives both one bootstrap cluster when no centre separates them.
+That is now a recorded note, not a stop (research lead, 2026-12-17). Neither the page nor the paper says they are one video; the
+paper takes the negative sequences from videos without polyps, or from areas away from a polyp, and
+**Figure 7 gives five of the shared numbers (5, 6, 11, 12, 13) different centres**, so the number does
+not link them. Joining unrelated videos has no error in it that favours a result, but it lowers the
+number of clusters (46 sequences would become 23) without a reason; one cluster per folder is the exact reading of the
+registered "video sequence". For the research lead to settle in the same amendment.
+
+**The layout.** The page also prints the release's folder tree. The loader
+(`src/medcompress/data/polypgen.py`) fits it as written there:
+
+| The loader needs | The page's tree |
+|---|---|
+| a centre token in the path of a single frame | `data_C1` to `data_C6` |
+| `images*` beside `masks*` | `images_C1` / `masks_C1`, `images_seq1` / `masks_seq1` |
+| frames without a polyp under `negative*` | `sequenceData/negativeOnly/seq1_neg` |
+| no other folder of images | **two kinds of copies**: `bbox_image_*` (boxes drawn in) and `imagesAll_positive`. The loader now leaves them out; they have no masks, so they could never enter the frozen set. The cell counts them and stops if a file of `imagesAll_positive` is not byte for byte an image found elsewhere |
+
+Whether the archive matches its page is checked by the cell (exit 6 with the differences if not).
+
+**Settings.** Amir's account, CPU, Internet on, input `medcompress-data` only. One Secret attached:
+`SYNAPSE_AUTH_TOKEN` (View and Download scopes; **the new token**, after the old one is revoked). The
+script reads it from Kaggle Secrets and nowhere else, and never prints or writes it: it is never
+typed in a cell. **First** sign in on https://www.synapse.org/Synapse:syn26376615 and record the
+page's wording in section 6. The release goes to `/kaggle/temp`, which Kaggle does not keep with the
+notebook; `/kaggle/working` gets counts only. Free space needed there: 2.2 times the archive plus 1 GB (the cell
+checks it). Time: not measured; about 1 h is expected (an estimate).
 
 ```bash
 %%bash
 set -o pipefail
-SAVE_ANYWAY=no    # yes: if the layout differs, still save the raw release (so it is not downloaded again)
 cd /kaggle/working && rm -rf medvlm-compression-audit
 for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
   git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
@@ -172,36 +224,33 @@ finish() {        # always leaves results_RCX2A.zip (counts only)
   echo "exit $1"; ls -l /kaggle/working/results_RCX2A.zip; exit $1
 }
 pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
-pip install -q "kaggle==2.2.5" six
 pip install -q --target "$TMP/synapse_pkgs" "synapseclient==4.15.0" \
   || { echo "STOP: synapseclient was not installed"; finish 1; }  # its own folder: no other package changes
 DATA=$(python scripts/find_inputs.py data) || finish 1
-python -c "from medcompress.utils.kaggle_dataset import load_credentials as c; c()" 2>/dev/null \
-  || { echo "STOP: the Secrets KAGGLE_USERNAME and KAGGLE_KEY are not attached"; finish 1; }
 # 1-3: login, access, disk, download, counts
 run env PYTHONPATH="$TMP/synapse_pkgs" python scripts/polypgen_download.py --out "$RAW" \
   --summary "$OUT/release.json" || finish 5
-# 4: the layout against the loader's rules
-run python scripts/polypgen.py layout --root "$RAW" --link-images "$LINKS"; LAYOUT=$?
-[ "$LAYOUT" = 0 ] || [ "$SAVE_ANYWAY" = yes ] || finish 6
-CODE=$LAYOUT
-if [ "$LAYOUT" = 0 ]; then   # 5: the counts, and the dHash overlap on the images alone
+# 4: the layout against the loader's rules, and where a sequence's centre could be read
+run python scripts/polypgen.py layout --root "$RAW" --link-images "$LINKS"; CODE=$?
+if [ "$CODE" = 0 ] || [ "$CODE" = 7 ]; then   # 5: the counts, and the dHash overlap on the images alone
   run python scripts/polypgen.py describe --root "$RAW" || CODE=1
   run python scripts/prepare_data.py overlap --data-root "$DATA" --images "$LINKS" --name polypgen \
     --dedup-threshold 4 || CODE=1
 fi
-# 6: the raw release as one private dataset
-run env MEDCOMPRESS_SHARE_WITH=soheiljafarifard,alexbd79 \
-  python scripts/save_dataset.py --name polypgen-raw --src "$RAW" || CODE=1
-finish $CODE
+finish $CODE   # the release stays in /kaggle/temp: its page does not allow it on Kaggle
 ```
 
 Send `results_RCX2A.zip` and the printed output. The zip holds `log.txt`, `release.json` (the
-archive's id, version, size and MD5; files per top-level folder), `commit.txt` and the two count
-files. Exit codes: 5 access, disk or download; 6 the layout differs (the list says how); 1
-another step.
+archive's Synapse id, version, file name, size and MD5; files per top-level folder), `commit.txt` and
+the two count files. Exit codes: **7 is the expected one** (everything ran, the sequences have no
+centre in their path); 0 every image has a centre; 5 access, entity, disk or download; 6 the layout
+differs (the list says how); 1 another step.
 
 ## 3c. The cells after it, in order
+
+**On hold (2026-12-17):** both cells read `polypgen-raw`, which is not saved (section 3b), and cell 1
+stops while an image has no centre (`layout` exits 7 and `freeze` refuses). They are brought up to date
+once the Kaggle question and the amendment on the centres are settled.
 
 | # | What | Account | Inputs | Time (estimates) | Starts when |
 |---|---|---|---|---|---|
@@ -284,9 +333,9 @@ python -c "import shutil; shutil.make_archive('/kaggle/working/results_RCX2_scan
 
 Its zip holds hashed ids only.
 
-**Tested here:** the download cell from start to end on a synthetic release and synthetic shared
-data, with a fake Synapse client and a fake save. **Not tested here:** a logged-in download (the client's calls were tried without an account up to
-the access check, on public metadata), the real folder names, and every time and disk figure.
+**Tested here:** the download cell from start to end on a synthetic release with the published folder
+names and synthetic shared data, with a fake Synapse client. **Not tested here:** a logged-in download (the client's calls were tried without an account up to
+the access check, on public metadata), the archive's real folders, and every time and disk figure.
 
 ## 4. What to paste back and commit
 
