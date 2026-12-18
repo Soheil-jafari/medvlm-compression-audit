@@ -233,6 +233,61 @@ def test_the_driver_finds_the_runs_and_writes_every_table(tmp_path: Path) -> Non
     assert ex.parse_run(Path("x/noise/seed0/outcomes.npz"), ("E3",)) is None
 
 
+def test_an_arm_without_audit_margins_is_not_checked_and_stays_out_of_the_union(
+    tmp_path: Path,
+) -> None:
+    """Addendum of 2026-12-18 to the note of 2026-11-25: E9's files (14 arrays, no margins) are
+    listed "not checked", never assumed finite, and the union is taken over the arms that have
+    margins; a mask-audit-only pass (``audit_<split>.npz``) brings E9 into it."""
+    val, fitted = _outcomes(60, 0)
+    roots = tmp_path / "input"
+    n = 6
+
+    def audit(lesion_nan: int | None, margins: bool) -> dict:
+        arrays = {"audit_sample_ids": np.array([f"img{i:03d}" for i in range(n)]),
+                  "audit_findings": np.array(["polyp"] * n),
+                  "audit_original_yes": np.ones(n, bool), "audit_lesion_flip": np.zeros(n, bool),
+                  "audit_random_flip": np.zeros(n, bool)}  # fmt: skip
+        if margins:
+            lesion = np.full(n, 1.0)
+            if lesion_nan is not None:
+                lesion[lesion_nan] = np.nan
+            arrays |= {"audit_original_margin": np.full(n, 2.0), "audit_lesion_margin": lesion,
+                       "audit_random_margin": np.full(n, 1.5)}  # fmt: skip
+        return arrays
+
+    def save(tag: str, name: str, arrays: dict) -> Path:
+        folder = roots / tag.split("/")[0] / "output_root" / tag
+        folder.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(folder / name, **arrays)
+        return folder
+
+    test = _outcomes(45, 3, thresholds=fitted)[0]
+    for tag, margins in (("E7/B2/seed0", True), ("E9/nobudget/seed0", False)):
+        save(tag, ex.OUTCOME_FILES["val"], val)
+        save(tag, ex.OUTCOME_FILES["test"], {**test, **audit(1 if margins else None, margins)})
+
+    def sensitivity(out: str) -> dict[str, dict]:
+        ex.run_all([roots], tmp_path / out, order=ORDER, size_thresholds=SIZES,
+                   mask_findings=("polyp",), n_bins=10, known=("E7", "E9"), draws=20,
+                   resamples=100)  # fmt: skip
+        rows = csv.DictReader((tmp_path / out / "audit_sensitivity.csv").open())
+        return {r["run"]: r for r in rows if r["split"] == "test"}
+
+    rows = sensitivity("first")
+    assert rows["E9 seed0"]["status"].startswith("not checked: no audit margins")
+    assert "not assumed finite" in rows["E9 seed0"]["status"]
+    assert rows["E9 seed0"].get("probes_kept", "") == ""  # nothing recomputed for it
+    assert (
+        rows["E7@B2 seed0"]["arms_in_union"] == "1" and rows["E7@B2 seed0"]["union_dropped"] == "1"
+    )
+    # PA1's audit-only pass: E9's margins in a separate file; it now enters the union
+    save("E9/nobudget/seed0", "audit_test.npz", audit(4, True))
+    rows = sensitivity("second")
+    assert rows["E9 seed0"]["arms_in_union"] == "2" and rows["E9 seed0"]["union_dropped"] == "2"
+    assert rows["E7@B2 seed0"]["probes_kept"] == str(n - 2)
+
+
 def test_a_run_without_the_operating_point_gets_it_from_its_validation_outcomes() -> None:
     val, fitted = _outcomes(80, 0)
     test, _ = _outcomes(50, 1, thresholds=fitted)

@@ -371,6 +371,87 @@ def test_the_check_script_runs_with_the_real_config(
     assert _script("check_outcomes.py").main(every) == 5
 
 
+E9_ARRAYS = (
+    "probe_sample_ids", "probe_findings", "probe_truth", "probe_yes", "probe_margin", "probe_area",
+    "probe_has_mask", "probe_yes_op", "probe_op_threshold", "audit_sample_ids", "audit_findings",
+    "audit_original_yes", "audit_lesion_flip", "audit_random_flip",
+)  # fmt: skip
+"""The 14 arrays of RC-E9's files (version of 2026-11-15, commit 74104b4; names listed by the
+research lead 2026-12-18): no audit margins, which the evaluation writes from 2ecf302 on."""
+
+
+def test_e9_files_without_the_audit_margins_are_checked_and_exported_unchanged(
+    tmp_path: Path,
+    capsys,  # noqa: ANN001
+) -> None:
+    """X3d's E9 branch on files in E9's older format (2026-12-18): the check recomputes the
+    probe rows, which need the probe arrays only, on all three splits; the export copies the
+    files byte for byte, the 14 arrays with them, and verifies."""
+    import copy
+
+    from medcompress.config import load_experiment
+
+    out, res = tmp_path / "outputs", tmp_path / "results"
+    overrides = [f"paths.output_root={out}", f"paths.results_root={res}",
+                 "evaluation.bootstrap_resamples=50"]  # fmt: skip
+    config, _ = load_experiment("E9", overrides)
+    run = RunContext("E9", seed=0)
+    rng = np.random.default_rng(5)
+    findings = runner.resolve_settings(config).findings
+    ids = np.repeat([f"s{i:03d}" for i in range(60)], len(findings))
+    names = np.tile(findings, 60)
+    truth = rng.random(len(ids)) < 0.4
+    probes = {"probe_sample_ids": ids, "probe_findings": names, "probe_truth": truth,
+              "probe_yes": np.where(rng.random(len(ids)) < 0.8, truth, ~truth),
+              "probe_margin": rng.normal(size=len(ids)),
+              "probe_area": np.where(truth, rng.uniform(0.001, 0.05, len(ids)), np.nan),
+              "probe_has_mask": truth}  # fmt: skip
+    fitted = fit_thresholds(runner.probe_outcomes_from_arrays(probes), findings)
+    masked = np.flatnonzero(truth)[:20]
+    arrays = {
+        **probes,
+        "probe_yes_op": rng.random(len(ids)) < 0.5,
+        "probe_op_threshold": np.array([fitted[f] for f in names]),
+        "audit_sample_ids": ids[masked], "audit_findings": names[masked],
+        "audit_original_yes": np.ones(len(masked), bool),
+        "audit_lesion_flip": rng.random(len(masked)) < 0.3,
+        "audit_random_flip": rng.random(len(masked)) < 0.1,
+    }  # fmt: skip
+    assert tuple(arrays) == E9_ARRAYS and not any(k.endswith("_margin") and k.startswith("audit")
+                                                  for k in arrays)  # fmt: skip
+    upsert_results(
+        [{"experiment": "E9", "budget": "", "seed": 0, "metric": f"{OP_THRESHOLD}:{f}",
+          "value": v} for f, v in fitted.items()],
+        run.run_dir(res) / "metrics.csv",
+    )  # fmt: skip
+    run.run_dir(out).mkdir(parents=True)
+    for split in ("val", "test", "test_unfiltered"):
+        metrics_name, outcomes_name = runner.RUN_FILES_BY_SPLIT[split]
+        np.savez_compressed(run.run_dir(out) / outcomes_name, **arrays)
+        split_config = copy.deepcopy(config)
+        split_config["evaluation"]["split"] = split
+        settings = runner.resolve_settings(split_config)
+        outcomes = runner.probe_outcomes_from_arrays(arrays)
+        metrics, _ = runner.probe_metrics(outcomes, settings, 0, fitted)
+        upsert_results(runner.to_rows(metrics, "E9", "", 0), run.run_dir(res) / metrics_name)
+    argv = ["--exp", "E9", "--seed", "0", *[x for o in overrides for x in ("-o", o)]]
+    every = [*argv, "--splits", "val", "test", "test_unfiltered"]
+    assert _script("check_outcomes.py").main(every) == 0
+    printed = capsys.readouterr().out
+    assert printed.count("largest difference 0") == 3 and "OK: the saved outcomes" in printed
+    bundle = tmp_path / "recovered" / "E9_seed0_outcomes"
+    handoff = _script("handoff.py")
+    assert handoff.main(["export", "--kind", "outcomes", *argv, "--out", str(bundle)]) == 0
+    assert handoff.main(["verify", str(bundle), "--kind", "outcomes"]) == 0
+    saved = sorted(bundle.rglob("*.npz"))
+    assert [p.name for p in saved] == ["outcomes.npz", "outcomes_test.npz",
+                                       "outcomes_test_unfiltered.npz"]  # fmt: skip
+    for path in saved:  # copied unchanged: the same bytes, the same 14 arrays
+        assert path.read_bytes() == (run.run_dir(out) / path.name).read_bytes()
+        with np.load(path, allow_pickle=False) as data:
+            assert tuple(data.files) == E9_ARRAYS
+
+
 # ------------------------------------------- the rerun of H2's arm (amendment of 2026-12-13)
 
 

@@ -1922,3 +1922,23 @@ Append-only, newest at the bottom. One entry per iteration:
   and notebooks for E7 and E9 recorded.
 - F8 (E6) committed: its label folder and rebuild check; the zip's 29 other files byte-identical to the
   committed ones. F4-F9 all done.
+
+## Iteration 127: 2026-12-18
+- Stage / item: records of the follow-up; the amendment's readings; the comparison step's "not
+  estimable"; E9's outcome format; the follow-up's analysis (card RC-FU1).
+- Did: notebook A's summary and E7U's rebuild check committed unchanged (`cf7292b`); the readings
+  of the amendment of 2026-12-18 confirmed into the entry, pushed alone (`e690766`); the
+  specifications before any code (`a14d99d`: card RC-FU1, the non-finite note's addendum, RC-EX1
+  section 2b with every arm's outcome arrays, the 15.3 pointer); then `compare_stage.not_estimable`
+  (`choices.json` names what a subset cannot estimate, no row written), RC-EX1's "not checked"
+  label, `scripts/fbr_followup_analysis.py` with `evaluation/fbr_followup_analysis.py`, tests
+  (`test_fbr_followup_analysis.py`; E9's 14 arrays in `test_compared_arms.py`; the not-checked arm
+  in `test_exploratory.py`; "not estimable" in `test_polypgen_external.py`), X3d's E9 row, RC-X2S,
+  decisions log, status.
+- Verified: ruff check, ruff format --check; pytest torch 1,710 passed / 10 failed / 8 skipped,
+  pandas 2.3.3 1,471 / 6 / 30, GPTQ subset 43 / 2 / 3 (the failures: the known Windows-only ones,
+  the same names as before). No test value read; RC-FU1 not run on the committed files.
+- Commit: this iteration's last commit.
+- Next: RC-FU1's cell when the research lead says so; X3d E7 then E9 (Amir).
+- Needs the team: the research lead: whether to add paired intervals (the follow-up's hand-offs)
+  to RC-FU1; the few-negatives case of the comparison step's intervals.

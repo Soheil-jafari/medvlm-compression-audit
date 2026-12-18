@@ -437,7 +437,8 @@ readout ends with "probes differing from the committed ones: none". On validatio
   re-calibration curve needs them, the operating point does not: the test files carry it);
 - audit margins of the runs evaluated before 2026-11-20 (E3 `w4` / `w8` / `w8a8` and E9, all
   splits; the B2 arms' validation): the audit at the operating threshold and the non-finite
-  sensitivity mark them "not evaluable" until a mask-audit-only rerun (section 3b);
+  sensitivity mark them "not evaluable" (since 2026-12-18 "not checked", section 2b) until a
+  mask-audit-only rerun (section 3b);
 - decoded probe answers for the native readout (FBR cell (i) on validation; section 3e for the
   tests);
 - the phase-B arms (B1 / B3 grid, E8, A1-A6, E4, E10's tests, E10Q) as their sessions finish;

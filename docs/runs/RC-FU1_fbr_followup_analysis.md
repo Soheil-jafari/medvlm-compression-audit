@@ -10,8 +10,11 @@
   recipe); seed 0; **exploratory**: no verdict, no multiplicity correction, nothing enters H1-H4
 - Purpose: the recovery data as a **second factor**, reported beside the registered recovery,
   never in its place (section 15.4)
-- Status: specification written 2026-12-18, **before any test value of the follow-up is read**
-  and before the code; the code and the cell follow in the next commit
+- Status: `ready`. Specification written 2026-12-18, **before any test value of the follow-up is
+  read** and before the code (commit `a14d99d`); the code (`scripts/fbr_followup_analysis.py`,
+  `src/medcompress/evaluation/fbr_followup_analysis.py`, tests
+  `tests/test_fbr_followup_analysis.py`, synthetic rows only) and the cell followed. It has not
+  run on the committed files.
 
 **Why a card of its own, not a step of RC-C1.** RC-C1 is the registered comparison step: it stops
 unless all 28 arms have seed-0 test outcomes, and its rows feed the summary, the paper's tables and
@@ -57,7 +60,8 @@ the others 113: its three missing rows are `reliability_*:7`, which no metric be
   (the pilot's R of section 7, here at the operating point fitted on all of validation, section
   15.3, not cross-fitted); the two sensitivities themselves; and beside
   them `op_specificity:oesophagitis`, `op_specificity:ulcerative_colitis`. With their
-  denominators: `n_positives:<finding>`, `n_negatives:<finding>`.
+  denominators: `n_positives:oesophagitis`, `n_positives:ulcerative_colitis`,
+  `n_negatives:oesophagitis`, `n_negatives:ulcerative_colitis` (no difference is taken of them).
 - **Secondary:** `op_sensitivity:polyp`, `op_specificity:polyp`, `op_small_finding_recall`,
   `op_macro_balanced_accuracy` (the headline at the operating point), `ece`, `lesion_mask_effect`.
 - **Format results (section 15.4, section 12):** `macro_balanced_accuracy`, the plain answer (the
@@ -102,3 +106,30 @@ arm, split and metric: both sides' values and intervals, the difference, a statu
 The script prints file names and row counts only, never a value. Its outputs hold test values: they
 are committed with a SHA-256 check and row counts, and no one reports their values before the
 research lead says so.
+
+## 8. The cell (Kaggle CPU notebook, any account; no GPU, no input, no Secrets)
+
+About a minute. It reads only the clone's own files. Send `/kaggle/working/followup_analysis.zip`
+and the printed lines (file names and counts).
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs
+export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
+export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+python scripts/fbr_followup_analysis.py || exit 1                # names and counts only
+cd /kaggle/working/medvlm-compression-audit && zip -q -r /kaggle/working/followup_analysis.zip results/exploratory/fbr_followup_analysis
+ls -l /kaggle/working/followup_analysis.zip
+```
+
+Committed unchanged (SHA-256 of the zip, file list and row counts); no value is reported before
+the research lead says so.

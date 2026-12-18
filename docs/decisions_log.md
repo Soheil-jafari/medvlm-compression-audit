@@ -1771,3 +1771,30 @@ must be logged here.
   default; recall (small-polyp recall included) is still reported. The amendment's date stays
   "2026-12-18 ... recorded 2026-12-17". Recorded before any PolypGen file exists and before any
   test value is read.
+- **2026-12-18 (agent; follows the confirmation above, no pre-registered setting changed).** The
+  comparison step names what a subset cannot estimate: `choices.json` gets `not_estimable` (metric
+  and reason) and no row is written for it. In the analysis without C4 with no negatives, that is
+  the balanced accuracy and what is built on it (`diff:drop_gap`, `tau:*`); recall rows stay. No
+  table reads `comparisons_external_noC4/`, and no per-centre performance exists (counts only), so
+  no table had a gap to fill. Open: a subset with a few negatives, where some resamples have none,
+  keeps its value and loses its interval without a word (`_row`); not changed.
+- **2026-12-18 (research lead).** FBR decision file section 15.3 gets a dated pointer: superseded by
+  the amendment of 2026-12-13, item 3 (follow-up models are not scored on PolypGen).
+- **2026-12-18 (agent, at the research lead's request; before any test value of the follow-up is
+  read).** The follow-up's analysis is card RC-FU1 (CPU), not a step of RC-C1: it reads committed
+  rows only, keeps cross-family comparisons on the registered recovery and stays out of the
+  registered tables. Comparisons C1 (recipe minus registered recovery, 7 arms), C2 (recipe arm
+  minus E2 + recipe), C2r (the same under the registered recovery), C3 (E2 + recipe minus
+  registered E2); primary R and the two rare operating-point sensitivities, specificities beside
+  them; each side's committed interval, no interval of a difference. Specified in `a14d99d`, coded
+  after; not run.
+- **2026-12-18 (research lead; agent).** E9's outcome files (RC-E9, 2026-11-15, `74104b4`) hold 14
+  arrays, no audit margins. X3d's E9 branch passes on them (check and export; test added); E9's
+  `SRC` is the version whose log starts 2026-11-15 18:46 with `74104b4`. RC-EX1 section 2b lists
+  every arm's arrays by split (inferred from commit and code except E7's test files and E9's, seen).
+  The non-finite note's addendum: the union over the arms with margins (in the outcomes or in an
+  audit-only file: E3 from PC3, E9 from PA1), an arm without them "not checked" (the label replaces
+  "not evaluable"), never assumed finite; the rule is unchanged, and no test value of it had been
+  produced.
+- **2026-12-18 (Amir; records).** Notebook A's summary and E7U's rebuild check committed unchanged
+  (`results/exploratory/fbr_followup/`): F1 and F4-F9 are fully recorded.

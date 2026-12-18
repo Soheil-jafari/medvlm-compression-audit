@@ -19,7 +19,12 @@
   and `outcomes_external.npz` (a private hand-off). The comparisons go to
   `results/comparisons_external/` and, without centre C4, `results/comparisons_external_noC4/`
   (a sensitivity analysis; images of unknown centre are left out of it too, and every sequence
-  folder is its own bootstrap cluster: amendment of 2026-12-18). `VERDICTS.md` then gives each hypothesis per test and the two
+  folder is its own bootstrap cluster: amendment of 2026-12-18). Without a map that set may hold
+  positive images only: the balanced accuracy and the rows built on it (`diff:drop_gap`, `tau:*`)
+  are then "not estimable", named with their reason in its `choices.json` (`not_estimable`) and
+  written as no row, never as a zero; the small-polyp recall is still compared (reading (b),
+  confirmed by the research lead 2026-12-17). No paper table reads that folder yet, and no
+  per-centre performance is computed (per centre: counts only). `VERDICTS.md` then gives each hypothesis per test and the two
   combined (`verdicts.combine_tests`: supported only if supported on both).
 - Status: `blocked` (section 2)
 

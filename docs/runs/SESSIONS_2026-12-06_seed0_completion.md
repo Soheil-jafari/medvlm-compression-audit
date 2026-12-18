@@ -44,7 +44,9 @@ below. E8 at B1 and B3: both results zips are committed byte for byte (`193ac520
 `0edc13e2...`, 2026-12-09). F8's rerun reported `DATASET OK stamir/fbrf-e6-seed0`; its results zip has
 not arrived (the file sent was E7's older one, `8d085a96...`). 2026-12-18: F8's zip and rebuild check
 are committed (section 7); F4-F9 are all done. Notebook A's summary and E7U's rebuild check are
-committed too (section 7): F1 and F4-F9 are fully recorded.
+committed too (section 7): F1 and F4-F9 are fully recorded. The follow-up's analysis is card RC-FU1
+(CPU, from the committed rows; ready, not run). E9's outcome files are in the older format: X3d's
+E9 branch passes on them (cell X3d).
 
 **2026-12-15:** the follow-up's F4, F5, F9 (notebook A) and F6, F7 (notebook C) are committed;
 F8 (E6) crashed at its save after training (fixed) and runs again alone (section 7). Neither
@@ -244,6 +246,23 @@ runs whose outcomes dataset is not found. Two cases:
   tests. The cell takes the three files, checks all three splits (`--splits val ...`), then exports
   and saves them. The validation file is kept too: no other dataset is known to hold it.
 
+**E9's files are in the older format (research lead, 2026-12-18; checked here the same day).**
+Amir downloaded them by hand from that version (`outcomes.npz`, `outcomes_test.npz`,
+`outcomes_test_unfiltered.npz`): 14 arrays, without `audit_original_margin`,
+`audit_lesion_margin` and `audit_random_margin` (the evaluation writes them from `2ecf302`,
+2026-11-20, on). **The E9 branch passes on such files; nothing changes in the cell.**
+`check_outcomes.py` recomputes the probe-suite rows from the `probe_*` arrays only (the margins
+feed no row it compares), and `handoff.py export` copies the run folder byte for byte, so the
+hand-off keeps the 14 arrays and its manifest lists the three files with their SHA-256 (a manifest
+lists files, not the arrays inside). Test: `tests/test_compared_arms.py`,
+`test_e9_files_without_the_audit_margins_are_checked_and_exported_unchanged` (exactly the 14 names,
+all three splits, check exit 0 with "largest difference 0" three times, export and verify, the
+same bytes and arrays in the hand-off). Not testable here: that today's code reproduces the
+committed E9 rows from the real files of `74104b4` (only the Kaggle run shows it). E9's margins
+are in PA1's audit files (`stamir/ex1-passes-amir-teacher`); how RC-EX1 treats an arm without
+them: `docs/decisions/audit_nonfinite_2026-11-25.md`, addendum of 2026-12-18. **Amir runs `E7`
+now** (its files are in the current format), then `E9`.
+
 **Which version.** Each run report names the run's start and commit; the right version's log shows the
 same two. **Order (research lead, 2026-12-18):** Amir runs `E7` first, then `E9`; the other three
 rows only if their owners do not find the dataset.
@@ -251,7 +270,7 @@ rows only if their owners do not find the dataset.
 | `ROW` | Run report | Started (UTC), commit | Owner, notebook, version | Dataset it makes |
 |---|---|---|---|---|
 | `E7` | RC-E7 seed 0, the B2 tests | 2026-11-22 22:31, `ba77598` | Amir, `stamir/e7-b2` (public), the version of 2026-11-22: `SRC=stamir/e7-b2/<that version's number>` | `e7-b2-test-outcomes` |
-| `E9` | RC-E9 (validation, benchmark, both tests; "quantize ... skipped") | 2026-11-15 18:46, `74104b4` | Amir, `stamir/rc-e9`: `SRC=stamir/rc-e9/2`, else `/1` (the latest version holds the benchmark files only; version 3 is the benchmark alone, 2026-11-16, `4f54655`) | `e9-seed0-outcomes` |
+| `E9` | RC-E9 (validation, benchmark, both tests; "quantize ... skipped") | 2026-11-15 18:46, `74104b4` | Amir, `stamir/rc-e9`: `SRC=` the version whose log starts 2026-11-15 18:46 with commit `74104b4` (research lead, 2026-12-18; Amir reads its number off the version list; the latest version holds the benchmark files only; version 3 is the benchmark alone, 2026-11-16, `4f54655`) | `e9-seed0-outcomes` |
 | `E5MA` | `run_report_RC-E5_seed0_test_mag_act.md` | 2026-11-21 00:00, `2ecf302` | Soheil; only if the dataset is gone | `e5-mag-act-b2-test-outcomes` |
 | `E5T` | `run_report_RC-E5_seed0_test_taylor.md` | 2026-11-21 00:14, `ba77598` | account 3; only if the dataset is gone | `e5-tay-b2-test-outcomes` |
 | `E6` | `run_report_RC-E6_seed0_test.md` | 2026-11-21 01:48, `ba77598` | account 3; only if the dataset is gone | `e6-b2-test-outcomes` |

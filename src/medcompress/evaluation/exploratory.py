@@ -695,6 +695,11 @@ def _budget_rank(budget: str) -> int:
 # ------------------------------------------------------------------------ driver
 
 
+NOT_CHECKED = "not checked: no audit margins (not assumed finite; a mask-audit-only pass adds them)"
+"""An arm without margins in the non-finite sensitivity: outside the union and the recomputed
+effects (note of 2026-11-25, item 5; its addendum of 2026-12-18 changed the label only)."""
+
+
 def audit_arrays(run: ArmRun, split: str) -> dict[str, np.ndarray] | None:
     """The mask audit of a split with its margins: from the outcomes file (evaluations from
     2026-11-20 on) or from ``audit_<split>.npz`` (a rerun); None when neither has them."""
@@ -901,8 +906,7 @@ def run_all(
         excluded = audit_exclusion([a for _run, a in evaluable])
         for run, arrays in with_margins:
             if arrays is None:
-                row = {"run": run.label, "split": split, "status": "not evaluable: no audit "
-                       "margins (mask-audit-only rerun needed)"}  # fmt: skip
+                row = {"run": run.label, "split": split, "status": NOT_CHECKED}
                 written["audit_nonfinite"].append(row)
                 written["audit_sensitivity"].append(row)
                 continue

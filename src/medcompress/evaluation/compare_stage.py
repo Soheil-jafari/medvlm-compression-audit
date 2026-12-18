@@ -532,6 +532,34 @@ def _balanced(codes: np.ndarray, truth: np.ndarray, correct: np.ndarray, n: int)
     return float(np.mean((hit_pos[both] / pos[both] + hit_neg[both] / neg[both]) / 2))
 
 
+BOTH_LABELS = ("macro_balanced_accuracy",)
+"""Headline measures that need both labels (a positive and a negative probe of a finding)."""
+NOT_ESTIMABLE_RULE = "amendment of 2026-12-18, reading (b), confirmed by the research lead"
+
+
+def not_estimable(table: ProbeTable, observed: np.ndarray, headline: str) -> dict[str, str]:
+    """The measures this subset cannot estimate, each with its reason (amendment of 2026-12-18,
+    reading (b)). Such a measure is never computed on one label alone and never filled with a
+    default: no row is written for it, and ``choices.json`` says "not estimable" and why. Recall
+    needs positives only, so it is still reported where there are positives."""
+    out: dict[str, str] = {}
+    if headline in BOTH_LABELS and np.isnan(observed[:, HEAD]).all():
+        positives, negatives = int(table.truth.sum()), int((~table.truth).sum())
+        reason = ("no negative image in this subset" if negatives == 0
+                  else "no positive image in this subset" if positives == 0
+                  else "no finding has both a positive and a negative probe here")  # fmt: skip
+        out[headline] = (f"not estimable: {reason}; {headline} needs both labels "
+                         f"({NOT_ESTIMABLE_RULE})")  # fmt: skip
+        derived = ["diff:drop_gap", f"tau:{SMALL}", f"tau:{ECE}"]
+        if table.rare.any():
+            derived += ["diff:drop_gap_rare", f"tau:{RARE}"]
+        for metric in derived:
+            out[metric] = f"not estimable: it is built on {headline}, which is not estimable here"
+    if np.isnan(observed[:, SMALL_COL]).all():
+        out[SMALL] = "not estimable: no small positive in this subset"
+    return out
+
+
 def metric_table(
     scorer: Scorer, arms: Sequence[ArmOutcomes], *, n_resamples: int, seed: int = BOOTSTRAP_SEED
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -1160,6 +1188,9 @@ def run_comparisons(
     if external_no_c4:  # the images left out, by reason (amendment of 2026-12-18)
         choices["images_left_out"] = left_out
         choices["n_negatives"] = int((~table.truth).sum())
+    missing = not_estimable(table, observed, headline)
+    if missing:  # no row is written for these (amendment of 2026-12-18, reading (b))
+        choices["not_estimable"] = missing
     if external:
         choices["n_clusters"] = int(len(set(table.images.tolist())))
         choices["not_scored_externally"] = {

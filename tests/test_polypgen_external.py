@@ -468,6 +468,20 @@ def test_without_the_map_the_analysis_without_c4_leaves_unknown_centres_out_and_
     assert no_c4["n_negatives"] == 0  # positives only: the cost the amendment states
     assert "unknown centre" in no_c4["subset"]
     assert validate_results_tree(results) == []  # no non-finite row anywhere
+    # reading (b), confirmed 2026-12-17: "not estimable" with its reason, never a gap or a zero
+    headline = cs.headline_metric(config)
+    assert headline in cs.BOTH_LABELS
+    missing = no_c4["not_estimable"]
+    assert missing[headline].startswith("not estimable: no negative image in this subset")
+    assert "needs both labels" in missing[headline]
+    assert missing["diff:drop_gap"].startswith("not estimable")
+    assert cs.SMALL not in missing  # recall needs positives only: still reported
+    assert "not_estimable" not in overall  # the overall external test has its negatives
+    rows = pd.concat([pd.read_csv(p) for p in (results / cs.EXTERNAL_NO_C4_DIR).rglob("*.csv")])
+    names = set(rows["metric"])
+    for metric in missing:  # no row at all: neither a value computed on one label nor a zero
+        assert not any(n == metric or n.endswith(f":{metric}") for n in names), metric
+    assert f"diff:{cs.SMALL}" in names  # small-polyp recall is still compared
     summary = summarise_over_seeds(paper_rows(load_results(results)))
     assert "external_test_noC4" in set(summary["split"].dropna())
     all_verdicts(external_rows(summary))  # the verdicts read the overall rows as before
