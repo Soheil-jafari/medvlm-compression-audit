@@ -39,6 +39,53 @@ the saved flips writes nothing.
 | E3 `awq_w4` | its run (RC-E3) | its run | yes (new code) | - |
 | E4, E8, E10Q, A1-A6 | not run yet | not run yet | yes when they run | - |
 
+### 2b. Which arrays each arm's outcome files hold (2026-12-18, names only)
+
+The evaluation writes up to 17 arrays on an internal split, in four groups:
+
+| Group | Arrays | Written from |
+|---|---|---|
+| P (7) | `probe_sample_ids`, `probe_findings`, `probe_truth`, `probe_yes`, `probe_margin`, `probe_area`, `probe_has_mask` | the start |
+| O (2) | `probe_yes_op`, `probe_op_threshold` | `73efbc4` (2026-11-07, the operating point) |
+| A (5) | `audit_sample_ids`, `audit_findings`, `audit_original_yes`, `audit_lesion_flip`, `audit_random_flip` | the start (suite `image_reliance`) |
+| M (3) | `audit_original_margin`, `audit_lesion_margin`, `audit_random_margin` | `2ecf302` (2026-11-20, the exploratory additions) |
+
+No file holds `probe_yes_blank` (the blank-image suite is not in `configs/base.yaml`'s suites and no
+experiment config adds it) or the cluster and centre arrays (PolypGen only). **Sources:** the
+hand-off manifests list files and their SHA-256, not the arrays inside, so no row below comes from
+a manifest. "Seen" means the research lead listed the array names of the downloaded files
+(2026-12-18, no values read); "inferred" means from the commit the run used (its run report or
+card) and the evaluation code at that commit (`git merge-base --is-ancestor` against `73efbc4` and
+`2ecf302`; every arm uses the base suites).
+
+| Arm (seed 0 unless named) | Validation | Filtered test | Unfiltered test | Source |
+|---|---|---|---|---|
+| E0 | P O A M (RC-R1, `a304754`, in `r1-e0-test-outcomes`) | P O A M (`a304754`) | P O A M (`a304754`) | inferred |
+| E1 | P O A M (PS1) | P O A M (RC-R1, `be4a28b`) | P O A M (`be4a28b`) | inferred |
+| E2 | P O A M (PS1) | P O A M (RC-R1, `be4a28b`) | P O A M (`be4a28b`) | inferred |
+| E2 seeds 1, 2 | P O A M (`f305149`) | P O A M | P O A M | inferred |
+| E3 `w4`, `w8`, `w8a8` | **P O A (14)** (`14f69c9`, 2026-11-15); M in `audit_val.npz` (PC3) | **P O A (14)**; M in `audit_test.npz` (PC3) | **P O A (14)**; M in `audit_test_unfiltered.npz` (PC3) | inferred |
+| E3 `awq_w4` | P O A M (received 2026-11-24) | P O A M | P O A M | inferred |
+| E4 | not evaluated yet (its final evaluation runs at the current code: P O A M) | idem | idem | inferred |
+| E5 magnitude, activation, Taylor at B2 | P O A M (`fbr-registered-val-outcomes`; Taylor: PC1) | P O A M (`2ecf302`; Taylor `ba77598`) | P O A M | inferred |
+| E5 magnitude B2 seeds 1, 2 | P O A M (`7f8fd39`) | P O A M | P O A M | inferred |
+| E5R, E7U at B2 | P O A M (PC1) | P O A M (RC-EX1 section 3c, re-packed by X3c) | P O A M | inferred |
+| E6 at B2 | P O A M (PC1) | P O A M (`ba77598`) | P O A M | inferred |
+| E7 at B2 | P O A M (`fbr-registered-val-outcomes`) | **P O A M (17)** | **P O A M (17)** | test files seen (`stamir/e7-b2`, 2026-11-22, `ba77598`); validation inferred |
+| E7 B2 seeds 1, 2 | P O A M (`7f8fd39`) | P O A M | P O A M | inferred |
+| B1 / B3 grid (E5 x 3, E6, E7) | P O A M (`a304754` to `10d5414`, 2026-11-24 to 2026-12-03) | P O A M | P O A M | inferred |
+| E8 at B1, B2, B3 | P O A M (`e4d9b3d`, `7fa9690`) | P O A M | P O A M | inferred |
+| A1-A6 | P O A M (`7fa9690` to `a6741a3`) | P O A M | P O A M | inferred |
+| E9 | **P O A (14)** (`74104b4`, 2026-11-15); M in `audit_val.npz` (PA1) | **P O A (14)**; M in `audit_test.npz` (PA1) | **P O A (14)**; M in `audit_test_unfiltered.npz` (PA1) | seen (the files of RC-E9's version of 2026-11-15) |
+| E10 | P O A M (PS2) | P O A M (X1, 2026-12-06) | P O A M | inferred |
+| E10Q | P O A M (`b82fbf9`) | P O A M | P O A M | inferred |
+
+The first validation outcomes of the B2 arms (RC-G2 sessions, `4f54655` to `2e795a9`, 2026-11-16
+to 2026-11-20) were P O A without M; the validation passes named above replaced them and are the
+ones RC-EX1 reads. Only E3 (`w4`, `w8`, `w8a8`) and E9 predate the margins in every split, and both
+have their margins in separate audit files. How the non-finite sensitivity treats an arm without
+them: `docs/decisions/audit_nonfinite_2026-11-25.md`, addendum of 2026-12-18.
+
 ## 3. Commands
 
 ### 3a. The CPU analysis (Kaggle CPU notebook, any account)

@@ -79,3 +79,30 @@ flips) and `audit_sensitivity.csv` (per arm and split: the union's size, the pro
 dropped, the flip and margin effects with their intervals). Arms without audit margins appear as
 "not evaluable". `evaluation/exploratory.py`: `audit_nonfinite`, `audit_exclusion`,
 `audit_sensitivity`.
+
+## Addendum of 2026-12-18 (agent, at the research lead's request): arms whose files have no margins
+
+Written before any value of the sensitivity version on a test split is read: RC-EX1 has not
+produced `audit_sensitivity.csv` (it is not committed, and no RC-EX1 summary has been received).
+The only use so far is the FBR pilot's report on validation (1 probe dropped, union over its 7
+models; decision file section 16.2). The rule is the one above (items 2 and 5); this states how it
+treats outcome files in the older format and changes one label.
+
+1. **Where the margins come from.** An arm has margins for a split if its outcomes file holds
+   `audit_original_margin`, `audit_lesion_margin` and `audit_random_margin` (evaluations at commit
+   `2ecf302`, 2026-11-20, or later), or if a mask-audit-only pass wrote them to
+   `audit_<split>.npz` (`save_outcomes.py --audit-only`): E3 `w4`, `w8`, `w8a8` (PC3,
+   `alexbd79/ex1-passes-acc3-e3`) and E9 (PA1, `stamir/ex1-passes-amir-teacher`), all three
+   splits. E9's recovered outcomes (14 arrays, no margins) therefore leave E9 in the union when
+   PA1's dataset is attached, and out of it when it is not.
+2. **The union, per split,** is taken over every arm of the analysis that has margins for that
+   split, as item 2 says ("in any arm"). The overflow is expected from the 3B student, but the rule
+   does not restrict the union by model: an arm of the teacher or the 2B that has margins enters it
+   (none of them has shown a non-finite masked margin so far).
+3. **An arm without margins** for a split is listed **"not checked: no audit margins (not assumed
+   finite)"**, in both `audit_nonfinite.csv` and `audit_sensitivity.csv`. It enters neither the
+   union nor the recomputed effects; its pre-registered values stand as reported. It is never
+   treated as if all its margins were finite. The label replaces "not evaluable" (item 5 and the
+   implementation note): the wording only; the rule is unchanged.
+4. **The table of outcome-file formats** (which arrays each arm's files hold, by split) is in
+   `docs/runs/RC-EX1_exploratory_analysis.md`, section 2b.
