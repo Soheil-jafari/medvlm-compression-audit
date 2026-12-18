@@ -198,8 +198,17 @@ def test_the_card_lists_the_same_arms_metrics_and_statements() -> None:
         "probe-task confound",
         "format confound",
         "In-sample validation",
-        "no interval",
+        "no per-model interval",
         "not available",
+        "paired bootstrap over images",
+        "the same resampled images for both sides",
+        "`evaluation.bootstrap_resamples` (10,000)",
+        "`compare_stage.BOOTSTRAP_SEED` (0)",
+        "`evaluation.ci_level` (95 %",
+        "no multiplicity correction",
+        "descriptive",
+        "not estimable",
+        "not computed",
     ):
         assert phrase in card, phrase
     assert "python scripts/fbr_followup_analysis.py" in card

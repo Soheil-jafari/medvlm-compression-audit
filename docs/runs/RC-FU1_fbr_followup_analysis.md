@@ -1,4 +1,4 @@
-# Run card RC-FU1: the FBR follow-up's analysis, from its committed rows (CPU)
+# Run card RC-FU1: the FBR follow-up's analysis, with paired intervals (Kaggle CPU)
 
 ## 1. What and why
 
@@ -15,6 +15,11 @@
   `src/medcompress/evaluation/fbr_followup_analysis.py`, tests
   `tests/test_fbr_followup_analysis.py`, synthetic rows only) and the cell followed. It has not
   run on the committed files.
+- **Paired intervals (research lead, 2026-12-18).** Section 5 was rewritten on 2026-12-18, before
+  any value of the follow-up was produced or read and before their code. The step then became a
+  Kaggle CPU step: it reads the per-probe outcomes in the follow-up's hand-offs and the registered
+  arms' outcomes datasets (section 2b). Its output is still rows, committed with a SHA-256 check
+  and row counts, and it still prints no value.
 
 **Why a card of its own, not a step of RC-C1.** RC-C1 is the registered comparison step: it stops
 unless all 28 arms have seed-0 test outcomes, and its rows feed the summary, the paper's tables and
@@ -22,7 +27,9 @@ the verdicts. The follow-up's rows were given names the aggregator does not read
 section 16.4), and section 15.4 keeps cross-family comparisons on the registered recovery. A step
 inside RC-C1 would mix the two. RC-EX1 does not fit either: it reads per-probe outcomes from
 Kaggle datasets, and this analysis reads committed rows only. Its own CPU card keeps it apart and
-lets it run as soon as its inputs are in git (they are, since 2026-12-18).
+lets it run as soon as its inputs are in git (they are, since 2026-12-18). The paired intervals
+(section 5) need per-probe outcomes, which are never in git, so it now runs on Kaggle (CPU); it
+reads the same datasets as RC-C1 and RC-EX1, and writes rows apart from both.
 
 ## 2. Inputs (all committed; nothing from Kaggle)
 
@@ -32,7 +39,31 @@ lets it run as soon as its inputs are in git (they are, since 2026-12-18).
 | Registered recovery | `results/E5/magnitude/B2/seed0/`, `results/E5/activation/B2/seed0/`, `results/E5/taylor/B2/seed0/`, `results/E5R/B2/seed0/`, `results/E6/B2/seed0/`, `results/E7/B2/seed0/`, `results/E7U/B2/seed0/`; registered E2: `results/E2/nobudget/seed0/`; each `metrics.csv`, `metrics_test.csv`, `metrics_test_unfiltered.csv` |
 
 Not read: notebook A's summary and the rebuild checks (records only), the follow-up's training
-files, any hand-off, any other arm (E0, E1, E3, E4, E8, E9, E10, E10Q, A1-A6, the B1 / B3 grid).
+files, any other arm (E0, E1, E3, E4, E8, E9, E10, E10Q, A1-A6, the B1 / B3 grid), any seed but 0.
+
+## 2b. Kaggle inputs, for the paired intervals (added 2026-12-18)
+
+Per-probe outcomes, seed 0, found by their run paths inside the attached datasets (never by a
+dataset's name), as RC-EX1 finds them. Run on Soheil's account: every dataset below is his or is
+shared with him.
+
+| Side | Validation | Filtered and unfiltered test |
+|---|---|---|
+| Recipe, each of the 8 labels | `.../fbr_followup/<label>/val/outcomes.npz`, in the hand-off `FBRF_<label>_seed0_model` | `.../fbr_followup/<label>/test/outcomes_test.npz`, `outcomes_test_unfiltered.npz`, in `FBRF_<label>_seed0_tests` |
+| Recipe datasets | `soheiljafarifard/fbrf-e2-seed0`, `soheiljafarifard/fbrf-e5-activation-seed0`, `stamir/fbrf-e5-taylor-seed0`, `stamir/fbrf-e7-seed0`, `stamir/fbrf-e7u-seed0`, `stamir/fbrf-e6-seed0`, `alexbd79/fbrf-e5-magnitude-seed0`, `alexbd79/fbrf-e5r-seed0` | the same |
+| Registered E2 | `ex1-passes-soheil-a` (PS1) | `r1-e1-e2-test-outcomes` |
+| Registered E5 magnitude and activation at B2 | `fbr-registered-val-outcomes` | the RC-E5 B2 test session's dataset (Soheil; being looked for, else X3d `ROW=E5MA`) |
+| Registered E5 Taylor at B2 | `alexbd79/ex1-passes-acc3-b2a` (PC1) | account 3's RC-E5 B2 test dataset (being looked for, else X3d `ROW=E5T`) |
+| Registered E6 at B2 | PC1 | account 3's RC-E6 B2 test dataset (being looked for, else X3d `ROW=E6`) |
+| Registered E7 at B2 | `fbr-registered-val-outcomes` | `stamir/e7-b2-test-outcomes` (X3d, 2026-12-18) |
+| Registered E5R, E7U at B2 | PC1 / PC2 (`alexbd79/ex1-passes-acc3-b2a`, `-b2b`) | `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` (X3c) |
+
+**A missing input does not stop the step.** A difference whose two sides' outcomes are not both
+attached keeps its point value from the committed rows and gets, in place of an interval, "not
+computed: no per-probe outcomes for <side> on <split>", naming what is missing. The step stops (exit
+5) only when both sides are there and do not match: different probes, different labels, different
+audit probes, two different copies of one run's file, or a point value recomputed from the outcomes
+that differs from the committed row by more than 1e-9 (`OUTCOMES_TOLERANCE`, as `check_outcomes.py`).
 
 ## 3. What it compares (point differences)
 
@@ -71,18 +102,41 @@ the others 113: its three missing rows are `reliability_*:7`, which no metric be
   `results/exploratory/native_readout_val/` covers the registered recoveries, on validation only;
   it is named in the output, not read.
 
-## 5. Intervals
+## 5. Intervals (specified 2026-12-18, before any value and before the code)
 
 - **Per model:** the 95 % interval each committed row already carries (`ci_low`, `ci_high`, from
   the evaluation's own bootstrap), shown unchanged beside its value. The rows carry intervals for
   `op_small_finding_recall`, `op_macro_balanced_accuracy`, `macro_balanced_accuracy` and
-  `lesion_mask_effect`; they carry **none** for the per-finding sensitivities and specificities,
-  `ece` or `R`. Those are reported with their denominators and no interval.
-- **Differences:** **no interval.** A paired interval needs the per-probe outcomes of both models
-  on the same images; the committed rows hold aggregates only. It is not derived from the two
-  per-model intervals. A paired image-cluster bootstrap would read the follow-up's test hand-offs
-  (`FBRF_<label>_seed0_tests`, in `fbrf-<label>-seed0` on Kaggle) and the registered arms' test
-  outcomes (as RC-C1 does): a later step, if the research lead asks for it.
+  `lesion_mask_effect`, and **none** for the per-finding sensitivities and specificities, `ece` or
+  `R`. Those are reported with their denominators and no per-model interval.
+- **Differences: a paired bootstrap over images.** For every comparison (C1, C2, C2r, C3), every
+  split and every metric of section 4 except the four denominators (no difference is taken of
+  them), a 95 % interval of the difference a - b:
+  - **the same resampled images for both sides.** Each draw resamples images with replacement, and
+    all probes of a drawn image come together, for the probe metrics as for the lesion-mask audit
+    probes. Images are the clusters, as in the internal tests' comparisons (RC-C1:
+    `ProbeTable.images`, the probe's `sample_id`). Both sides must hold the same probes with the
+    same labels (section 2b);
+  - **as RC-C1's internal comparisons**, taken from its code, not restated: the number of draws
+    `evaluation.bootstrap_resamples` (10,000), the draws of `statistics.resample_indices`, its seed
+    `compare_stage.BOOTSTRAP_SEED` (0), and the percentile interval at `evaluation.ci_level` (95 %,
+    the 2.5th and 97.5th percentiles). Every difference of one split uses the same 10,000 draws;
+  - **each metric recomputed in every draw from the per-probe outcomes, by the evaluation's
+    definitions:** the operating-point answers (`probe_yes_op`) for the `op_` metrics and `R`,
+    the plain answers (`probe_yes`) for `macro_balanced_accuracy`, the confidence of the plain
+    answer in 15 equal-width bins for `ece`, the lesion and random flips of the audit probes for
+    `lesion_mask_effect`, the smallest lesion-size stratum of the mask-annotated polyps for
+    `op_small_finding_recall` (the frozen size thresholds);
+  - **undefined draws** (pre-registration section 10, amendment of 2026-12-18): a draw where either
+    side's metric has no value (a sensitivity with no positive drawn, a specificity with no negative)
+    is undefined for the difference. The count is written beside the interval. At most 1 % of
+    draws undefined: the interval from the defined draws, with the count. More than 1 %: "not
+    estimable", with its reason; the point difference stays;
+  - **validation:** the same intervals, and the rows keep the "in-sample" label: the thresholds of
+    the `op_` metrics were fitted on those images;
+  - **no multiplicity correction.** The analysis is exploratory and the intervals are
+    descriptive: they show how far each difference could move under resampling. They are not
+    tests, and no difference is called significant or not.
 
 ## 6. Stated in the output, every time (fixed text, checked by the tests)
 
@@ -101,16 +155,22 @@ the others 113: its three missing rows are `reliability_*:7`, which no metric be
 ## 7. Outputs and blinding
 
 `results/exploratory/fbr_followup_analysis/`: `followup_comparisons.csv` (one row per comparison,
-arm, split and metric: both sides' values and intervals, the difference, a status) and `NOTES.md`
-(the text of section 6, and every "not available" entry). Names the aggregator does not read.
+arm, split and metric: both sides' values and intervals, the difference, a status, and since
+2026-12-18 the difference's interval, `diff_ci_low` and `diff_ci_high`, with `draws`,
+`undefined_draws` and `diff_interval`: "reported", "not estimable: ..." or "not computed: ...")
+and `NOTES.md` (the text of section 6, every "not available" and "not computed" entry, and the
+bootstrap settings used). Names the aggregator does not read.
 The script prints file names and row counts only, never a value. Its outputs hold test values: they
 are committed with a SHA-256 check and row counts, and no one reports their values before the
 research lead says so.
 
-## 8. The cell (Kaggle CPU notebook, any account; no GPU, no input, no Secrets)
+## 8. The cell (Kaggle CPU notebook, Soheil's account; no GPU, no Secrets; inputs: section 2b)
 
-About a minute. It reads only the clone's own files. Send `/kaggle/working/followup_analysis.zip`
-and the printed lines (file names and counts).
+Attach the datasets of section 2b (those that exist; a missing one leaves its pairs "not
+computed"). About 10 minutes with setup (estimate: 3 splits x 10,000 draws of up to 16 models,
+computed as weighted sums; not measured). Send `/kaggle/working/followup_analysis.zip` and the
+printed lines (file names and counts). Without `--outcomes` the script runs as before, from the
+committed rows only, and every interval of a difference reads "not computed".
 
 ```bash
 %%bash
@@ -126,7 +186,7 @@ export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
 export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
 pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
-python scripts/fbr_followup_analysis.py || exit 1                # names and counts only
+python scripts/fbr_followup_analysis.py --outcomes /kaggle/input || exit 1   # names and counts only
 cd /kaggle/working/medvlm-compression-audit && zip -q -r /kaggle/working/followup_analysis.zip results/exploratory/fbr_followup_analysis
 ls -l /kaggle/working/followup_analysis.zip
 ```

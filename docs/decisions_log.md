@@ -1805,3 +1805,10 @@ must be logged here.
   metric. Committed and pushed alone, before the code. Readings (a)-(f) wait for the research
   lead's confirmation, among them whether degenerate macro draws and the bootstrap p-values fall
   under the rule.
+- **2026-12-18 (research lead; agent).** RC-FU1 gets paired intervals, specified in its card
+  (section 5) before any value of the follow-up is produced and before the code: a paired bootstrap
+  over images (the same draws for both sides, images as clusters), with RC-C1's draws, seed and
+  percentile interval taken from its code; every comparison, split and metric but the
+  denominators; undefined draws counted under the amendment of 2026-12-18; no multiplicity
+  correction, the intervals descriptive. It becomes a Kaggle CPU step (section 2b's inputs); a
+  pair without both sides' outcomes keeps its point value and reads "not computed".
