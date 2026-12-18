@@ -825,12 +825,16 @@ the 46 video sequences (23 with polyps, 23 without) are numbered only.
    results have negatives only where a negative sequence's centre is known. Per-centre specificity
    may therefore not exist.
 
-Agent's readings, recorded with the entry: (a) a sequence that the authors' map does not name is
-treated as in item 2; (b) item 5 holds for every measure that needs both labels (the balanced
-accuracy, the AUROC), and for the analysis without C4: with no map it may hold positive images only;
-(c) the single frames have a centre in the release's own folder tree, so a single frame without one
-is a difference of the layout, and stops the check. Options and costs as they were weighed:
-`docs/runs/RC-X2_external_test_other_centre.md`, section 3b.
+Readings of this entry, confirmed by the research lead, 2026-12-17 (recorded 2026-12-18; the
+entry's text above is unchanged): (a) a sequence that the authors' map does not name counts as
+unknown centre, as in item 2; (b) item 5 holds for every measure that needs both labels, and for
+the analysis without C4: with no map it may hold positive images only. Where a group (a centre, or
+the analysis without C4) has no negatives, a measure that needs both labels (balanced accuracy,
+AUROC, specificity) is reported as "not estimable", with its reason; it is never computed on one
+label alone and never filled with a default. Recall, small-polyp recall included, is still
+reported for that group; (c) the single frames have a centre in the release's own folder tree, so
+a single frame without one is a difference of the layout, and stops the check. Options and costs
+as they were weighed: `docs/runs/RC-X2_external_test_other_centre.md`, section 3b.
 
 ## 11. Amendments before the freeze
 

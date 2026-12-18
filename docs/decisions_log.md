@@ -1763,3 +1763,11 @@ must be logged here.
   unchanged: its own label folder and its rebuild check only; the 29 other files of its zip are the
   committed blobs byte for byte. F4-F9 are done; notebook A's summary and E7U's rebuild check are still
   to come.
+- **2026-12-18 (research lead; confirmation, pre-registration section 10).** The readings (a) to (c)
+  of the amendment of 2026-12-18 are confirmed and moved into the entry as a dated line ("confirmed
+  by the research lead, 2026-12-17"); the entry's items 1-5 are unchanged. Precision to (b): a
+  measure that needs both labels (balanced accuracy, AUROC, specificity) is "not estimable", with
+  its reason, in a group without negatives; never computed on one label, never filled with a
+  default; recall (small-polyp recall included) is still reported. The amendment's date stays
+  "2026-12-18 ... recorded 2026-12-17". Recorded before any PolypGen file exists and before any
+  test value is read.
