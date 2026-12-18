@@ -301,6 +301,27 @@ checked). E4 starts from the pretrained checkpoint; the attached `e2-seed0-adapt
   E2 in about its last 75 updates of 625, strongly in the last 25 to 50. **Derived, not measured:**
   how many elements were lost depends on the gradients' sizes, which no log holds. Nothing in E4
   changes; the paper reports it as a limitation (research lead, 2026-12-17).
+- **Evaluated (account 3, 2026-12-17 22:52, section 7, at `97499b4`; committed 2026-12-18).**
+  Training skipped; validation 40.0 min, benchmark 10.9, test 39.2, unfiltered test 59.6, all ok;
+  `- Outcome: all steps ok`; `tokenicer 0.0.23` imported. The zip `results_RC-E4_seed0.zip`
+  (SHA-256 `69e1dee9791a9b4467bb0f90c31a9c5fe1b7bfcf4779266c048359534fb7db52`) is committed
+  unchanged, 6 results files and the report:
+
+  | File | SHA-256 | Rows |
+  |---|---|---|
+  | `results/E4/nobudget/seed0/metrics.csv` | `3222a12f22daa757f8f966b1da44d465137ae3f549639ddce8d93e4c9fec91b2` | 123 (the 9 training rows, unchanged, and 114 validation rows) |
+  | `results/E4/nobudget/seed0/metrics_test.csv` | `7c1a6ad3a5221db6e822b87e5a62f40c3759c313fddbd01f09af8e8591944c1c` | 119 |
+  | `results/E4/nobudget/seed0/metrics_test_unfiltered.csv` | `18dfba00f1563fe7ce9b87236055f8e463cc96e005ece21a9330525884c9cbf9` | 119 |
+  | `results/E4/nobudget/seed0/efficiency.csv` | `6353e7c40cc7d8e8b6871fc0c621dd25a5e6b7b9429c09186d01fc32c65e85ea` | 14 |
+  | `results/E4/nobudget/seed0/efficiency_setup.json` | `424b85b8b89682ff6f5ba8d042d830b772cf61c79da926d112a5d4da3e3cbf5d` | - |
+  | `results/E4/nobudget/seed0/environment.json` | `9f0a5b983f716694867b77346e1efba77d3209bed76ed0b2bee634755a1531fb` | - |
+  | `docs/runs/reports/run_report_RC-E4_seed0.md` | `63f83e7cce43d416c1985e5a9f13a2e7e69b6823f7e4bbce9d1bb3a4e2e434e1` | - |
+
+  Only `lesion_mask_margin_effect` is left out of the rows, as for every 3B arm. Benchmark peak
+  3,517,358,496 bytes; `low_precision_kernels_ok` 1, so section 5's third check is met (the first
+  two were met; the fourth is the open point above). Outcomes: **`alexbd79/e4-seed0-outcomes`**
+  (`DATASET OK`, 4 files; shared with soheiljafarifard and stamir), read by RC-C1 and RC-EX1. PS3
+  (decoded tests) follows on account 3 (completion page, section 3).
 
 - Run by / date / seeds:
 - Commit actually used:

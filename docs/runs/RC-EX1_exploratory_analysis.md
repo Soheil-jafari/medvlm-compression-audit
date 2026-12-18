@@ -66,7 +66,7 @@ card) and the evaluation code at that commit (`git merge-base --is-ancestor` aga
 | E2 seeds 1, 2 | P O A M (`f305149`) | P O A M | P O A M | inferred |
 | E3 `w4`, `w8`, `w8a8` | **P O A (14)** (`14f69c9`, 2026-11-15); M in `audit_val.npz` (PC3) | **P O A (14)**; M in `audit_test.npz` (PC3) | **P O A (14)**; M in `audit_test_unfiltered.npz` (PC3) | inferred |
 | E3 `awq_w4` | P O A M (received 2026-11-24) | P O A M | P O A M | inferred |
-| E4 | not evaluated yet (its final evaluation runs at the current code: P O A M) | idem | idem | inferred |
+| E4 | P O A M (evaluated 2026-12-17 at `97499b4`, after `2ecf302`; `alexbd79/e4-seed0-outcomes`) | idem | idem | inferred |
 | E5 magnitude, activation, Taylor at B2 | P O A M (`fbr-registered-val-outcomes`; Taylor: PC1) | P O A M (`2ecf302`; Taylor `ba77598`) | P O A M | inferred |
 | E5 magnitude B2 seeds 1, 2 | P O A M (`7f8fd39`) | P O A M | P O A M | inferred |
 | E5R, E7U at B2 | P O A M (PC1) | P O A M (RC-EX1 section 3c, re-packed by X3c) | P O A M | inferred |
@@ -292,7 +292,7 @@ have, a run found twice stops the analysis only if the copies differ):
 | `stamir/ex1-passes-amir-teacher` (PA1), `stamir/ex1-passes-amir-e8` (PA2), `stamir/ex1-passes-amir-e10q` (PA3) | E9's audit margins (all three splits); decoded tests of E0, E9, E7 B2, E8 B2 and E10Q |
 | `stamir/ex1-passes-e8-b1`, `stamir/ex1-passes-e8-b3` (notebook A) | decoded tests of E8 at B1 and B3 |
 | `alexbd79/ex1-passes-acc3-b2a` (PC1), `alexbd79/ex1-passes-acc3-b2b` (PC2), `alexbd79/ex1-passes-acc3-e3` (PC3) | validation of E5 Taylor, E6, E7U and E5R at B2; audit margins of E3 `w4`, `w8`, `w8a8`; decoded tests of E5R, E7U, E5 x 3 and E6 at B2, and E3 x 4 |
-| `ex1-passes-soheil-e4` (PS3, after E4's last session) | decoded tests of E4 |
+| `alexbd79/ex1-passes-acc3-e4` (PS3, account 3 since 2026-12-18; was `ex1-passes-soheil-e4`) | decoded tests of E4 |
 
 ```bash
 %%bash

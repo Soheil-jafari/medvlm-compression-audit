@@ -33,6 +33,13 @@ under 6 h. A T4 x2 session counts once against the quota.
 
 ## 1. What each final step still lacks
 
+**2026-12-18:** E4 is evaluated (account 3, RC-E4 section 7, at `97499b4`; all steps ok; the zip
+committed unchanged, RC-E4 section 6): **`alexbd79/e4-seed0-outcomes`** (4 files; shared with
+soheiljafarifard and stamir) is the E4 dataset RC-C1 and RC-EX1 read. PS3 runs next on account 3
+(row PS3, section 3; it saves `ex1-passes-acc3-e4`). Amir's X3d made **`stamir/e7-b2-test-outcomes`**
+and **`stamir/e9-seed0-outcomes`** (the cell saves only after `check_outcomes.py` passes);
+their printed check lines are pending (cell X3d's table).
+
 **2026-12-17:** E4's final session trained all 625 updates and saved its model, then failed at
 `import gptqmodel` (an unpinned `tokenicer`; pinned now). Its evaluation runs alone from
 `e4-seed0-quantized` (RC-E4 card, section 7) and saves `e4-seed0-outcomes`, which RC-C1 and
@@ -269,8 +276,8 @@ rows only if their owners do not find the dataset.
 
 | `ROW` | Run report | Started (UTC), commit | Owner, notebook, version | Dataset it makes |
 |---|---|---|---|---|
-| `E7` | RC-E7 seed 0, the B2 tests | 2026-11-22 22:31, `ba77598` | Amir, `stamir/e7-b2` (public), the version of 2026-11-22: `SRC=stamir/e7-b2/<that version's number>` | `e7-b2-test-outcomes` |
-| `E9` | RC-E9 (validation, benchmark, both tests; "quantize ... skipped") | 2026-11-15 18:46, `74104b4` | Amir, `stamir/rc-e9`: `SRC=` the version whose log starts 2026-11-15 18:46 with commit `74104b4` (research lead, 2026-12-18; Amir reads its number off the version list; the latest version holds the benchmark files only; version 3 is the benchmark alone, 2026-11-16, `4f54655`) | `e9-seed0-outcomes` |
+| `E7` | RC-E7 seed 0, the B2 tests | 2026-11-22 22:31, `ba77598` | Amir, `stamir/e7-b2` (public), the version of 2026-11-22: `SRC=stamir/e7-b2/<that version's number>` | `e7-b2-test-outcomes`: **made, `stamir/e7-b2-test-outcomes` (2026-12-18); check lines pending** |
+| `E9` | RC-E9 (validation, benchmark, both tests; "quantize ... skipped") | 2026-11-15 18:46, `74104b4` | Amir, `stamir/rc-e9`: `SRC=` the version whose log starts 2026-11-15 18:46 with commit `74104b4` (research lead, 2026-12-18; Amir reads its number off the version list; the latest version holds the benchmark files only; version 3 is the benchmark alone, 2026-11-16, `4f54655`) | `e9-seed0-outcomes`: **made, `stamir/e9-seed0-outcomes` (2026-12-18); check lines pending** |
 | `E5MA` | `run_report_RC-E5_seed0_test_mag_act.md` | 2026-11-21 00:00, `2ecf302` | Soheil; only if the dataset is gone | `e5-mag-act-b2-test-outcomes` |
 | `E5T` | `run_report_RC-E5_seed0_test_taylor.md` | 2026-11-21 00:14, `ba77598` | account 3; only if the dataset is gone | `e5-tay-b2-test-outcomes` |
 | `E6` | `run_report_RC-E6_seed0_test.md` | 2026-11-21 01:48, `ba77598` | account 3; only if the dataset is gone | `e6-b2-test-outcomes` |
@@ -385,7 +392,7 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 | E8-B3 | Amir, after PS2's summary; chained, notebook A | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h; **ran 2026-12-08 at e4d9b3d: all steps ok (run 64.2 min, tests 28.8 + 44.1 min); committed 2026-12-09** | `stamir/e8-b3-seed0` (4 files), `stamir/ex1-passes-e8-b3` (both shared with all three accounts) |
 | PS1 | Soheil | passes: validation E1, E2; decoded tests E1, E2, E7 B1, E7 B3 | D, A, `e1-seed0-adapter`, `e7-b1-seed0`, `e7-b3-seed0` | about 4.0 h (validation about 0.6 h per arm; decoding about 0.25 h filtered + 0.4 h unfiltered per model); **ran 2026-12-09: every pass exit 0; validation E1 and E2 110 rows each, largest difference 0; the four E7 B1 / B3 bundles verified and linked** | `ex1-passes-soheil-a` (DATASET OK, 10 files) |
 | PS2 | Soheil (run first: the first decoding of a test split on Kaggle) | passes: validation E10; decoded tests E10 | D, `e10-seed0-adapter` only (a 2B row: never attach a 3B arm's hand-off with it) | about 1.1 h; **ran: `save_outcomes.py` on validation 114 rows, largest difference 0; both test decoding passes exit 0** | `ex1-passes-soheil-e10` (DATASET OK) |
-| PS3 | Soheil (after E4's last session) | passes: decoded tests E4 | D, A, `e4-seed0-quantized` (2026-12-17) | about 0.8 h | `ex1-passes-soheil-e4` |
+| PS3 | account 3 (research lead, 2026-12-18; was Soheil's), now: E4 is evaluated | passes: decoded tests E4 | D, A, `soheiljafarifard/e4-seed0-quantized` (all three shared with account 3); Secret `MEDCOMPRESS_SHARE_WITH` = `soheiljafarifard,stamir` | about 0.8 h | `ex1-passes-acc3-e4` |
 | PA1 | Amir, **T4 x2**; chained, notebook B (section 6) | passes: E9 audit-only (val, test, unfiltered); decoded tests E0, E9 (both on two T4s) | D, `e0-teacher-adapter`, `e9-seed0-quantized`; RC-E9's outputs dataset if Amir still has it (its name is not recorded; with it the audit flips are checked against the saved ones) | about 3.6 h (E9's validation pass took 56 min in full; the teacher's decoding about twice a student's, an estimate); **reported 2026-12-11: every pass exit 0; E9 audit-only on validation, test and unfiltered test, 14 rows compared with the committed results on each, largest difference 0 (this compares with the committed rows, not with the saved outcomes, so it does not show whether RC-E9's outputs dataset was attached; the summary does not say the audit flips equal the saved ones); decoded tests of E0 and E9 written (678 probes on the test split, 1,275 on the unfiltered)** | `stamir/ex1-passes-amir-teacher` (7 files) |
 | PA2 | Amir; chained, notebook B | passes: decoded tests E7 B2, E8 B2 | D, A, `g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | about 1.5 h; **reported 2026-12-11: every pass exit 0; decoded tests of E7 B2 and E8 B2 written (678 / 1,275 probes)** | `stamir/ex1-passes-amir-e8` (4 files) |
 | PA3 | Amir; chained, notebook B | passes: decoded tests E10Q (a 2B row) | D, `e10-seed0-adapter`, `stamir/e10q-seed0` | about 0.8 h; **reported 2026-12-11: every pass exit 0; decoded tests of E10Q written (678 / 1,275 probes)** | `stamir/ex1-passes-amir-e10q` (2 files) |
@@ -394,7 +401,7 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 | PC3 | account 3 | passes: E3 `w4`, `w8`, `w8a8` audit-only (val, test, unfiltered); decoded tests E3 x 4 | D, A, `e3-seed0-handoff`, `e3-seed0-awq` | about 5.5 h (9 audit passes about 10 min each; `awq_w4` decodes about 3x slower, its kernel); **ran 2026-12-09: every pass exit 0; the audit-only passes of `w4`, `w8`, `w8a8` reproduce the saved audit flips (largest difference 0 on all three splits)** | `alexbd79/ex1-passes-acc3-e3` (DATASET OK, 17 files) |
 | 3g | account 3 (CPU) | RC-EX1 cell (3g): the native readout on validation; **done, committed 2026-12-08** | D, `fbr-probe-answers-acc3` | 10-15 min | nothing; send the zip |
 | C1 | Soheil (CPU), last | RC-C1 (its card) | D and the 28 datasets of its section 2a | CPU | nothing; send the zip |
-| EX1 | any account that reads every dataset (CPU), last | RC-EX1 cell (3d), the full pass | its section 3d list plus every `ex1-passes-*`, `fbr-registered-val-outcomes`, `e10-seed0-outcomes`, `stamir/e10q-seed0`, `stamir/e8-b1-seed0`, `stamir/e8-b2-seed0`, `stamir/e8-b3-seed0`, the B1 / B3 grid datasets, the A-series datasets, the last `e4-seed0-s<n>` | 15-30 min | nothing; send the zip |
+| EX1 | any account that reads every dataset (CPU), last | RC-EX1 cell (3d), the full pass | its section 3d list plus every `ex1-passes-*`, `fbr-registered-val-outcomes`, `e10-seed0-outcomes`, `stamir/e10q-seed0`, `stamir/e8-b1-seed0`, `stamir/e8-b2-seed0`, `stamir/e8-b3-seed0`, the B1 / B3 grid datasets, the A-series datasets, `alexbd79/e4-seed0-outcomes` (2026-12-18; was "the last `e4-seed0-s<n>`") | 15-30 min | nothing; send the zip |
 
 **Hours per account (GPU, estimates; schedule of 2026-12-07; the FBR follow-up of section 5
 not included).** Soheil: E4 about 19 after T1 (2026-12-08: T2 about 9.5 h, the final session
@@ -540,11 +547,14 @@ JOBS=(
 )
 ```
 
-PS3 (Soheil, after E4's evaluation-only session, RC-E4 card, section 7; its second line stops the
-cell if gptqmodel does not import, 2026-12-17):
+PS3 (account 3 since 2026-12-18, after E4's evaluation-only session, RC-E4 card, section 7, which
+ran 2026-12-17; its second line stops the cell if gptqmodel does not import, 2026-12-17). Attach
+`medcompress-data`, `e2-seed0-adapter` and `soheiljafarifard/e4-seed0-quantized` (not
+`e4-seed0-outcomes`: the decoding loads the model); T4; Internet and Secrets on, with
+`MEDCOMPRESS_SHARE_WITH` = `soheiljafarifard,stamir`:
 
 ```bash
-SLUG=ex1-passes-soheil-e4
+SLUG=ex1-passes-acc3-e4
 python -c "import sys; from medcompress.utils.kaggle import check_quantization_imports as c; sys.exit('; '.join(c()) or 0)" || exit 1
 JOBS=(
   "0|fbr_probe_answers.py --exp E4 --any-split -o evaluation.split=test"
