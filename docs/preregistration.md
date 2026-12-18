@@ -836,6 +836,45 @@ reported for that group; (c) the single frames have a centre in the release's ow
 a single frame without one is a difference of the layout, and stops the check. Options and costs
 as they were weighed: `docs/runs/RC-X2_external_test_other_centre.md`, section 3b.
 
+### Amendment of 2026-12-18 (research lead; recorded the same day): bootstrap draws where a measure is undefined
+
+Decided before any value it affects is read. It changes how intervals are reported, not any
+metric, threshold, weight or test; the point values, the number of draws (10,000), the percentile
+interval, the 95% level and the bootstrap seeds are unchanged (section 6).
+
+**Why.** A bootstrap draw can hold no image a measure needs: a recall with no positive drawn, an
+AUROC or a specificity with no negative. Until now such a draw was dropped from the interval
+without a word, so an interval could rest on fewer draws than stated.
+
+**The rule, for every interval the analysis computes** (the per-arm rows of the internal tests
+and of the external test, the comparisons of RC-C1 and of PolypGen, RC-EX1, and the FBR follow-up's
+analysis RC-FU1):
+
+1. For each interval, count the draws where the measure is undefined, and write that count beside
+   the interval.
+2. If at most 1% of the draws are undefined, the interval is reported from the defined draws, with
+   the count.
+3. If more than 1% are undefined, the interval is reported as "not estimable", with its reason.
+   The point value stays.
+
+**Readings to be confirmed by the research lead** (the rule above is the research lead's text,
+unchanged): (a) a measure is undefined in a draw when it has no value there; a difference is
+undefined when either side is, and a measure built from several arms (Kendall's tau, the drop
+gap) when any value it needs is; (b) "at most 1%" includes 1% exactly: with 10,000 draws, 100
+undefined draws are reported, 101 are not estimable; (c) a macro measure that leaves out a finding
+lacking a class in a draw (macro balanced accuracy, macro-F1, as section 5 defines them) has a
+value in that draw, so such a draw is not counted as undefined; (d) the count is written in a file
+beside the rows file, and the rows keep their seven columns: a "not estimable" interval is empty
+in its row and is named, with its reason and count, in that file; (e) intervals already committed
+were computed on Kaggle before this entry and are not recomputed; (f) the bootstrap p-values of the
+comparisons (the `p:` rows) drop undefined draws the same way; this entry concerns intervals, so
+they are unchanged unless the research lead extends the rule to them.
+
+While this entry was written (2026-12-18), a count check read only the label-count rows of the
+committed test files (positives and negatives per finding, the smallest size stratum, the
+mask-annotated positives) and printed names only; no metric value was read. It changes nothing
+above.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result

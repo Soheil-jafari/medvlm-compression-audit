@@ -1798,3 +1798,10 @@ must be logged here.
   produced.
 - **2026-12-18 (Amir; records).** Notebook A's summary and E7U's rebuild check committed unchanged
   (`results/exploratory/fbr_followup/`): F1 and F4-F9 are fully recorded.
+- **2026-12-18 (research lead; agent).** Pre-registration section 10, amendment of 2026-12-18
+  on bootstrap draws where a measure is undefined: for every interval, the count of undefined draws
+  is written beside it; at most 1% undefined: the interval from the defined draws, with the count;
+  more than 1%: "not estimable" with its reason, the point value kept. It changes reporting, not a
+  metric. Committed and pushed alone, before the code. Readings (a)-(f) wait for the research
+  lead's confirmation, among them whether degenerate macro draws and the bootstrap p-values fall
+  under the rule.
