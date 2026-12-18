@@ -43,7 +43,8 @@ lacks. The outcomes that may be gone (E9's, E7's and the other B2 arms') have a 
 below. E8 at B1 and B3: both results zips are committed byte for byte (`193ac520...` and
 `0edc13e2...`, 2026-12-09). F8's rerun reported `DATASET OK stamir/fbrf-e6-seed0`; its results zip has
 not arrived (the file sent was E7's older one, `8d085a96...`). 2026-12-18: F8's zip and rebuild check
-are committed (section 7); F4-F9 are all done.
+are committed (section 7); F4-F9 are all done. Notebook A's summary and E7U's rebuild check are
+committed too (section 7): F1 and F4-F9 are fully recorded.
 
 **2026-12-15:** the follow-up's F4, F5, F9 (notebook A) and F6, F7 (notebook C) are committed;
 F8 (E6) crashed at its save after training (fixed) and runs again alone (section 7). Neither
@@ -690,7 +691,7 @@ own dataset; nothing else needs sharing until PolypGen.
 | # | Account | What | ARM / LABEL | Estimate | Save as |
 |---|---|---|---|---|---|
 | F0 | Soheil, one T4, **first** | the E2 reference's memory smoke: 10 updates, the save, the reload and the validation margins; reports both peaks; no rows; **ran 2026-12-09: passed (below)** | cell F0 | about 0.5 h | nothing; send the summary |
-| F1 | inside notebooks A and C of section 7 (research lead, 2026-12-09), on the CPU | the rebuild check of E6, E5R and E7U, each before its own model | section 7 | not measured (CPU of a GPU notebook) | nothing; in the summaries |
+| F1 | inside notebooks A and C of section 7 (research lead, 2026-12-09), on the CPU; **done: E5R and E6 (notebook C, 2026-12-15), E6 (before F8, 2026-12-17), E7U (notebook A, 2026-12-13)** | the rebuild check of E6, E5R and E7U, each before its own model | section 7 | not measured (CPU of a GPU notebook) | nothing; in the summaries |
 | F2 | Soheil (F0 fits, 2026-12-09); chained notebook S (section 7) | the E2 reference | `E2` / `e2` | about 3.5 h | `fbrf-e2-seed0` |
 | F3 | Soheil, notebook S (section 7) | E5 activation | `E5 --variant activation --budget B2` / `e5-activation` | about 3.5 h | `fbrf-e5-activation-seed0` |
 | F4 | Amir, notebook A (section 7); **done 2026-12-15** | E5 Taylor | `E5 --variant taylor --budget B2` / `e5-taylor` | about 3.5 h | `fbrf-e5-taylor-seed0` |
@@ -1456,8 +1457,8 @@ blobs, so none is committed again.
   validation file has 110 rows, the others 113.
 - **F1 in notebook C:** E5R B2 957 units, E6 B2 10 units, `parameters_after` 3,002,007,552 and
   2,983,853,056, both equal to the committed ones, exit 0. E7U's check (notebook A) is not in the
-  zips: F9 ran, so by the cell it passed; its `rebuild_check.txt` and Amir's summary block are
-  recorded when they arrive, with the commit the notebook cloned.
+  zips: F9 ran, so by the cell it passed; its `rebuild_check.txt` and Amir's summary block arrived
+  2026-12-18 (below, "Notebook A's records").
 - **F8 (E6) crashed after training, at the save.** Training finished: 157 updates, 153
   effective, skipped [1, 35, 47, 92]; update 1 overflowed for the loss scale alone, was retried 3
   times (scales 32768, 16384, 8192), still overflowed and was skipped (causes
@@ -1498,5 +1499,23 @@ committed again. Its rebuild check (`rebuild_check.txt`,
   known non-finite ordinary losses. The same pattern as the crashed first run. Reload check ok (adapter,
   681 probes, largest margin difference 0.0).
 - `DATASET OK stamir/fbrf-e6-seed0` (11 files), `SHARE OK` with soheiljafarifard and alexbd79.
-- **F4-F9 are all done.** Still open: notebook A's `SUMMARY` block and E7U's `rebuild_check.txt`
-  (Amir sends them).
+- **F4-F9 are all done.** Notebook A's `SUMMARY` block and E7U's `rebuild_check.txt` were still
+  open; they are committed below.
+
+**Notebook A's records (Amir; received and committed 2026-12-18, unchanged).** Both are records
+only: no analysis reads them.
+
+| File received | SHA-256 | Committed as |
+|---|---|---|
+| `chain_summary-A.txt` | `c091ded974d8d9de434916afebaec283a72ae55387ebe3afcfed3474838cd8c3` | `results/exploratory/fbr_followup/notebook_A_chain_summary.txt` |
+| `rebuild_check-A.txt` | `8ee7e9507616ee553033caca81c1e379f34030399346d0bb239fd4cd321fb6df` | `results/exploratory/fbr_followup/F1_rebuild_check_notebook_A.txt` |
+
+- **Summary (4 lines):** `F4 (e5-taylor): exit 0; fbrf-e5-taylor-seed0: DATASET OK`,
+  `F5 (e7): exit 0; fbrf-e7-seed0: DATASET OK`, `rebuild check E7U: ok (exit 0)`,
+  `F9 (e7u): exit 0; fbrf-e7u-seed0: DATASET OK`.
+- **E7U's rebuild check** (its log is dated 2026-12-13): E7U B2, 957 units, `parameters_after`
+  3,002,007,552, equal to the committed count, 36 layers checked, exit 0.
+- Neither file names the commit the notebook cloned; the zips of F4, F5 and F9 (table above) are
+  the record of the run.
+- **F1 is complete** (E5R and E6 in notebook C, E6 again before F8, E7U in notebook A), and **F1 and
+  F4-F9 are fully recorded.**
