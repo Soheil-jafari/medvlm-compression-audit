@@ -555,11 +555,17 @@ def test_every_interval_has_its_undefined_draws_beside_the_rows(tmp_path: Path) 
             continue
         records = {r["metric"]: r for r in json.loads(side.read_text())["intervals"]}
         assert with_ci <= set(records), path
+        written_metrics = set(table["metric"])
         for metric, record in records.items():
             assert record["draws"] == 100 and 0 <= record["undefined_draws"] <= 100
-            reported = record["interval"] == "reported"
-            assert reported == (metric in with_ci), (path, metric)
-            assert reported == (100 * record["undefined_draws"] <= record["draws"])
+            if metric.startswith(("p:", "p_holm:")):  # reading (f), as amended 2026-12-19
+                reported = record["p_value"] == "reported"
+                assert reported == (metric in written_metrics), (path, metric)
+            else:
+                reported = record["interval"] == "reported"
+                assert reported == (metric in with_ci), (path, metric)
+            if not metric.startswith("p_holm:"):
+                assert reported == (100 * record["undefined_draws"] <= record["draws"])
             seen += 1
     assert seen > 10
 
@@ -585,3 +591,38 @@ def test_a_comparison_interval_with_too_many_undefined_draws_is_not_estimable() 
     one = cs._row("E7_vs_E2", "B2", "diff:ece", 0.0,
                   interval_from_draws(np.r_[np.linspace(-1, 1, 99), np.nan], 0.05))  # fmt: skip
     assert one["ci_low"] <= 0.0 <= one["ci_high"] and one[INTERVAL_KEY]["interval"] == "reported"
+
+
+def test_the_headline_intervals_carry_their_reduced_draws(tmp_path: Path) -> None:
+    """Reading (c), confirmed 2026-12-19: with the macro balanced accuracy as headline, every
+    interval built on it (its differences, the drop gaps, the taus, the three-seed values)
+    carries, per finding, the draws that left the finding out; no other interval does. The
+    counts are the draws of RC-C1 with a finding lacking a positive or a negative."""
+    from medcompress.evaluation.statistics import resample_indices
+    from medcompress.utils.io import intervals_path
+
+    _, _, written = _run(tmp_path)
+    headline = cs.headline_metrics("macro_balanced_accuracy")
+    seen = 0
+    for path in (p for p in written if p.suffix == ".csv"):
+        side = intervals_path(path)
+        if not side.is_file():
+            continue
+        for record in json.loads(side.read_text())["intervals"]:
+            if record["metric"] in headline:
+                assert set(record["reduced_draws"]) <= set(FINDINGS), record["metric"]
+                seen += 1
+            else:
+                assert "reduced_draws" not in record, record["metric"]
+    assert seen > 3
+    again = tmp_path / "again"
+    again.mkdir()
+    table, _ = _table(_config(again), _arrays(0.8, seed=1))
+    counts = cs.headline_reduced_draws(table, 100)
+    expected = dict.fromkeys(FINDINGS, 0)
+    for idx in resample_indices(len(table.keys), 100, cs.BOOTSTRAP_SEED, table.images):
+        for code, finding in enumerate(table.findings):
+            rows = table.codes[idx] == code
+            truth = table.truth[idx][rows]
+            expected[finding] += int(not truth.any() or truth.all())
+    assert counts == expected

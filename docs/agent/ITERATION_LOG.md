@@ -1965,3 +1965,23 @@ Append-only, newest at the bottom. One entry per iteration:
 - Needs the team: the research lead: readings (a)-(f) of the amendment on undefined draws; that
   RC-FU1's audit draws follow the card (audit probes with their image), not RC-C1's separate audit
   bootstrap.
+
+## Iteration 129: 2026-12-19
+- Stage / item: S08, readings of the amendment on undefined draws; RC-FU1 changes.
+- Did: readings (a)-(f) recorded as confirmed, (c) with reduced draws and (f) extended to the
+  p-values (`9337072`, pushed alone). RC-FU1's card changed first (`45bbbe9`). Code: reduced
+  draws beside every macro interval (per-arm rows, comparisons with a macro headline, RC-FU1's
+  `reduced_draws` column); the rule on bootstrap p-values (`p_value_from_draws`; a not-estimable
+  `p:` or `p_holm:` writes no row, its reason beside the rows; Holm keeps the family's size);
+  RC-FU1's audit in its own bootstrap as RC-C1's, a per-split stop on different probes with exit
+  5 at the end. Tests in `test_statistics.py`, `test_compare_stage.py`, `test_comparisons.py`,
+  `test_evaluation_runner.py`, `test_fbr_followup_intervals.py`. RC-C1 card, decisions log,
+  status.
+- Verified: ruff check, ruff format --check; pytest torch 1,733 passed / 10 failed / 8 skipped,
+  pandas 2.3.3 1,494 / 6 / 30, GPTQ subset 43 / 2 / 3 (the known Windows-only failures, the same
+  names and reasons as iteration 128). The aggregator's outputs are byte-identical to HEAD's
+  (`compare_outputs.py`). No test value read.
+- Commit: this iteration's last commit.
+- Next: RC-FU1's cell once every `fbrf-*` dataset is shared with Soheil; the X3d and X3c lines.
+- Needs the team: the research lead: Holm with a not-estimable p-value (entered as 1; its own
+  `p_holm:` not estimable; H3 then pending).

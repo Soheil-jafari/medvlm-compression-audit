@@ -62,9 +62,10 @@ def test_compare_arms_rows_validate_in_the_results_tree(tmp_path: Path) -> None:
 
     rows, records = split_interval_records(rows)
     assert {r["metric"] for r in records} == {
-        f"diff:{m}" for m in ("small_finding_recall", "lesion_mask_effect")
-    }
+        f"{kind}:{m}" for kind in ("diff", "p", "p_holm")
+        for m in ("small_finding_recall", "lesion_mask_effect")
+    }  # fmt: skip
     assert all(r["draws"] == 300 and r["undefined_draws"] == 0 for r in records)
-    assert all(r["interval"] == "reported" for r in records)
+    assert all(r.get("interval", r.get("p_value")) == "reported" for r in records)
     append_results(rows, tmp_path / "comparisons" / "E7_vs_E6" / "B2" / "comparison.csv")
     assert validate_results_tree(tmp_path) == []

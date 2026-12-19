@@ -719,9 +719,12 @@ def interval_records(
     """One record per metric written with a bootstrap interval: its draws, the undefined ones,
     and ``reported`` or the "not estimable" reason. Metrics left out of the rows (NaN) are left
     out here too."""
+    from medcompress.evaluation.statistics import REDUCED
+
     return [
         {"experiment": tag, "budget": budget, "seed": seed, "metric": m.name, "draws": m.draws,
          "undefined_draws": m.undefined_draws, "interval": m.interval}
+        | ({REDUCED: dict(m.reduced_draws)} if m.reduced_draws is not None else {})
         for m in metrics
         if m.draws is not None and not math.isnan(m.value)
     ]  # fmt: skip

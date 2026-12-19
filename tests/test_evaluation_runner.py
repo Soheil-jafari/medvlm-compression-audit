@@ -350,6 +350,15 @@ def test_stage_writes_every_suite_and_the_outcomes(dataset: tuple[Path, list[VQA
     assert records["small_finding_recall"]["interval"].startswith("not estimable: ")
     assert math.isnan(small["ci_low"]) and math.isnan(small["ci_high"]) and small["value"] == 0.0
     assert records["lesion_mask_effect"]["undefined_draws"] == 0  # a mean of at least one probe
+    # reading (c), confirmed 2026-12-19: the macro means carry their reduced draws per finding
+    macro = {"macro_f1", "macro_balanced_accuracy", "op_macro_balanced_accuracy"}
+    for name, record in records.items():
+        if name in macro or name.startswith("op_macro_balanced_accuracy_without:"):
+            assert set(record["reduced_draws"]) <= {"polyp", "bleeding"}, name
+            assert all(0 <= v <= record["draws"] for v in record["reduced_draws"].values())
+        else:
+            assert "reduced_draws" not in record, name
+    assert macro & set(records)
     outcomes = np.load(root / "outputs" / "E2" / "nobudget" / "seed1" / "outcomes.npz")
     assert len(outcomes["probe_yes"]) == 24 and len(outcomes["audit_lesion_flip"]) == 6
     assert outcomes["probe_findings"].dtype.kind == "U"

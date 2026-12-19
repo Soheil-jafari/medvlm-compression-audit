@@ -59,6 +59,16 @@ class OutcomesMismatch(ValueError):
     the step stops (exit 5)."""
 
 
+class ProbesDiffer(OutcomesMismatch):
+    """The sides of one split do not hold the same probes, labels or audit probes: that split is
+    "not computed" and the others go on; the script exits 5 at the end (card RC-FU1, section 2b,
+    2026-12-19). The message holds side names and counts, never a sample id."""
+
+    def __init__(self, reference: str, side: str, detail: str) -> None:
+        self.reason = f"probes differ between {reference} and {side} ({detail})"
+        super().__init__(self.reason)
+
+
 # ------------------------------------------------------------------- discovery
 
 
@@ -133,8 +143,8 @@ class Table:
     truth: np.ndarray
     small: np.ndarray
     audit_keys: np.ndarray
-    audit_probe_row: np.ndarray
-    """For each audit probe, a probe row of the same image (its weight is the image's)."""
+    audit_images: np.ndarray
+    """Each audit probe's image: the clusters of the audit's own bootstrap, as RC-C1's."""
     findings: tuple[str, ...]
 
 
@@ -156,35 +166,37 @@ def build_table(arrays: Mapping[str, np.ndarray], settings: Any) -> Table:
 
     base = cs.build_table(arrays, settings.findings, settings.thresholds,
                           settings.mask_findings, settings.groups)  # fmt: skip
-    first: dict[str, int] = {}
-    for i, image in enumerate(base.images.tolist()):
-        first.setdefault(image, i)
-    missing = set(base.audit_images.tolist()) - set(first)
-    if missing:  # a count, never an id: the printed lines are sent back
-        raise OutcomesMismatch(f"audit probes of {len(missing)} images without probes")
     return Table(
         keys=base.keys, images=base.images, codes=base.codes, truth=base.truth,
-        small=base.small, audit_keys=base.audit_keys,
-        audit_probe_row=np.array([first[i] for i in base.audit_images.tolist()], dtype=int),
+        small=base.small, audit_keys=base.audit_keys, audit_images=base.audit_images,
         findings=tuple(settings.findings),
     )  # fmt: skip
 
 
-def align(arrays: Mapping[str, np.ndarray], table: Table, what: str) -> SideArrays:
-    """``what``'s outcomes in the table's order; stops unless the probes, their labels and the
-    audit probes are the same (``compare_stage._order``)."""
+def align(
+    arrays: Mapping[str, np.ndarray], table: Table, what: str, reference: str = "the first side"
+) -> SideArrays:
+    """``what``'s outcomes in the table's order (the table is ``reference``'s); raises
+    :class:`ProbesDiffer` unless the probes, their labels and the audit probes are the same
+    (``compare_stage._order``)."""
     from medcompress.evaluation import compare_stage as cs
 
+    probes = cs._keys(arrays["probe_sample_ids"], arrays["probe_findings"])
+    audits = cs._keys(arrays["audit_sample_ids"], arrays["audit_findings"])
     try:
-        order = cs._order(cs._keys(arrays["probe_sample_ids"], arrays["probe_findings"]),
-                          table.keys, what)  # fmt: skip
-        audit = cs._order(cs._keys(arrays["audit_sample_ids"], arrays["audit_findings"]),
-                          table.audit_keys, f"{what} (audit probes)")  # fmt: skip
-    except ValueError as exc:
-        raise OutcomesMismatch(str(exc)) from exc
+        order = cs._order(probes, table.keys, what)
+    except ValueError:
+        raise ProbesDiffer(reference, what, f"{len(table.keys)} and {len(probes)} probes, "
+                           "not the same set") from None  # fmt: skip
+    try:
+        audit = cs._order(audits, table.audit_keys, what)
+    except ValueError:
+        raise ProbesDiffer(reference, what, f"{len(table.audit_keys)} and {len(audits)} audit "
+                           "probes, not the same set") from None  # fmt: skip
     truth = arrays["probe_truth"].astype(bool)[order]
     if not np.array_equal(truth, table.truth):
-        raise OutcomesMismatch(f"{what}: probe labels differ from the other side's")
+        differ = int((truth != table.truth).sum())
+        raise ProbesDiffer(reference, what, f"labels differ on {differ} probes")
     if cs.OP_ANSWERS not in arrays:
         raise OutcomesMismatch(f"{what}: no operating-point answers ({cs.OP_ANSWERS})")
     yes = arrays["probe_yes"].astype(bool)[order]
@@ -257,12 +269,16 @@ class Scorer:
             out[:, self.index["op_macro_balanced_accuracy"]] = _nanmean_rows(balanced_op)
             out[:, self.index["macro_balanced_accuracy"]] = _nanmean_rows(balanced_plain)
             out[:, self.index["ece"]] = ece
-            audit_w = weights[:, t.audit_probe_row]
-            n_audit = audit_w.sum(axis=1)
-            out[:, self.index["lesion_mask_effect"]] = np.where(
-                n_audit > 0, (audit_w @ side.effect) / n_audit, np.nan
-            )
+        # lesion_mask_effect: from the audit's own draws (:func:`score_split`), as RC-C1's
         return out
+
+    def lacking(self, weights: np.ndarray) -> np.ndarray:
+        """``(draws, findings)``: the findings the macro means leave out of each draw (no
+        positive or no negative drawn); labels only, so every side shares them."""
+        t = self.table
+        pos = np.stack([(t.codes == c) & t.truth for c in range(len(t.findings))], axis=1)
+        neg = np.stack([(t.codes == c) & ~t.truth for c in range(len(t.findings))], axis=1)
+        return ((weights @ pos.astype(float)) == 0) | ((weights @ neg.astype(float)) == 0)
 
 
 def _nanmean_rows(columns: Sequence[np.ndarray]) -> np.ndarray:
@@ -275,14 +291,13 @@ def _nanmean_rows(columns: Sequence[np.ndarray]) -> np.ndarray:
     return np.where(count > 0, total / np.maximum(count, 1), np.nan)
 
 
-def draw_weights(table: Table, n_resamples: int, seed: int) -> Iterable[np.ndarray]:
-    """Batches of draw weights: each row counts how often each probe row is in the draw of
-    ``statistics.resample_indices`` (images as clusters), the draws of RC-C1."""
+def draw_weights(n: int, clusters: np.ndarray, n_resamples: int, seed: int) -> Iterable[np.ndarray]:
+    """Batches of draw weights: each row counts how often each of the ``n`` rows is in the draw
+    of ``statistics.resample_indices`` (``clusters`` resampled whole), the draws of RC-C1."""
     from medcompress.evaluation.statistics import resample_indices
 
-    n = len(table.keys)
     batch: list[np.ndarray] = []
-    for idx in resample_indices(n, n_resamples, seed, table.images):
+    for idx in resample_indices(n, n_resamples, seed, clusters):
         batch.append(np.bincount(idx, minlength=n).astype(float))
         if len(batch) == BATCH:
             yield np.stack(batch)
@@ -300,6 +315,16 @@ class SplitDraws:
 
     point: dict[str, np.ndarray]
     draws: dict[str, np.ndarray]
+    lacking: np.ndarray
+    """``(draws, findings)``: the findings each draw leaves out of the macro means."""
+    lacking_point: np.ndarray
+    """The findings the point values leave out."""
+    findings: tuple[str, ...]
+
+
+MACRO_METRICS: tuple[str, ...] = ("macro_balanced_accuracy", "op_macro_balanced_accuracy")
+"""The macro means, whose intervals carry their reduced draws (reading (c), 2026-12-19)."""
+LESION = "lesion_mask_effect"
 
 
 def score_split(
@@ -309,19 +334,39 @@ def score_split(
     n_resamples: int,
     seed: int,
 ) -> SplitDraws:
-    """Point values and the draws of every side of one split, all on the same draws."""
+    """Point values and the draws of every side of one split. The probe metrics share the image
+    draws; the lesion-mask effect has the audit's own draws (audit images as clusters), with
+    the same count and seed, as RC-C1's comparisons (card section 5, 2026-12-19). Raises
+    :class:`ProbesDiffer` when the sides do not hold the same probes."""
     names = list(sides)
     table = build_table(sides[names[0]], settings)
-    aligned = {name: align(sides[name], table, name) for name in names}
+    aligned = {name: align(sides[name], table, name, names[0]) for name in names}
     scorer = Scorer(table, int(settings.n_bins))
     columns = {name: scorer.columns(a) for name, a in aligned.items()}
     ones = np.ones((1, len(table.keys)))
     point = {name: scorer.scores(ones, columns[name], aligned[name])[0] for name in names}
     parts: dict[str, list[np.ndarray]] = {name: [] for name in names}
-    for weights in draw_weights(table, n_resamples, seed):
+    lacking = []
+    for weights in draw_weights(len(table.keys), table.images, n_resamples, seed):
+        lacking.append(scorer.lacking(weights))
         for name in names:
             parts[name].append(scorer.scores(weights, columns[name], aligned[name]))
-    return SplitDraws(point, {name: np.concatenate(parts[name]) for name in names})
+    draws = {name: np.concatenate(parts[name]) for name in names}
+    column = PAIRED_METRICS.index(LESION)
+    n_audit = len(table.audit_keys)
+    for name in names:
+        effect = aligned[name].effect
+        point[name][column] = float(effect.mean()) if n_audit else math.nan
+        if not n_audit:
+            draws[name][:, column] = math.nan
+            continue
+        values = [
+            (w @ effect) / w.sum(axis=1)  # the mean over each draw's audit probes
+            for w in draw_weights(n_audit, table.audit_images, n_resamples, seed)
+        ]
+        draws[name][:, column] = np.concatenate(values)
+    return SplitDraws(point, draws, np.concatenate(lacking), scorer.lacking(ones)[0],
+                      table.findings)  # fmt: skip
 
 
 def check_points(

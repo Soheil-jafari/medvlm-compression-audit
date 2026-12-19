@@ -1844,3 +1844,25 @@ must be logged here.
   recomputation; (f) amended: the rule extends to the bootstrap p-values, the same count and 1%
   threshold, "not estimable" above it. No comparison p-value had been computed (RC-C1 has not
   run). Pushed alone, before the code.
+- **2026-12-19 (research lead; card RC-FU1 changed before the code).** RC-FU1: the lesion-mask
+  audit is resampled in a bootstrap of its own, as RC-C1 does (audit images as clusters, RC-C1's
+  draws, seed and percentile interval); different probes on one split stop that split only
+  ("not computed: probes differ between <side> and <side>", counts only) and the script exits 5
+  at the end; the cell keeps the script's exit code. RC-FU1 waits for this code and for every
+  `fbrf-*` dataset to be shared with Soheil.
+- **2026-12-19 (agent; follows the readings above and card RC-FU1, no pre-registered setting
+  changed).** Reduced draws: `statistics.bootstrap_interval(left_out=...)` and
+  `reduced_counts` count, per finding, the draws where a macro mean left the finding out while it
+  kept a value; an undefined draw is never counted as reduced, and a finding the point value
+  already leaves out is not listed. Written as `reduced_draws` in the record beside the interval:
+  per-arm `macro_f1`, `macro_balanced_accuracy`, `op_macro_balanced_accuracy` and
+  `op_macro_balanced_accuracy_without:*`; in the comparisons, every interval built on the
+  headline when it is the macro balanced accuracy (`diff:<headline>`, the drop gaps, the taus,
+  `three_seed:<headline>`); in RC-FU1 a `reduced_draws` column for its two macro means. P-values:
+  `statistics.p_value_from_draws` applies the same count and threshold to every bootstrap
+  `p:` row (RC-C1, PolypGen); a not-estimable p-value writes no row and its reason goes beside the
+  rows. The rows, and so the aggregator's outputs, are unchanged where at most 1% of draws are
+  undefined (checked by `cmp` and `compare_outputs.py`). Not decided by the research lead and
+  open: in the Holm family a not-estimable p-value is entered as 1, so the family keeps its size
+  and its hypothesis is never rejected, and its own `p_holm:` is not estimable (no row); H3's
+  verdict then stays pending, since it needs both `p_holm:` rows.

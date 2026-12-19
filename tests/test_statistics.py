@@ -235,3 +235,91 @@ def test_result_files_are_ordered_the_same_on_every_platform(tmp_path: Path) -> 
     order = [f.relative for f in iter_result_files(tmp_path)]
     assert order == ["A4/n64/B2/seed0/metrics.csv", "E5/taylor/B1/seed0/metrics.csv",
                      "E5R/B2/seed0/metrics.csv", "data/summary.csv"]  # fmt: skip
+
+
+def test_a_macro_measure_counts_its_reduced_draws_per_finding() -> None:
+    """Reading (c), as confirmed 2026-12-19: a draw where a macro mean leaves a finding out has
+    a value (it is not undefined); such draws are counted per finding beside the interval and do
+    not change whether it is reported. A finding the point value leaves out is not listed, and
+    an undefined draw is never counted as reduced."""
+    from medcompress.evaluation.statistics import REDUCED, bootstrap_interval, reduced_counts
+
+    # rows: finding (0 or 1), label; finding 1 has a single positive among 30 rows
+    finding = np.r_[np.zeros(30, dtype=int), np.ones(30, dtype=int)]
+    label = np.r_[np.arange(30) % 2, (np.arange(30) == 0).astype(int)]
+    data = np.stack([finding, label], axis=1)
+
+    def lacking(rows: np.ndarray) -> np.ndarray:
+        pos = np.bincount(rows[:, 0], weights=rows[:, 1], minlength=2)
+        neg = np.bincount(rows[:, 0], weights=1 - rows[:, 1], minlength=2)
+        return (pos == 0) | (neg == 0)
+
+    def macro_share(rows: np.ndarray) -> float:  # a stand-in macro mean over defined findings
+        keep = ~lacking(rows)
+        if not keep.any():
+            return math.nan
+        shares = [rows[rows[:, 0] == f, 1].mean() for f in np.flatnonzero(keep)]
+        return float(np.mean(shares))
+
+    value, interval = bootstrap_interval(macro_share, data, n_resamples=400, seed=1,
+                                         left_out=lacking, names=["a", "b"])  # fmt: skip
+    assert interval.estimable and interval.undefined == 0
+    assert interval.reduced is not None and interval.reduced["a"] == 0
+    assert 100 < interval.reduced["b"] < 200  # about (1 - 1/60) ** 60, a third of the draws
+    assert interval.record()[REDUCED] == {"a": 0, "b": interval.reduced["b"]}
+    plain = bootstrap_interval(macro_share, data, n_resamples=400, seed=1)[1]
+    assert (plain.low, plain.high) == (interval.low, interval.high) and plain.reduced is None
+    assert REDUCED not in plain.record()
+    # a finding left out of the point value is not listed; an undefined draw is not reduced
+    full = np.array([False, True])
+    draws = [np.array([True, True]), np.array([False, True]), np.array([True, True])]
+    assert reduced_counts(full, draws, ["a", "b"], [True, True, False]) == {"a": 1}
+
+
+def test_a_bootstrap_p_value_follows_the_rule_for_undefined_draws() -> None:
+    """Reading (f), as amended 2026-12-19: the same count, the same 1% threshold, "not
+    estimable" above it (no value); at most 1% the p-value of the defined draws."""
+    from medcompress.evaluation.statistics import bootstrap_p_value, p_value_from_draws
+
+    defined = np.linspace(-0.2, 1.0, 9_900)
+    p = p_value_from_draws(np.r_[defined, np.full(100, np.nan)])
+    assert p.estimable and p.undefined == 100 and p.value == bootstrap_p_value(defined)
+    assert p.record() == {"draws": 10_000, "undefined_draws": 100, "p_value": "reported"}
+    over = p_value_from_draws(np.r_[defined[:-1], np.full(101, np.nan)])
+    assert not over.estimable and math.isnan(over.value)
+    assert over.status.startswith("not estimable: the measure is undefined in 101 of 10000")
+
+
+def test_holm_keeps_the_family_size_when_a_p_value_is_not_estimable() -> None:
+    from medcompress.evaluation.statistics import holm_correction, holm_with_not_estimable
+
+    assert holm_with_not_estimable([0.01, 0.04]) == holm_correction([0.01, 0.04])
+    adjusted = holm_with_not_estimable([0.01, math.nan])
+    assert adjusted[0] == pytest.approx(0.02) and math.isnan(adjusted[1])  # m stays 2
+
+
+def test_a_not_estimable_p_value_writes_no_row_and_names_its_reason() -> None:
+    """compare_arms and add_holm_rows: a p-value with more than 1% undefined draws is not
+    written as a row, nor its Holm value; both reasons go beside the rows."""
+    from medcompress.evaluation.comparisons import add_holm_rows, compare_arms
+    from medcompress.evaluation.statistics import split_interval_records
+
+    labels = np.array([1, 0, 0, 0, 0, 0, 0, 0] * 1)
+    a = np.stack([labels, np.array([1, 0, 0, 0, 0, 0, 0, 0])], axis=1)
+    b = np.stack([labels, np.zeros(8, dtype=int)], axis=1)
+    rng = np.random.default_rng(0)
+    c, d = rng.random(8), rng.random(8)
+    rows = compare_arms("x", "B2", a, b, {"recall": _recall}, n_resamples=300)
+    rows += compare_arms("x", "B2", c, d, {"mean": np.mean}, n_resamples=300)
+    rows = add_holm_rows(rows, ["recall", "mean"])
+    plain, records = split_interval_records(rows)
+    written = {r["metric"] for r in plain}
+    assert "p:recall" not in written and "p_holm:recall" not in written
+    assert {"diff:recall", "p:mean", "p_holm:mean"} <= written
+    by_metric = {r["metric"]: r for r in records}
+    assert by_metric["p:recall"]["p_value"].startswith("not estimable: the measure is undefined")
+    assert by_metric["p_holm:recall"]["p_value"] == "not estimable: p:recall is not estimable"
+    assert by_metric["p:mean"]["p_value"] == "reported"
+    holm = next(r for r in plain if r["metric"] == "p_holm:mean")
+    p_mean = next(r for r in plain if r["metric"] == "p:mean")
+    assert holm["value"] == pytest.approx(min(1.0, 2 * p_mean["value"]))  # the family stays 2

@@ -156,6 +156,9 @@ tier and seeds under `tiers`); check that list before committing.
   `comparison_intervals.json` beside it: for every row with an interval, its bootstrap draws, the
   count of undefined draws and "reported" or "not estimable: <reason>" (pre-registration section
   10, amendment of 2026-12-18). A not-estimable interval is empty in its row; the point stays.
+  Since 2026-12-19 (readings confirmed by the research lead) the same file holds the `p:` and
+  `p_holm:` rows' counts (`p_value`: "reported" or "not estimable: ..."; a not-estimable p-value
+  has no row), and the intervals built on a macro headline carry `reduced_draws` per finding.
 - `results/summary/`, `paper/tables/`, `paper/figures/` and `docs/results/VERDICTS.md`
 - This card with section 6 filled.
 

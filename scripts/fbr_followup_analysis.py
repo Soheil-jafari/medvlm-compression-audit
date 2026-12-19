@@ -10,7 +10,8 @@ registered E2), each side with the interval its own row carries, the confounds s
 image-bootstrap interval with its count of undefined draws (card section 5).
 
 Prints file names and counts only, never a value: the outputs hold test values. Exit 5 when an
-input is missing, or when two sides' outcomes cannot be paired or do not reproduce their rows.
+input is missing, when two sides' outcomes do not reproduce their rows, or (after writing every
+other split) when the sides of a split hold different probes.
 
 Example:
     python scripts/fbr_followup_analysis.py --outcomes /kaggle/input
@@ -51,6 +52,11 @@ def main(argv: list[str] | None = None) -> int:
           f"(named in {fa.NOTES_FILE}); {found['inputs']} input files read, "
           f"{found['inputs_missing']} missing; difference intervals not computed in "
           f"{found['not_computed']} rows (named in {fa.NOTES_FILE})")  # fmt: skip
+    if found.get("splits_stopped"):
+        print(f"STOP: probes differ on {', '.join(found['splits_stopped'])} (named in "
+              f"{fa.NOTES_FILE}); those splits are not computed, the others are complete",
+              file=sys.stderr)  # fmt: skip
+        return INPUT_CHECK_EXIT_CODE
     if found["inputs_missing"]:
         print("STOP: an input file is missing (listed in NOTES.md); is the clone complete?",
               file=sys.stderr)  # fmt: skip

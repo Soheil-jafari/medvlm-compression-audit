@@ -61,13 +61,17 @@ from medcompress.config import ConfigError, RunContext
 from medcompress.evaluation import flips as flips_mod
 from medcompress.evaluation.comparisons import add_holm_rows, compare_arms
 from medcompress.evaluation.statistics import (
+    INTERVAL_KEY,
+    REDUCED,
     DrawInterval,
-    bootstrap_p_value,
     holm_correction,
     interval_fields,
     interval_from_draws,
     kendall_tau,
     mcnemar_test,
+    p_value_fields,
+    p_value_from_draws,
+    reduced_counts,
     resample_indices,
     split_interval_records,
 )
@@ -581,6 +585,45 @@ def metric_table(
     return observed, draws
 
 
+def headline_reduced_draws(
+    table: ProbeTable, n_resamples: int, seed: int = BOOTSTRAP_SEED
+) -> dict[str, int]:
+    """Per finding, the draws of :func:`metric_table` where the macro balanced accuracy left it
+    out (it lacked a positive or a negative there) and still had a value: the reduced draws of
+    reading (c), as confirmed 2026-12-19. They depend on the labels and the draws only, so every
+    arm of the table shares them."""
+    k = len(table.findings)
+
+    def lacking(idx: np.ndarray | slice) -> np.ndarray:
+        pos = np.bincount(table.codes[idx], weights=table.truth[idx], minlength=k)
+        neg = np.bincount(table.codes[idx], weights=~table.truth[idx], minlength=k)
+        return (pos == 0) | (neg == 0)
+
+    draws = [lacking(idx) for idx in resample_indices(len(table.keys), n_resamples, seed,
+                                                      table.images)]  # fmt: skip
+    return reduced_counts(lacking(slice(None)), draws, table.findings,
+                          [not d.all() for d in draws])  # fmt: skip
+
+
+def headline_metrics(headline: str) -> set[str]:
+    """The comparison rows whose intervals are built on the headline accuracy."""
+    return {f"diff:{headline}", f"three_seed:{headline}", "diff:drop_gap", "diff:drop_gap_rare",
+            f"tau:{SMALL}", f"tau:{RARE}", f"tau:{ECE}"}  # fmt: skip
+
+
+def with_reduced_draws(
+    rows: Sequence[Mapping[str, Any]], metrics: set[str], reduced: Mapping[str, int]
+) -> list[dict[str, Any]]:
+    """``rows``, each interval of ``metrics`` carrying the reduced draws beside its counts."""
+    out = []
+    for row in rows:
+        row = dict(row)
+        if row["metric"] in metrics and INTERVAL_KEY in row:
+            row[INTERVAL_KEY] = {**row[INTERVAL_KEY], REDUCED: dict(reduced)}
+        out.append(row)
+    return out
+
+
 def _relative_drop(reference: np.ndarray, value: np.ndarray) -> np.ndarray:
     with np.errstate(divide="ignore", invalid="ignore"):
         return np.where(reference > 0, (reference - value) / reference, np.nan)
@@ -631,7 +674,7 @@ def paired_rows(
     diffs = draws[:, a, SMALL_COL] - draws[:, b, SMALL_COL]
     return [
         _row(name, budget, f"diff:{SMALL}", value, interval_from_draws(diffs, alpha)),
-        _row(name, budget, f"p:{SMALL}", bootstrap_p_value(diffs)),
+        {**_row(name, budget, f"p:{SMALL}", math.nan), **p_value_fields(p_value_from_draws(diffs))},
     ]
 
 
@@ -1378,6 +1421,9 @@ def run_comparisons(
         if not table.rare.any() else "pooled positives of the rare group"
     )  # fmt: skip
 
+    if headline in BOTH_LABELS:  # a macro mean: its reduced draws beside its intervals
+        reduced = headline_reduced_draws(table, resamples)
+        rows = with_reduced_draws(rows, headline_metrics(headline), reduced)
     written = write_comparisons(rows, results_root, folder)
     choices_path = results_root / folder / CHOICES_FILE
     write_json(choices, choices_path)

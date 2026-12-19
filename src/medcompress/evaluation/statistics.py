@@ -12,8 +12,8 @@ Analysis plan (pre-registered in docs/preregistration.md):
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -47,6 +47,10 @@ class DrawInterval:
     draws: int
     undefined: int
     reason: str = ""
+    reduced: Mapping[str, int] | None = None
+    """For a macro measure: per finding, the draws that left it out (it lacked a class there)
+    while the measure kept a value (reading (c) as confirmed 2026-12-19); None otherwise. It
+    does not affect whether the interval is reported."""
 
     @property
     def estimable(self) -> bool:
@@ -58,8 +62,37 @@ class DrawInterval:
         return self.reason or REPORTED
 
     def record(self) -> dict[str, Any]:
-        """What is written beside the interval: the draws, the undefined ones, the status."""
-        return {"draws": self.draws, "undefined_draws": self.undefined, "interval": self.status}
+        """What is written beside the interval: the draws, the undefined ones, the status, and
+        for a macro measure the reduced draws per finding."""
+        out: dict[str, Any] = {"draws": self.draws, "undefined_draws": self.undefined,
+                               "interval": self.status}  # fmt: skip
+        if self.reduced is not None:
+            out[REDUCED] = dict(self.reduced)
+        return out
+
+
+REDUCED = "reduced_draws"
+"""The record's key for the reduced draws of a macro measure (reading (c), 2026-12-19)."""
+
+
+def reduced_counts(
+    left_out_full: np.ndarray, left_out_draws: Iterable[np.ndarray], names: Sequence[str],
+    defined: Iterable[bool] | None = None,
+) -> dict[str, int]:  # fmt: skip
+    """Per finding of the point value (not left out of it), the draws that left it out.
+
+    ``left_out_full`` flags the findings the point value leaves out; each item of
+    ``left_out_draws`` flags those a draw leaves out; ``defined`` says, per draw, whether the
+    measure had a value there (an undefined draw is counted as undefined, never as reduced).
+    """
+    base = np.asarray(left_out_full, dtype=bool)
+    counts = np.zeros(len(names), dtype=int)
+    flags = iter(defined) if defined is not None else None
+    for lacking in left_out_draws:
+        if flags is not None and not next(flags):
+            continue
+        counts += np.asarray(lacking, dtype=bool) & ~base
+    return {name: int(c) for name, c, b in zip(names, counts, base, strict=True) if not b}
 
 
 def interval_from_draws(samples: np.ndarray, alpha: float) -> DrawInterval:
@@ -120,13 +153,15 @@ def interval_fields(value: float, ci: DrawInterval | tuple[float, float] | None)
 def split_interval_records(
     rows: Sequence[Mapping[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """``(rows without their private entry, interval records)``: each record names its row's
-    experiment, budget, seed and metric beside the draws, undefined draws and status."""
+    """``(rows without their private entries, interval records)``: each record names its row's
+    experiment, budget, seed and metric beside the draws, undefined draws and status. A row
+    flagged :data:`NO_ROW` (not estimable) is left out of the rows; its record stays."""
     plain, records = [], []
     for row in rows:
         row = dict(row)
         record = row.pop(INTERVAL_KEY, None)
-        plain.append(row)
+        if not row.pop(NO_ROW, False):
+            plain.append(row)
         if record is not None:
             records.append({key: row[key] for key in ("experiment", "budget", "seed", "metric")}
                            | record)  # fmt: skip
@@ -269,7 +304,7 @@ def paired_bootstrap_test(
         metric, outcomes_a, outcomes_b, n_resamples=n_resamples, alpha=alpha, seed=seed,
         clusters=clusters,
     )  # fmt: skip
-    return observed, interval.low, interval.high, p_value
+    return observed, interval.low, interval.high, p_value.value
 
 
 def paired_bootstrap_test_interval(
@@ -281,10 +316,10 @@ def paired_bootstrap_test_interval(
     alpha: float = 0.05,
     seed: int = 0,
     clusters: Sequence[object] | np.ndarray | None = None,
-) -> tuple[float, DrawInterval, float]:
-    """``(difference, interval, p_value)`` as :func:`paired_bootstrap_test`, the interval with
-    its count of undefined draws. The p-value drops undefined draws, as before (the amendment
-    of 2026-12-18 concerns intervals; its reading (f))."""
+) -> tuple[float, DrawInterval, DrawPValue]:
+    """``(difference, interval, p-value)`` as :func:`paired_bootstrap_test`, the interval and
+    the p-value each with the count of undefined draws, under the same rule (the amendment of
+    2026-12-18; its reading (f) as amended by the research lead, 2026-12-19)."""
     a = np.asarray(outcomes_a)
     b = np.asarray(outcomes_b)
     if a.shape[0] != b.shape[0] or a.shape[0] == 0:
@@ -294,7 +329,67 @@ def paired_bootstrap_test_interval(
     diffs = np.fromiter(
         (float(metric(a[idx])) - float(metric(b[idx])) for idx in indices), float, n_resamples
     )
-    return observed, interval_from_draws(diffs, alpha), bootstrap_p_value(diffs)
+    return observed, interval_from_draws(diffs, alpha), p_value_from_draws(diffs)
+
+
+@dataclass(frozen=True)
+class DrawPValue:
+    """A bootstrap p-value with its count of undefined draws (reading (f) of the amendment of
+    2026-12-18, as amended 2026-12-19). ``value`` is NaN when it is not estimable."""
+
+    value: float
+    draws: int
+    undefined: int
+    reason: str = ""
+
+    @property
+    def estimable(self) -> bool:
+        return not self.reason
+
+    @property
+    def status(self) -> str:
+        return self.reason or REPORTED
+
+    def record(self) -> dict[str, Any]:
+        """What is written beside the p-value: the draws, the undefined ones, the status."""
+        return {"draws": self.draws, "undefined_draws": self.undefined, "p_value": self.status}
+
+
+def p_value_from_draws(diffs: np.ndarray) -> DrawPValue:
+    """:func:`bootstrap_p_value` under the rule for undefined draws: at most
+    :data:`UNDEFINED_DRAWS_MAX_PERCENT` % undefined, the p-value from the defined draws; more,
+    "not estimable" with the reason (and no value)."""
+    values = np.asarray(diffs, dtype=float).ravel()
+    draws = int(values.size)
+    undefined = draws - int(np.isfinite(values).sum())
+    status = interval_status(draws, undefined)
+    if status != REPORTED:
+        return DrawPValue(math.nan, draws, undefined, status)
+    return DrawPValue(bootstrap_p_value(values), draws, undefined)
+
+
+NO_ROW = "_no_row"
+"""A row's private flag: its value is not estimable, so the row is not written; its record
+(the reason and counts) still goes beside the rows (:func:`split_interval_records`)."""
+
+
+def p_value_fields(p_value: DrawPValue) -> dict[str, Any]:
+    """A ``p:`` row's ``value`` and private entries: its record, and :data:`NO_ROW` when it is
+    not estimable."""
+    out: dict[str, Any] = {"value": p_value.value, INTERVAL_KEY: p_value.record()}
+    if not p_value.estimable:
+        out[NO_ROW] = True
+    return out
+
+
+def holm_with_not_estimable(p_values: Sequence[float]) -> list[float]:
+    """Holm-adjusted p-values where a not-estimable p-value (NaN) keeps the family's size:
+    it enters as 1 (its hypothesis is never rejected) and its own adjusted value stays NaN.
+    With every p-value estimable this is :func:`holm_correction`."""
+    p = np.asarray(p_values, dtype=float)
+    missing = ~np.isfinite(p)
+    adjusted = holm_correction(np.where(missing, 1.0, p).tolist())
+    return [math.nan if m else a for a, m in zip(adjusted, missing.tolist(), strict=True)]
 
 
 def bootstrap_p_value(diffs: np.ndarray) -> float:
@@ -340,16 +435,29 @@ def bootstrap_interval(
     alpha: float = 0.05,
     seed: int = 0,
     clusters: Sequence[object] | np.ndarray | None = None,
+    left_out: Callable[[np.ndarray], np.ndarray] | None = None,
+    names: Sequence[str] = (),
 ) -> tuple[float, DrawInterval]:
     """``(value, interval)`` as :func:`bootstrap_ci`, the interval with its count of undefined
-    draws (:func:`interval_from_draws`)."""
+    draws (:func:`interval_from_draws`). For a macro measure, ``left_out(rows)`` flags the
+    findings (``names``) it leaves out on those rows; the interval then carries the reduced
+    draws per finding (:func:`reduced_counts`)."""
     data = np.asarray(outcomes)
     if data.shape[0] == 0:
         raise ValueError("Need at least one image.")
     observed = float(metric(data))
-    indices = resample_indices(data.shape[0], n_resamples, seed, clusters)
-    values = np.fromiter((float(metric(data[idx])) for idx in indices), float, n_resamples)
-    return observed, interval_from_draws(values, alpha)
+    values = np.empty(n_resamples)
+    lacking = []
+    for r, idx in enumerate(resample_indices(data.shape[0], n_resamples, seed, clusters)):
+        sample = data[idx]
+        values[r] = float(metric(sample))
+        if left_out is not None:
+            lacking.append(left_out(sample))
+    interval = interval_from_draws(values, alpha)
+    if left_out is not None:
+        reduced = reduced_counts(left_out(data), lacking, names, np.isfinite(values))
+        interval = replace(interval, reduced=reduced)
+    return observed, interval
 
 
 def mcnemar_test(correct_a: Sequence[bool], correct_b: Sequence[bool]) -> tuple[float, float]:

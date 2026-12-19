@@ -19,7 +19,9 @@ import numpy as np
 
 from medcompress.evaluation.statistics import (
     INTERVAL_KEY,
-    holm_correction,
+    NO_ROW,
+    holm_with_not_estimable,
+    p_value_fields,
     paired_bootstrap_test_interval,
 )
 
@@ -92,7 +94,7 @@ def compare_arms(
                 "budget": budget,
                 "seed": 0,
                 "metric": f"p:{metric_name}",
-                "value": p_value,
+                **p_value_fields(p_value),  # not estimable: no row, its reason beside the rows
             }
         )
     return rows
@@ -101,12 +103,22 @@ def compare_arms(
 def add_holm_rows(
     rows: Sequence[Mapping[str, object]], metric_names: Sequence[str]
 ) -> list[dict[str, object]]:
-    """Return ``rows`` plus ``p_holm:<metric>`` rows, correcting the named p-values together."""
+    """Return ``rows`` plus ``p_holm:<metric>`` rows, correcting the named p-values together.
+
+    A ``p:`` value that is not estimable (more than 1% undefined draws; reading (f) as amended
+    2026-12-19) keeps the family's size: it enters the correction as 1, and its own ``p_holm:``
+    is not estimable either (no row; its reason beside the rows).
+    """
     by_metric = {str(r["metric"]): r for r in rows}
     p_rows = [by_metric[f"p:{m}"] for m in metric_names]
-    adjusted = holm_correction([float(r["value"]) for r in p_rows])
-    extra = [
-        {**dict(r), "metric": f"p_holm:{m}", "value": adj}
-        for r, m, adj in zip(p_rows, metric_names, adjusted, strict=True)
-    ]
+    adjusted = holm_with_not_estimable([float(r["value"]) for r in p_rows])  # type: ignore[arg-type]
+    extra = []
+    for r, m, adj in zip(p_rows, metric_names, adjusted, strict=True):
+        row = {**dict(r), "metric": f"p_holm:{m}", "value": adj}
+        if r.get(NO_ROW):
+            row[INTERVAL_KEY] = {**dict(r[INTERVAL_KEY]),  # type: ignore[arg-type]
+                                 "p_value": f"not estimable: p:{m} is not estimable"}  # fmt: skip
+        elif INTERVAL_KEY in r:
+            row[INTERVAL_KEY] = dict(r[INTERVAL_KEY])  # type: ignore[arg-type]
+        extra.append(row)
     return [dict(r) for r in rows] + extra

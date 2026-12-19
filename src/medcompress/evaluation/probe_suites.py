@@ -44,12 +44,15 @@ class Metric:
     """Draws where the measure was undefined (amendment of 2026-12-18)."""
     interval: str = ""
     """``reported`` or the "not estimable: ..." reason; empty without an interval."""
+    reduced_draws: Mapping[str, int] | None = None
+    """A macro measure's reduced draws per finding (reading (c), 2026-12-19); None otherwise."""
 
     @classmethod
     def with_interval(cls, name: str, value: float, interval: DrawInterval) -> Metric:
-        """A metric with its bootstrap interval and the interval's count of undefined draws."""
+        """A metric with its bootstrap interval and the interval's count of undefined draws
+        (and, for a macro measure, its reduced draws)."""
         return cls(name, value, interval.low, interval.high, interval.draws,
-                   interval.undefined, interval.status)  # fmt: skip
+                   interval.undefined, interval.status, interval.reduced)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -126,6 +129,20 @@ def _macro_f1_from_codes(codes: np.ndarray, n_findings: int) -> float:
     return float(np.mean(2 * tp[defined] / denominator[defined]))
 
 
+def _f1_left_out(codes: np.ndarray, n_findings: int) -> np.ndarray:
+    """The findings macro-F1 leaves out on these rows (no true or predicted positive)."""
+    finding, truth, pred = codes[:, 0], codes[:, 1].astype(bool), codes[:, 2].astype(bool)
+    return np.bincount(finding, weights=(truth | pred), minlength=n_findings) == 0
+
+
+def _balanced_left_out(codes: np.ndarray, n_findings: int) -> np.ndarray:
+    """The findings the macro balanced accuracy leaves out on these rows (lacking a class)."""
+    finding, truth = codes[:, 0], codes[:, 1].astype(bool)
+    pos = np.bincount(finding, weights=truth, minlength=n_findings)
+    neg = np.bincount(finding, weights=~truth, minlength=n_findings)
+    return (pos == 0) | (neg == 0)
+
+
 def _macro_balanced_accuracy_from_codes(codes: np.ndarray, n_findings: int) -> float:
     """Mean over findings of (sensitivity + specificity) / 2; findings lacking a class are left out.
 
@@ -171,10 +188,13 @@ def clinical_metrics(
     codes = np.stack(
         [out.finding_index(findings), out.truth.astype(int), out.yes.astype(int)], axis=1
     )
-    f1 = bootstrap_interval(lambda a: _macro_f1_from_codes(a, len(findings)), codes, **kwargs)
+    n = len(findings)
+    f1 = bootstrap_interval(lambda a: _macro_f1_from_codes(a, n), codes, **kwargs,
+                            left_out=lambda a: _f1_left_out(a, n), names=findings)  # fmt: skip
     balanced = bootstrap_interval(
-        lambda a: _macro_balanced_accuracy_from_codes(a, len(findings)), codes, **kwargs
-    )
+        lambda a: _macro_balanced_accuracy_from_codes(a, n), codes, **kwargs,
+        left_out=lambda a: _balanced_left_out(a, n), names=findings,
+    )  # fmt: skip
     metrics = [
         Metric("n_probes_scored", float(len(out.sample_ids))),
         Metric.with_interval("overall_accuracy", *accuracy),
@@ -447,9 +467,11 @@ def operating_point_metrics(
     metrics += [Metric(f"{OP_THRESHOLD}:{f}", float(thresholds[f])) for f in findings]
     codes = np.stack([at.finding_index(findings), at.truth.astype(int), at.yes.astype(int)], axis=1)
     kwargs = {**_ci_kwargs(n_resamples, alpha, seed), "clusters": at.cluster_labels}
+    n = len(findings)
     balanced = bootstrap_interval(
-        lambda a: _macro_balanced_accuracy_from_codes(a, len(findings)), codes, **kwargs
-    )
+        lambda a: _macro_balanced_accuracy_from_codes(a, n), codes, **kwargs,
+        left_out=lambda a: _balanced_left_out(a, n), names=findings,
+    )  # fmt: skip
     metrics.append(Metric.with_interval("op_macro_balanced_accuracy", *balanced))
     for left_out in HEADLINE_WITHOUT:  # secondary (2026-11-08): the headline without a finding
         if left_out in findings and len(findings) > 1:
@@ -457,9 +479,11 @@ def operating_point_metrics(
             kept = codes[codes[:, 0] != code]
             remap = np.array([i - (i > code) for i in range(len(findings))])
             kept = np.stack([remap[kept[:, 0]], kept[:, 1], kept[:, 2]], axis=1)
+            others = [f for f in findings if f != left_out]
             value = bootstrap_interval(
-                lambda a: _macro_balanced_accuracy_from_codes(a, len(findings) - 1), kept,
+                lambda a: _macro_balanced_accuracy_from_codes(a, n - 1), kept,
                 **{**kwargs, "clusters": at.cluster_labels[codes[:, 0] != code]},
+                left_out=lambda a: _balanced_left_out(a, n - 1), names=others,
             )  # fmt: skip
             metrics.append(
                 Metric.with_interval(f"op_macro_balanced_accuracy_without:{left_out}", *value)

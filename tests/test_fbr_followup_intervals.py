@@ -24,6 +24,7 @@ from medcompress.config import RunContext
 from medcompress.evaluation import compare_stage as cs
 from medcompress.evaluation import fbr_followup_analysis as fa
 from medcompress.evaluation import fbr_followup_intervals as fi
+from medcompress.evaluation.comparisons import compare_arms
 from medcompress.evaluation.probe_suites import (
     ProbeOutcomes,
     calibration_metrics,
@@ -31,6 +32,7 @@ from medcompress.evaluation.probe_suites import (
     operating_point_answers,
     operating_point_metrics,
 )
+from medcompress.evaluation.statistics import interval_from_draws
 
 REPO = Path(__file__).resolve().parents[1]
 FINDINGS = ["polyp", "oesophagitis", "ulcerative_colitis"]
@@ -192,6 +194,13 @@ def test_every_difference_gets_a_paired_interval_with_its_draws(tmp_path: Path) 
         assert row["note"] == (fa.VALIDATION_NOTE if row["split"] == "val" else "")
     reported = {r["metric"] for r in paired if r["diff_interval"] == "reported"}
     assert reported == set(fi.PAIRED_METRICS)  # enough images: every metric has its interval
+    for row in paired:  # reduced draws: the two macro means only (reading (c), 2026-12-19)
+        if row["metric"] in fi.MACRO_METRICS:
+            counts = dict(part.split("=") for part in row["reduced_draws"].split(";"))
+            assert set(counts) == set(FINDINGS)
+            assert all(0 <= int(v) <= DRAWS for v in counts.values())
+        else:
+            assert row["reduced_draws"] == ""
     for row in rows:
         if row["kind"] == "denominator":
             assert row["diff_interval"] == "" and row["draws"] == "" and row["difference"] == ""
@@ -226,11 +235,19 @@ def test_the_draws_are_rc_c1s_on_the_same_pair(tmp_path: Path, uc_positives: int
         theirs = draws[:, 0, col] - draws[:, 1, col]
         assert np.allclose(mine, theirs, equal_nan=True), metric
         assert ours.point["a"][column[metric]] == pytest.approx(observed[0, col])
-    # the lesion-mask effect: the point value of the comparisons' per-probe effects (RC-C1
-    # resamples the audit images on their own; here they move with their image, card section 5)
+    # the lesion-mask effect: the audit in a bootstrap of its own, as RC-C1's (card section 5,
+    # 2026-12-19): the same difference and the same interval as compare_stage's audit comparison
     for name, arm in (("a", arms[0]), ("b", arms[1])):
         point = ours.point[name][column["lesion_mask_effect"]]
         assert point == pytest.approx(float(np.mean(arm.audit_effect)))
+    rc_c1 = {r["metric"]: r for r in compare_arms(
+        "x", "B2", arms[0].audit_effect, arms[1].audit_effect, {"lesion_mask_effect": np.mean},
+        n_resamples=DRAWS, alpha=0.05, seed=cs.BOOTSTRAP_SEED, clusters=table.audit_images,
+    )}["diff:lesion_mask_effect"]  # fmt: skip
+    m = column["lesion_mask_effect"]
+    mine = interval_from_draws(ours.draws["a"][:, m] - ours.draws["b"][:, m], 0.05)
+    assert (mine.low, mine.high) == pytest.approx((rc_c1["ci_low"], rc_c1["ci_high"]))
+    assert ours.point["a"][m] - ours.point["b"][m] == pytest.approx(rc_c1["value"])
 
 
 def test_a_side_without_outcomes_is_not_computed_and_named(tmp_path: Path) -> None:
@@ -260,7 +277,14 @@ def _script():
     return module
 
 
-def test_sides_that_cannot_be_paired_stop_the_step(tmp_path: Path, monkeypatch) -> None:  # noqa: ANN001
+def test_different_probes_stop_that_split_only_and_the_script_exits_5(
+    tmp_path: Path,
+    capsys,
+    monkeypatch,  # noqa: ANN001
+) -> None:
+    """Card section 2b (2026-12-19): the split whose sides hold different probes reads "not
+    computed: probes differ between <side> and <side>" (counts, no sample id); the other
+    splits are complete; the script still exits 5 at the end."""
     config, results, inputs = _tree(tmp_path)
     side = fa.recipe(results, "E7")
     path = _outcome_path(inputs, side, "test_unfiltered")
@@ -268,9 +292,39 @@ def test_sides_that_cannot_be_paired_stop_the_step(tmp_path: Path, monkeypatch) 
     keep = np.arange(len(arrays["probe_truth"])) != 0  # one probe fewer
     np.savez_compressed(path, **{k: (v[keep] if k.startswith("probe_") else v)
                                  for k, v in arrays.items()})  # fmt: skip
-    with pytest.raises(fi.OutcomesMismatch, match="not the same probes") as stop:
-        fa.run(results, tmp_path / "out", outcomes=[inputs], config=config)
-    assert not re.search(r"s\d{3}", str(stop.value))  # no sample id in a printed stop
+    found = fa.run(results, tmp_path / "out", outcomes=[inputs], config=config)
+    assert found["splits_stopped"] == ["test_unfiltered"]
+    rows = [r for r in _read(tmp_path / "out" / fa.COMPARISONS_FILE) if r["kind"] != "denominator"]
+    for row in rows:
+        if row["split"] == "test_unfiltered":
+            assert row["diff_interval"].startswith("not computed: probes differ between ")
+            assert side.name in row["diff_interval"] and row["draws"] == ""
+            assert "probes, not the same set" in row["diff_interval"]
+            assert not re.search(r"s\d{3}", row["diff_interval"])  # never a sample id
+            assert row["difference"] != ""  # the point difference stays
+        else:
+            assert row["draws"] == str(DRAWS) and not row["diff_interval"].startswith("not comp")
+    notes = (tmp_path / "out" / fa.NOTES_FILE).read_text(encoding="utf-8")
+    assert "splits stopped (probes differ): test_unfiltered: probes differ between" in notes
+    real_run = fa.run
+    monkeypatch.setattr(fa, "run", lambda *a, **k: real_run(*a, **k, config=config))
+    code = _script().main(["--results-root", str(results), "--out", str(tmp_path / "again"),
+                           "--outcomes", str(inputs)])  # fmt: skip
+    printed = capsys.readouterr()
+    assert code == 5 and (tmp_path / "again" / fa.COMPARISONS_FILE).is_file()
+    assert "STOP: probes differ on test_unfiltered" in printed.err
+    assert not re.search(r"s\d{3}", printed.out + printed.err)
+
+
+def test_labels_that_differ_stop_that_split_with_a_count() -> None:
+    labels = _labels()
+    a, b = _arrays(labels, 0.8, seed=1), _arrays(labels, 0.7, seed=2)
+    b["probe_truth"] = b["probe_truth"].copy()
+    b["probe_truth"][:3] = ~b["probe_truth"][:3]
+    settings = cs._settings(_config(Path(__import__("tempfile").mkdtemp())))
+    with pytest.raises(fi.ProbesDiffer) as stop:
+        fi.score_split({"a": a, "b": b}, settings, n_resamples=10, seed=0)
+    assert stop.value.reason == "probes differ between a and b (labels differ on 3 probes)"
 
 
 def test_a_recomputed_value_missing_where_the_row_has_one_stops() -> None:
@@ -318,6 +372,13 @@ def test_a_difference_undefined_in_more_than_one_percent_of_draws_is_not_estimab
             assert row["diff_ci_low"] == "" and row["difference"] != ""
     polyp = [r for r in rows if r["metric"] == "op_sensitivity:polyp"]
     assert all(r["diff_interval"] == "reported" for r in polyp)
+    # the macro means keep a value where ulcerative colitis drops out: reported, with the count
+    # of those reduced draws beside them, about a third of the draws (reading (c))
+    for row in (r for r in rows if r["metric"] in fi.MACRO_METRICS):
+        assert row["diff_interval"] == "reported" and row["undefined_draws"] == "0"
+        counts = dict(part.split("=") for part in row["reduced_draws"].split(";"))
+        assert DRAWS // 5 < int(counts["ulcerative_colitis"]) < DRAWS // 2
+        assert int(counts["polyp"]) == 0
 
 
 def test_the_script_prints_names_and_counts_only(tmp_path: Path, capsys, monkeypatch) -> None:  # noqa: ANN001

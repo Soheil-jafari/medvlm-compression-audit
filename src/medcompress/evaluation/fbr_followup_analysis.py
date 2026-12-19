@@ -111,8 +111,10 @@ STATEMENTS: tuple[str, ...] = (
     "Intervals: each side's 95 % interval is the one its committed row carries; the per-finding "
     "sensitivities and specificities, ece and R have none. Each difference has a paired "
     "bootstrap interval over images (the same draws for both sides, images as clusters; RC-C1's "
-    "draws, seed and percentile interval), with the count of draws where it is undefined "
-    "(amendment of 2026-12-18): more than 1% undefined is not estimable. No multiplicity "
+    "draws, seed and percentile interval; the lesion-mask audit in a bootstrap of its own, as "
+    "RC-C1's), with the count of draws where it is undefined (amendment of 2026-12-18): more "
+    "than 1% undefined is not estimable. The two macro means also show their reduced draws: "
+    "per finding, how many draws left it out (reading (c), confirmed 2026-12-19). No multiplicity "
     "correction: the analysis is exploratory and the intervals are descriptive, not tests. "
     "A difference whose two sides' per-probe outcomes were not both attached has no interval "
     "(not computed).",
@@ -122,9 +124,10 @@ VALIDATION_NOTE = "in-sample: the thresholds were fitted on these images"
 COLUMNS: tuple[str, ...] = (
     "comparison", "arm", "split", "metric", "kind", "side_a", "value_a", "ci_low_a", "ci_high_a",
     "side_b", "value_b", "ci_low_b", "ci_high_b", "difference", "status", "note",
-    "diff_ci_low", "diff_ci_high", "draws", "undefined_draws", "diff_interval",
+    "diff_ci_low", "diff_ci_high", "draws", "undefined_draws", "diff_interval", "reduced_draws",
 )  # fmt: skip
-"""Since 2026-12-18 the last five: the paired interval of the difference and its draws."""
+"""Since 2026-12-18 ``diff_ci_low`` to ``diff_interval``: the paired interval of the difference
+and its draws; since 2026-12-19 ``reduced_draws`` (the macro means only, ``finding=count;...``)."""
 NO_OUTCOMES = "not computed: run without --outcomes (the committed rows only)"
 REGISTERED_EXPERIMENTS: tuple[str, ...] = ("E2", "E5", "E5R", "E6", "E7", "E7U")
 
@@ -233,7 +236,7 @@ def compare_rows(
             "status": "ok" if not missing else "not available: " + "; ".join(missing),
             "note": VALIDATION_NOTE if split == "val" else "",
             "diff_ci_low": "", "diff_ci_high": "", "draws": "", "undefined_draws": "",
-            "diff_interval": "" if kind == "denominator" else NO_OUTCOMES,
+            "diff_interval": "" if kind == "denominator" else NO_OUTCOMES, "reduced_draws": "",
         })  # fmt: skip
     return out
 
@@ -275,17 +278,21 @@ def paired_intervals(
     rows_of: Any,
     outcomes: Sequence[Path | str],
     config: Mapping[str, Any],
-) -> dict[str, str]:
+) -> tuple[dict[str, str], dict[str, str]]:
     """Fill the difference intervals of ``written`` (card RC-FU1, section 5) from the per-probe
-    outcomes under ``outcomes``; return the bootstrap settings used (for ``NOTES.md``).
+    outcomes under ``outcomes``; return the bootstrap settings used (for ``NOTES.md``) and the
+    splits stopped because their sides' probes differ, with the reason (counts, no sample id):
+    those splits read "not computed", the others are complete (card section 2b, 2026-12-19).
 
     Raises:
-        fbr_followup_intervals.OutcomesMismatch: two sides cannot be paired, or a side's
-            outcomes do not reproduce its committed rows (no value is named).
+        fbr_followup_intervals.OutcomesMismatch: two copies of one run's file differ, or a
+            side's outcomes do not reproduce its committed rows (no value is named).
     """
+    import numpy as np
+
     from medcompress.evaluation import compare_stage as cs
     from medcompress.evaluation import fbr_followup_intervals as fi
-    from medcompress.evaluation.statistics import interval_from_draws
+    from medcompress.evaluation.statistics import interval_from_draws, reduced_counts
 
     settings = cs._settings(config)
     n_resamples, alpha, seed = int(settings.n_resamples), float(settings.alpha), cs.BOOTSTRAP_SEED
@@ -299,6 +306,7 @@ def paired_intervals(
     sides = {side.name: side for _, _, a, b in pairs for side in (a, b)}
     scored: dict[str, fi.SplitDraws] = {}
     unusable: dict[tuple[str, str], str] = {}
+    stopped: dict[str, str] = {}
     for split in SPLITS:
         present = {name: file_of(side, split) for name, side in sides.items()}
         arrays = {name: load_outcomes(path) for name, path in present.items() if path is not None}
@@ -309,7 +317,11 @@ def paired_intervals(
             del arrays[name]
         if not arrays:
             continue
-        result = fi.score_split(arrays, settings, n_resamples=n_resamples, seed=seed)
+        try:
+            result = fi.score_split(arrays, settings, n_resamples=n_resamples, seed=seed)
+        except fi.ProbesDiffer as exc:  # this split only; the script exits 5 at the end
+            stopped[split] = exc.reason
+            continue
         for name in arrays:
             rows = rows_of(sides[name], split) or {}
             committed = {m: (lookup(rows, m) or (None,))[0] for m in fi.PAIRED_METRICS}
@@ -325,6 +337,9 @@ def paired_intervals(
             row["diff_interval"] = "not computed: " + row["status"]
             continue
         a, b = by_key[(row["comparison"], row["arm"], row["split"])]
+        if row["split"] in stopped:
+            row["diff_interval"] = "not computed: " + stopped[row["split"]]
+            continue
         result = scored.get(row["split"])
         reasons = [unusable[(s.name, row["split"])] for s in (a, b)
                    if (s.name, row["split"]) in unusable]  # fmt: skip
@@ -338,22 +353,32 @@ def paired_intervals(
             continue
         assert result is not None
         m = column[row["metric"]]
-        interval = interval_from_draws(result.draws[a.name][:, m] - result.draws[b.name][:, m],
-                                       alpha)  # fmt: skip
+        diffs = result.draws[a.name][:, m] - result.draws[b.name][:, m]
+        interval = interval_from_draws(diffs, alpha)
         row["diff_ci_low"] = _cell(interval.low if interval.estimable else None)
         row["diff_ci_high"] = _cell(interval.high if interval.estimable else None)
         row["draws"], row["undefined_draws"] = str(interval.draws), str(interval.undefined)
         row["diff_interval"] = interval.status
-    return {
+        if row["metric"] in fi.MACRO_METRICS:  # reading (c), as confirmed 2026-12-19
+            reduced = reduced_counts(result.lacking_point, result.lacking, result.findings,
+                                     np.isfinite(diffs))  # fmt: skip
+            row["reduced_draws"] = ";".join(f"{k}={v}" for k, v in reduced.items())
+    settings_used = {
         "draws": f"{n_resamples} (evaluation.bootstrap_resamples)",
         "interval": f"percentile, {100 * (1 - alpha):g} % (evaluation.ci_level)",
         "seed": f"{seed} (compare_stage.BOOTSTRAP_SEED)",
-        "clusters": "images (probe sample ids); audit probes move with their image",
+        "clusters": "images (probe sample ids); the lesion-mask audit in a bootstrap of its own, "
+        "audit images as clusters, the same draws count and seed (as RC-C1)",
         "undefined draws": "counted; more than 1% undefined: not estimable (amendment of "
         "2026-12-18)",
+        "reduced draws": "for the two macro means, per finding, the draws that left it out "
+        "(reading (c), confirmed 2026-12-19); they do not affect reporting",
         "outcome files found": f"{len(recipe_files)} of the follow-up, "
         f"{len(registered_files)} registered (all runs found)",
+        "splits stopped (probes differ)": "; ".join(f"{s}: {r}" for s, r in stopped.items())
+        or "none",
     }
+    return settings_used, stopped
 
 
 def load_outcomes(path: Path) -> dict[str, Any]:
@@ -391,12 +416,13 @@ def run(
         for split in SPLITS:
             written += compare_rows(which, arm, split, a, b, rows_of(a, split), rows_of(b, split))
     bootstrap: dict[str, str] = {}
+    stopped: dict[str, str] = {}
     if outcomes:
         if config is None:
             from medcompress.config import load_config
 
             config = load_config(Path("base.yaml"))
-        bootstrap = paired_intervals(written, pairs, rows_of, outcomes, config)
+        bootstrap, stopped = paired_intervals(written, pairs, rows_of, outcomes, config)
     target.mkdir(parents=True, exist_ok=True)
     table = target / COMPARISONS_FILE
     with table.open("w", encoding="utf-8", newline="") as handle:
@@ -413,4 +439,5 @@ def run(
         "inputs": len(inputs),
         "inputs_missing": sum(cache[p] is None for p in inputs),
         "not_computed": sum(r["diff_interval"].startswith("not computed") for r in written),
+        "splits_stopped": sorted(stopped),
     }
