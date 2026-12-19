@@ -1570,7 +1570,7 @@ Append-only, newest at the bottom. One entry per iteration:
 ## Iteration 96: 2026-11-23 (interactive)
 - Committed unchanged (SHA-256 checked, verified by file list and row counts only; no test number
   read): RC-E5 seed 0's B2 test evaluations (magnitude, activation, Taylor), RC-E6's, and RC-G2's
-  E7U in full (removal set equal to the 29 lowest E7 scores per layer). Summaries regenerated
+  E7U in full (removal set equal to the 29 lowest E7 scores per layer). Summaries rebuilt
   (identical on both pandas versions).
 - Outcome bundles keyed by their runs (analysis reads by run path, a differing duplicate stops
   it; a session running a subset names its bundles by it); the AWQ symmetric grid recorded as
@@ -1952,7 +1952,7 @@ Append-only, newest at the bottom. One entry per iteration:
   `comparison.csv`). RC-FU1's paired intervals specified (`cbceffa`), then coded
   (`evaluation/fbr_followup_intervals.py`, `--outcomes`). Tests: `test_statistics.py`,
   `test_evaluation_runner.py`, `test_compare_stage.py`, `test_comparisons.py`, `test_exploratory.py`,
-  `test_fbr_followup_intervals.py` (new), `test_fbr_followup_analysis.py`. Summaries regenerated
+  `test_fbr_followup_intervals.py` (new), `test_fbr_followup_analysis.py`. Summaries rebuilt
   with E4's rows. RC-C1, RC-X2S and RC-FU1 cards, decisions log, status.
 - Verified: ruff check, ruff format --check; pytest torch 1,727 passed / 10 failed / 8 skipped,
   pandas 2.3.3 1,488 / 6 / 30, GPTQ subset 43 / 2 / 3 (the failures: the known Windows-only ones,

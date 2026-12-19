@@ -11,7 +11,7 @@
 `alexbd79/e4-seed0-outcomes`), PS3 moved to account 3. The amendment of 2026-12-18 on undefined
 bootstrap draws is committed alone (`9fe2bf5`) and coded for every interval (`*_intervals.json`
 beside each rows file and `comparison.csv`; no committed row changes). RC-FU1's paired intervals
-are specified (`cbceffa`) and coded (`--outcomes`; ready, not run). Summaries regenerated with E4.
+are specified (`cbceffa`) and coded (`--outcomes`; ready, not run). Summaries rebuilt with E4.
 Amir's `stamir/e7-b2-test-outcomes` and `stamir/e9-seed0-outcomes` are made; check lines pending.
 **Waiting for others:** the research lead: readings (a)-(f) of the amendment on undefined draws;
 RC-FU1's CPU cell; Soheil and account 3: the RC-E5 and RC-E6 B2 test datasets; account 3: PS3;
