@@ -1836,3 +1836,11 @@ must be logged here.
   Added with the code: an outcomes file without operating-point answers (before 2026-11-06) is no
   input for the `op_` metrics, so its pairs read "not computed" with the reason instead of
   stopping the step; a recomputed value missing where the committed row has one stops it (exit 5).
+- **2026-12-19 (research lead; pre-registration section 10).** The readings of the amendment of
+  2026-12-18 on undefined bootstrap draws are recorded under it as confirmed, its text unchanged:
+  (a), (b), (d) as written; (c) confirmed, with "reduced draws" (draws where a macro mean left a
+  finding out, per finding) counted and written beside the interval, without affecting whether it
+  is reported; (e) confirmed, the paper's methods saying why the earlier intervals need no
+  recomputation; (f) amended: the rule extends to the bootstrap p-values, the same count and 1%
+  threshold, "not estimable" above it. No comparison p-value had been computed (RC-C1 has not
+  run). Pushed alone, before the code.

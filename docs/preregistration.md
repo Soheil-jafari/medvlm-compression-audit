@@ -875,6 +875,19 @@ committed test files (positives and negatives per finding, the smallest size str
 mask-annotated positives) and printed names only; no metric value was read. It changes nothing
 above.
 
+Readings confirmed by the research lead, 2026-12-19 (the entry's text above is unchanged):
+(a), (b) and (d) are confirmed as written. (c) is confirmed: a macro measure that leaves out a
+finding lacking a class, as section 5 defines it, has a value in that draw. Added to (c): those
+draws are counted too, as "reduced draws" (how many draws left a finding out, per finding), and
+the count is written beside the interval, next to the undefined count. It does not affect whether
+the interval is reported; it shows how often the macro mean was over fewer findings. (e) is
+confirmed: the count check above shows that no committed per-arm interval comes near 1%; the
+paper's methods state that intervals computed before this entry were not recomputed, and why that
+changes nothing. Reading (f) as amended by the research lead, 2026-12-19: the rule extends to the
+bootstrap p-values of the comparisons (the `p:` rows): the same count of undefined draws, the same
+1% threshold, and "not estimable" above it. No comparison p-value had been computed when this was
+decided (RC-C1 had not run), so it comes before any value it affects.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result
