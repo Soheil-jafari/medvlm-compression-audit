@@ -68,6 +68,13 @@ the code, 2026-12-19; no interval rule changes). The step stops (exit
 audit probes, two different copies of one run's file, or a point value recomputed from the outcomes
 that differs from the committed row by more than 1e-9 (`OUTCOMES_TOLERANCE`, as `check_outcomes.py`).
 
+**Different probes on one split stop that split only (research lead, 2026-12-19; replaces the
+stop of the whole step for this case).** When the sides of one split do not hold the same probes,
+labels or audit probes, every difference of that split reads "not computed: probes differ between
+<side> and <side>" (counts only, never a sample id), and the other splits go on. The script still
+exits 5 at the end, so the stop is seen. Two different copies of one run's file, or a point value
+off its committed row, still stop the whole step.
+
 ## 3. What it compares (point differences)
 
 Each comparison is made on each of the three splits: the filtered test, the unfiltered test and
@@ -120,6 +127,17 @@ the others 113: its three missing rows are `reliability_*:7`, which no metric be
     probes. Images are the clusters, as in the internal tests' comparisons (RC-C1:
     `ProbeTable.images`, the probe's `sample_id`). Both sides must hold the same probes with the
     same labels (section 2b);
+  - **the lesion-mask audit in a bootstrap of its own (research lead, 2026-12-19; replaces the
+    audit probes moving with their image in the probe draws).** As RC-C1 does: the audit images
+    are resampled on their own (`statistics.resample_indices` over the audit probes, the audit
+    image as cluster, `ProbeTable.audit_images`), with RC-C1's draws, seed and percentile interval,
+    and `lesion_mask_effect` is the mean of the lesion flip minus the random flip on each draw. A
+    follow-up's lesion-mask interval is then built exactly like the paper's main ones;
+  - **reduced draws** (reading (c) as confirmed 2026-12-19): for `macro_balanced_accuracy` and
+    `op_macro_balanced_accuracy`, the draws where the macro mean left a finding out (it lacked a
+    positive or a negative there) are counted per finding and written beside the interval, next to
+    the undefined count. They do not affect whether the interval is reported. No p-value is
+    computed here, so reading (f) does not apply;
   - **as RC-C1's internal comparisons**, taken from its code, not restated: the number of draws
     `evaluation.bootstrap_resamples` (10,000), the draws of `statistics.resample_indices`, its seed
     `compare_stage.BOOTSTRAP_SEED` (0), and the percentile interval at `evaluation.ci_level` (95 %,
@@ -160,7 +178,9 @@ the others 113: its three missing rows are `reliability_*:7`, which no metric be
 `results/exploratory/fbr_followup_analysis/`: `followup_comparisons.csv` (one row per comparison,
 arm, split and metric: both sides' values and intervals, the difference, a status, and since
 2026-12-18 the difference's interval, `diff_ci_low` and `diff_ci_high`, with `draws`,
-`undefined_draws` and `diff_interval`: "reported", "not estimable: ..." or "not computed: ...")
+`undefined_draws` and `diff_interval`: "reported", "not estimable: ..." or "not computed: ...";
+since 2026-12-19 also `reduced_draws`, for the two macro measures only: per finding, the draws
+that left it out, written `finding=count` separated by `;`, empty for every other metric)
 and `NOTES.md` (the text of section 6, every "not available" and "not computed" entry, and the
 bootstrap settings used). Names the aggregator does not read.
 The script prints file names and row counts only, never a value. Its outputs hold test values: they
@@ -174,7 +194,9 @@ computed"). About 10 minutes with setup (estimate: 3 splits x 10,000 draws of up
 computed as weighted sums). Measured with the code, on synthetic outcomes on a laptop CPU:
 about 7 s per split for 2,000 images and 16 models at 10,000 draws, so the bootstrap is well
 under a minute and the setup takes most of the time. Send `/kaggle/working/followup_analysis.zip` and the
-printed lines (file names and counts). Without `--outcomes` the script runs as before, from the
+printed lines (file names and counts). The cell keeps the script's exit code (2026-12-19): 5 when
+an input does not match (a split whose probes differ is written as "not computed" first, the other
+splits complete), so the zip is made only after a clean run. Without `--outcomes` the script runs as before, from the
 committed rows only, and every interval of a difference reads "not computed".
 
 ```bash
@@ -191,7 +213,8 @@ export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints
 export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache
 pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
-python scripts/fbr_followup_analysis.py --outcomes /kaggle/input || exit 1   # names and counts only
+python scripts/fbr_followup_analysis.py --outcomes /kaggle/input; C=$?   # names and counts only
+[ "$C" = 0 ] || { echo "exit code: $C"; exit "$C"; }                     # keeps the script's own code
 cd /kaggle/working/medvlm-compression-audit && zip -q -r /kaggle/working/followup_analysis.zip results/exploratory/fbr_followup_analysis
 ls -l /kaggle/working/followup_analysis.zip
 ```
