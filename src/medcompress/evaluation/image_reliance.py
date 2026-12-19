@@ -308,7 +308,7 @@ class MaskAuditResult:
 
     def summary(self, *, n_resamples: int = 2000, seed: int = 0) -> dict[str, float]:
         """Flip rates, the lesion-mask effect with its paired bootstrap CI, and margin versions."""
-        from medcompress.evaluation.statistics import paired_bootstrap_ci
+        from medcompress.evaluation.statistics import interval_entries, paired_bootstrap_interval
 
         n = len(self.sample_ids)
         if n == 0:
@@ -316,10 +316,10 @@ class MaskAuditResult:
         lesion, control = self.lesion_flip.astype(float), self.random_flip.astype(float)
         # probes of one image (PolypGen: of one video sequence) are resampled together
         images = np.asarray(self.sample_ids) if self.clusters is None else self.clusters
-        effect, low, high = paired_bootstrap_ci(
+        effect, interval = paired_bootstrap_interval(
             np.mean, lesion, control, n_resamples=n_resamples, seed=seed, clusters=images
         )
-        margin_effect, m_low, m_high = paired_bootstrap_ci(
+        margin_effect, m_interval = paired_bootstrap_interval(
             np.mean,
             self.lesion_margin_drop,
             self.random_margin_drop,
@@ -333,11 +333,9 @@ class MaskAuditResult:
             "lesion_flip_rate": float(lesion.mean()),
             "random_flip_rate": float(control.mean()),
             "lesion_mask_effect": effect,
-            "lesion_mask_effect_ci_low": low,
-            "lesion_mask_effect_ci_high": high,
+            **interval_entries("lesion_mask_effect", interval),
             "lesion_mask_margin_effect": margin_effect,
-            "lesion_mask_margin_effect_ci_low": m_low,
-            "lesion_mask_margin_effect_ci_high": m_high,
+            **interval_entries("lesion_mask_margin_effect", m_interval),
             "control_overlap_mean": float(self.control_overlap.mean()),
         }
 
@@ -637,8 +635,10 @@ def check_teacher_image_reliance(
     metrics.update(gate1_verdict(metrics, gate))
     tag = run.experiment_tag if run is not None else "E0"
     rows = []
+    from medcompress.evaluation.statistics import CI_SUFFIXES
+
     for name, value in metrics.items():
-        if name.endswith(("_ci_low", "_ci_high")):
+        if name.endswith(CI_SUFFIXES):
             continue
         row: dict[str, Any] = {
             "experiment": tag,

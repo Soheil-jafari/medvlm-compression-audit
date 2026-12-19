@@ -528,3 +528,60 @@ def test_e10_is_matched_by_peak_memory_and_e10q_is_compared_with_e8(tmp_path: Pa
     assert cs.nearest_by_memory(load_results(res).iloc[0:0], cs.Arm("E10"), [])[1] == {
         "skipped": "no peak_memory_bytes of E10 (seed 0)"
     }
+
+
+def test_every_interval_has_its_undefined_draws_beside_the_rows(tmp_path: Path) -> None:
+    """Amendment of 2026-12-18: each comparison file keeps its seven columns, and a
+    ``comparison_intervals.json`` beside it gives every interval's draws, undefined draws and
+    status; an interval is in the rows exactly when it is reported."""
+    import pandas as pd
+
+    from medcompress.evaluation.aggregate import classify_path
+    from medcompress.utils.io import RESULTS_COLUMNS, intervals_path
+
+    _, results, written = _run(tmp_path)
+    csvs = [p for p in written if p.suffix == ".csv"]
+    assert csvs
+    seen = 0
+    for path in csvs:
+        table = pd.read_csv(path)
+        assert list(table.columns) == list(RESULTS_COLUMNS)
+        side = intervals_path(path)
+        assert side.name == "comparison_intervals.json"
+        assert classify_path(side, results) is None  # never read as rows
+        with_ci = set(table.loc[table["ci_low"].notna(), "metric"])
+        if not side.is_file():
+            assert not with_ci, path
+            continue
+        records = {r["metric"]: r for r in json.loads(side.read_text())["intervals"]}
+        assert with_ci <= set(records), path
+        for metric, record in records.items():
+            assert record["draws"] == 100 and 0 <= record["undefined_draws"] <= 100
+            reported = record["interval"] == "reported"
+            assert reported == (metric in with_ci), (path, metric)
+            assert reported == (100 * record["undefined_draws"] <= record["draws"])
+            seen += 1
+    assert seen > 10
+
+
+def test_a_comparison_interval_with_too_many_undefined_draws_is_not_estimable() -> None:
+    """A difference undefined in more than 1% of the draws keeps its value; its row has no
+    interval and the record says why (``write_comparisons`` takes the record out of the row)."""
+    from medcompress.evaluation.statistics import (
+        INTERVAL_KEY,
+        interval_from_draws,
+        split_interval_records,
+    )
+
+    draws = np.r_[np.linspace(-0.1, 0.1, 97), np.full(3, np.nan)]
+    row = cs._row("E7_vs_E2", "B2", "diff:small_finding_recall", 0.02,
+                  interval_from_draws(draws, 0.05))  # fmt: skip
+    assert "ci_low" not in row and row["value"] == 0.02
+    assert row[INTERVAL_KEY]["undefined_draws"] == 3
+    plain, records = split_interval_records([row])
+    assert INTERVAL_KEY not in plain[0]
+    assert records[0]["metric"] == "diff:small_finding_recall" and records[0]["draws"] == 100
+    assert records[0]["interval"].startswith("not estimable: ")
+    one = cs._row("E7_vs_E2", "B2", "diff:ece", 0.0,
+                  interval_from_draws(np.r_[np.linspace(-1, 1, 99), np.nan], 0.05))  # fmt: skip
+    assert one["ci_low"] <= 0.0 <= one["ci_high"] and one[INTERVAL_KEY]["interval"] == "reported"

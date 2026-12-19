@@ -152,7 +152,10 @@ tier and seeds under `tiers`); check that list before committing.
 ## 4. What to commit back
 
 - `results/comparisons/` (every `comparison.csv` and `choices.json`), and the same for the
-  unfiltered test, `results/comparisons_unfiltered/`
+  unfiltered test, `results/comparisons_unfiltered/`. Since 2026-12-18 each `comparison.csv` has a
+  `comparison_intervals.json` beside it: for every row with an interval, its bootstrap draws, the
+  count of undefined draws and "reported" or "not estimable: <reason>" (pre-registration section
+  10, amendment of 2026-12-18). A not-estimable interval is empty in its row; the point stays.
 - `results/summary/`, `paper/tables/`, `paper/figures/` and `docs/results/VERDICTS.md`
 - This card with section 6 filled.
 

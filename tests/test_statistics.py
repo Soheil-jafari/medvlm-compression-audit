@@ -52,20 +52,73 @@ def test_paired_bootstrap_uses_the_same_images_for_both_models() -> None:
     assert math.isclose(diff, 0.1) and math.isclose(low, 0.1) and math.isclose(high, 0.1)
 
 
-def test_paired_bootstrap_two_column_outcomes_and_nan_resamples() -> None:
-    # columns: label, prediction; recall is undefined when no positive is drawn
+def _recall(x: np.ndarray) -> float:
+    pos = x[:, 0] == 1
+    return float(x[pos, 1].mean()) if pos.any() else math.nan
+
+
+def test_paired_bootstrap_counts_undefined_draws_and_more_than_one_percent_is_not_estimable() -> (
+    None
+):
+    """Amendment of 2026-12-18: columns label, prediction; the recall is undefined in a draw
+    with no positive. One positive in 8 rows: about a third of the draws hold none, so the
+    interval is "not estimable", with the count; the point value stays."""
+    from medcompress.evaluation.statistics import paired_bootstrap_interval
+
     labels = np.array([1, 0, 0, 0, 0, 0, 0, 0])
-    pred_a = np.array([1, 0, 0, 0, 0, 0, 0, 0])
-    pred_b = np.array([0, 0, 0, 0, 0, 0, 0, 0])
+    a = np.stack([labels, np.array([1, 0, 0, 0, 0, 0, 0, 0])], axis=1)
+    b = np.stack([labels, np.zeros(8, dtype=int)], axis=1)
+    diff, low, high = paired_bootstrap_ci(_recall, a, b, n_resamples=300)
+    assert diff == 1.0 and math.isnan(low) and math.isnan(high)
+    diff, interval = paired_bootstrap_interval(_recall, a, b, n_resamples=300)
+    assert diff == 1.0 and interval.draws == 300 and 60 < interval.undefined < 150
+    assert not interval.estimable and interval.status.startswith("not estimable: ")
+    assert f"{interval.undefined} of 300" in interval.status and "2026-12-18" in interval.status
+    assert interval.record() == {"draws": 300, "undefined_draws": interval.undefined,
+                                 "interval": interval.status}  # fmt: skip
 
-    def recall(x: np.ndarray) -> float:
-        pos = x[:, 0] == 1
-        return float(x[pos, 1].mean()) if pos.any() else math.nan
 
-    a = np.stack([labels, pred_a], axis=1)
-    b = np.stack([labels, pred_b], axis=1)
-    diff, low, high = paired_bootstrap_ci(recall, a, b, n_resamples=300)
-    assert (diff, low, high) == (1.0, 1.0, 1.0)
+def test_at_most_one_percent_undefined_is_reported_from_the_defined_draws() -> None:
+    """Exactly 1% undefined is reported (reading (b)); one draw more is not estimable; no draw
+    defined is not estimable; nothing is ever filled in."""
+    from medcompress.evaluation.statistics import interval_from_draws, interval_status
+
+    defined = np.linspace(0.0, 1.0, 9_900)
+    interval = interval_from_draws(np.r_[defined, np.full(100, np.nan)], 0.05)
+    assert interval.estimable and interval.undefined == 100 and interval.draws == 10_000
+    expected = tuple(np.percentile(defined, [2.5, 97.5]))
+    assert (interval.low, interval.high) == pytest.approx(expected)
+    assert interval.status == "reported"
+    over = interval_from_draws(np.r_[defined[:-1], np.full(101, np.nan)], 0.05)
+    assert not over.estimable and over.undefined == 101 and math.isnan(over.low)
+    assert interval_status(10_000, 101) == over.status
+    none = interval_from_draws(np.full(50, np.nan), 0.05)
+    assert none.undefined == 50 and not none.estimable
+    assert not interval_from_draws(np.array([]), 0.05).estimable
+    clean = interval_from_draws(np.array([0.1, 0.2, np.inf, 0.3]), 0.05)
+    assert clean.undefined == 1 and not clean.estimable  # 1 of 4: more than 1%
+    assert interval_from_draws(defined, 0.05).undefined == 0
+
+
+def test_a_rare_undefined_draw_leaves_the_interval_as_it_was() -> None:
+    """With at most 1% undefined the interval is the one the old code gave (the percentiles of
+    the defined draws), so committed intervals with so few undefined draws are unchanged."""
+    from medcompress.evaluation.statistics import bootstrap_interval
+
+    labels = np.r_[np.ones(12, dtype=int), np.zeros(28, dtype=int)]
+    data = np.stack([labels, (np.arange(40) % 3 > 0).astype(int)], axis=1)
+    value, interval = bootstrap_interval(_recall, data, n_resamples=2_000, seed=3)
+    _, low, high = bootstrap_ci(_recall, data, n_resamples=2_000, seed=3)
+    assert interval.estimable and interval.undefined <= 20
+    assert (interval.low, interval.high) == (low, high)
+    finite = []
+    from medcompress.evaluation.statistics import resample_indices
+
+    for idx in resample_indices(40, 2_000, 3):
+        finite.append(_recall(data[idx]))
+    old = np.asarray(finite)
+    old = old[np.isfinite(old)]
+    assert (low, high) == tuple(float(v) for v in np.percentile(old, [2.5, 97.5]))
 
 
 def test_paired_bootstrap_rejects_unpaired_input() -> None:

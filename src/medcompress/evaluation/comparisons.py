@@ -17,7 +17,11 @@ from collections.abc import Callable, Mapping, Sequence
 
 import numpy as np
 
-from medcompress.evaluation.statistics import holm_correction, paired_bootstrap_test
+from medcompress.evaluation.statistics import (
+    INTERVAL_KEY,
+    holm_correction,
+    paired_bootstrap_test_interval,
+)
 
 Metric = Callable[[np.ndarray], float]
 
@@ -61,7 +65,7 @@ def compare_arms(
     """
     rows: list[dict[str, object]] = []
     for metric_name, metric in metrics.items():
-        diff, low, high, p_value = paired_bootstrap_test(
+        diff, interval, p_value = paired_bootstrap_test_interval(
             metric,
             outcomes_a,
             outcomes_b,
@@ -77,8 +81,9 @@ def compare_arms(
                 "seed": 0,
                 "metric": f"diff:{metric_name}",
                 "value": diff,
-                "ci_low": low,
-                "ci_high": high,
+                "ci_low": interval.low,  # NaN when not estimable (amendment of 2026-12-18)
+                "ci_high": interval.high,
+                INTERVAL_KEY: interval.record(),  # taken out by the writer
             }
         )
         rows.append(

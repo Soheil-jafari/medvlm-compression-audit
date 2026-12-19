@@ -120,8 +120,20 @@ def test_jaccard_overlap_and_its_interval() -> None:
     rows = ex.jaccard_table({"A": a, "B": b, "C": a}, index, weights)
     got = {(r["a"], r["b"]): r for r in rows}
     assert got[("A", "B")]["jaccard"] == pytest.approx(0.5)
-    assert got[("A", "C")]["jaccard"] == 1.0 and got[("A", "C")]["ci_low"] == 1.0
+    assert got[("A", "C")]["jaccard"] == 1.0
+    # amendment of 2026-12-18: three images, so about 1 draw in 27 holds image i2 only and the
+    # union is empty there; those draws are counted, more than 1%: not estimable, nothing filled
+    for pair in (("A", "B"), ("A", "C")):
+        assert got[pair]["ci_draws"] == 500 and 5 < got[pair]["ci_undefined_draws"] < 40
+        assert math.isnan(got[pair]["ci_low"]) and math.isnan(got[pair]["ci_high"])
+    # with 30 images an empty union is (1/3)^30 away: the interval is reported
+    many = np.repeat([f"i{k}" for k in range(30)], 2)
+    index, weights = ex.bootstrap_weights(many, 500, 0)
+    tile = {"A": np.tile(a, 10), "B": np.tile(b, 10), "C": np.tile(a, 10)}
+    got = {(r["a"], r["b"]): r for r in ex.jaccard_table(tile, index, weights)}
+    assert got[("A", "B")]["ci_undefined_draws"] == 0
     assert got[("A", "B")]["ci_low"] <= 0.5 <= got[("A", "B")]["ci_high"]
+    assert got[("A", "C")]["ci_low"] == 1.0
 
 
 def test_the_exemplar_rule_needs_at_least_half_of_the_arms() -> None:

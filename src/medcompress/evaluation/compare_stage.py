@@ -61,12 +61,15 @@ from medcompress.config import ConfigError, RunContext
 from medcompress.evaluation import flips as flips_mod
 from medcompress.evaluation.comparisons import add_holm_rows, compare_arms
 from medcompress.evaluation.statistics import (
+    DrawInterval,
     bootstrap_p_value,
     holm_correction,
+    interval_fields,
+    interval_from_draws,
     kendall_tau,
     mcnemar_test,
-    percentile_ci,
     resample_indices,
+    split_interval_records,
 )
 from medcompress.registry import BUDGET_IDS, PRIMARY_BUDGET, REGISTRY
 from medcompress.seed_plan import (
@@ -583,7 +586,12 @@ def _relative_drop(reference: np.ndarray, value: np.ndarray) -> np.ndarray:
         return np.where(reference > 0, (reference - value) / reference, np.nan)
 
 
-def _row(name: str, budget: str, metric: str, value: float, ci: tuple[float, float] | None = None):
+def _row(
+    name: str, budget: str, metric: str, value: float,
+    ci: DrawInterval | tuple[float, float] | None = None,
+):  # fmt: skip
+    """One row; an interval from draws carries its count of undefined draws (amendment of
+    2026-12-18), which :func:`write_comparisons` puts beside the rows file."""
     row: dict[str, Any] = {
         "experiment": name,
         "budget": budget,
@@ -591,8 +599,7 @@ def _row(name: str, budget: str, metric: str, value: float, ci: tuple[float, flo
         "metric": metric,
         "value": value,
     }
-    if ci is not None and not any(math.isnan(v) for v in ci):
-        row["ci_low"], row["ci_high"] = min(ci[0], value), max(ci[1], value)
+    row.update(interval_fields(value, ci))
     return row
 
 
@@ -612,7 +619,7 @@ def drop_gap_rows(
         value = float(gap(observed))
         if math.isnan(value):
             continue
-        rows.append(_row(name, budget, metric, value, percentile_ci(gap(draws), alpha)))
+        rows.append(_row(name, budget, metric, value, interval_from_draws(gap(draws), alpha)))
     return rows
 
 
@@ -623,7 +630,7 @@ def paired_rows(
     value = float(observed[a, SMALL_COL] - observed[b, SMALL_COL])
     diffs = draws[:, a, SMALL_COL] - draws[:, b, SMALL_COL]
     return [
-        _row(name, budget, f"diff:{SMALL}", value, percentile_ci(diffs, alpha)),
+        _row(name, budget, f"diff:{SMALL}", value, interval_from_draws(diffs, alpha)),
         _row(name, budget, f"p:{SMALL}", bootstrap_p_value(diffs)),
     ]
 
@@ -661,9 +668,8 @@ def tau_rows(observed: np.ndarray, draws: np.ndarray, arms: Sequence[int], alpha
             (kendall_tau(d[arms, HEAD], sign * d[arms, column]) for d in draws), float, len(draws)
         )
         value = kendall_tau(x, y)
-        rows.append(
-            _row("accuracy_vs_clinical", "", f"tau:{metric}", value, percentile_ci(taus, alpha))
-        )
+        interval = interval_from_draws(taus, alpha)
+        rows.append(_row("accuracy_vs_clinical", "", f"tau:{metric}", value, interval))
     return rows
 
 
@@ -791,7 +797,7 @@ def descriptive_rows(
         if math.isnan(value):
             continue
         diffs = draws[:, a, column] - draws[:, b, column]
-        rows.append(_row(name, budget, f"diff:{metric}", value, percentile_ci(diffs, alpha)))
+        rows.append(_row(name, budget, f"diff:{metric}", value, interval_from_draws(diffs, alpha)))
     return rows
 
 
@@ -805,7 +811,7 @@ def averaged_rows(
     for column, metric in zip((HEAD, SMALL_COL, RARE_COL, ECE_COL), names, strict=True):
         value = float(observed[arm, column])
         if not math.isnan(value):
-            ci = percentile_ci(draws[:, arm, column], alpha)
+            ci = interval_from_draws(draws[:, arm, column], alpha)
             rows.append(_row(name, budget, f"three_seed:{metric}", value, ci))
     return rows
 
@@ -977,8 +983,10 @@ def load_arms(
 def write_comparisons(
     rows: Sequence[Mapping[str, Any]], results_root: Path, folder: str = "comparisons"
 ) -> list[Path]:
-    """Write the rows to ``<folder>/<name>/<budget|nobudget>/comparison.csv`` (replaced)."""
-    from medcompress.utils.io import append_results
+    """Write the rows to ``<folder>/<name>/<budget|nobudget>/comparison.csv`` (replaced), and
+    the intervals' draws and undefined draws beside each file, in ``comparison_intervals.json``
+    (amendment of 2026-12-18; a JSON file, so the aggregator does not read it as rows)."""
+    from medcompress.utils.io import append_results, intervals_path, upsert_intervals
 
     grouped: dict[tuple[str, str], list[Mapping[str, Any]]] = {}
     for row in rows:
@@ -988,7 +996,10 @@ def write_comparisons(
         path = Path(results_root) / folder / name.replace(":", "-")
         path = path / (budget or "nobudget") / COMPARISON_FILE
         path.unlink(missing_ok=True)
-        append_results(group, path)
+        intervals_path(path).unlink(missing_ok=True)
+        plain, records = split_interval_records(group)
+        append_results(plain, path)
+        upsert_intervals(records, path)
         written.append(path)
     return written
 

@@ -1942,3 +1942,26 @@ Append-only, newest at the bottom. One entry per iteration:
 - Next: RC-FU1's cell when the research lead says so; X3d E7 then E9 (Amir).
 - Needs the team: the research lead: whether to add paired intervals (the follow-up's hand-offs)
   to RC-FU1; the few-negatives case of the comparison step's intervals.
+
+## Iteration 128: 2026-12-19
+- Stage / item: S08, E4 evaluated; undefined bootstrap draws; RC-FU1's paired intervals.
+- Did: E4's evaluation committed unchanged (`d747dac`), its dataset recorded, PS3 moved to account
+  3; Amir's E7 B2 test and E9 outcome datasets recorded as made (check lines pending). The
+  amendment of 2026-12-18 on undefined bootstrap draws committed alone (`9fe2bf5`), then coded for
+  every interval (`statistics.interval_from_draws`; `*_intervals.json` beside each rows file and
+  `comparison.csv`). RC-FU1's paired intervals specified (`cbceffa`), then coded
+  (`evaluation/fbr_followup_intervals.py`, `--outcomes`). Tests: `test_statistics.py`,
+  `test_evaluation_runner.py`, `test_compare_stage.py`, `test_comparisons.py`, `test_exploratory.py`,
+  `test_fbr_followup_intervals.py` (new), `test_fbr_followup_analysis.py`. Summaries regenerated
+  with E4's rows. RC-C1, RC-X2S and RC-FU1 cards, decisions log, status.
+- Verified: ruff check, ruff format --check; pytest torch 1,727 passed / 10 failed / 8 skipped,
+  pandas 2.3.3 1,488 / 6 / 30, GPTQ subset 43 / 2 / 3 (the failures: the known Windows-only ones,
+  the same names and reasons as iteration 127). The aggregator's outputs are byte-identical with
+  and without the code change (both runs compared by `cmp`); they differ from HEAD only by E4's
+  rows. Label-count check (names only): no committed per-arm interval expected above 0.01%
+  undefined draws. No test value read.
+- Commit: this iteration's last commit.
+- Next: RC-FU1's cell when the research lead says so; PS3 (account 3).
+- Needs the team: the research lead: readings (a)-(f) of the amendment on undefined draws; that
+  RC-FU1's audit draws follow the card (audit probes with their image), not RC-C1's separate audit
+  bootstrap.

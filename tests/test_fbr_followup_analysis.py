@@ -176,7 +176,8 @@ def test_the_script_prints_names_and_counts_only(tmp_path: Path, capsys) -> None
         if value < 1:
             assert f"{value:.6g}"[:6] not in text
     counts = r"\d+ comparison rows; \d+ not available \(named in NOTES\.md\); \d+ input files"
-    assert re.fullmatch(rf"(wrote .+\n){{2}}{counts} read, \d+ missing\n", printed.out)
+    tail = r"difference intervals not computed in \d+ rows \(named in NOTES\.md\)"
+    assert re.fullmatch(rf"(wrote .+\n){{2}}{counts} read, \d+ missing; {tail}\n", printed.out)
 
 
 def test_the_aggregator_reads_nothing_the_analysis_writes(tmp_path: Path) -> None:

@@ -24,7 +24,10 @@
   are then "not estimable", named with their reason in its `choices.json` (`not_estimable`) and
   written as no row, never as a zero; the small-polyp recall is still compared (reading (b),
   confirmed by the research lead 2026-12-17). No paper table reads that folder yet, and no
-  per-centre performance is computed (per centre: counts only). `VERDICTS.md` then gives each hypothesis per test and the two
+  per-centre performance is computed (per centre: counts only). Since 2026-12-18 every rows file
+  and every `comparison.csv` has a `*_intervals.json` beside it (`metrics_external_intervals.json`,
+  `comparison_intervals.json`): each interval's draws and undefined draws, and whether it is
+  reported or not estimable (amendment of 2026-12-18); commit them with the rows. `VERDICTS.md` then gives each hypothesis per test and the two
   combined (`verdicts.combine_tests`: supported only if supported on both).
 - Status: `blocked` (section 2)
 

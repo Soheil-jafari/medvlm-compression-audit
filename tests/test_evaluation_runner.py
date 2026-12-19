@@ -326,8 +326,30 @@ def test_stage_writes_every_suite_and_the_outcomes(dataset: tuple[Path, list[VQA
     assert values["exact_match"] == pytest.approx(22 / 24)
     assert values["omission_rate"] == pytest.approx(2 / 24)
     assert values["answer_words_mean"] > 0 and "hallucination_rate" in values
+    # amendment of 2026-12-18: every interval's draws and undefined draws, beside the rows
+    import json
+
+    from medcompress.utils.io import intervals_path
+
+    rows_file = root / "results" / "E2" / "nobudget" / "seed1" / "metrics.csv"
+    counts = json.loads(intervals_path(rows_file).read_text(encoding="utf-8"))
+    assert intervals_path(rows_file).name == "metrics_intervals.json"
+    assert "2026-12-18" in counts["rule"]
+    records = {r["metric"]: r for r in counts["intervals"]}
+    with_interval = set(table.loc[table["ci_low"].notna(), "metric"])
+    assert with_interval and with_interval <= set(records)  # every interval has its count
+    for name, record in records.items():
+        assert record["draws"] == 60 and 0 <= record["undefined_draws"] <= 60, name  # the fixture
+        assert (record["experiment"], record["budget"], record["seed"]) == ("E2", "", 1)
+        reported = record["interval"] == "reported"
+        assert reported == (name in with_interval), name  # not estimable: empty in its row
+        assert reported or record["interval"].startswith("not estimable: "), name
+        assert reported == (100 * record["undefined_draws"] <= record["draws"]), name
+    # 6 mask positives: a draw without a small one is common, so this one is not estimable
     small = table[table["metric"] == "small_finding_recall"].iloc[0]
-    assert small["ci_low"] <= small["value"] <= small["ci_high"]
+    assert records["small_finding_recall"]["interval"].startswith("not estimable: ")
+    assert math.isnan(small["ci_low"]) and math.isnan(small["ci_high"]) and small["value"] == 0.0
+    assert records["lesion_mask_effect"]["undefined_draws"] == 0  # a mean of at least one probe
     outcomes = np.load(root / "outputs" / "E2" / "nobudget" / "seed1" / "outcomes.npz")
     assert len(outcomes["probe_yes"]) == 24 and len(outcomes["audit_lesion_flip"]) == 6
     assert outcomes["probe_findings"].dtype.kind == "U"

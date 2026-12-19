@@ -1,11 +1,12 @@
-"""The FBR follow-up's analysis, from its committed rows (card RC-FU1; CPU, no model).
+"""The FBR follow-up's analysis (card RC-FU1; CPU, no model).
 
 The recipe carried forward (sampling-only) is a second factor, the recovery data: each follow-up
 model is set beside the registered recovery of the same pruned model and beside the E2 reference
-(E2 + recipe), within the pruning family only (FBR decision file, section 15.4). Everything is
-read from committed rows files; the comparisons are point differences, each side shown with the
-95 % interval its own row carries. No interval of a difference is made: that needs per-probe
-outcomes of both models on the same images, which the rows do not hold (card RC-FU1, section 5).
+(E2 + recipe), within the pruning family only (FBR decision file, section 15.4). The values come
+from the committed rows files, each side shown with the 95 % interval its own row carries. Since
+2026-12-18 each difference also gets a paired image-bootstrap interval from the per-probe
+outcomes of both sides (``fbr_followup_intervals``; card RC-FU1, section 5), when those are
+attached (``outcomes``); without them the interval reads "not computed".
 
 Nothing here prints a value: :func:`run` returns paths and counts, and the outputs (test values)
 are committed with a SHA-256 check and row counts.
@@ -60,10 +61,13 @@ METRICS: tuple[tuple[str, str], ...] = (
 
 @dataclass(frozen=True)
 class Side:
-    """One model's rows: the follow-up's (``recipe``) or a registered run's."""
+    """One model's rows: the follow-up's (``recipe``) or a registered run's. ``key`` finds its
+    per-probe outcomes: the follow-up label, or the registered run's label (``E7@B2 seed0``)."""
 
     name: str
     path_of: Mapping[str, Path]
+    kind: str = "recipe"
+    key: str = ""
 
 
 @dataclass(frozen=True)
@@ -105,28 +109,41 @@ STATEMENTS: tuple[str, ...] = (
     "Exploratory, seed 0 only: no verdict, no multiplicity correction. The follow-up models are "
     "not scored on PolypGen (amendment of 2026-12-13, item 3).",
     "Intervals: each side's 95 % interval is the one its committed row carries; the per-finding "
-    "sensitivities and specificities, ece and R have none. Differences are point values, with "
-    "no interval: a paired interval needs per-probe outcomes, which the rows do not hold.",
+    "sensitivities and specificities, ece and R have none. Each difference has a paired "
+    "bootstrap interval over images (the same draws for both sides, images as clusters; RC-C1's "
+    "draws, seed and percentile interval), with the count of draws where it is undefined "
+    "(amendment of 2026-12-18): more than 1% undefined is not estimable. No multiplicity "
+    "correction: the analysis is exploratory and the intervals are descriptive, not tests. "
+    "A difference whose two sides' per-probe outcomes were not both attached has no interval "
+    "(not computed).",
 )
 """Card RC-FU1, section 6: written into ``NOTES.md`` every time."""
 VALIDATION_NOTE = "in-sample: the thresholds were fitted on these images"
 COLUMNS: tuple[str, ...] = (
     "comparison", "arm", "split", "metric", "kind", "side_a", "value_a", "ci_low_a", "ci_high_a",
     "side_b", "value_b", "ci_low_b", "ci_high_b", "difference", "status", "note",
+    "diff_ci_low", "diff_ci_high", "draws", "undefined_draws", "diff_interval",
 )  # fmt: skip
+"""Since 2026-12-18 the last five: the paired interval of the difference and its draws."""
+NO_OUTCOMES = "not computed: run without --outcomes (the committed rows only)"
+REGISTERED_EXPERIMENTS: tuple[str, ...] = ("E2", "E5", "E5R", "E6", "E7", "E7U")
 
 
 def recipe(results_root: Path, label: str) -> Side:
     """The follow-up model ``label`` (``E2`` for the reference)."""
     folder = Path(results_root) / FOLLOWUP_DIR / label
-    return Side(f"recipe {label}", {s: folder / ROWS_FILES[s] for s in SPLITS})
+    return Side(f"recipe {label}", {s: folder / ROWS_FILES[s] for s in SPLITS}, "recipe", label)
 
 
 def registered(results_root: Path, run: RunContext) -> Side:
     """The registered recovery of ``run`` (seed 0)."""
+    from medcompress.evaluation.fbr_followup_intervals import registered_label
+
     folder = run.run_dir(Path(results_root))
     tag = f"{run.experiment_tag}@{run.budget}" if run.budget else run.experiment_tag
-    return Side(f"registered {tag}", {s: folder / REGISTERED_FILES[s] for s in SPLITS})
+    key = registered_label(run.experiment_id, run.variant, run.budget)
+    return Side(f"registered {tag}", {s: folder / REGISTERED_FILES[s] for s in SPLITS},
+                "registered", key)  # fmt: skip
 
 
 def comparisons(results_root: Path) -> list[tuple[str, str, Side, Side]]:
@@ -215,6 +232,8 @@ def compare_rows(
             "difference": difference,
             "status": "ok" if not missing else "not available: " + "; ".join(missing),
             "note": VALIDATION_NOTE if split == "val" else "",
+            "diff_ci_low": "", "diff_ci_high": "", "draws": "", "undefined_draws": "",
+            "diff_interval": "" if kind == "denominator" else NO_OUTCOMES,
         })  # fmt: skip
     return out
 
@@ -223,9 +242,13 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def notes_text(rows: Sequence[Mapping[str, str]], inputs: Sequence[Path], root: Path) -> str:
-    """``NOTES.md``: the statements of card RC-FU1 section 6, the inputs with their SHA-256 and
-    every entry that is not available (no value)."""
+def notes_text(
+    rows: Sequence[Mapping[str, str]], inputs: Sequence[Path], root: Path,
+    bootstrap: Mapping[str, str] | None = None,
+) -> str:  # fmt: skip
+    """``NOTES.md``: the statements of card RC-FU1 section 6, the inputs with their SHA-256,
+    every entry that is not available, the bootstrap settings and every interval not computed
+    (no value)."""
     lines = ["# The FBR follow-up's analysis (card RC-FU1; exploratory)", ""]
     lines += [f"- {s}" for s in STATEMENTS]
     lines += ["", "## Inputs (SHA-256)", ""]
@@ -236,12 +259,122 @@ def notes_text(rows: Sequence[Mapping[str, str]], inputs: Sequence[Path], root: 
     lines += ["", f"## Not available ({len(missing)} of {len(rows)} rows)", ""]
     lines += [f"- {r['comparison']} {r['arm']} {r['split']} {r['metric']}: {r['status']}"
               for r in missing] or ["- none"]  # fmt: skip
+    if bootstrap:
+        lines += ["", "## Paired intervals (card RC-FU1, section 5)", ""]
+        lines += [f"- {key}: {value}" for key, value in bootstrap.items()]
+    absent = [r for r in rows if r["diff_interval"].startswith("not computed")]
+    lines += ["", f"## Intervals not computed ({len(absent)} of {len(rows)} rows)", ""]
+    lines += [f"- {r['comparison']} {r['arm']} {r['split']} {r['metric']}: {r['diff_interval']}"
+              for r in absent] or ["- none"]  # fmt: skip
     return "\n".join(lines) + "\n"
 
 
-def run(results_root: Path | str, out: Path | str | None = None) -> dict[str, Any]:
+def paired_intervals(
+    written: list[dict[str, str]],
+    pairs: Sequence[tuple[str, str, Side, Side]],
+    rows_of: Any,
+    outcomes: Sequence[Path | str],
+    config: Mapping[str, Any],
+) -> dict[str, str]:
+    """Fill the difference intervals of ``written`` (card RC-FU1, section 5) from the per-probe
+    outcomes under ``outcomes``; return the bootstrap settings used (for ``NOTES.md``).
+
+    Raises:
+        fbr_followup_intervals.OutcomesMismatch: two sides cannot be paired, or a side's
+            outcomes do not reproduce its committed rows (no value is named).
+    """
+    from medcompress.evaluation import compare_stage as cs
+    from medcompress.evaluation import fbr_followup_intervals as fi
+    from medcompress.evaluation.statistics import interval_from_draws
+
+    settings = cs._settings(config)
+    n_resamples, alpha, seed = int(settings.n_resamples), float(settings.alpha), cs.BOOTSTRAP_SEED
+    recipe_files = fi.discover_recipe(outcomes)
+    registered_files = fi.discover_registered(outcomes, REGISTERED_EXPERIMENTS)
+
+    def file_of(side: Side, split: str) -> Path | None:
+        found = recipe_files if side.kind == "recipe" else registered_files
+        return found.get((side.key, split))
+
+    sides = {side.name: side for _, _, a, b in pairs for side in (a, b)}
+    scored: dict[str, fi.SplitDraws] = {}
+    unusable: dict[tuple[str, str], str] = {}
+    for split in SPLITS:
+        present = {name: file_of(side, split) for name, side in sides.items()}
+        arrays = {name: load_outcomes(path) for name, path in present.items() if path is not None}
+        for name in [n for n, a in arrays.items() if cs.OP_ANSWERS not in a]:
+            # an outcomes file from before the operating-point answers (2026-11-06): no input
+            # for the op_ metrics, so its pairs are not computed (card section 2b), no stop
+            unusable[(name, split)] = f"{name}'s outcomes on {split} have no {cs.OP_ANSWERS}"
+            del arrays[name]
+        if not arrays:
+            continue
+        result = fi.score_split(arrays, settings, n_resamples=n_resamples, seed=seed)
+        for name in arrays:
+            rows = rows_of(sides[name], split) or {}
+            committed = {m: (lookup(rows, m) or (None,))[0] for m in fi.PAIRED_METRICS}
+            point = dict(zip(fi.PAIRED_METRICS, result.point[name].tolist(), strict=True))
+            fi.check_points(point, committed, f"{name} on {split}")
+        scored[split] = result
+    column = {name: i for i, name in enumerate(fi.PAIRED_METRICS)}
+    by_key = {(w, arm, split): (a, b) for w, arm, a, b in pairs for split in SPLITS}
+    for row in written:
+        if row["kind"] == "denominator":
+            continue
+        if row["status"] != "ok":  # no point difference (a row missing): no interval either
+            row["diff_interval"] = "not computed: " + row["status"]
+            continue
+        a, b = by_key[(row["comparison"], row["arm"], row["split"])]
+        result = scored.get(row["split"])
+        reasons = [unusable[(s.name, row["split"])] for s in (a, b)
+                   if (s.name, row["split"]) in unusable]  # fmt: skip
+        lacking = [s.name for s in (a, b) if result is None or s.name not in result.draws]
+        if reasons:
+            row["diff_interval"] = "not computed: " + "; ".join(reasons)
+            continue
+        if lacking:
+            row["diff_interval"] = (f"not computed: no per-probe outcomes for "
+                                    f"{' and '.join(lacking)} on {row['split']}")  # fmt: skip
+            continue
+        assert result is not None
+        m = column[row["metric"]]
+        interval = interval_from_draws(result.draws[a.name][:, m] - result.draws[b.name][:, m],
+                                       alpha)  # fmt: skip
+        row["diff_ci_low"] = _cell(interval.low if interval.estimable else None)
+        row["diff_ci_high"] = _cell(interval.high if interval.estimable else None)
+        row["draws"], row["undefined_draws"] = str(interval.draws), str(interval.undefined)
+        row["diff_interval"] = interval.status
+    return {
+        "draws": f"{n_resamples} (evaluation.bootstrap_resamples)",
+        "interval": f"percentile, {100 * (1 - alpha):g} % (evaluation.ci_level)",
+        "seed": f"{seed} (compare_stage.BOOTSTRAP_SEED)",
+        "clusters": "images (probe sample ids); audit probes move with their image",
+        "undefined draws": "counted; more than 1% undefined: not estimable (amendment of "
+        "2026-12-18)",
+        "outcome files found": f"{len(recipe_files)} of the follow-up, "
+        f"{len(registered_files)} registered (all runs found)",
+    }
+
+
+def load_outcomes(path: Path) -> dict[str, Any]:
+    """Every array of an outcomes file (plain arrays only)."""
+    import numpy as np
+
+    with np.load(path, allow_pickle=False) as data:
+        return {key: data[key] for key in data.files}
+
+
+def run(
+    results_root: Path | str,
+    out: Path | str | None = None,
+    *,
+    outcomes: Sequence[Path | str] | None = None,
+    config: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
     """Write ``followup_comparisons.csv`` and ``NOTES.md`` (default under
-    ``<results_root>/exploratory/fbr_followup_analysis/``); return the paths and counts only."""
+    ``<results_root>/exploratory/fbr_followup_analysis/``); return the paths and counts only.
+    With ``outcomes`` (the attached datasets) every difference gets its paired interval;
+    ``config`` gives the comparison settings (default: ``base.yaml``)."""
     root = Path(results_root)
     target = Path(out) if out is not None else root / OUT_DIR
     cache: dict[Path, dict[str, Value] | None] = {}
@@ -253,9 +386,17 @@ def run(results_root: Path | str, out: Path | str | None = None) -> dict[str, An
         return cache[path]
 
     written: list[dict[str, str]] = []
-    for which, arm, a, b in comparisons(root):
+    pairs = comparisons(root)
+    for which, arm, a, b in pairs:
         for split in SPLITS:
             written += compare_rows(which, arm, split, a, b, rows_of(a, split), rows_of(b, split))
+    bootstrap: dict[str, str] = {}
+    if outcomes:
+        if config is None:
+            from medcompress.config import load_config
+
+            config = load_config(Path("base.yaml"))
+        bootstrap = paired_intervals(written, pairs, rows_of, outcomes, config)
     target.mkdir(parents=True, exist_ok=True)
     table = target / COMPARISONS_FILE
     with table.open("w", encoding="utf-8", newline="") as handle:
@@ -264,11 +405,12 @@ def run(results_root: Path | str, out: Path | str | None = None) -> dict[str, An
         writer.writerows(written)
     inputs = sorted(cache, key=lambda p: p.as_posix())
     notes = target / NOTES_FILE
-    notes.write_text(notes_text(written, inputs, root), encoding="utf-8", newline="\n")
+    notes.write_text(notes_text(written, inputs, root, bootstrap), encoding="utf-8", newline="\n")
     return {
         "files": [table, notes],
         "rows": len(written),
         "not_available": sum(r["status"] != "ok" for r in written),
         "inputs": len(inputs),
         "inputs_missing": sum(cache[p] is None for p in inputs),
+        "not_computed": sum(r["diff_interval"].startswith("not computed") for r in written),
     }

@@ -60,7 +60,10 @@ shared with him.
 
 **A missing input does not stop the step.** A difference whose two sides' outcomes are not both
 attached keeps its point value from the committed rows and gets, in place of an interval, "not
-computed: no per-probe outcomes for <side> on <split>", naming what is missing. The step stops (exit
+computed: no per-probe outcomes for <side> on <split>", naming what is missing. An outcomes file
+written before the operating-point answers (2026-11-06; no `probe_yes_op`) is no input for the
+`op_` metrics: its pairs read "not computed" with that reason, and the step goes on (added with
+the code, 2026-12-19; no interval rule changes). The step stops (exit
 5) only when both sides are there and do not match: different probes, different labels, different
 audit probes, two different copies of one run's file, or a point value recomputed from the outcomes
 that differs from the committed row by more than 1e-9 (`OUTCOMES_TOLERANCE`, as `check_outcomes.py`).
@@ -168,7 +171,9 @@ research lead says so.
 
 Attach the datasets of section 2b (those that exist; a missing one leaves its pairs "not
 computed"). About 10 minutes with setup (estimate: 3 splits x 10,000 draws of up to 16 models,
-computed as weighted sums; not measured). Send `/kaggle/working/followup_analysis.zip` and the
+computed as weighted sums). Measured with the code, on synthetic outcomes on a laptop CPU:
+about 7 s per split for 2,000 images and 16 models at 10,000 draws, so the bootstrap is well
+under a minute and the setup takes most of the time. Send `/kaggle/working/followup_analysis.zip` and the
 printed lines (file names and counts). Without `--outcomes` the script runs as before, from the
 committed rows only, and every interval of a difference reads "not computed".
 

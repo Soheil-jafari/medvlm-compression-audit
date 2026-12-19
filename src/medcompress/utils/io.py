@@ -185,3 +185,39 @@ def upsert_results(rows: Iterable[Mapping[str, Any]], path: str | Path) -> int:
         path.unlink()
     append_results(kept + new, path)
     return len(new)
+
+
+INTERVALS_SUFFIX = "_intervals.json"
+"""``<rows file stem>_intervals.json``, beside a rows file: each interval's bootstrap draws, its
+undefined draws and whether it is reported (pre-registration section 10, amendment of
+2026-12-18). The rows keep their seven columns; a "not estimable" interval is empty there and
+named here. Not a results file: the aggregator reads CSV files only."""
+
+
+def intervals_path(rows_file: Path) -> Path:
+    """The file of interval counts beside ``rows_file`` (:data:`INTERVALS_SUFFIX`)."""
+    rows_file = Path(rows_file)
+    return rows_file.with_name(rows_file.stem + INTERVALS_SUFFIX)
+
+
+def upsert_intervals(records: Sequence[Mapping[str, Any]], rows_file: Path) -> Path | None:
+    """Write ``records`` into the file beside ``rows_file``, replacing those of the same run and
+    metric (as ``upsert_results`` does for rows). Returns the file, or None without records."""
+    from medcompress.evaluation.statistics import UNDEFINED_DRAWS_RULE
+
+    if not records:
+        return None
+    path = intervals_path(rows_file)
+
+    def key(r: Mapping[str, Any]) -> tuple[str, str, int, str]:
+        return (str(r["experiment"]), str(r["budget"]), int(r["seed"]), str(r["metric"]))
+
+    merged: dict[tuple[str, str, int, str], Mapping[str, Any]] = {}
+    if path.is_file():
+        saved = json.loads(path.read_text(encoding="utf-8"))["intervals"]
+        merged.update((key(r), r) for r in saved)
+    merged.update((key(r), dict(r)) for r in records)
+    payload = {"rule": UNDEFINED_DRAWS_RULE, "intervals": [merged[k] for k in sorted(merged)]}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=1) + "\n", encoding="utf-8")
+    return path

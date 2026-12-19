@@ -1812,3 +1812,27 @@ must be logged here.
   denominators; undefined draws counted under the amendment of 2026-12-18; no multiplicity
   correction, the intervals descriptive. It becomes a Kaggle CPU step (section 2b's inputs); a
   pair without both sides' outcomes keeps its point value and reads "not computed".
+- **2026-12-19 (agent; follows the amendment of 2026-12-18, no pre-registered setting
+  changed).** The rule on undefined bootstrap draws is coded once (`statistics.interval_from_draws`,
+  `interval_status`) and used by every interval: the per-arm rows (internal and PolypGen), the
+  comparisons (`compare_stage`, `comparisons`, `flips`), RC-EX1 and RC-FU1. Each rows file gets
+  `<stem>_intervals.json` beside it and each `comparison.csv` a `comparison_intervals.json`: per
+  interval the draws, the undefined draws and "reported" or "not estimable: <reason>"; the seven
+  row columns are unchanged and a not-estimable interval is empty in its row (reading (d)). Up to
+  1% undefined the rows are what they were (the interval from the defined draws), so no committed
+  row changes and the running passes' row checks are unaffected; the aggregator reads no JSON and
+  its outputs are byte-identical with and without the change. Bootstrap p-values are unchanged
+  (reading (f)). From the committed label-count rows only (names printed, no value): no committed
+  per-arm interval, on the internal test, on validation or in the follow-up's rows, is expected to
+  reach even 0.01% undefined draws. Measures whose undefinedness depends on answers (the drop gap,
+  tau, flip rates on subsets fixed by E0's answers) can only be counted when RC-C1 runs.
+- **2026-12-19 (agent; follows card RC-FU1 section 5, no interval rule changed).** RC-FU1's paired
+  intervals coded (`evaluation/fbr_followup_intervals.py`; `scripts/fbr_followup_analysis.py
+  --outcomes`). Every metric is recomputed in every draw as a sum weighted by image multiplicity;
+  the tests check the point values against the evaluation's own metric functions and the draws
+  against `compare_stage` on the same pair (also with a finding left out of the macro mean). One
+  difference from RC-C1, as the card specifies: the lesion-mask audit probes move with their
+  image in the probe draws, while RC-C1 resamples the audit images in a bootstrap of their own.
+  Added with the code: an outcomes file without operating-point answers (before 2026-11-06) is no
+  input for the `op_` metrics, so its pairs read "not computed" with the reason instead of
+  stopping the step; a recomputed value missing where the committed row has one stops it (exit 5).

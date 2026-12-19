@@ -57,5 +57,14 @@ def test_compare_arms_rows_validate_in_the_results_tree(tmp_path: Path) -> None:
     assert metrics.count("p_holm:small_finding_recall") == 1
     holm = {r["metric"]: r["value"] for r in rows}
     assert holm["p_holm:small_finding_recall"] >= holm["p:small_finding_recall"]
+    # the interval counts (amendment of 2026-12-18) leave the rows before they are written
+    from medcompress.evaluation.statistics import split_interval_records
+
+    rows, records = split_interval_records(rows)
+    assert {r["metric"] for r in records} == {
+        f"diff:{m}" for m in ("small_finding_recall", "lesion_mask_effect")
+    }
+    assert all(r["draws"] == 300 and r["undefined_draws"] == 0 for r in records)
+    assert all(r["interval"] == "reported" for r in records)
     append_results(rows, tmp_path / "comparisons" / "E7_vs_E6" / "B2" / "comparison.csv")
     assert validate_results_tree(tmp_path) == []

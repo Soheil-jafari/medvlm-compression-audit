@@ -40,7 +40,12 @@ from typing import Any
 
 import numpy as np
 
-from medcompress.evaluation.statistics import percentile_ci, resample_indices
+from medcompress.evaluation.statistics import (
+    DrawInterval,
+    interval_fields,
+    interval_from_draws,
+    resample_indices,
+)
 
 REFERENCE = "E0"
 """The answers every arm is compared with (the teacher, as pre-registered on 2026-10-31)."""
@@ -184,20 +189,27 @@ def flip_rows(
             counts.append((f"n_flips:stratum{s}", float(flips[a, in_stratum].sum())))
         rows += [_row(name, budget, metric, value) for metric, value in counts]
         rows += [
-            _row(name, budget, metric, float(observed[a, c]), percentile_ci(draws[:, a, c], alpha))
+            _row(
+                name,
+                budget,
+                metric,
+                float(observed[a, c]),
+                interval_from_draws(draws[:, a, c], alpha),
+            )  # fmt: skip
             for c, metric in enumerate(names)
         ]
     return [r for r in rows if r is not None]
 
 
 def _row(
-    name: str, budget: str, metric: str, value: float, ci: tuple[float, float] | None = None
-) -> dict[str, Any] | None:
-    """One result row (None for an undefined value); the CI is widened to hold the value."""
+    name: str, budget: str, metric: str, value: float,
+    ci: DrawInterval | tuple[float, float] | None = None,
+) -> dict[str, Any] | None:  # fmt: skip
+    """One result row (None for an undefined value); the CI is widened to hold the value, and
+    an interval from draws carries its count of undefined draws (amendment of 2026-12-18)."""
     if math.isnan(value):
         return None
     row: dict[str, Any] = {"experiment": name, "budget": budget, "seed": 0, "metric": metric,
                            "value": value}  # fmt: skip
-    if ci is not None and not any(math.isnan(v) for v in ci):
-        row["ci_low"], row["ci_high"] = min(ci[0], value), max(ci[1], value)
+    row.update(interval_fields(value, ci))
     return row

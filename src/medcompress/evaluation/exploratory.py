@@ -27,6 +27,12 @@ from pathlib import Path
 
 import numpy as np
 
+from medcompress.evaluation.statistics import (
+    interval_entries,
+    interval_from_draws,
+    paired_bootstrap_interval,
+)
+
 OUTCOME_FILES: Mapping[str, str] = {
     "val": "outcomes.npz",
     "test": "outcomes_test.npz",
@@ -39,6 +45,8 @@ SUBSET_SIZES: tuple[int, ...] = (8, 16, 32, 64, 128)
 DRAWS = 1000
 RESAMPLES = 10_000
 SEED = 0
+ALPHA = 0.05
+"""95 % percentile intervals; undefined draws by the amendment of 2026-12-18."""
 SPECIFICITY = 0.95
 WITHIN = 0.02
 """The smallest n whose median macro balanced accuracy is within this of the full threshold's."""
@@ -426,8 +434,6 @@ def mask_audit_at_threshold(
     masked) on operating-point decisions, next to the plain-answer version recomputed from the
     saved flips. Needs ``audit_original_margin``, ``audit_lesion_margin``, ``audit_random_margin``.
     Images are resampled together (paired bootstrap)."""
-    from medcompress.evaluation.statistics import paired_bootstrap_ci
-
     findings = audit["audit_findings"]
     limit = np.array([thresholds.get(str(f), math.nan) for f in findings], dtype=float)
     if np.isnan(limit).any():
@@ -436,7 +442,7 @@ def mask_audit_at_threshold(
     lesion = (audit["audit_lesion_margin"] > limit) != base
     random_ = (audit["audit_random_margin"] > limit) != base
     images = audit["audit_sample_ids"]
-    effect, low, high = paired_bootstrap_ci(
+    effect, interval = paired_bootstrap_interval(
         np.mean,
         lesion.astype(float),
         random_.astype(float),
@@ -446,7 +452,7 @@ def mask_audit_at_threshold(
     )
     plain_l = audit["audit_lesion_flip"].astype(float)
     plain_r = audit["audit_random_flip"].astype(float)
-    p_effect, p_low, p_high = paired_bootstrap_ci(
+    p_effect, p_interval = paired_bootstrap_interval(
         np.mean, plain_l, plain_r, n_resamples=resamples, seed=seed, clusters=images
     )
     return {
@@ -455,12 +461,10 @@ def mask_audit_at_threshold(
         "op_lesion_flip_rate": float(lesion.mean()),
         "op_random_flip_rate": float(random_.mean()),
         "op_lesion_mask_effect": effect,
-        "op_lesion_mask_effect_ci_low": low,
-        "op_lesion_mask_effect_ci_high": high,
+        **interval_entries("op_lesion_mask_effect", interval),
         "plain_original_yes_rate": float(audit["audit_original_yes"].astype(bool).mean()),
         "plain_lesion_mask_effect": p_effect,
-        "plain_lesion_mask_effect_ci_low": p_low,
-        "plain_lesion_mask_effect_ci_high": p_high,
+        **interval_entries("plain_lesion_mask_effect", p_interval),
     }
 
 
@@ -561,18 +565,14 @@ def count_and_rate(
     with np.errstate(invalid="ignore", divide="ignore"):
         rates = np.where(dens > 0, counts / np.maximum(dens, 1), np.nan)
     den = float(denominator.sum())
+    # a draw whose denominator is empty has no rate: counted, and the rule of the amendment of
+    # 2026-12-18 decides whether the interval is reported
     return {
         "count": float(numerator.sum()),
-        "count_ci_low": float(np.percentile(counts, 2.5)),
-        "count_ci_high": float(np.percentile(counts, 97.5)),
+        **interval_entries("count", interval_from_draws(counts, ALPHA)),
         "denominator": den,
         "rate": float(numerator.sum() / den) if den else math.nan,
-        "rate_ci_low": float(np.nanpercentile(rates, 2.5))
-        if np.isfinite(rates).any()
-        else math.nan,
-        "rate_ci_high": float(np.nanpercentile(rates, 97.5))
-        if np.isfinite(rates).any()
-        else math.nan,
+        **interval_entries("rate", interval_from_draws(rates, ALPHA)),
     }
 
 
@@ -646,14 +646,16 @@ def jaccard_table(
             union = resampled[:, i, i] + resampled[:, j, j] - inter
             with np.errstate(invalid="ignore", divide="ignore"):
                 values = np.where(union > 0, inter / np.maximum(union, 1e-12), np.nan)
-            finite = values[np.isfinite(values)]
+            interval = interval_from_draws(values, ALPHA)  # a draw with an empty union: undefined
             rows.append(
                 {
                     "a": names[i],
                     "b": names[j],
                     "jaccard": jaccard(sets[names[i]], sets[names[j]]),
-                    "ci_low": float(np.percentile(finite, 2.5)) if finite.size else math.nan,
-                    "ci_high": float(np.percentile(finite, 97.5)) if finite.size else math.nan,
+                    "ci_low": interval.low,
+                    "ci_high": interval.high,
+                    "ci_draws": interval.draws,
+                    "ci_undefined_draws": interval.undefined,
                     "n_a": int(sets[names[i]].sum()),
                     "n_b": int(sets[names[j]].sum()),
                 }
@@ -758,8 +760,6 @@ def audit_sensitivity(
 ) -> dict[str, object]:  # fmt: skip
     """The pre-registered audit's flip and margin effects on the probes outside ``excluded``,
     with the same paired image-cluster bootstrap (sensitivity analysis, note of 2026-11-25)."""
-    from medcompress.evaluation.statistics import paired_bootstrap_ci
-
     keep = np.array([k not in excluded for k in audit_keys(arrays)], dtype=bool)
     out: dict[str, object] = {"probes_kept": int(keep.sum()), "probes_dropped": int((~keep).sum())}
     if not keep.any():
@@ -767,19 +767,19 @@ def audit_sensitivity(
     images = np.asarray(arrays["audit_sample_ids"])[keep]
     lesion = arrays["audit_lesion_flip"][keep].astype(float)
     random = arrays["audit_random_flip"][keep].astype(float)
-    effect, low, high = paired_bootstrap_ci(np.mean, lesion, random, n_resamples=resamples,
-                                            seed=seed, clusters=images)  # fmt: skip
+    effect, interval = paired_bootstrap_interval(np.mean, lesion, random, n_resamples=resamples,
+                                                 seed=seed, clusters=images)  # fmt: skip
     original = arrays["audit_original_margin"][keep]
     lesion_drop = original - arrays["audit_lesion_margin"][keep]
     random_drop = original - arrays["audit_random_margin"][keep]
-    m_effect, m_low, m_high = paired_bootstrap_ci(np.mean, lesion_drop, random_drop,
-                                                  n_resamples=resamples, seed=seed,
-                                                  clusters=images)  # fmt: skip
+    m_effect, m_interval = paired_bootstrap_interval(np.mean, lesion_drop, random_drop,
+                                                     n_resamples=resamples, seed=seed,
+                                                     clusters=images)  # fmt: skip
     out.update({
         "lesion_flip_rate": float(lesion.mean()), "random_flip_rate": float(random.mean()),
-        "lesion_mask_effect": effect, "lesion_mask_effect_ci_low": low,
-        "lesion_mask_effect_ci_high": high, "lesion_mask_margin_effect": m_effect,
-        "lesion_mask_margin_effect_ci_low": m_low, "lesion_mask_margin_effect_ci_high": m_high,
+        "lesion_mask_effect": effect, **interval_entries("lesion_mask_effect", interval),
+        "lesion_mask_margin_effect": m_effect,
+        **interval_entries("lesion_mask_margin_effect", m_interval),
     })  # fmt: skip
     return out
 

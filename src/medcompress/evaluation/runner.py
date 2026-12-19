@@ -23,6 +23,7 @@ import numpy as np
 
 from medcompress.evaluation import free_text, probe_suites
 from medcompress.evaluation.probe_suites import Metric, ProbeOutcomes
+from medcompress.utils.io import upsert_intervals
 
 if TYPE_CHECKING:
     from medcompress.config import RunContext
@@ -394,13 +395,26 @@ def score_probes(
 
 
 def metrics_from_summary(summary: Mapping[str, float]) -> list[Metric]:
-    """Turn a dict with ``<name>_ci_low`` / ``<name>_ci_high`` entries into metrics."""
+    """Turn a dict with ``<name>_ci_low`` / ``<name>_ci_high`` entries (and, since the
+    amendment of 2026-12-18, ``_ci_draws`` / ``_ci_undefined_draws``) into metrics."""
+    from medcompress.evaluation.statistics import (
+        CI_DRAWS,
+        CI_SUFFIXES,
+        CI_UNDEFINED,
+        interval_status,
+    )
+
     out = []
     for name, value in summary.items():
-        if name.endswith(("_ci_low", "_ci_high")):
+        if name.endswith(CI_SUFFIXES):
             continue
         low, high = summary.get(f"{name}_ci_low"), summary.get(f"{name}_ci_high")
-        out.append(Metric(name, float(value), low, high))
+        draws, undefined = summary.get(f"{name}{CI_DRAWS}"), summary.get(f"{name}{CI_UNDEFINED}")
+        if draws is None or undefined is None:
+            out.append(Metric(name, float(value), low, high))
+            continue
+        status = interval_status(int(draws), int(undefined))
+        out.append(Metric(name, float(value), low, high, int(draws), int(undefined), status))
     return out
 
 
@@ -699,6 +713,20 @@ def to_rows(metrics: Sequence[Metric], tag: str, budget: str, seed: int) -> list
     return rows
 
 
+def interval_records(
+    metrics: Sequence[Metric], tag: str, budget: str, seed: int
+) -> list[dict[str, Any]]:
+    """One record per metric written with a bootstrap interval: its draws, the undefined ones,
+    and ``reported`` or the "not estimable" reason. Metrics left out of the rows (NaN) are left
+    out here too."""
+    return [
+        {"experiment": tag, "budget": budget, "seed": seed, "metric": m.name, "draws": m.draws,
+         "undefined_draws": m.undefined_draws, "interval": m.interval}
+        for m in metrics
+        if m.draws is not None and not math.isnan(m.value)
+    ]  # fmt: skip
+
+
 def split_samples(
     config: Mapping[str, Any], settings: Any
 ) -> tuple[Sequence[VQASample], dict[str, float]]:
@@ -985,6 +1013,7 @@ def run_evaluation(
     metrics_name, outcomes_name = RUN_FILES_BY_SPLIT[settings.split]
     target = run.run_dir(paths["results_root"]) / metrics_name
     upsert_results(rows, target)
+    upsert_intervals(interval_records(metrics, run.experiment_tag, budget, seed), target)
     outcomes = run.run_dir(paths["output_root"]) / outcomes_name
     if arrays:
         outcomes.parent.mkdir(parents=True, exist_ok=True)

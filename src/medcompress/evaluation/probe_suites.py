@@ -27,7 +27,7 @@ import numpy as np
 
 from medcompress.data.masks import assign_size_stratum
 from medcompress.evaluation import calibration, clinical, rare_findings, small_findings
-from medcompress.evaluation.statistics import bootstrap_ci
+from medcompress.evaluation.statistics import DrawInterval, bootstrap_interval
 
 
 @dataclass(frozen=True)
@@ -38,6 +38,18 @@ class Metric:
     value: float
     ci_low: float | None = None
     ci_high: float | None = None
+    draws: int | None = None
+    """Bootstrap draws behind the interval (None: no interval was computed)."""
+    undefined_draws: int | None = None
+    """Draws where the measure was undefined (amendment of 2026-12-18)."""
+    interval: str = ""
+    """``reported`` or the "not estimable: ..." reason; empty without an interval."""
+
+    @classmethod
+    def with_interval(cls, name: str, value: float, interval: DrawInterval) -> Metric:
+        """A metric with its bootstrap interval and the interval's count of undefined draws."""
+        return cls(name, value, interval.low, interval.high, interval.draws,
+                   interval.undefined, interval.status)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -155,19 +167,19 @@ def clinical_metrics(
     images: all probes of one image (one ``sample_id``) are drawn together. Used by: all.
     """
     kwargs = {**_ci_kwargs(n_resamples, alpha, seed), "clusters": out.cluster_labels}
-    accuracy = bootstrap_ci(lambda a: float(np.mean(a)), out.correct.astype(float), **kwargs)
+    accuracy = bootstrap_interval(lambda a: float(np.mean(a)), out.correct.astype(float), **kwargs)
     codes = np.stack(
         [out.finding_index(findings), out.truth.astype(int), out.yes.astype(int)], axis=1
     )
-    f1 = bootstrap_ci(lambda a: _macro_f1_from_codes(a, len(findings)), codes, **kwargs)
-    balanced = bootstrap_ci(
+    f1 = bootstrap_interval(lambda a: _macro_f1_from_codes(a, len(findings)), codes, **kwargs)
+    balanced = bootstrap_interval(
         lambda a: _macro_balanced_accuracy_from_codes(a, len(findings)), codes, **kwargs
     )
     metrics = [
         Metric("n_probes_scored", float(len(out.sample_ids))),
-        Metric("overall_accuracy", *accuracy),
-        Metric("macro_f1", *f1),
-        Metric("macro_balanced_accuracy", *balanced),
+        Metric.with_interval("overall_accuracy", *accuracy),
+        Metric.with_interval("macro_f1", *f1),
+        Metric.with_interval("macro_balanced_accuracy", *balanced),
     ]
     truth = {f: [] for f in findings}
     pred: dict[str, list[bool]] = {f: [] for f in findings}
@@ -212,13 +224,13 @@ def discrimination_metrics(
     if truth.all() or not truth.any():
         return metrics
     data = np.stack([truth.astype(float), np.asarray(margin, dtype=float)], axis=1)
-    value, low, high = bootstrap_ci(
+    value, interval = bootstrap_interval(
         lambda a: clinical.auroc(a[:, 0] > 0.5, a[:, 1]),
         data,
         clusters=np.asarray(images),
         **_ci_kwargs(n_resamples, alpha, seed),
     )
-    return [Metric(f"auroc:{finding}", value, low, high), *metrics]
+    return [Metric.with_interval(f"auroc:{finding}", value, interval), *metrics]
 
 
 # ---------------------------------------------------------------- small findings
@@ -270,12 +282,12 @@ def small_finding_metrics(
 
     codes = np.stack([detected.astype(int), strata], axis=1)
     images = out.cluster_labels[keep]  # an image with two masked findings moves as one
-    value, low, high = bootstrap_ci(
+    value, interval = bootstrap_interval(
         stratum0_recall, codes, clusters=images, **_ci_kwargs(n_resamples, alpha, seed)
     )
     metrics = [
         Metric("n_mask_positives", float(keep.sum())),
-        Metric("small_finding_recall", value, low, high),
+        Metric.with_interval("small_finding_recall", value, interval),
     ]
     metrics += [Metric(f"recall_stratum:{s}", per_stratum[s]) for s in range(n_strata)]
     metrics += [Metric(f"n_stratum:{s}", float((strata == s).sum())) for s in range(n_strata)]
@@ -435,21 +447,23 @@ def operating_point_metrics(
     metrics += [Metric(f"{OP_THRESHOLD}:{f}", float(thresholds[f])) for f in findings]
     codes = np.stack([at.finding_index(findings), at.truth.astype(int), at.yes.astype(int)], axis=1)
     kwargs = {**_ci_kwargs(n_resamples, alpha, seed), "clusters": at.cluster_labels}
-    balanced = bootstrap_ci(
+    balanced = bootstrap_interval(
         lambda a: _macro_balanced_accuracy_from_codes(a, len(findings)), codes, **kwargs
     )
-    metrics.append(Metric("op_macro_balanced_accuracy", *balanced))
+    metrics.append(Metric.with_interval("op_macro_balanced_accuracy", *balanced))
     for left_out in HEADLINE_WITHOUT:  # secondary (2026-11-08): the headline without a finding
         if left_out in findings and len(findings) > 1:
             code = list(findings).index(left_out)
             kept = codes[codes[:, 0] != code]
             remap = np.array([i - (i > code) for i in range(len(findings))])
             kept = np.stack([remap[kept[:, 0]], kept[:, 1], kept[:, 2]], axis=1)
-            value = bootstrap_ci(
+            value = bootstrap_interval(
                 lambda a: _macro_balanced_accuracy_from_codes(a, len(findings) - 1), kept,
                 **{**kwargs, "clusters": at.cluster_labels[codes[:, 0] != code]},
             )  # fmt: skip
-            metrics.append(Metric(f"op_macro_balanced_accuracy_without:{left_out}", *value))
+            metrics.append(
+                Metric.with_interval(f"op_macro_balanced_accuracy_without:{left_out}", *value)
+            )
     index = at.finding_index(findings)
     for code, finding in enumerate(findings):
         rows = index == code
@@ -469,9 +483,7 @@ def operating_point_metrics(
             )
             wanted = ("small_finding_recall", "recall_stratum:")
             metrics += [
-                Metric(OP_PREFIX + m.name, m.value, m.ci_low, m.ci_high)
-                for m in small
-                if m.name.startswith(wanted)
+                replace(m, name=OP_PREFIX + m.name) for m in small if m.name.startswith(wanted)
             ]
             metrics += tie_break_metrics(at, thresholds, size_thresholds, mask_findings)
     return metrics

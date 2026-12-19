@@ -13,12 +13,135 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
 EXACT_MCNEMAR_MAX_DISCORDANT = 25
 """Below this many discordant pairs McNemar uses the exact binomial test."""
+
+UNDEFINED_DRAWS_MAX_PERCENT = 1
+"""At most this percentage of bootstrap draws may be undefined for an interval to be reported
+(pre-registration section 10, amendment of 2026-12-18; "at most" includes it, reading (b))."""
+UNDEFINED_DRAWS_RULE = "pre-registration section 10, amendment of 2026-12-18"
+REPORTED = "reported"
+CI_DRAWS = "_ci_draws"
+CI_UNDEFINED = "_ci_undefined_draws"
+CI_SUFFIXES: tuple[str, ...] = ("_ci_low", "_ci_high", CI_DRAWS, CI_UNDEFINED)
+"""Suffixes of a summary dict's interval entries (``<name><suffix>``); never rows of their own."""
+
+
+@dataclass(frozen=True)
+class DrawInterval:
+    """A percentile interval from bootstrap draws, with the count of undefined draws.
+
+    ``reason`` is empty when the interval is reported; otherwise it says why the interval is
+    "not estimable" (more than :data:`UNDEFINED_DRAWS_MAX_PERCENT` % of the draws undefined), and
+    ``low`` and ``high`` are NaN. The point value is not part of it and always stays.
+    """
+
+    low: float
+    high: float
+    draws: int
+    undefined: int
+    reason: str = ""
+
+    @property
+    def estimable(self) -> bool:
+        return not self.reason
+
+    @property
+    def status(self) -> str:
+        """``reported`` or the "not estimable: ..." text."""
+        return self.reason or REPORTED
+
+    def record(self) -> dict[str, Any]:
+        """What is written beside the interval: the draws, the undefined ones, the status."""
+        return {"draws": self.draws, "undefined_draws": self.undefined, "interval": self.status}
+
+
+def interval_from_draws(samples: np.ndarray, alpha: float) -> DrawInterval:
+    """The ``(alpha/2, 1 - alpha/2)`` percentile interval of bootstrap draws, by the rule for
+    undefined draws (pre-registration section 10, amendment of 2026-12-18).
+
+    A draw is undefined when its value is not finite (NaN: the measure has no value in that
+    draw, e.g. a recall with no positive drawn). The undefined draws are counted. At most
+    :data:`UNDEFINED_DRAWS_MAX_PERCENT` % undefined: the interval comes from the defined draws.
+    More: "not estimable", with the reason and the count; nothing is filled in.
+    """
+    values = np.asarray(samples, dtype=float).ravel()
+    draws = int(values.size)
+    finite = values[np.isfinite(values)]
+    undefined = draws - int(finite.size)
+    status = interval_status(draws, undefined)
+    if status != REPORTED:
+        return DrawInterval(math.nan, math.nan, draws, undefined, status)
+    low, high = np.percentile(finite, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    return DrawInterval(float(low), float(high), draws, undefined)
+
+
+def interval_status(draws: int, undefined: int) -> str:
+    """``reported``, or why an interval from ``draws`` with ``undefined`` of them undefined is
+    "not estimable" (the rule of :func:`interval_from_draws`)."""
+    if draws == 0:
+        return "not estimable: no bootstrap draws"
+    if 100 * undefined > UNDEFINED_DRAWS_MAX_PERCENT * draws:
+        return (
+            f"not estimable: the measure is undefined in {undefined} of {draws} bootstrap draws, "
+            f"more than {UNDEFINED_DRAWS_MAX_PERCENT}% ({UNDEFINED_DRAWS_RULE})"
+        )
+    return REPORTED
+
+
+INTERVAL_KEY = "_interval"
+"""A row's private entry: its interval's :meth:`DrawInterval.record`. The writer takes it out
+of the row and puts it in the file of interval counts beside the rows (``utils.io``)."""
+
+
+def interval_fields(value: float, ci: DrawInterval | tuple[float, float] | None) -> dict[str, Any]:
+    """A row's ``ci_low`` and ``ci_high`` (widened to hold ``value``; left out when the
+    interval is not estimable or undefined) and, for a :class:`DrawInterval`, its record under
+    :data:`INTERVAL_KEY`."""
+    out: dict[str, Any] = {}
+    if ci is None:
+        return out
+    if isinstance(ci, DrawInterval):
+        out[INTERVAL_KEY] = ci.record()
+        low, high = ci.low, ci.high
+    else:
+        low, high = ci
+    if not (math.isnan(low) or math.isnan(high)):
+        out["ci_low"], out["ci_high"] = min(low, value), max(high, value)
+    return out
+
+
+def split_interval_records(
+    rows: Sequence[Mapping[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """``(rows without their private entry, interval records)``: each record names its row's
+    experiment, budget, seed and metric beside the draws, undefined draws and status."""
+    plain, records = [], []
+    for row in rows:
+        row = dict(row)
+        record = row.pop(INTERVAL_KEY, None)
+        plain.append(row)
+        if record is not None:
+            records.append({key: row[key] for key in ("experiment", "budget", "seed", "metric")}
+                           | record)  # fmt: skip
+    return plain, records
+
+
+def interval_entries(name: str, interval: DrawInterval) -> dict[str, float]:
+    """``<name>_ci_low``, ``_ci_high``, ``_ci_draws`` and ``_ci_undefined_draws`` of a summary
+    dict (:data:`CI_SUFFIXES`)."""
+    return {
+        f"{name}_ci_low": interval.low,
+        f"{name}_ci_high": interval.high,
+        f"{name}{CI_DRAWS}": float(interval.draws),
+        f"{name}{CI_UNDEFINED}": float(interval.undefined),
+    }
 
 
 def _cluster_groups(clusters: Sequence[object] | np.ndarray, n: int) -> list[np.ndarray]:
@@ -59,12 +182,11 @@ def resample_indices(
 
 
 def percentile_ci(samples: np.ndarray, alpha: float) -> tuple[float, float]:
-    """The ``(alpha/2, 1 - alpha/2)`` percentiles of the finite bootstrap values (NaN if none)."""
-    finite = samples[np.isfinite(samples)]
-    if finite.size == 0:
-        return math.nan, math.nan
-    low, high = np.percentile(finite, [100 * alpha / 2, 100 * (1 - alpha / 2)])
-    return float(low), float(high)
+    """The interval of :func:`interval_from_draws` as ``(low, high)``: the percentiles of the
+    defined draws, or NaN when it is not estimable (more than 1% of the draws undefined, or
+    none defined). Callers that write the count use :func:`interval_from_draws`."""
+    interval = interval_from_draws(samples, alpha)
+    return interval.low, interval.high
 
 
 def paired_bootstrap_ci(
@@ -90,6 +212,25 @@ def paired_bootstrap_ci(
 
     Used by: all comparisons; primary endpoints E7 vs best of E5/E6 at B2.
     """
+    observed, interval = paired_bootstrap_interval(
+        metric, outcomes_a, outcomes_b, n_resamples=n_resamples, alpha=alpha, seed=seed,
+        clusters=clusters,
+    )  # fmt: skip
+    return observed, interval.low, interval.high
+
+
+def paired_bootstrap_interval(
+    metric: Callable[[np.ndarray], float],
+    outcomes_a: np.ndarray,
+    outcomes_b: np.ndarray,
+    *,
+    n_resamples: int = 10_000,
+    alpha: float = 0.05,
+    seed: int = 0,
+    clusters: Sequence[object] | np.ndarray | None = None,
+) -> tuple[float, DrawInterval]:
+    """``(difference, interval)`` as :func:`paired_bootstrap_ci`, the interval with its count of
+    undefined draws (:func:`interval_from_draws`)."""
     a = np.asarray(outcomes_a)
     b = np.asarray(outcomes_b)
     if a.shape[0] != b.shape[0]:
@@ -105,8 +246,7 @@ def paired_bootstrap_ci(
         dtype=float,
         count=n_resamples,
     )
-    low, high = percentile_ci(diffs, alpha)
-    return observed, low, high
+    return observed, interval_from_draws(diffs, alpha)
 
 
 def paired_bootstrap_test(
@@ -125,6 +265,26 @@ def paired_bootstrap_test(
     p-value is ``min(1, 2 * min(P(d* <= 0), P(d* >= 0)))`` over the bootstrap differences
     ``d*`` (with the +1 correction so it is never exactly 0).
     """
+    observed, interval, p_value = paired_bootstrap_test_interval(
+        metric, outcomes_a, outcomes_b, n_resamples=n_resamples, alpha=alpha, seed=seed,
+        clusters=clusters,
+    )  # fmt: skip
+    return observed, interval.low, interval.high, p_value
+
+
+def paired_bootstrap_test_interval(
+    metric: Callable[[np.ndarray], float],
+    outcomes_a: np.ndarray,
+    outcomes_b: np.ndarray,
+    *,
+    n_resamples: int = 10_000,
+    alpha: float = 0.05,
+    seed: int = 0,
+    clusters: Sequence[object] | np.ndarray | None = None,
+) -> tuple[float, DrawInterval, float]:
+    """``(difference, interval, p_value)`` as :func:`paired_bootstrap_test`, the interval with
+    its count of undefined draws. The p-value drops undefined draws, as before (the amendment
+    of 2026-12-18 concerns intervals; its reading (f))."""
     a = np.asarray(outcomes_a)
     b = np.asarray(outcomes_b)
     if a.shape[0] != b.shape[0] or a.shape[0] == 0:
@@ -134,8 +294,7 @@ def paired_bootstrap_test(
     diffs = np.fromiter(
         (float(metric(a[idx])) - float(metric(b[idx])) for idx in indices), float, n_resamples
     )
-    low, high = percentile_ci(diffs, alpha)
-    return observed, low, high, bootstrap_p_value(diffs)
+    return observed, interval_from_draws(diffs, alpha), bootstrap_p_value(diffs)
 
 
 def bootstrap_p_value(diffs: np.ndarray) -> float:
@@ -167,14 +326,30 @@ def bootstrap_ci(
 
     Rows are resampled one by one, or by cluster when ``clusters`` gives each row's image.
     """
+    observed, interval = bootstrap_interval(
+        metric, outcomes, n_resamples=n_resamples, alpha=alpha, seed=seed, clusters=clusters
+    )
+    return observed, interval.low, interval.high
+
+
+def bootstrap_interval(
+    metric: Callable[[np.ndarray], float],
+    outcomes: np.ndarray,
+    *,
+    n_resamples: int = 10_000,
+    alpha: float = 0.05,
+    seed: int = 0,
+    clusters: Sequence[object] | np.ndarray | None = None,
+) -> tuple[float, DrawInterval]:
+    """``(value, interval)`` as :func:`bootstrap_ci`, the interval with its count of undefined
+    draws (:func:`interval_from_draws`)."""
     data = np.asarray(outcomes)
     if data.shape[0] == 0:
         raise ValueError("Need at least one image.")
     observed = float(metric(data))
     indices = resample_indices(data.shape[0], n_resamples, seed, clusters)
     values = np.fromiter((float(metric(data[idx])) for idx in indices), float, n_resamples)
-    low, high = percentile_ci(values, alpha)
-    return observed, low, high
+    return observed, interval_from_draws(values, alpha)
 
 
 def mcnemar_test(correct_a: Sequence[bool], correct_b: Sequence[bool]) -> tuple[float, float]:
