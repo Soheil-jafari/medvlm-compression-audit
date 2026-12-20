@@ -1932,7 +1932,8 @@ must be logged here.
   (b) a concatenated copy's original is the one image of its group (the folder `C<k>` below the
   copies' folder: that centre's single frames; `seq<k>`: that positive sequence's frames) whose file
   name has the copy's stem, or else the one whose gathered copy has it; none or several fails the
-  check; (c) the source "paths" is a frame's whole path, its file name included, as `layout`'s
+  check (a copy with none is counted, never matched, against its group's names: holding exactly one,
+  held in exactly one, so that a stop shows the naming); (c) the source "paths" is a frame's whole path, its file name included, as `layout`'s
   search counted it in the second run; a copy's source is its file name only; (d) a document is a
   `.txt` or `.csv` of the release outside box, mask and copies' folders; a line counts only if it
   names exactly one sequence and one centre, `seqN_neg` by its `_neg` (a line with "negative" and no

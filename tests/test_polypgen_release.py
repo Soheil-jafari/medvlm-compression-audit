@@ -100,6 +100,12 @@ def test_a_concatenated_copy_without_its_original_by_name_stops(
     _wide(raw / CONCAT / "C5" / "secretname3.jpg", original)  # C3's name in C5: not C5's image
     code, out = _layout(raw, capsys)
     assert code == 6 and "7 of 9 concatenated copies pass" in out and "2 none" in out
+    # the naming, in counts: renamed3 holds no name of C3 and is held in none; secretname3 in C5
+    # holds none of C5's names (secretname5) either
+    assert "of those with none, 0 have a name holding exactly one image's name" in out
+    _wide(raw / CONCAT / "C3" / "C3_secretname3_preview.jpg", original)
+    code, out = _layout(raw, capsys)
+    assert code == 6 and "3 none" in out and "of those with none, 1 have a name holding" in out
 
 
 # ------------------------------------------------- 2. an image without its mask (0.5 % rule)

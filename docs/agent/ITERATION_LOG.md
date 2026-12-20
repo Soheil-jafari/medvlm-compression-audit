@@ -2038,6 +2038,10 @@ Append-only, newest at the bottom. One entry per iteration:
   1,525 / 6 / 30, GPTQ subset 43 / 2 / 3 (the known Windows-only failures,
   the same names and reasons as iteration 131). The aggregator's outputs are byte-identical to
   HEAD's (`compare_outputs.py`). No test value read.
+- Then (review): counts of the naming for a concatenated copy without its original (never a
+  match); the freeze waits for the research lead's answer on choices (c) and (d) (RC-X2 3c); the
+  folder rows of `describe` checked through the aggregator (macro names accepted and unique).
 - Commit: this iteration's last commit.
-- Next: Amir's rerun of the download cell; the freeze; the stop at the small-polyp count.
+- Next: Amir's rerun of the download cell; the research lead's answer on (c) and (d); then the
+  freeze and the stop at the small-polyp count.
 - Needs the team: the research lead: the code's choices (a) to (g) in the decisions log.

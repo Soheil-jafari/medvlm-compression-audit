@@ -298,8 +298,11 @@ the rerun downloads again and stops on "already exists". With the authors' map, 
 ## 3c. The cells after it, in order
 
 **Ready once `polypgen-raw` is saved (2026-12-20).** Both cells read `polypgen-raw` (section 3b).
-The centres are settled (amendment of 2026-12-18): `layout` does not stop on sequences without a
-centre, and `freeze` records them (`polypgen_external.json`, `centres`: the branch, the map's source
+**The freeze waits** (2026-12-20) until the research lead has seen the download cell's lines under
+`centres the release gives` and answered the code's choices (c) and (d) of the decisions log (what
+counts as a path, and which document lines count): they decide how many sequences get a centre, and
+the freeze is done once. The centres are settled (amendment of 2026-12-18; its reading of
+2026-12-20): `layout` does not stop on sequences without a centre, and `freeze` records them (`polypgen_external.json`, `centres`: the branch, the map's source
 and SHA-256, the images and clusters of unknown centre). With the authors' map, `layout`, `overlap` and
 `freeze` take `--centre-map <its file>`. **Order:** download (3b), freeze (cell 1), **stop** (the
 small-polyp count, overall and without C4: counts only), the team decides, the vision scan (cell 2),
@@ -364,8 +367,8 @@ record)` for the sequences the release gives no centre); `PolypGen data: share l
 stamir/polypgen-external-set (<n> files, names and sizes match the source; `external_test.csv` and `polypgen_removed.json` among them)`; `SHARE OK shared (read)
 with soheiljafarifard`; the count lines (images, positives, negatives, small positives, clusters):
 overall, `:without_C4` (C4 **and the images of unknown centre** left out, as the sensitivity
-analysis does; without the authors' map that is every sequence), `:C4` and `:unknown` (no
-`:unknown` line if every image has a centre); `STOP HERE`. **Send** `results_RCX2_freeze.zip`: `polypgen_heldout_filter.csv`,
+analysis does; without the authors' map, every sequence the release gives no centre, or whose
+sources conflict), `:C4` and `:unknown` (no `:unknown` line if every image has a centre); `STOP HERE`. **Send** `results_RCX2_freeze.zip`: `polypgen_heldout_filter.csv`,
 `polypgen_external.csv` (counts) and `polypgen_external.json` (digest, size; the centres, with the release's centre per sequence, its
 conflicts and each source's digest; the image left out without a mask by hashed id; no file name).
 **May be printed:** counts and sequence folder names only. `external_test.csv` and

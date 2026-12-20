@@ -414,6 +414,10 @@ class ConcatenatedCheck:
     whole multiple."""
     height_differs: int
     not_multiple: int
+    near: tuple[int, int] = (0, 0)
+    """Of the copies with no original by name, how many have a name holding exactly one image's
+    name of their group, and how many a name held in exactly one: counts that show the naming,
+    never a match (the rule stays exact)."""
 
     @property
     def passed(self) -> int:
@@ -431,7 +435,10 @@ class ConcatenatedCheck:
             f"original by name ({self.by_gathered} of them through a gathered copy's name), "
             f"{self.without} none, {self.several} several; width ratios {ratios}; height "
             f"differs {self.height_differs}; width no whole multiple {self.not_multiple}"
-        )
+            + (f"; of those with none, {self.near[0]} have a name holding exactly one image's "
+               f"name of their group and {self.near[1]} a name held in exactly one (no match)"
+               if self.without else "")
+        )  # fmt: skip
 
 
 def _copy_group(relative: str) -> tuple[str, str] | None:
@@ -488,6 +495,7 @@ def concatenated_check(root: Path | str, items: Sequence[PolypGenItem]) -> Conca
     through, without, several = 0, 0, 0
     ratios: Counter[int] = Counter()
     height, not_multiple = 0, 0
+    holding, held = 0, 0
     for rel in copies:
         group, stem = _copy_group(rel), Path(rel).stem
         found = [i for i in by_stem.get(stem, []) if _in_group(i, group)]
@@ -498,6 +506,10 @@ def concatenated_check(root: Path | str, items: Sequence[PolypGenItem]) -> Conca
         if len(found) != 1:
             without += not found
             several += len(found) > 1
+            if not found:  # the naming, in counts only
+                names = [Path(i.image).stem for i in items if _in_group(i, group)]
+                holding += sum(n in stem for n in names) == 1
+                held += sum(stem in n for n in names) == 1
             continue
         originals[rel] = found[0]
         width, tall = _image_size(root / rel)
@@ -509,7 +521,7 @@ def concatenated_check(root: Path | str, items: Sequence[PolypGenItem]) -> Conca
         else:
             ratios[width // o_width] += 1
     return ConcatenatedCheck(len(copies), originals, through, without, several, dict(ratios),
-                             height, not_multiple)  # fmt: skip
+                             height, not_multiple, (holding, held))  # fmt: skip
 
 
 # ------------------------------------------- the authors' map (amendment of 2026-12-18, item 1)
