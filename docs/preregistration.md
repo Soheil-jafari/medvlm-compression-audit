@@ -847,6 +847,13 @@ that sequence, and the conflict is reported. Reported, counts only: how many of 
 number of conflicts. The centre per sequence goes in `results/data/polypgen_external.json`
 (`centres.branch` = `release-internal`), with each source's file digest. This replaces item 2's
 plain "no map" only where the release gives a centre; item 1 (the authors' map) is unchanged.
+Two further readings, research lead, 2026-12-20 (recorded before the freeze, on the choices the
+code had made, `docs/decisions_log.md`): (e) a frame's whole path counts as a path, its file name
+included, but a centre is read only from an exact token `C1` to `C6` (uppercase) set off by `_`,
+`-`, `.`, `/` or the start or end of the name; no substring match (so `c1` or `XC1Y` gives no
+centre); (f) a line of the release's text or CSV files counts only if it names exactly one sequence
+and exactly one centre, with the same token rule. The code's other choices ((a), (b), (e), (f),
+(g) of the decisions log) are accepted.
 
 ### Amendment of 2026-12-18 (research lead; recorded the same day): bootstrap draws where a measure is undefined
 

@@ -646,7 +646,27 @@ def centre_record(
 RELEASE_SOURCES: tuple[str, ...] = ("paths", "gathered copies", "concatenated copies", "documents")
 """The release's own files that may name a sequence's centre (reading of the amendment of
 2026-12-18, research lead, 2026-12-20); not Figure 7, nothing outside the release."""
-_SEQUENCE_TOKEN = re.compile(r"(?<![A-Za-z0-9])seq[_\-]?(\d+)(_neg)?(?![0-9])", re.IGNORECASE)
+_NAME = re.compile(r"[\w\-./]+")
+"""A name: letters, digits, ``_``, ``-``, ``.`` and ``/``; anything else (a space, a comma, a
+backslash, ...) separates names."""
+_CENTRE_TOKEN = re.compile(r"(?<![^_\-./])C([1-6])(?![^_\-./])")
+"""An exact centre token (readings of 2026-12-20): uppercase ``C1`` to ``C6`` set off by ``_``,
+``-``, ``.``, ``/`` or the start or end of the name; never a substring (``c1``, ``XC1Y``)."""
+_SEQUENCE_TOKEN = re.compile(r"(?<![^_\-./])(?i:seq)[_\-]?(\d+)(_neg)?(?![^_\-./])")
+"""``seq<k>`` or ``seq<k>_neg``, set off the same way (``seq`` in any case)."""
+
+
+def centre_tokens(text: str) -> set[str]:
+    """The centres ``text`` names by the exact token rule (research lead, 2026-12-20)."""
+    return {f"C{m.group(1)}" for name in _NAME.findall(text) for m in _CENTRE_TOKEN.finditer(name)}
+
+
+def sequence_tokens(text: str) -> set[str]:
+    """The sequences (``seq<k>``, ``seq<k>_neg``) ``text`` names by the same rule."""
+    return {
+        f"seq{int(m.group(1))}{'_neg' if m.group(2) else ''}"
+        for name in _NAME.findall(text) for m in _SEQUENCE_TOKEN.finditer(name)
+    }  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -732,10 +752,9 @@ def _documents(root: Path) -> list[Path]:
 
 def _named_in_line(line: str) -> tuple[str, str] | None | bool:
     """``(sequence, centre)`` if the line names exactly one sequence (positive or negative clear)
-    and exactly one centre; False if it names some but not so; None if it names neither."""
-    sequences = {f"seq{int(m.group(1))}{'_neg' if m.group(2) else ''}"
-                 for m in _SEQUENCE_TOKEN.finditer(line)}  # fmt: skip
-    centres = set(_CENTRE_WORD.findall(line))
+    and exactly one centre, by the exact token rule; False if it names some but not so; None if it
+    names neither."""
+    sequences, centres = sequence_tokens(line), centre_tokens(line)
     if not sequences or not centres:
         return None
     unclear = all(not s.endswith("_neg") for s in sequences) and re.search(
@@ -743,7 +762,7 @@ def _named_in_line(line: str) -> tuple[str, str] | None | bool:
     )
     if len(sequences) != 1 or len(centres) != 1 or unclear:
         return False
-    return sequences.pop(), centres.pop().upper()
+    return sequences.pop(), centres.pop()
 
 
 def release_centres(
@@ -751,10 +770,11 @@ def release_centres(
     concatenated: ConcatenatedCheck | None = None,
 ) -> ReleaseCentres:  # fmt: skip
     """Where the release's own files name a sequence's centre (reading of the amendment of
-    2026-12-18, research lead, 2026-12-20), by source: ``paths`` (a frame's path, its file name
-    included, as ``layout``'s search reads it), ``gathered copies`` and ``concatenated copies``
-    (the file name of a copy of one of its frames), ``documents`` (a line of the release's text or
-    CSV files naming exactly one sequence and one centre). A sequence gets a centre only if every
+    2026-12-18, research lead, 2026-12-20), by source: ``paths`` (a frame's whole path, its file
+    name included), ``gathered copies`` and ``concatenated copies`` (the file name of a copy of one
+    of its frames), ``documents`` (a line of the release's text or CSV files naming exactly one
+    sequence and one centre). A centre is read only from an exact token (:func:`centre_tokens`);
+    a path or name holding two centres names both. A sequence gets a centre only if every
     source that names one agrees (:attr:`ReleaseCentres.centres`). The digest of a source with no
     file of its own is over the sorted paths it read."""
     root = Path(root)
@@ -770,7 +790,8 @@ def release_centres(
 
     paths = [i.image for group in frames.values() for i in group]
     for item in (i for group in frames.values() for i in group):
-        add("paths", _sequence_name(item), centre_of(Path(item.image).with_suffix("").as_posix()))
+        for centre in centre_tokens(item.image):
+            add("paths", _sequence_name(item), centre)
     sources: dict[str, Any] = {"paths": {"sha256": _digest_of(paths), "files": len(paths)}}
     _, gathered = gathered_copies(root, items)
     concatenated = concatenated_check(root, items) if concatenated is None else concatenated
@@ -778,7 +799,8 @@ def release_centres(
                            ("concatenated copies", concatenated.originals)):  # fmt: skip
         read = [rel for rel, item in copies.items() if item.sequence is not None]
         for rel in read:
-            add(source, _sequence_name(copies[rel]), centre_of(Path(rel).stem))
+            for centre in centre_tokens(Path(rel).name):
+                add(source, _sequence_name(copies[rel]), centre)
         sources[source] = {"sha256": _digest_of(read), "files": len(read)}
     documents = []
     for path in _documents(root):

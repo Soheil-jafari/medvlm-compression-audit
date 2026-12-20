@@ -1943,3 +1943,18 @@ must be logged here.
   "no map (item 2)", the release's record kept in both; (g) the release's centre replaces a
   centre read from a frame's own path, so a conflict leaves the sequence unknown; with the authors'
   map nothing of this applies.
+- **2026-12-20 (research lead; before the freeze).** The code's choices on the centres the release
+  gives and on the second run's checks: (c) yes, a frame's whole path counts, its file name
+  included, but a centre is read only from an exact token `C1` to `C6` (uppercase) set off by `_`,
+  `-`, `.`, `/` or the start or end of the name, never a substring (`c1`, `XC1Y`: no centre); (d)
+  yes, a line counts only if it names exactly one sequence and exactly one centre, with the same
+  token rule; (a), (b), (e), (f) and (g) accepted. Recorded under the amendment of 2026-12-18
+  (`docs/preregistration.md`). The freeze no longer waits on them.
+- **2026-12-20 (agent; follows the entry above).** Coded in `data/polypgen.py`: `centre_tokens` and
+  `sequence_tokens` read a name (a run of letters, digits, `_`, `-`, `.`, `/`; anything else, such
+  as a space, a comma or a backslash, separates names) and take a token only when set off by `_`,
+  `-`, `.`, `/` or the name's ends; centres uppercase `C1` to `C6` only, the sequence word `seq` in
+  any case (the reading names the rule for centres; `seq<k>` and `seq<k>_neg` follow the same
+  set-off). Used by the paths, both copies' names and the documents; a path or name holding two
+  different centres names both (a conflict). The single frames' centre from their folders
+  (`centre_of`, the loader's rule since 2026-12-17) and the search lines of `layout` are unchanged.

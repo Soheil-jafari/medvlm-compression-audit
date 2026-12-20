@@ -316,3 +316,32 @@ def test_no_source_leaves_every_sequence_unknown_and_the_authors_map_is_not_mixe
     assert {r["centre"] for r in rows if r["sequence"] == "seq1" and r["present"] == "True"} == {
         "C4"
     }
+
+
+def test_a_centre_is_read_only_from_an_exact_uppercase_token(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Readings (c) and (d) of 2026-12-20: ``C1`` to ``C6`` set off by ``_``, ``-``, ``.``, ``/`` or
+    a name's ends; ``c1`` or ``XC1Y`` gives no centre, in a path, a copy's name or a line."""
+    for text in ("x_C1.jpg", "a-C3-b", "C5", "dir/C6/f.png", "seq1 (C2)", "seq2,C4"):
+        assert len(pg.centre_tokens(text)) == 1, text
+    for text in ("x_c1.jpg", "XC1Y", "XC1Y_f.jpg", "C1Y", "AC1", "C7", "C12", "c4_seq1", "seqC1"):
+        assert pg.centre_tokens(text) == set(), text
+    assert pg.sequence_tokens("negativeOnly/seq2_neg/f.jpg") == {"seq2_neg"}
+    assert pg.sequence_tokens("xseq1 seq1abc") == set()
+    raw = tmp_path / "raw"
+    _release(raw, published_names=True)
+    gathered = raw / "imagesAll_positive"
+    (gathered / "secret_C4_f.jpg").rename(gathered / "secret_c4_f.jpg")  # seq1's copy: lowercase
+    _image(gathered / "XC2Y_f.jpg", 12)  # seq2's frame, the centre inside a word
+    _documents(raw, "seq1 c4", "seq2 XC1Y", "seq2_negC6", "seq1_C4x.jpg", "sequence seq2 AC5")
+    release = pg.release_centres(raw, pg.scan(raw))
+    assert release.centres == {} and release.conflicts == {}
+    assert all(not by for by in release.named.values())  # no source names any centre
+    [document] = release.sources["documents"]
+    assert document["lines_used"] == 0 and document["lines_left_out"] == 0
+    _documents(raw, "seq1 c4", "seq2,C2", "seq1/C4.jpg", name="more.txt")
+    release = pg.release_centres(raw, pg.scan(raw))
+    assert release.centres == {"seq1": "C4", "seq2": "C2"}  # the exact tokens still count
+    code, out = _layout(raw, capsys)
+    assert code == 0 and "2 of 2 positive and 0 of 2 negative sequences get a centre" in out

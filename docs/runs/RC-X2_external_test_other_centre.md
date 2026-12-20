@@ -298,10 +298,10 @@ the rerun downloads again and stops on "already exists". With the authors' map, 
 ## 3c. The cells after it, in order
 
 **Ready once `polypgen-raw` is saved (2026-12-20).** Both cells read `polypgen-raw` (section 3b).
-**The freeze waits** (2026-12-20) until the research lead has seen the download cell's lines under
-`centres the release gives` and answered the code's choices (c) and (d) of the decisions log (what
-counts as a path, and which document lines count): they decide how many sequences get a centre, and
-the freeze is done once. The centres are settled (amendment of 2026-12-18; its reading of
+**The freeze no longer waits on the centres' rule:** the research lead answered the code's choices
+(c) and (d) on 2026-12-20 (a centre only from an exact uppercase token `C1` to `C6` set off by `_`,
+`-`, `.`, `/` or a name's ends; a document line with exactly one sequence and one centre), recorded
+under the amendment of 2026-12-18 before the freeze. The centres are settled (amendment of 2026-12-18; its reading of
 2026-12-20): `layout` does not stop on sequences without a centre, and `freeze` records them (`polypgen_external.json`, `centres`: the branch, the map's source
 and SHA-256, the images and clusters of unknown centre). With the authors' map, `layout`, `overlap` and
 `freeze` take `--centre-map <its file>`. **Order:** download (3b), freeze (cell 1), **stop** (the

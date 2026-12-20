@@ -2045,3 +2045,16 @@ Append-only, newest at the bottom. One entry per iteration:
 - Next: Amir's rerun of the download cell; the research lead's answer on (c) and (d); then the
   freeze and the stop at the small-polyp count.
 - Needs the team: the research lead: the code's choices (a) to (g) in the decisions log.
+
+## Iteration 133: 2026-12-20
+- Stage / item: S11, the research lead's readings (c) and (d) on the release's centres.
+- Did: recorded the readings under the amendment of 2026-12-18 and in the decisions log (choices
+  (a), (b), (e), (f), (g) accepted); `centre_tokens` and `sequence_tokens` (exact tokens set off by
+  `_`, `-`, `.`, `/` or a name's ends; centres uppercase only) used by every source; the freeze's
+  wait lifted in RC-X2 3c. Test: `test_a_centre_is_read_only_from_an_exact_uppercase_token`.
+- Verified: ruff check, ruff format --check; pytest torch 1,765 passed / 10 failed / 8 skipped, pandas 2.3.3
+  1,526 / 6 / 30, GPTQ subset 43 / 2 / 3 (the known Windows-only failures,
+  the same names and reasons as iteration 132). No test value read.
+- Commit: this iteration's last commit.
+- Next: Amir's rerun of the download cell; the freeze; the stop at the small-polyp count.
+- Needs the team: nothing new.
