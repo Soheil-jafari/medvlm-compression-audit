@@ -836,6 +836,18 @@ reported for that group; (c) the single frames have a centre in the release's ow
 a single frame without one is a difference of the layout, and stops the check. Options and costs
 as they were weighed: `docs/runs/RC-X2_external_test_other_centre.md`, section 3b.
 
+Reading of this entry, research lead, 2026-12-20 (recorded before the freeze; the entry's text
+above is unchanged): (d) "any sequence whose centre the release gives" (item 2) reads as follows.
+The sources that count are the release's own files only: its folder paths, the file names of its
+copies (`imagesAll_positive`, the concatenated copies), and its own text or CSV file lists. Not
+Figure 7 (item 3), and nothing outside the release. A sequence gets a centre only if at least one
+source names one and every source that names one agrees; any conflict means "centre unknown" for
+that sequence, and the conflict is reported. Reported, counts only: how many of the 23 positive and
+23 negative sequences get a centre, from which source(s), the frames this adds per centre, and the
+number of conflicts. The centre per sequence goes in `results/data/polypgen_external.json`
+(`centres.branch` = `release-internal`), with each source's file digest. This replaces item 2's
+plain "no map" only where the release gives a centre; item 1 (the authors' map) is unchanged.
+
 ### Amendment of 2026-12-18 (research lead; recorded the same day): bootstrap draws where a measure is undefined
 
 Decided before any value it affects is read. It changes how intervals are reported, not any

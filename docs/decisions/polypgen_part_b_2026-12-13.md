@@ -140,3 +140,14 @@ folder beside that model's internal rows, and the paper says so.
 - **Time per model:** `T = t x (N + 3 S + 3 P_S) + load time` (N the images of the frozen set
   after the drop, S the subset's, P_S its masked positives; at most, as the other-image pass
   covers only paired images). It replaces the formula of section 6 for PolypGen.
+
+## Reading of the freeze: an image without its mask (research lead, 2026-12-20; recorded before the freeze runs)
+
+An image in a positive folder (not under a `negative*` folder) with no exactly matching mask, by the
+mask rule of `src/medcompress/data/polypgen.py` (the same stem, optionally with `_mask`, in the
+folder whose path replaces `images` by `masks`), is excluded from the external set and counted, and
+the mask left without an image (its orphan) is counted too. The excluded image is listed by hashed
+id in the committed record (`results/data/polypgen_external.json`). It is never paired by a similar
+name. If more than 0.5 % of the images fall under this, `layout` stops instead. With the release
+as the second download read it (RC-X2 section 6: one such image among 8,037), the expected set is
+8,036 images before the held-out filter.

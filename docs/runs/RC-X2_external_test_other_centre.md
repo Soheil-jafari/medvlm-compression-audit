@@ -547,6 +547,57 @@ level, two inner zips, an inner `.tar`, an escaping path and an unreadable compr
 with no image where `layout` looks). Only Kaggle shows the inner archive's real name and wrapping
 folder, what else the outer zip holds, and whether `layout` passes on it.
 
+### Run note: the second download (Amir, 2026-12-20; the layout stopped, exit 6)
+
+Amir reran section 3b. The cell was changed before it ran, by neither the research lead nor the
+repository: it checked out `7f02738` detached, applied an inline `git apply` patch to
+`src/medcompress/data/polypgen.py`, and added a diagnostic block. The patch read every file under
+`PolypGen2021_MultiCenterData_Concatenated` as a second copy ("concatenated"), matched masks
+ignoring case and spaces, left second copies out of the mask count, and checked that no two images
+map to one mask. **It is not in the repository and is not adopted**; what is taken from it is
+written anew, with tests, in the commit after this note. Nothing of this run is committed but its
+counts, as the research lead gave them (counts and folder names only; nothing was saved):
+
+```
+inner archive .../PolypGen2021_MultiCenterData_Concatenated.zip: 748136035 bytes, CRC-32 ca19a873
+3762 files below .../PolypGen2021_MultiCenterData_Concatenated: C1 256, C2 301, C3 457, C4 227, C5 208, C6 88, seq1..seq23 (2,225 in all)
+23157 other files of the outer archive (the release's usual folders, codes/, dataDetails_PolypGen_SingleFrames/, 1 .html, 1 .md, 3 .txt)
+files per folder pattern: data_C#/images_C# 1537, masks_C# 1537, bbox_C# .txt 1473, bbox_image_C# 1386 + bbox_images_C# 88,
+  imagesAll_positive 3762, sequenceData/negativeOnly/seq#_neg 4275, positive/seq#/images 2225, masks 2225 .jpg + 184 .txt, bbox 2225
+the loader reads 8037 images, 8036 labelled, 3761 with a mask, 1583 clusters
+notes: 3699 drawn boxes, 3762 gathered, 3762 concatenated: not read as images
+centre for each sequence, searched in the release: paths 11 of 46 sequences tied to one centre, 0 to several;
+  names of the gathered copies 8 of 46, 0 to several; a .txt at the top (23,328 lines): 2,891 lines with a sequence and a centre
+dataDetails_PolypGen_SingleFrames: 5 .csv (257/302/458/228/209 lines; columns fileList, sizeType, sizeVal, annotations)
+frames per sequence: seq1 36 ... seq23 56; seq1_neg 315 ... seq23_neg 150 (positives 2,225, negatives 4,275)
+STOP: 1 images have neither a mask nor a negative* folder; 3762 mask files, 3761 of them matched to an image
+diagnostic: 1 unused mask in an annotation folder; the unmatched image is a single frame; one unused mask in the same group;
+  dimensions agree; the stems differ (operations 'equal', 'replace')
+exit code: 6
+```
+
+So the inner zip holds the concatenated copies, and the release itself is the outer archive's
+other files. These counts were read with the unadopted patch, so they are not the repository's
+reading.
+
+**Decisions (research lead, 2026-12-20; before the freeze, no model scored on PolypGen):**
+
+1. **The concatenated copies:** 3,762 files, one per positive image (1,537 single frames and 2,225
+   sequence frames), as many as `imagesAll_positive`; very likely previews (image and mask side by
+   side). Verified on Kaggle from counts only: for each, its original found by name, and its width
+   a whole multiple (2 or more) of the original's at the same height. If all pass, they are second
+   copies ("concatenated"); if any fail, `layout` stops with the counts. The check stays in
+   `layout`.
+2. **The image without a mask:** excluded by a general rule, not paired by a similar name (the
+   reading of the freeze recorded in `docs/decisions/polypgen_part_b_2026-12-13.md`): the expected
+   set is 8,036 images before the held-out filter.
+3. **The 184 `.txt` files in mask folders:** not images; counted in `describe`, with the folders
+   they lie in. No stop.
+4. **Sequence centres from the release itself:** the reading of the amendment of 2026-12-18
+   recorded in `docs/preregistration.md` (2026-12-20), before the freeze.
+5. **Process:** Amir runs only cells taken from the repository. If a cell fails, he sends its lines
+   and waits.
+
 ### Part A, before the download (Amir, 2026-12-17; committed 2026-12-18 as sent, formatting only)
 
 - **Checked:** 2026-12-17. Public Synapse project and release metadata, and the 2023 data paper. No dataset payload retrieved.

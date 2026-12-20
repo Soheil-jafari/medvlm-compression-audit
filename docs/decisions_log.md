@@ -1908,3 +1908,17 @@ must be logged here.
   without C4 (`:without_C4`: C4 and unknown centre left out, as the sensitivity analysis) for the
   stop. RC-X2S section 2a: the scoring plan so far and the datasets not recorded as shared with
   both authors.
+- **2026-12-20 (research lead; before the freeze, no model scored on PolypGen).** Amir's second
+  download stopped at the layout (RC-X2 section 6, run note; the cell ran with an inline patch that
+  is not adopted). Decided: (1) the 3,762 concatenated copies are second copies once a check in
+  `layout` shows each is a whole multiple (2 or more) of its original's width at the same height,
+  its original found by name; any failure stops with the counts; (2) a reading of the freeze: an
+  image in a positive folder with no exactly matching mask is excluded and counted, its orphan mask
+  counted, its hashed id listed in the committed record; more than 0.5 % of the images under this
+  stops `layout` (`docs/decisions/polypgen_part_b_2026-12-13.md`); no pairing by a similar name;
+  (3) the non-image files in mask folders are counted in `describe`, with their folders, and do not
+  stop; (4) a reading of the amendment of 2026-12-18: a sequence's centre from the release's own
+  files only (folder paths, the names of its copies, its own text or CSV file lists), given only
+  where every source that names one agrees, a conflict meaning unknown
+  (`docs/preregistration.md`); (5) Amir runs only cells taken from the repository, and on a
+  failure sends the lines and waits.
