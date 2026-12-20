@@ -163,6 +163,12 @@ def test_the_freeze_command_writes_counts_and_the_record_but_keeps_the_set_priva
     assert values["polypgen_external:images"] == len(rows) - 1
     assert values["polypgen_external:images:C4"] == 4
     assert values["polypgen_external:images:unknown"] == 2  # seq3_neg's two frames
+    # without C4: C4 and the images of unknown centre left out, as the sensitivity analysis
+    for name in ("images", "positives", "negatives", "small_positives", "clusters"):
+        prefix = f"polypgen_external:{name}:C"
+        known = sum(v for k, v in values.items() if k.startswith(prefix) and k[-3:] != ":C4")
+        assert values[f"polypgen_external:{name}:without_C4"] == known
+    assert values["polypgen_external:images:without_C4"] == len(rows) - 1 - 4 - 2
     assert values["polypgen_external:removed_by_filter"] == 1
     assert values["polypgen_external:unlabelled_left_out"] == 1
     committed = (results / "data" / "polypgen_external.csv").read_text() + (

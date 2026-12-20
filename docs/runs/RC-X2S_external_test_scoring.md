@@ -86,9 +86,94 @@ model is asked to score. N, S and P_S come from the freeze's committed counts
 (`polypgen_external:images`, `:reliance_subset_images`, `:reliance_subset_positives`). The
 comparison session is CPU only (minutes to tens of minutes, as RC-C1).
 
+## 2a. The scoring plan so far (2026-12-20; the session page with real times follows the freeze)
+
+The times need the frozen set's counts (N, S, P_S), so the session page is written after the
+freeze. Prepared now: who runs each model, what it attaches, its GPUs, and how runs share a
+notebook.
+
+**Every session** runs on **Soheil's or Amir's account, never account 3**, in a **private**
+notebook, and attaches `medcompress-data`, `polypgen-raw` and `polypgen-external-set` (Amir's,
+shared with Soheil only) plus the model's own inputs below. Each model's outcomes are saved as a
+dataset shared with the **other author's account only**: `MEDCOMPRESS_SHARE_WITH=stamir` on
+Soheil's, `MEDCOMPRESS_SHARE_WITH=soheiljafarifard` on Amir's, set on its own line;
+`save_dataset.py` refuses account 3 or anyone else for a `*_external_outcomes` hand-off. The
+accounts below follow the owners of the inputs (fewest datasets to share), 14 models each.
+
+| Model (`--only`) | Account | Its own inputs (by dataset name) | GPUs |
+|---|---|---|---|
+| `E0-s0` | Amir | `e0-teacher-adapter` | 2 (T4 x2) |
+| `E9-s0` | Amir | `e0-teacher-adapter`, `e9-seed0-quantized` | 2 (T4 x2) |
+| `E8-B2-s0` | Amir | `e2-seed0-adapter`, `g2-b2-seed0-pruned-s4` (E7 B2), `stamir/e8-b2-seed0` | 1 |
+| `E10Q-s0` | Amir | `e10-seed0-adapter`, `stamir/e10q-seed0` | 1 |
+| `E3-w4-s0`, `E3-w8-s0`, `E3-w8a8-s0` | Amir | `e2-seed0-adapter`, `alexbd79/e3-seed0-handoff` | 1 |
+| `E3-awq_w4-s0` | Amir | `e2-seed0-adapter`, `alexbd79/e3-seed0-awq` | 1 |
+| `E5-taylor-B2-s0`, `E6-B2-s0` | Amir | `e2-seed0-adapter`, `alexbd79/g2-b2-seed0-pruned-s2` | 1 |
+| `E5R-B2-s0` | Amir | `e2-seed0-adapter`, `alexbd79/g2-b2-seed0-pruned-s5` | 1 |
+| `E2-s2` | Amir | `alexbd79/e2-seed2-adapter` | 1 |
+| `E7-B2-s2` | Amir | `alexbd79/e2-seed2-adapter`, `alexbd79/e7-b2-seed2` | 1 |
+| `E5-magnitude-B2-s2` | Amir | `alexbd79/e2-seed2-adapter`, `alexbd79/e5-mag-b2-seed2` | 1 |
+| `E1-s0` | Soheil | `e1-seed0-adapter` | 1 |
+| `E2-s0` | Soheil | `e2-seed0-adapter` | 1 |
+| `E10-s0` | Soheil | `e10-seed0-adapter` | 1 |
+| `E4-s0` | Soheil | `soheiljafarifard/e4-seed0-quantized` | 1 |
+| `E5-magnitude-B2-s0` | Soheil | `e2-seed0-adapter`, `g2-b2-seed0-pruned-s1a` | 1 |
+| `E5-activation-B2-s0` | Soheil | `e2-seed0-adapter`, `g2-b2-seed0-pruned-s1b` | 1 |
+| `E7-B2-s0` | Soheil | `e2-seed0-adapter`, `g2-b2-seed0-pruned-s4` | 1 |
+| `E7U-B2-s0` | Soheil | `e2-seed0-adapter`, `g2-b2-seed0-pruned-s5b` | 1 |
+| `E7-B1-s0` | Soheil | `e2-seed0-adapter`, `e7-b1-seed0` | 1 |
+| `E7-B3-s0` | Soheil | `e2-seed0-adapter`, `e7-b3-seed0` | 1 |
+| `E5-activation-B3-s0` (H2's arm, the rerun) | Soheil | `e2-seed0-adapter`, `e5-act-b3-seed0-pruned` | 1 |
+| `E2-s1` | Soheil | `e2-seed1-adapter` | 1 |
+| `E7-B2-s1` | Soheil | `e2-seed1-adapter`, `e7-b2-seed1` | 1 |
+| `E5-magnitude-B2-s1` | Soheil | `e2-seed1-adapter`, `e5-mag-b2-seed1` | 1 |
+
+The inputs are the hand-offs `external_models.py` names for each model (what
+`runner.load_run_model` reads), mapped to the datasets the session pages record; the runner finds
+each bundle by its manifest. The B2 seed-0 pruned models are RC-G2's (`-s1a` E5 magnitude, `-s1b`
+E5 activation, `-s2` E5 Taylor and E6, `-s4` E7, `-s5` E5R, `-s5b` E7U; owners as corrected
+2026-12-08). The comparison session (`--only compare`, CPU) attaches the 28
+`*_external_outcomes` datasets and runs on either author's account.
+
+**Two or more runs in one 12-hour notebook: yes,** by the chained pattern of 2026-12-08 (each run
+its own folders, path roots, inputs list, dataset and time check; a hard stop 10 minutes before the
+12 h; a failed run does not stop the next). Natural groups share inputs: E3's four; E5 Taylor and
+E6; each seed's three models; E7 B1, B2, B3 and E8 B2. How many fit is set with the real times
+after the freeze. A bound only: N is at most 8,037 and S and P_S at most 1,000 each, so a 3B
+student does at most 14,037 passes, 0.414 s x 14,037 = 1.6 h plus its load time, and the teacher
+0.584 s x 14,037 = 2.3 h (E0 and E9 on both T4s; their t on two T4s and E0's adapter not
+measured). t is not measured for the 2B (E10, E10Q) or the quantized models (E3, E4, E8, E9,
+E10Q); `awq_w4` decoded about three times slower than the others on the internal tests (PC3).
+Never two runs at once on the two T4s: not tested.
+
+**Model datasets not recorded as shared with both `soheiljafarifard` and `stamir`** (from the
+committed records: `SHARE OK` lines and the session pages; Kaggle's Sharing tab of each dataset is
+what counts, so the owner checks it):
+
+- `e1-seed0-adapter`
+- `e2-seed1-adapter`
+- `e2-seed2-adapter`
+- `e3-seed0-handoff`
+- `e3-seed0-awq`
+- `g2-b2-seed0-pruned-s1a`
+- `g2-b2-seed0-pruned-s1b`
+- `g2-b2-seed0-pruned-s2`
+- `g2-b2-seed0-pruned-s5`
+- `g2-b2-seed0-pruned-s5b`
+- `e7-b1-seed0`
+- `e7-b3-seed0`
+- `e4-seed0-quantized`
+- `e7-b2-seed1`
+- `e5-mag-b2-seed1`
+- `e5-act-b3-seed0-pruned`
+
+Recorded as read or shared by both: `medcompress-data`, `e0-teacher-adapter`, `e2-seed0-adapter`,
+`e10-seed0-adapter`, `e9-seed0-quantized`, `g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0`,
+`stamir/e10q-seed0`, `alexbd79/e7-b2-seed2`, `alexbd79/e5-mag-b2-seed2`.
+
 ## 2b. Shared data, hand-offs and the unattended run (2026-12-13)
 
-- **Who:** to be set when the card is `ready`.
+- **Who:** Soheil and Amir, as section 2a assigns (2026-12-20); never account 3.
 - **Kaggle settings:** GPU T4 x2 (one T4 is used for a student; both for E0 and E9);
   Internet on (the base models). The comparison session: no GPU.
 - **Attach (Add Input), all private datasets:** the shared data of RC-D1; the PolypGen dataset

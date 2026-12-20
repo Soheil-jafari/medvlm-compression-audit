@@ -24,8 +24,9 @@
   corresponding author allowed the download and processing in private Kaggle sessions, a private
   copy on Kaggle visible only to Soheil and Amir, and publishing our results and non-image
   metadata (Soheil's record, section 6). Section 3d is not used. The method and every registered
-  rule are unchanged. **The cells of sections 3b and 3c are not to be run until the next commit
-  brings them up to date** (a private `polypgen-raw` dataset, shared with Soheil only).
+  rule are unchanged. The cells of sections 3b and 3c are brought up to date (2026-12-20): the
+  release is saved as the private dataset `polypgen-raw`, Amir's, shared with Soheil only, and
+  every PolypGen save sets that share list on its own line; `save_dataset.py` refuses any other.
 - Status: `blocked` until the download (2026-11-08; after it, the fp16 vision scan of the second amendment of 2026-11-13: images non-finite for the student or the teacher are dropped for every arm before any test evaluation): the licence is recorded from the paper
   (Ali et al., Sci Data 2023: **CC BY 4.0**, research use allowed, citation and acknowledgement
   required; the paper's commercial-use wording is inconsistent, irrelevant for academic use).
@@ -122,6 +123,10 @@ saying what it found if not. Synapse lists no access requirement for it (level O
 its token are still needed. `release.json` records the Synapse id, version, file name, size and MD5
 with the counts; it is committed as `results/data/polypgen_release.json`.
 
+**Superseded by the permission of 2026-12-20 (section 6):** the release is saved as the private
+dataset `polypgen-raw`, Amir's, shared with Soheil only. The paragraph, table and list below are kept
+as they were weighed.
+
 **The terms on the Synapse page differ from the paper's, so nothing is saved on Kaggle.** Read
 2026-12-17 without an account (the project's wiki, last modified 2026-05-16; SHA-256 of its text
 `b3c308dd09b9121a1eae62b1711d1d8740f7866a6a9fb5e4d61fdfadf9b8e8bb`):
@@ -205,16 +210,25 @@ So the same amendment has to settle the key.
 
 Whether the archive matches its page is checked by the cell (exit 6 with the differences if not).
 
-**Not run until the authors answer (research lead, 2026-12-18; section 1).** Kept for when they
-allow a private Kaggle session that downloads at run time and saves nothing.
+**Ready to run (2026-12-20; permission in section 6).** The cell downloads the release into
+`/kaggle/temp`, checks and counts it as before, and saves it as the private dataset `polypgen-raw`.
 
-**Settings.** Amir's account, CPU, Internet on, input `medcompress-data` only. One Secret attached:
-`SYNAPSE_AUTH_TOKEN` (View and Download scopes; **the new token**, after the old one is revoked). The
-script reads it from Kaggle Secrets and nowhere else, and never prints or writes it: it is never
-typed in a cell. **First** sign in on https://www.synapse.org/Synapse:syn26376615 and record the
-page's wording in section 6. The release goes to `/kaggle/temp`, which Kaggle does not keep with the
-notebook; `/kaggle/working` gets counts only. Free space needed there: 2.2 times the archive plus 1 GiB (the cell
-checks it): 8.60 GB for the 3,419,253,506-byte archive (section 6). Time: not measured; about 1 h is expected (an estimate).
+**Set-up.**
+
+| | |
+|---|---|
+| Account | **Amir** (`stamir`): the dataset is his. Never account 3 |
+| Notebook | **private** (never shared or made public; Kaggle keeps `/kaggle/working` with each version, and it holds counts only) |
+| Machine | CPU (Accelerator: None), Internet on |
+| Inputs (Add Input) | `medcompress-data` only (the overlap) |
+| Kaggle Secrets attached | `SYNAPSE_AUTH_TOKEN` (View and Download scopes; the new token), `KAGGLE_USERNAME` and `KAGGLE_KEY` (the save). `MEDCOMPRESS_SHARE_WITH` may stay attached: the cell sets `MEDCOMPRESS_SHARE_WITH=soheiljafarifard` on its own line, which wins over the Secret, and `save_dataset.py` refuses any other list for PolypGen |
+| Disk | `/kaggle/temp` must hold 2.2 times the archive plus 1 GiB: 8.60 GB (the download script checks it and stops if short). The peak is now the extracted release and the save's staging copy together (about 2 x the archive) |
+| Time | not measured: about 1 h for the download (an estimate), minutes for the counts, then the upload of about 3.4 GB and Kaggle's processing (never timed for a dataset this size) |
+
+The Synapse token is read from Kaggle Secrets only, and never printed or written: it is never typed in
+a cell. **First** sign in on https://www.synapse.org/Synapse:syn26376615 and record the page's wording
+in section 6. The release lives in `/kaggle/temp` (Kaggle does not keep it with the notebook) and in
+the private dataset; `/kaggle/working` gets the counts zip only.
 
 ```bash
 %%bash
@@ -231,57 +245,77 @@ export MEDCOMPRESS_OUTPUT_ROOT=/kaggle/working/outputs          # path roots out
 export MEDCOMPRESS_CHECKPOINT_ROOT=/kaggle/working/checkpoints  # so removing the clone keeps
 export MEDCOMPRESS_CACHE_ROOT=/kaggle/working/cache              # every output
 OUT=/kaggle/working/rcx2a; TMP=/kaggle/temp; RAW=$TMP/polypgen-raw; LINKS=$TMP/polypgen-links
-rm -rf "$OUT" "$RAW" "$LINKS" /kaggle/working/results_RCX2A.zip; mkdir -p "$OUT" "$TMP"
-hide() { sed -uE "s#[^ '\"/*]+\.(jpe?g|png|tiff?|bmp|txt)#<file>#gI"; }   # no file name in the output or the zip
+rm -rf "$OUT" "$RAW" "$LINKS" "$TMP/save_dataset" /kaggle/working/results_RCX2A.zip; mkdir -p "$OUT" "$TMP"
+hide() { sed -uE "s#[^ '\"/*]+\.(jpe?g|png|tiff?|bmp|txt|csv|xml)#<file>#gI"; }   # no file name in the output or the zip
 run() { "$@" 2>&1 | hide | tee -a "$OUT/log.txt"; }
 finish() {        # always leaves results_RCX2A.zip (counts only)
   cp results/data/polypgen_describe.csv results/data/polypgen_overlap.csv "$OUT/" 2>/dev/null
   git log -1 --format=%H > "$OUT/commit.txt"
   python -c "import shutil; shutil.make_archive('/kaggle/working/results_RCX2A', 'zip', '/kaggle/working', 'rcx2a')"
-  echo "exit $1"; ls -l /kaggle/working/results_RCX2A.zip; exit $1
+  echo "exit code: $1"; ls -l /kaggle/working/results_RCX2A.zip; exit $1
 }
 pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                               # the save (scripts/save_dataset.py)
 pip install -q --target "$TMP/synapse_pkgs" "synapseclient==4.15.0" \
   || { echo "STOP: synapseclient was not installed"; finish 1; }  # its own folder: no other package changes
 DATA=$(python scripts/find_inputs.py data) || finish 1
-# 1-3: login, access, disk, download, counts
+# 1-3: login, entity (syn45200214, version, size, MD5), access, disk, download, counts
 run env PYTHONPATH="$TMP/synapse_pkgs" python scripts/polypgen_download.py --out "$RAW" \
   --summary "$OUT/release.json" || finish 5
 # 4: the layout against the loader's rules, and where a sequence's centre could be read
 run python scripts/polypgen.py layout --root "$RAW" --link-images "$LINKS"; CODE=$?
-if [ "$CODE" = 0 ]; then   # 5: the counts, and the dHash overlap on the images alone
-  run python scripts/polypgen.py describe --root "$RAW" || CODE=1
-  run python scripts/prepare_data.py overlap --data-root "$DATA" --images "$LINKS" --name polypgen \
-    --dedup-threshold 4 || CODE=1
-fi
-finish $CODE   # the release stays in /kaggle/temp: its page does not allow it on Kaggle
+[ "$CODE" = 0 ] || finish $CODE   # the layout differs: nothing is saved
+# 5: the counts, and the dHash overlap on the images alone
+run python scripts/polypgen.py describe --root "$RAW" || CODE=1
+run python scripts/prepare_data.py overlap --data-root "$DATA" --images "$LINKS" --name polypgen \
+  --dedup-threshold 4 || CODE=1
+# 6: the release as the private dataset polypgen-raw (Amir's), shared with Soheil only (section 6)
+export MEDCOMPRESS_SHARE_WITH=soheiljafarifard
+run python scripts/save_dataset.py --name polypgen-raw --src "$RAW" --staging "$TMP/save_dataset" || CODE=7
+finish $CODE
 ```
 
-Send `results_RCX2A.zip` and the printed output. The zip holds `log.txt`, `release.json` (the
+**Expected lines, in order:** `access: level ...`, `release: syn45200214, version 1, PolypGen2021_MultiCenterData_v3.zip, 3419253506 bytes, MD5 ...`, `disk: ...`, `downloaded ... size and MD5 match Synapse's`, the files per top folder, `DOWNLOAD OK`; the layout's counts and `LAYOUT OK` (sequences without a centre are printed as `CENTRE UNKNOWN`, a recorded state since the amendment of 2026-12-18, not a stop); the `polypgen:` counts of `describe` and `overlap`, each ending `wrote ...`; `PolypGen data: share list soheiljafarifard (allowed)`; `DATASET OK stamir/polypgen-raw (<n> files, names and sizes match the source)`; `SHARE OK shared (read) with soheiljafarifard`; `exit code: 0`.
+
+**Send** `results_RCX2A.zip` and the printed output. The zip holds `log.txt`, `release.json` (the
 archive's Synapse id, version, file name, size and MD5; files per top-level folder), `commit.txt` and
-the two count files. Exit codes: 0 everything ran (sequences without a centre are printed as
-`CENTRE UNKNOWN`, a recorded state since the amendment of 2026-12-18, not a stop); 5 access,
-entity, disk or download; 6 the layout differs, or the authors' map does not fit it (the list says
-how); 1 another step. With the authors' map, add `--centre-map <its file>` to `layout`.
+the two count files. **May be printed:** counts, folder patterns, the archive's own name, sequence
+folder names (`seqN`), the dataset's name. Never an image, a file name inside the release or a
+per-image row (the `hide` filter also replaces any such name in the log). Exit codes: 0 everything ran
+and the dataset is saved; 5 access, entity, disk or download (nothing saved); 6 the layout differs, or
+the authors' map does not fit it (the list says how; nothing saved); 1 `describe` or `overlap` failed
+(the release is still saved if `DATASET OK` is printed); 7 the save failed (`DATASET ERROR` says why;
+a refusal of the share list saves nothing). With the authors' map, add `--centre-map <its file>` to
+`layout`.
 
 ## 3c. The cells after it, in order
 
-**On hold (2026-12-17; research lead, 2026-12-18):** both cells read `polypgen-raw`, which is not
-saved (section 3b), and nothing is downloaded on Kaggle until the authors answer. The centres are
-settled (amendment of 2026-12-18): `layout` no longer stops on sequences without a centre, and
-`freeze` records them (`polypgen_external.json`, `centres`: the branch, the map's source and
-SHA-256, the images and clusters of unknown centre). With the authors' map, `layout`, `overlap`
-and `freeze` take `--centre-map <its file>`. The cells are brought up to date once the answer
-says where the data may be.
+**Ready once `polypgen-raw` is saved (2026-12-20).** Both cells read `polypgen-raw` (section 3b).
+The centres are settled (amendment of 2026-12-18): `layout` does not stop on sequences without a
+centre, and `freeze` records them (`polypgen_external.json`, `centres`: the branch, the map's source
+and SHA-256, the images and clusters of unknown centre). With the authors' map, `layout`, `overlap` and
+`freeze` take `--centre-map <its file>`. **Order:** download (3b), freeze (cell 1), **stop** (the
+small-polyp count, overall and without C4: counts only), the team decides, the vision scan (cell 2),
+then the scoring (RC-X2S).
 
 | # | What | Account | Inputs | Time (estimates) | Starts when |
 |---|---|---|---|---|---|
-| 1 | The held-out filter (`overlap`) and the **freeze** (cell below) | Amir, CPU | `medcompress-data`, `polypgen-raw` | about 1 to 2 h: DINOv2 embeddings of 4,513 training and about 8,000 PolypGen images on a CPU (RC-D1-embed planned 20 to 50 min for 6,449 images on a CPU, never tested) | the research lead has read `results_RCX2A.zip` and section 6 |
-| - | **Stop.** The number of small polyps in the frozen set is reported (a count), and the team decides whether the external test is worth about 45 GPU h | - | - | - | - |
-| 2 | The fp16 vision scan, student then teacher, and the drop list (cell below) | Amir, one T4 | `medcompress-data`, `polypgen-raw`, `polypgen-external-set` | under 1 h (the internal scan's time was not recorded) | the freeze's three files are committed |
-| 3 | RC-X2S | - | - | - | blocked; no cell yet |
+| 1 | The held-out filter (`overlap`) and the **freeze** (cell below) | Amir, CPU | `medcompress-data`, `polypgen-raw` | about 1 to 2 h: DINOv2 embeddings of 4,513 training and about 8,000 PolypGen images on a CPU (RC-D1-embed planned 20 to 50 min for 6,449 images on a CPU, never tested); the save of the frozen list takes minutes | the research lead has read `results_RCX2A.zip` and section 6 |
+| - | **Stop.** The number of small polyps in the frozen set, overall and without C4, is reported (counts only), and the team decides whether the external test is worth about 45 GPU h | - | - | - | - |
+| 2 | The fp16 vision scan, student then teacher, and the drop list (cell below) | Amir, one T4 | `medcompress-data`, `polypgen-raw`, `polypgen-external-set` | under 1 h (the internal scan's time was not recorded) | the freeze's three files are committed and the team said go |
+| 3 | RC-X2S | Soheil or Amir (never account 3) | - | - | blocked; its session page follows the freeze (RC-X2S section 2c) |
 
-**Cell 1: the filter and the freeze** (Internet on; the Kaggle Secrets attached).
+**Cell 1: the filter and the freeze.**
+
+| | |
+|---|---|
+| Account | **Amir** (`stamir`): `polypgen-external-set` is his. Never account 3 |
+| Notebook | **private** (never shared or made public) |
+| Machine | CPU (Accelerator: None), Internet on |
+| Inputs | `medcompress-data`, `polypgen-raw` |
+| Kaggle Secrets attached | `KAGGLE_USERNAME`, `KAGGLE_KEY` (the save). The share list is set in the cell, on its own line |
+| Time | about 1 to 2 h (estimate above) |
+
 
 ```bash
 %%bash
@@ -309,12 +343,36 @@ python scripts/polypgen.py overlap --root "$RAW" --data-root "$DATA" --private-d
 python scripts/polypgen.py freeze --root "$RAW" --private-dir "$SET" || exit 1
 cp results/data/polypgen_heldout_filter.csv results/data/polypgen_external.csv results/data/polypgen_external.json "$OUT/"
 python -c "import shutil; shutil.make_archive('/kaggle/working/results_RCX2_freeze', 'zip', '/kaggle/working', 'rcx2_freeze')"
-MEDCOMPRESS_SHARE_WITH=soheiljafarifard,alexbd79 python scripts/save_dataset.py --name polypgen-external-set --src "$SET"
-grep -E "polypgen_external:(images|positives|negatives|small_positives|clusters)," "$OUT/polypgen_external.csv"
-echo "STOP HERE: send results_RCX2_freeze.zip; no scoring cell runs before the team's decision"
+export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # PolypGen: Soheil only (section 6); save_dataset.py refuses any other list
+python scripts/save_dataset.py --name polypgen-external-set --src "$SET" 2>&1 \
+  | sed -uE "s#[^ '\"/*]+\.(jpe?g|png|tiff?|bmp)#<file>#gI" || { echo "STOP: polypgen-external-set is not saved"; exit 7; }
+grep -E "polypgen_external:(images|positives|negatives|small_positives|clusters)(:without_C4)?," "$OUT/polypgen_external.csv"
+echo "STOP HERE: send results_RCX2_freeze.zip; no vision scan or scoring cell runs before the team's decision"
 ```
 
-**Cell 2: the vision scan** (one T4; Internet on; after cell 1's files are committed).
+**Expected lines:** `LAYOUT OK`; the `polypgen:heldout_*` counts and `wrote ...` of `overlap`; the
+`polypgen_external:` counts and `froze <n> images ...` of `freeze` (and `CENTRE UNKNOWN (recorded in the
+record)` without a map); `PolypGen data: share list soheiljafarifard (allowed)`; `DATASET OK
+stamir/polypgen-external-set (2 files, names and sizes match the source)`; `SHARE OK shared (read)
+with soheiljafarifard`; the ten count lines (images, positives, negatives, small positives, clusters;
+overall and `:without_C4`, which leaves out C4 and the images of unknown centre, as the sensitivity
+analysis does); `STOP HERE`. **Send** `results_RCX2_freeze.zip`: `polypgen_heldout_filter.csv`,
+`polypgen_external.csv` (counts) and `polypgen_external.json` (digest, size, centres; no file name).
+**May be printed:** counts and sequence folder names only. `external_test.csv` and
+`polypgen_removed.json` hold file names: they stay in `/kaggle/temp` and the private dataset, never in
+the zip or the output. Exit: 0 done; 6 the layout differs; 7 the save failed; 1 another step.
+
+**Cell 2: the vision scan** (after cell 1's files are committed and the team said go).
+
+| | |
+|---|---|
+| Account | **Amir** (`stamir`). Never account 3 |
+| Notebook | **private** (never shared or made public) |
+| Machine | GPU T4 x1 is enough (one T4 is used), Internet on (the base models) |
+| Inputs | `medcompress-data`, `polypgen-raw`, `polypgen-external-set` |
+| Kaggle Secrets | none needed: the cell saves no dataset |
+| Time | under 1 h (an estimate; the internal scan's time was not recorded) |
+
 
 ```bash
 %%bash
@@ -340,23 +398,35 @@ except metadata.PackageNotFoundError:
 sys.exit(0 if version >= (0, 16) else 1)
 PY
 pip install -q -r requirements/base.txt -r requirements/train.txt && pip install -q -e . --no-deps
-OUT=/kaggle/working/rcx2_scan; rm -rf "$OUT"; mkdir -p "$OUT"
+OUT=/kaggle/working/rcx2_scan; SCAN=/kaggle/temp/rcx2_scan; rm -rf "$OUT" "$SCAN"; mkdir -p "$OUT" "$SCAN"
 RAW=$(find /kaggle/input -type d -name polypgen-raw | awk '{print length($0), $0}' | sort -n | tail -1 | cut -d' ' -f2-)
 SET=$(dirname "$(find /kaggle/input -name external_test.csv | head -1)")
 [ -n "$RAW" ] && [ -f "$SET/external_test.csv" ] || { echo "STOP: polypgen-raw or polypgen-external-set is not attached"; exit 1; }
 export CUDA_VISIBLE_DEVICES=0 HF_HOME=/kaggle/temp/hf
-for M in student teacher; do
-  python scripts/scan_vision_finite.py --model $M --external "$SET" --external-images "$RAW" --out "$OUT" || exit 1
+for M in student teacher; do   # the per-model scans stay in /kaggle/temp; ids are not printed
+  python scripts/scan_vision_finite.py --model $M --external "$SET" --external-images "$RAW" --out "$SCAN" 2>&1 \
+    | sed -uE 's/(non-finite value in fp16): \[.*\]$/\1 (hashed ids: in the committed list)/' || exit 1
 done
-python scripts/make_drop_list.py "$OUT/vision_scan_student.csv" "$OUT/vision_scan_teacher.csv" --external || exit 1
+python scripts/make_drop_list.py "$SCAN/vision_scan_student.csv" "$SCAN/vision_scan_teacher.csv" --external || exit 1
 cp results/data/nonfinite_drop_external.csv "$OUT/"
 python -c "import shutil; shutil.make_archive('/kaggle/working/results_RCX2_scan', 'zip', '/kaggle/working', 'rcx2_scan')"
+echo "SCAN DONE"
 ```
 
-Its zip holds hashed ids only.
+**Expected lines:** per model, `student vision tower, external_test: <k> of <n> images give a
+non-finite value in fp16 (hashed ids: in the committed list)` and `<n> images scanned in <m> min`;
+then `external_test: <k> image(s) dropped for every arm`, `wrote results/data/nonfinite_drop_external.csv`,
+`SCAN DONE`. **Send** `results_RCX2_scan.zip`: it holds `nonfinite_drop_external.csv` alone (hashed
+ids, the list to commit; the research lead's yes of 2026-12-14). **It saves nothing else of PolypGen:**
+no dataset (no save step, so no share list), the per-model scans in `/kaggle/temp`, the model weights
+in `/kaggle/temp/hf`. **May be printed:** counts only.
 
-**Tested here:** the download cell from start to end on a synthetic release with the published folder
-names and synthetic shared data, with a fake Synapse client. **Not tested here:** a logged-in download (the client's calls were tried without an account up to
+**Tested here (2026-12-20):** the three cells' shell syntax (`bash -n`), that every PolypGen save in
+this card and RC-X2S sets `MEDCOMPRESS_SHARE_WITH=soheiljafarifard` on its own line before it and
+that no cell names account 3 (`tests/test_polypgen_cells.py`); the guard in `save_dataset.py` with a
+fake Kaggle client and Amir's Secret as it is (`tests/test_kaggle_dataset.py`); the scripts each cell
+calls (their own tests). Before 2026-12-20, the download cell from start to end on a synthetic release
+with the published folder names and synthetic shared data, with a fake Synapse client. **Not tested here:** a logged-in download (the client's calls were tried without an account up to
 the access check, on public metadata), the archive's real folders, and every time and disk figure.
 
 ## 3d. If the authors say no to any Kaggle use (written 2026-12-18; neither is chosen)
@@ -433,7 +503,8 @@ Nothing in the method or in any registered rule:
   ids, as planned.
 - **Sharing:** Amir owns the PolypGen datasets; each is shared with `soheiljafarifard` only. Account
   3 (`alexbd79`) is not an author's and never gets PolypGen. The cells set the share list on their
-  own line, and `save_dataset.py` refuses any other list for PolypGen data (next commit).
+  own line, and `save_dataset.py` refuses any other list for PolypGen data (2026-12-20, the commit
+  after this record).
 
 ### Part A, before the download (Amir, 2026-12-17; committed 2026-12-18 as sent, formatting only)
 
@@ -479,7 +550,9 @@ Positive-catalogue counts use the prose in the paper because Fig. 2a has conflic
   plus 1 GiB) asks for 8,596,099,537 bytes (8.60 GB) free in `/kaggle/temp` before the download. The
   peak is the archive and its extracted files together during the extraction (about 2 x the archive,
   6.84 GB, if the images hardly compress); the rule was sized for a staging copy that is no longer made,
-  so it now leaves about 1.1 x the archive as a margin. Kaggle's free space there is not known here: the
+  so it now leaves about 1.1 x the archive as a margin. **Since 2026-12-20 the staging copy is made
+  again** (the save of `polypgen-raw`): the extracted release and the staging copy together are again
+  about 2 x the archive, so the rule's margin is about 0.2 x the archive plus 1 GiB. Kaggle's free space there is not known here: the
   cell prints it and stops if it is short.
 - **The centre table is a record of the paper, not of the archive.** Its positives come from the
   paper's prose, its negatives from Figure 2a's colours. The archive's own counts (`describe`, after the

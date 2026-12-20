@@ -327,3 +327,139 @@ def test_a_failed_share_never_hides_a_saved_dataset(tmp_path: Path, monkeypatch,
         "is saved; share soheil/e7-b2-seed2 on Kaggle by hand"
     )
     assert kd.user_names("soheiljafarifard, Stamir,") == ["soheiljafarifard", "stamir"]
+
+
+# ------------------------------------------------- PolypGen: shared with Soheil only (2026-12-20)
+
+
+def _script(monkeypatch, api: FakeApi, user: str, secret: str | None) -> Any:  # noqa: ANN001
+    """save_dataset.py with a fake client logged in as ``user`` and a fake Kaggle Secret
+    ``MEDCOMPRESS_SHARE_WITH`` (no environment variable unless a test sets one)."""
+    import importlib.util
+    import sys
+    import types
+
+    spec = importlib.util.spec_from_file_location(
+        "save_dataset", Path(__file__).resolve().parents[1] / "scripts" / "save_dataset.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # type: ignore[union-attr]
+    logins: list[str] = []
+
+    def credentials() -> str:
+        logins.append(user)
+        return user
+
+    secrets = types.ModuleType("kaggle_secrets")
+
+    class UserSecretsClient:
+        def get_secret(self, key: str) -> str | None:
+            return secret if key == "MEDCOMPRESS_SHARE_WITH" else None
+
+    secrets.UserSecretsClient = UserSecretsClient  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "kaggle_secrets", secrets)
+    monkeypatch.delenv("MEDCOMPRESS_SHARE_WITH", raising=False)
+    monkeypatch.setattr(kd, "load_credentials", credentials)
+    monkeypatch.setattr(kd, "kaggle_api", lambda: api)
+    monkeypatch.setattr(kd, "READY_POLL_S", 0)
+    module.logins = logins
+    return module
+
+
+def _polypgen_raw(tmp_path: Path) -> Path:
+    root = tmp_path / "polypgen-raw" / "PolypGen2021_MultiCenterData" / "data_C1" / "images_C1"
+    root.mkdir(parents=True)
+    (root / "a.jpg").write_bytes(b"\xff" * 100)
+    return tmp_path / "polypgen-raw"
+
+
+AMIR_SECRET = "soheiljafarifard,alexbd79"  # Amir's Kaggle Secret as it is (2026-12-20)
+
+
+def test_polypgen_data_is_refused_with_amirs_secret_before_any_login_or_upload(
+    tmp_path: Path,
+    monkeypatch,
+    capsys,  # noqa: ANN001
+) -> None:
+    api = FakeApi()
+    script = _script(monkeypatch, api, "stamir", AMIR_SECRET)
+    argv = ["--name", "polypgen-raw", "--src", str(_polypgen_raw(tmp_path)),
+            "--staging", str(tmp_path / "st")]  # fmt: skip
+    assert script.main(argv) == 1
+    out = capsys.readouterr().out
+    assert "DATASET ERROR: polypgen-raw holds PolypGen data" in out
+    assert "not soheiljafarifard, alexbd79" in out and "Nothing was saved" in out
+    assert api.created == [] and script.logins == []  # refused before the credentials
+    assert "a.jpg" not in out  # no file name of the release
+
+    # an explicit --share-with naming account 3 is refused the same way
+    assert script.main([*argv, "--share-with", "soheiljafarifard,alexbd79"]) == 1
+    # so is an empty list (the rule is "exactly soheiljafarifard") and anyone else
+    for value in ("", "stamir", "alexbd79"):
+        monkeypatch.setenv("MEDCOMPRESS_SHARE_WITH", value)
+        assert script.main(argv) == 1
+    assert api.created == [] and script.logins == []
+    capsys.readouterr()
+
+    # the cell's own line: MEDCOMPRESS_SHARE_WITH=soheiljafarifard beats the Secret
+    monkeypatch.setenv("MEDCOMPRESS_SHARE_WITH", "soheiljafarifard")
+    assert script.main(argv) == 0
+    out = capsys.readouterr().out
+    assert "DATASET OK stamir/polypgen-raw" in out
+    assert "SHARE OK shared (read) with soheiljafarifard" in out
+    assert [c["username"] for c in api.meta["collaborators"]] == ["soheiljafarifard"]
+    assert [c["ref"] for c in api.created] == ["stamir/polypgen-raw"]
+
+
+def test_polypgen_data_under_another_name_or_from_another_account_is_refused(
+    tmp_path: Path,
+    monkeypatch,
+    capsys,  # noqa: ANN001
+) -> None:
+    api = FakeApi()
+    frozen = tmp_path / "frozen"
+    frozen.mkdir()
+    (frozen / "external_test.csv").write_text("sample_id,image\n")
+    release = tmp_path / "release" / "sequenceData" / "positive" / "seq1"
+    release.mkdir(parents=True)
+    (release / "b.jpg").write_bytes(b"\xff" * 10)
+    script = _script(monkeypatch, api, "stamir", AMIR_SECRET)
+    for name, src in (("my-frozen-set", frozen), ("my-release", tmp_path / "release")):
+        assert script.main(["--name", name, "--src", str(src)]) == 1
+        assert f"DATASET ERROR: {name} holds PolypGen data" in capsys.readouterr().out
+    # the right list, but saved from Soheil's or account 3's account: refused after the login
+    monkeypatch.setenv("MEDCOMPRESS_SHARE_WITH", "soheiljafarifard")
+    for user in ("soheiljafarifard", "alexbd79"):
+        other = _script(monkeypatch, api, user, AMIR_SECRET)
+        monkeypatch.setenv("MEDCOMPRESS_SHARE_WITH", "soheiljafarifard")
+        assert other.main(["--name", "polypgen-external-set", "--src", str(frozen)]) == 1
+        assert "saved from Amir's account (stamir) only" in capsys.readouterr().out
+    assert api.created == []
+    # sharing by hand later is guarded by the name too
+    with pytest.raises(kd.DatasetError, match="holds PolypGen data"):
+        kd.share(api, "stamir/polypgen-raw", "polypgen-raw", ["alexbd79"], tmp_path / "sh")
+    assert kd.polypgen_kind("e7-b3-seed0", kd.source_files([_handoff(tmp_path)])) is None
+
+
+def test_polypgen_outcomes_go_to_the_authors_accounts_only(
+    tmp_path: Path,
+    monkeypatch,
+    capsys,  # noqa: ANN001
+) -> None:
+    api = FakeApi()
+    handoff = tmp_path / "handoff" / "E2_seed0_external_outcomes"
+    handoff.mkdir(parents=True)
+    (handoff / "outcomes_external.npz").write_bytes(b"\0" * 64)
+    src = str(tmp_path / "handoff")
+    assert kd.polypgen_kind("e2-s0-external", kd.source_files([Path(src)])) == "outcomes"
+    script = _script(monkeypatch, api, "soheiljafarifard", AMIR_SECRET)
+    assert script.main(["--name", "e2-s0-external", "--src", src]) == 1
+    assert "holds PolypGen outcomes" in capsys.readouterr().out
+    monkeypatch.setenv("MEDCOMPRESS_SHARE_WITH", "stamir")
+    assert script.main(["--name", "e2-s0-external", "--src", src]) == 0
+    assert "SHARE OK shared (read) with stamir" in capsys.readouterr().out
+    third = _script(monkeypatch, api, "alexbd79", AMIR_SECRET)
+    monkeypatch.setenv("MEDCOMPRESS_SHARE_WITH", "soheiljafarifard")
+    assert third.main(["--name", "e2-s1-external", "--src", src]) == 1
+    assert "saved from an author's account only, not alexbd79" in capsys.readouterr().out
+    assert [c["ref"] for c in api.created] == ["soheiljafarifard/e2-s0-external"]

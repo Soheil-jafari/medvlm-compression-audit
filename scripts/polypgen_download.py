@@ -10,15 +10,16 @@
 3. Stops, naming the page to open, if the account may not download the file (the conditions of use
    are accepted on the web page, not here).
 4. Stops if the disk does not hold 2.2 times the archive plus 1 GiB (8.60 GB for v3's 3,419,253,506
-   bytes). The peak is the archive and its extracted files during the extraction; the rule was set
-   for a staging copy that is no longer made (nothing is saved), so the rest is a margin.
+   bytes): the archive and its extracted files during the extraction, then the extracted files and
+   the save's staging copy (RC-X2 section 3b, 2026-12-20), about twice the archive each time.
 5. Downloads with ``synapseutils.syncFromSynapse``, checks size and MD5, extracts, deletes the
    archive, and prints the files per top-level folder and the total bytes. No file name inside
    the release is printed.
 
 Writes ``--summary`` (JSON: the archive's Synapse id, version, file name, size and MD5, and the
-counts). The extracted images stay in ``--out``: the release's Synapse page forbids redistribution
-and names Kaggle, so nothing here saves them as a dataset (RC-X2 section 3b).
+counts). The extracted images stay in ``--out``; nothing here saves them. Since the permission of
+2026-12-20 (RC-X2 section 6) the cell saves ``--out`` afterwards as Amir's private dataset
+``polypgen-raw``, shared with Soheil only (``scripts/save_dataset.py`` refuses any other list).
 
 Example (Kaggle CPU notebook, Internet on, the Secret attached):
     pip install -q synapseclient==4.15.0
@@ -48,9 +49,9 @@ RELEASE_NAME = "PolypGen2021_MultiCenterData_v3.zip"
 """Its file by Synapse's public metadata (read 2026-12-17: version 1, 2022-11-16)."""
 TOKEN = "SYNAPSE_AUTH_TOKEN"
 DISK_FACTOR = 2.2
-"""Free space over the archive's size before the download. Set when the release was to be saved
-as a dataset (its staging copy); since 2026-12-17 nothing is saved, and the peak is the archive
-and its extracted files together (images hardly compress: about twice the archive)."""
+"""Free space over the archive's size before the download. The peak is about twice the archive
+(images hardly compress): the archive and its extracted files during the extraction, then the
+extracted files and the save's staging copy (saved again since 2026-12-20, RC-X2 section 3b)."""
 SPARE = 1 << 30
 JUNK = ("__MACOSX", ".DS_Store", "Thumbs.db")
 ARCHIVES = (".zip", ".tar", ".gz", ".7z", ".rar")

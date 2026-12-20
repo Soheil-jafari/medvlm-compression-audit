@@ -35,6 +35,22 @@ LAYOUTS: tuple[str, ...] = ("src/rel", "src/src/rel", "rel")
 LICENSE = "unknown"
 READY_POLL_S = 20
 
+POLYPGEN_OWNER = "stamir"
+"""The account that owns every dataset holding PolypGen data (research lead, 2026-12-20)."""
+POLYPGEN_SHARE: tuple[str, ...] = ("soheiljafarifard",)
+"""The only share list a dataset holding PolypGen data may have: its corresponding author allowed
+a private copy visible to Soheil and Amir only (RC-X2 section 6, 2026-12-20)."""
+AUTHORS: tuple[str, ...] = ("soheiljafarifard", "stamir")
+"""Soheil's and Amir's Kaggle accounts; account 3 is not an author's and never gets PolypGen."""
+_POLYPGEN_PART = re.compile(
+    r"polypgen|^data_C\d+$|^sequenceData$|^imagesAll_positive$|^external_test\.csv$",
+    re.IGNORECASE,
+)
+"""A path part that marks PolypGen data: the name, the release's own folders (RC-X2 section 3b),
+or the frozen set's private list (file names inside)."""
+_POLYPGEN_OUTCOMES = re.compile(r"_external_outcomes$|^outcomes_external\.npz$", re.IGNORECASE)
+"""A path part that marks a PolypGen scoring hand-off (per-probe answers, hashed ids)."""
+
 
 class DatasetError(RuntimeError):
     """A dataset that cannot be saved or does not match its source; the message says why."""
@@ -88,6 +104,53 @@ def source_files(sources: Sequence[Path]) -> list[SourceFile]:
         files += [SourceFile(src.name, p.relative_to(src).as_posix(), p.stat().st_size)
                   for p in found]  # fmt: skip
     return files
+
+
+def polypgen_kind(slug: str, files: Sequence[SourceFile] = ()) -> str | None:
+    """``"data"`` if the dataset holds PolypGen data (its name starts with ``polypgen``, or a
+    source folder or a path inside it matches :data:`_POLYPGEN_PART`), ``"outcomes"`` if it holds
+    PolypGen scoring hand-offs (:data:`_POLYPGEN_OUTCOMES`), else None."""
+    parts = [p for f in files for p in (f.source, *f.rel.split("/"))]
+    if slug.lower().startswith("polypgen") or any(_POLYPGEN_PART.search(p) for p in parts):
+        return "data"
+    if any(_POLYPGEN_OUTCOMES.search(p) for p in parts):
+        return "outcomes"
+    return None
+
+
+def check_polypgen_sharing(
+    slug: str, files: Sequence[SourceFile], users: Sequence[str], owner: str | None = None
+) -> str | None:
+    """Refuse, before anything is uploaded, a PolypGen dataset with another share list
+    (research lead, 2026-12-20). Data: owned by Amir and shared with exactly
+    :data:`POLYPGEN_SHARE`. Scoring hand-offs: owned by an author and shared with authors only.
+    ``owner`` is checked once known (after the login). Returns the kind, or None."""
+    kind = polypgen_kind(slug, files)
+    users = [u.lower() for u in users]
+    if kind == "data":
+        if users != list(POLYPGEN_SHARE):
+            raise DatasetError(
+                f"{slug} holds PolypGen data: it is shared with {', '.join(POLYPGEN_SHARE)} only, "
+                f"not {', '.join(users) or 'no one'}; set MEDCOMPRESS_SHARE_WITH="
+                f"{','.join(POLYPGEN_SHARE)} on its own line (RC-X2 section 6). Nothing was saved"
+            )
+        if owner is not None and owner.lower() != POLYPGEN_OWNER:
+            raise DatasetError(
+                f"{slug} holds PolypGen data: it is saved from Amir's account "
+                f"({POLYPGEN_OWNER}) only, not {owner}. Nothing was saved"
+            )
+    elif kind == "outcomes":
+        others = [u for u in users if u not in AUTHORS]
+        if others:
+            raise DatasetError(
+                f"{slug} holds PolypGen outcomes: it is shared with the authors' accounts only "
+                f"({', '.join(AUTHORS)}), not {', '.join(others)}; set "
+                "MEDCOMPRESS_SHARE_WITH on its own line. Nothing was saved"
+            )
+        if owner is not None and owner.lower() not in AUTHORS:
+            raise DatasetError(f"{slug} holds PolypGen outcomes: it is saved from an author's "
+                               f"account only, not {owner}. Nothing was saved")  # fmt: skip
+    return kind
 
 
 def pack(src: Path, staging: Path, *, kind: str = "zip", inside: bool = False) -> Path:
@@ -357,6 +420,7 @@ def share(api: Any, ref: str, title: str, users: Sequence[str], workdir: Path) -
     """Give ``users`` read access to the private dataset ``ref`` and read its settings back.
     The client's metadata update makes a dataset public unless ``isPrivate`` is set, so it is
     always set; a read-back that shows the dataset public raises at once."""
+    check_polypgen_sharing(ref.rsplit("/", 1)[-1], (), users)  # by its name: the last guard
     workdir = Path(workdir)
     workdir.mkdir(parents=True, exist_ok=True)
     meta = {"id": ref, "title": title, "isPrivate": True, "licenses": [{"name": LICENSE}],

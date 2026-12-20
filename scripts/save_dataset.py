@@ -20,6 +20,13 @@ Sharing: ``--share-with a,b`` (or the environment variable or Kaggle Secret
 its settings are read back. After ``DATASET OK`` nothing about sharing changes the exit code: a
 failure prints ``SHARE ERROR: <reason>`` and the exit stays 0 (the data are safe).
 
+PolypGen (research lead, 2026-12-20; RC-X2 section 6): a dataset whose name starts with
+``polypgen``, or whose source holds a PolypGen path (the name, the release's folders ``data_C<n>``,
+``sequenceData``, ``imagesAll_positive``, or the frozen set's ``external_test.csv``), is refused
+with ``DATASET ERROR`` before anything is uploaded unless its share list is exactly
+``soheiljafarifard`` and the account is Amir's (``stamir``). A PolypGen scoring hand-off
+(``*_external_outcomes``, ``outcomes_external.npz``) may be shared with the authors' accounts only.
+
 ``--layout-test <slug>`` uploads a tiny tree packed three ways (zip with entries relative to the
 folder, as the Kaggle client packs it; zip with the folder name inside; tar with the folder name
 inside) into one test dataset and prints, for each, the layout Kaggle produced, so the layout of
@@ -112,6 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     from medcompress.utils.kaggle_dataset import (
         DatasetError,
         api_user,
+        check_polypgen_sharing,
         check_slug,
         kaggle_api,
         load_credentials,
@@ -124,15 +132,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.layout_test is None and (not args.name or not args.src):
         parser.error("give --name and at least one --src (or --layout-test SLUG)")
     try:
+        users: list[str] = []
         if args.layout_test is None:
             check_slug(args.name)
             files = source_files(args.src)  # checked before any credential is read
+            given_list = args.share_with
+            users = user_names(given_list) if given_list is not None else share_with_default()
+            kind = check_polypgen_sharing(args.name, files, users)  # before any upload
             print(f"saving {len(files)} files ({sum(f.size for f in files) / 1e9:.2f} GB) from "
                   f"{', '.join(map(str, args.src))} as {args.name}", flush=True)  # fmt: skip
+            if kind:
+                print(f"PolypGen {kind}: share list {', '.join(users) or 'none'} (allowed)",
+                      flush=True)  # fmt: skip
         given = load_credentials()
         api = kaggle_api()
         user = api_user(api, given)
         print(f"logged in as {user} ({'legacy key' if given else 'API token'})", flush=True)
+        if args.layout_test is None:
+            check_polypgen_sharing(args.name, files, users, owner=user)
         try:
             from importlib.metadata import version
 
@@ -142,7 +159,6 @@ def main(argv: list[str] | None = None) -> int:
         staging = _staging(args.staging)
         if args.layout_test is not None:
             return layout_test(api, user, check_slug(args.layout_test), staging)
-        users = user_names(args.share_with) if args.share_with is not None else share_with_default()
         result = save(api, user, args.name, args.src, staging, new_version=args.new_version,
                       title=args.title, ready_timeout_s=args.ready_timeout_min * 60)  # fmt: skip
     except DatasetError as exc:

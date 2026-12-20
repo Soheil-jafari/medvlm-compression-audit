@@ -740,8 +740,9 @@ def freeze_counts(
     rows: Sequence[Mapping[str, Any]], q1: float, removed: int = 0, unlabelled: int = 0
 ) -> list[dict[str, Any]]:
     """Counts of the frozen set (results schema): images, positives, negatives, small positives
-    (area below our training q1), clusters; in all and per centre; and the labelled images the
-    held-out filter removed and the unlabelled ones left out."""
+    (area below our training q1), clusters; in all, without C4 (``:without_C4``: C4 and the images
+    of unknown centre left out, as in the sensitivity analysis; 2026-12-20) and per centre; and the
+    labelled images the held-out filter removed and the unlabelled ones left out."""
     out: list[dict[str, Any]] = []
 
     def add(metric: str, group: Sequence[Mapping[str, Any]]) -> None:
@@ -759,6 +760,8 @@ def freeze_counts(
             out.append({**row, "metric": f"polypgen_external:{name}{metric}"})
 
     add("", rows)
+    kept = [r for r in rows if known_centre(str(r["centre"])) and r["centre"] != SENSITIVITY_CENTRE]
+    add(f":without_{SENSITIVITY_CENTRE}", kept)
     for centre in sorted({str(r["centre"]) or "unknown" for r in rows}):
         add(f":{centre}", [r for r in rows if (str(r["centre"]) or "unknown") == centre])
     for name, value in (("removed_by_filter", removed), ("unlabelled_left_out", unlabelled)):
