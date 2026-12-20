@@ -1995,6 +1995,10 @@ Append-only, newest at the bottom. One entry per iteration:
   list); the freeze's counts without C4; RC-X2S section 2a (accounts, inputs, GPUs, chaining,
   sharing gaps); the "not estimable" verdict label. Tests: `test_kaggle_dataset.py`,
   `test_polypgen_cells.py` (new), `test_polypgen_external.py`, `test_figures_verdicts.py`.
+- Verified: ruff check, ruff format --check; pytest torch 1,744 passed / 10 failed / 8 skipped,
+  pandas 2.3.3 1,505 / 6 / 30, GPTQ subset 43 / 2 / 3 (the known Windows-only failures, the same
+  names and reasons as iteration 129). The aggregator's 25 outputs are byte-identical to HEAD's
+  (`compare_outputs.py`), `VERDICTS.md` included. No test value read.
 - Commit: this iteration's last commit.
 - Next: Amir's download cell; the freeze; the stop at the small-polyp count.
 - Needs the team: the research lead: whether PolypGen outcomes stay authors-only (coded so).

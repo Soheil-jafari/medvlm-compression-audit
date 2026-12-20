@@ -214,6 +214,20 @@ def test_the_external_split_scores_polyp_with_its_suites_and_sequence_clusters(
             assert not any("/" in str(v) or ".png" in str(v) for v in out[name]), name
     assert [by_id[s]["centre"] for s in out["audit_sample_ids"]] == list(out["audit_centres"])
     assert len(out["audit_clusters"]) == sum(r["present"] for r in rows)
+    # its hand-off, as the card exports it, is PolypGen outcomes for the sharing guard, never
+    # PolypGen data (2026-12-20: shared with the authors' accounts only)
+    from medcompress.cards import Run
+    from medcompress.external_models import handoff_name
+    from medcompress.handoffs import handoff_items
+    from medcompress.utils import kaggle_dataset as kd
+    from medcompress.utils.bundles import export_handoff
+
+    handoff = tmp_path / "handoff"
+    export_handoff(config, handoff_items("outcomes", config, run),
+                   handoff / handoff_name(Run("E2", 0)), kind="outcomes", meta={})  # fmt: skip
+    files = kd.source_files([handoff])
+    assert any(f.rel.endswith("outcomes_external.npz") for f in files)
+    assert kd.polypgen_kind("e2-s0-external", files) == "outcomes"
 
 
 class Counting(Detector):

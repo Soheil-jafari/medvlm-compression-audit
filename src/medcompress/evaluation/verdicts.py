@@ -180,12 +180,13 @@ def verdict_h1(summary: pd.DataFrame, blocked: pd.DataFrame | None = None) -> Ve
     if rows.empty and missing.empty:
         return Verdict("H1", statement, PENDING, (), rule)
     lows, highs = rows["ci_low"], rows["ci_high"]
-    if (highs < 0).any():
-        verdict = NOT_SUPPORTED
-    elif not missing.empty:  # "supported" needs every arm's interval (2026-12-20)
-        verdict = not_estimable(missing.iloc[0]["reason"])
+    if not missing.empty:  # "supported" needs every arm's interval (2026-12-20)
+        decided = (highs < 0).any()  # "not supported" needs no other arm
+        verdict = NOT_SUPPORTED if decided else not_estimable(missing.iloc[0]["reason"])
     elif (lows > 0).all():
         verdict = SUPPORTED
+    elif (highs < 0).any():
+        verdict = NOT_SUPPORTED
     else:
         verdict = INCONCLUSIVE
     return Verdict("H1", statement, verdict, tuple(_describe(r) for _, r in rows.iterrows()), rule)
@@ -263,12 +264,13 @@ def verdict_h3(summary: pd.DataFrame, blocked: pd.DataFrame | None = None) -> Ve
         if not holm.empty:
             ps.append(float(holm.iloc[0]["mean"]))
             evidence.append(_describe(holm.iloc[0]))
-    if any(d["ci_high"] <= 0 for d in diffs):  # decided without the missing value
-        verdict = NOT_SUPPORTED
-    elif reasons:  # a value it needs is not estimable: nothing more will come (2026-12-20)
-        verdict = not_estimable("; ".join(reasons))
+    if reasons:  # a value it needs is not estimable: nothing more will come (2026-12-20)
+        decided = any(d["ci_high"] <= 0 for d in diffs)  # "not supported" needs no other value
+        verdict = NOT_SUPPORTED if decided else not_estimable("; ".join(reasons))
     elif all(d["mean"] > 0 for d in diffs) and all(p < ALPHA for p in ps):
         verdict = SUPPORTED
+    elif any(d["ci_high"] <= 0 for d in diffs):
+        verdict = NOT_SUPPORTED
     else:
         verdict = INCONCLUSIVE
     return Verdict("H3", statement, verdict, tuple(evidence), rule)

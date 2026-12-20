@@ -1899,7 +1899,10 @@ must be logged here.
   `imagesAll_positive`, or `external_test.csv`) unless its share list is exactly
   `soheiljafarifard` and the account is Amir's; a PolypGen scoring hand-off (`*_external_outcomes`,
   `outcomes_external.npz`) may be shared with the authors' accounts only and saved from them only
-  (the agent's recommendation, below; the research lead may relax it). `share()` checks the name
+  (the agent's recommendation to the research lead, open: account 3 runs no PolypGen session and
+  needs none of them, and a hashed id is the SHA-256 of a public file path, so an outcomes file is
+  per-image results on a public set; one line to relax). The owner check (PolypGen data saved from
+  `stamir` only) goes beyond the research lead's request and is open too. `share()` checks the name
   too. RC-X2's three cells brought up to date (download saves `polypgen-raw`; the freeze's share
   line; the scan saves nothing but the committed hashed list); the freeze also counts the set
   without C4 (`:without_C4`: C4 and unknown centre left out, as the sensitivity analysis) for the

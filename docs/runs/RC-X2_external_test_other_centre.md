@@ -90,7 +90,8 @@ identifiers, no per-image rows, no file names.
      frame, or something else);
    - any other labels (classes and counts).
 4. **Download** with your own access, only if steps 1 and 2 passed: the cell of section 3b
-   (2026-12-17). It also runs step 5; it saves counts only, never the release (its page's terms).
+   (2026-12-17). It also runs step 5. Since the permission of 2026-12-20 it saves the release as
+   Amir's private dataset `polypgen-raw`, shared with Soheil only; the zip holds counts only.
 5. **Overlap** against our splits (counts only). **Section 3b's cell runs it** on an images-only
    folder: the command below reads every image file under `IMAGES`, the masks included, so it
    needs a folder of images alone. Kept for the record:
@@ -285,7 +286,9 @@ per-image row (the `hide` filter also replaces any such name in the log). Exit c
 and the dataset is saved; 5 access, entity, disk or download (nothing saved); 6 the layout differs, or
 the authors' map does not fit it (the list says how; nothing saved); 1 `describe` or `overlap` failed
 (the release is still saved if `DATASET OK` is printed); 7 the save failed (`DATASET ERROR` says why;
-a refusal of the share list saves nothing). With the authors' map, add `--centre-map <its file>` to
+a refusal of the share list saves nothing). Before a rerun after exit 7, look at Amir's datasets on
+Kaggle: if `polypgen-raw` exists (the save stopped after Kaggle created it), delete it first, or
+the rerun downloads again and stops on "already exists". With the authors' map, add `--centre-map <its file>` to
 `layout`.
 
 ## 3c. The cells after it, in order
@@ -346,17 +349,18 @@ python -c "import shutil; shutil.make_archive('/kaggle/working/results_RCX2_free
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # PolypGen: Soheil only (section 6); save_dataset.py refuses any other list
 python scripts/save_dataset.py --name polypgen-external-set --src "$SET" 2>&1 \
   | sed -uE "s#[^ '\"/*]+\.(jpe?g|png|tiff?|bmp)#<file>#gI" || { echo "STOP: polypgen-external-set is not saved"; exit 7; }
-grep -E "polypgen_external:(images|positives|negatives|small_positives|clusters)(:without_C4)?," "$OUT/polypgen_external.csv"
+grep -E "polypgen_external:(images|positives|negatives|small_positives|clusters)(:without_C4|:C4|:unknown)?," "$OUT/polypgen_external.csv"
 echo "STOP HERE: send results_RCX2_freeze.zip; no vision scan or scoring cell runs before the team's decision"
 ```
 
 **Expected lines:** `LAYOUT OK`; the `polypgen:heldout_*` counts and `wrote ...` of `overlap`; the
 `polypgen_external:` counts and `froze <n> images ...` of `freeze` (and `CENTRE UNKNOWN (recorded in the
 record)` without a map); `PolypGen data: share list soheiljafarifard (allowed)`; `DATASET OK
-stamir/polypgen-external-set (2 files, names and sizes match the source)`; `SHARE OK shared (read)
-with soheiljafarifard`; the ten count lines (images, positives, negatives, small positives, clusters;
-overall and `:without_C4`, which leaves out C4 and the images of unknown centre, as the sensitivity
-analysis does); `STOP HERE`. **Send** `results_RCX2_freeze.zip`: `polypgen_heldout_filter.csv`,
+stamir/polypgen-external-set (<n> files, names and sizes match the source; `external_test.csv` and `polypgen_removed.json` among them)`; `SHARE OK shared (read)
+with soheiljafarifard`; the count lines (images, positives, negatives, small positives, clusters):
+overall, `:without_C4` (C4 **and the images of unknown centre** left out, as the sensitivity
+analysis does; without the authors' map that is every sequence), `:C4` and `:unknown` (no
+`:unknown` line if every image has a centre); `STOP HERE`. **Send** `results_RCX2_freeze.zip`: `polypgen_heldout_filter.csv`,
 `polypgen_external.csv` (counts) and `polypgen_external.json` (digest, size, centres; no file name).
 **May be printed:** counts and sequence folder names only. `external_test.csv` and
 `polypgen_removed.json` hold file names: they stay in `/kaggle/temp` and the private dataset, never in
