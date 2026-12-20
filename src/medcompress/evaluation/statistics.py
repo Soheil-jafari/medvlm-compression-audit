@@ -600,7 +600,7 @@ def aggregate_results(
     )
     from medcompress.evaluation.figures import write_figures
     from medcompress.evaluation.report import write_tables
-    from medcompress.evaluation.verdicts import write_verdicts
+    from medcompress.evaluation.verdicts import load_not_estimable, write_verdicts
 
     if headline is None:  # the pre-registered value from configs/base.yaml
         from medcompress.config import load_config
@@ -644,6 +644,7 @@ def aggregate_results(
             primary,
             Path(verdicts_path or root / "docs" / "results" / "VERDICTS.md"),
             external=external_rows(summary),
+            blocked=load_not_estimable(Path(results_root)),  # 2026-12-20
         )  # fmt: skip
     )
     return written

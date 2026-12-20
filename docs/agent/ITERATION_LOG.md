@@ -1985,3 +1985,16 @@ Append-only, newest at the bottom. One entry per iteration:
 - Next: RC-FU1's cell once every `fbrf-*` dataset is shared with Soheil; the X3d and X3c lines.
 - Needs the team: the research lead: Holm with a not-estimable p-value (entered as 1; its own
   `p_holm:` not estimable; H3 then pending).
+
+## Iteration 130: 2026-12-20
+- Stage / item: S11, PolypGen permission; cells for Amir; Holm and the verdict label.
+- Did: Soheil's permission record committed alone in RC-X2 section 6 (one clause reworded at his
+  request), the hold lifted in RC-X2 and RC-X2S, section 3d marked not used (`6374646`, pushed
+  alone). Then: the sharing guard in `save_dataset.py` / `kaggle_dataset.py`; the three cells
+  (download saves `polypgen-raw`, freeze shares with Soheil only, scan saves nothing but the hashed
+  list); the freeze's counts without C4; RC-X2S section 2a (accounts, inputs, GPUs, chaining,
+  sharing gaps); the "not estimable" verdict label. Tests: `test_kaggle_dataset.py`,
+  `test_polypgen_cells.py` (new), `test_polypgen_external.py`, `test_figures_verdicts.py`.
+- Commit: this iteration's last commit.
+- Next: Amir's download cell; the freeze; the stop at the small-polyp count.
+- Needs the team: the research lead: whether PolypGen outcomes stay authors-only (coded so).

@@ -205,3 +205,109 @@ def test_the_a4_curve_uses_e7_for_the_size_identical_to_e7(
     monkeypatch.setattr(figures, "new_figure", spying)
     figures.calibration_size_curve(pd.DataFrame(rows), tmp_path / "a4b.pdf")
     assert drawn[0] == ((32, 64, 128, 256), (0.5, 0.55, 0.62, 0.63))
+
+
+# ------------------------------------- "not estimable" is not "pending" (research lead, 2026-12-20)
+
+
+def _blocked(*entries: tuple[str, str, str], split: str = "") -> pd.DataFrame:
+    from medcompress.evaluation.verdicts import BLOCKED_COLUMNS
+
+    reason = "not estimable: the measure is undefined in 150 of 10000 bootstrap draws"
+    return pd.DataFrame(
+        [{"experiment": e, "budget": b, "split": split, "metric": m, "reason": reason}
+         for e, b, m in entries],
+        columns=list(BLOCKED_COLUMNS),
+    )  # fmt: skip
+
+
+def test_a_verdict_that_needs_a_not_estimable_p_value_says_so_and_is_never_pending() -> None:
+    from medcompress.evaluation.verdicts import NOT_ESTIMABLE
+
+    diffs = [
+        _row("E7_vs_best", "B2", "diff:small_finding_recall", 0.05, 0.01, 0.09),
+        _row("E7_vs_best", "B2", "diff:lesion_mask_effect", 0.04, 0.01, 0.07),
+        _row("E7_vs_best", "B2", "p_holm:lesion_mask_effect", 0.02),
+    ]  # p: and p_holm: of small-finding recall not estimable: no rows
+    blocked = _blocked(
+        ("E7_vs_best", "B2", "p:small_finding_recall"),
+        ("E7_vs_best", "B2", "p_holm:small_finding_recall"),
+    )
+    h3 = verdict_h3(pd.DataFrame(diffs), blocked)
+    assert h3.verdict.startswith(f"{NOT_ESTIMABLE}: p:small_finding_recall, the measure is ")
+    assert "150 of 10000" in h3.verdict and h3.verdict != PENDING
+    assert len(h3.evidence) == 3  # the rows it had are still listed
+    # a row that is merely missing (no record) is still waiting for data: pending
+    assert verdict_h3(pd.DataFrame(diffs)).verdict == PENDING
+    # the estimable rows decide it by its rule: no need of the missing value
+    against = [_row("E7_vs_best", "B2", "diff:small_finding_recall", -0.05, -0.09, -0.01),
+               *diffs[1:]]  # fmt: skip
+    assert verdict_h3(pd.DataFrame(against), blocked).verdict == NOT_SUPPORTED
+    # nothing blocked and every row there: the rule as before
+    full = [*diffs, _row("E7_vs_best", "B2", "p_holm:small_finding_recall", 0.01)]
+    assert verdict_h3(pd.DataFrame(full), blocked.iloc[0:0]).verdict == SUPPORTED
+
+
+def test_h1_and_h2_built_the_same_way_read_not_estimable_intervals() -> None:
+    from medcompress.evaluation.verdicts import NOT_ESTIMABLE, verdict_h1, verdict_h2
+
+    rows = [
+        _row("E7_vs_E2", "B2", "diff:drop_gap", 0.1, 0.05, 0.15),
+        _row("E5:taylor_vs_E2", "B2", "diff:drop_gap", 0.2),  # its interval not estimable
+        _row("best_pruning_vs_E3:w8", "", "diff:small_finding_recall", -0.1),
+    ]
+    blocked = _blocked(
+        ("E5:taylor_vs_E2", "B2", "diff:drop_gap"),
+        ("best_pruning_vs_E3:w8", "", "diff:small_finding_recall"),
+    )
+    assert verdict_h1(pd.DataFrame(rows), blocked).verdict.startswith(f"{NOT_ESTIMABLE}: ")
+    assert verdict_h2(pd.DataFrame(rows), blocked).verdict.startswith(f"{NOT_ESTIMABLE}: ")
+    assert verdict_h1(pd.DataFrame(rows)).verdict == INCONCLUSIVE  # as before, without records
+    below = [*rows, _row("E6_vs_E2", "B2", "diff:drop_gap", -0.2, -0.3, -0.1)]
+    assert verdict_h1(pd.DataFrame(below), blocked).verdict == NOT_SUPPORTED  # decided anyway
+
+
+def test_combining_the_tests_keeps_not_estimable_and_names_the_test() -> None:
+    from medcompress.evaluation.verdicts import combine_tests
+
+    label = "not estimable: p:small_finding_recall, the measure is undefined"
+    assert combine_tests(NOT_SUPPORTED, label) == f"{label} (external test)"
+    assert combine_tests(label, INCONCLUSIVE) == f"{label} (internal test)"
+    assert combine_tests(SUPPORTED, label) == "partly supported"
+    assert combine_tests(PENDING, label) == PENDING  # data still to come
+
+
+def test_the_label_is_read_from_the_records_beside_the_comparison_rows(tmp_path: Path) -> None:
+    import numpy as np
+
+    from medcompress.evaluation.compare_stage import _row as comparison_row
+    from medcompress.evaluation.compare_stage import write_comparisons
+    from medcompress.evaluation.comparisons import add_holm_rows
+    from medcompress.evaluation.statistics import p_value_fields, p_value_from_draws
+    from medcompress.evaluation.verdicts import load_not_estimable, write_verdicts
+
+    draws = np.full(10_000, 0.02)
+    undefined = draws.copy()
+    undefined[:150] = np.nan  # 1.5% undefined: not estimable
+    rows = [comparison_row("E7_vs_best", "B2", f"diff:{m}", 0.03, (0.01, 0.05))
+            for m in ("small_finding_recall", "lesion_mask_effect")]  # fmt: skip
+    for metric, values in (("small_finding_recall", undefined), ("lesion_mask_effect", draws)):
+        rows.append({**comparison_row("E7_vs_best", "B2", f"p:{metric}", math.nan),
+                     **p_value_fields(p_value_from_draws(values))})  # fmt: skip
+    rows = add_holm_rows(rows, ["small_finding_recall", "lesion_mask_effect"])
+    results = tmp_path / "results"
+    (written,) = write_comparisons(rows, results)
+    metrics = set(pd.read_csv(written)["metric"])
+    assert "p:small_finding_recall" not in metrics and "p_holm:small_finding_recall" not in metrics
+    blocked = load_not_estimable(results)
+    assert set(blocked["metric"]) == {"p:small_finding_recall", "p_holm:small_finding_recall"}
+    assert set(blocked["split"]) == {""}
+    summary = pd.DataFrame(
+        [_row("E7_vs_best", "B2", f"diff:{m}", 0.03, 0.01, 0.05)
+         for m in ("small_finding_recall", "lesion_mask_effect")]
+        + [_row("E7_vs_best", "B2", "p_holm:lesion_mask_effect", 0.0)]
+    )  # fmt: skip
+    text = write_verdicts(summary, tmp_path / "VERDICTS.md", blocked=blocked).read_text()
+    assert "| **not estimable: p:small_finding_recall, the measure is undefined in 150 of " in text
+    assert "## H3: pending" not in text and "## H1: pending" in text  # H1 still waits for data
+    assert load_not_estimable(tmp_path / "nothing").empty

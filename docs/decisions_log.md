@@ -1878,3 +1878,30 @@ must be logged here.
   digests and hashed ids. Sharing: each PolypGen dataset is Amir's and shared with
   `soheiljafarifard` only; account 3 never gets PolypGen. The cells are not to be run until they are
   updated in the next commit.
+- **2026-12-20 (research lead; before RC-C1 has run, no comparison p-value computed).** Holm with
+  a not-estimable p-value: it enters the correction as 1, the family keeps its size, its hypothesis
+  is never rejected, and its own `p_holm:` is "not estimable" (the standard conservative handling;
+  a p of 1 sorts last, so the other hypotheses' adjusted p-values are as with the full family). The
+  open question of 2026-12-19 is closed as coded. One change: a verdict that needs a not-estimable
+  value reads "not estimable: <reason>", not "pending": "pending" means waiting for data, and
+  nothing more comes. This applies to H3 and to any verdict built the same way.
+- **2026-12-20 (agent; follows the entries above; no pre-registered metric, rule, threshold or
+  weight changed).** Verdicts: `verdicts.load_not_estimable` reads the records beside the comparison
+  rows (`comparison_intervals.json`; a not-estimable `p:` or `p_holm:` writes no row, a
+  not-estimable interval leaves its row without `ci_low` / `ci_high`); H3, and H1 and H2 (built the
+  same way on intervals), read "not estimable: <reason>" when a value they need is not estimable; a
+  value that is merely missing stays "pending"; a verdict the estimable rows already decide by its
+  rule ("not supported" from an interval at or below 0) keeps it, since it does not need the
+  missing value. `combine_tests`: "pending" first, then "not estimable" naming the test. No
+  comparison is committed yet, so `VERDICTS.md` is unchanged. PolypGen: `save_dataset.py` refuses,
+  before any upload, a dataset holding PolypGen data (its name starts with `polypgen`, or its
+  source holds `polypgen` in a path, the release's folders `data_C<n>`, `sequenceData`,
+  `imagesAll_positive`, or `external_test.csv`) unless its share list is exactly
+  `soheiljafarifard` and the account is Amir's; a PolypGen scoring hand-off (`*_external_outcomes`,
+  `outcomes_external.npz`) may be shared with the authors' accounts only and saved from them only
+  (the agent's recommendation, below; the research lead may relax it). `share()` checks the name
+  too. RC-X2's three cells brought up to date (download saves `polypgen-raw`; the freeze's share
+  line; the scan saves nothing but the committed hashed list); the freeze also counts the set
+  without C4 (`:without_C4`: C4 and unknown centre left out, as the sensitivity analysis) for the
+  stop. RC-X2S section 2a: the scoring plan so far and the datasets not recorded as shared with
+  both authors.
