@@ -2002,3 +2002,22 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: Amir's download cell; the freeze; the stop at the small-polyp count.
 - Needs the team: the research lead: whether PolypGen outcomes stay authors-only (coded so).
+
+## Iteration 131: 2026-12-20
+- Stage / item: S11, PolypGen download: the archive holds one inner archive.
+- Did: recorded Amir's first download lines as a run note in RC-X2 section 6 (exit 5, nothing
+  saved). `extract()` now extracts exactly one inner zip where it lies, with the outer archive's
+  checks (system files left out, no encryption, the disk rule, no path leaving the folder, the
+  file count; new: the explicit path check and a readable compression method), then deletes it;
+  the inner archive is printed from the outer listing before any extraction; a third level, two
+  inner archives or an inner non-zip stop; the
+  outer archive's other files are kept and counted apart; `release.json` records the inner
+  archive's name, size, CRC-32 and file count. The cell's code is unchanged (its expected lines and
+  time updated). Tests: `test_polypgen_download.py` (one inner zip with a README in two layouts;
+  five stops).
+- Verified: ruff check, ruff format --check; pytest torch 1,751 passed / 10 failed / 8 skipped, pandas 2.3.3
+  1,512 / 6 / 30, GPTQ subset 43 / 2 / 3 (the known Windows-only failures,
+  the same names and reasons as iteration 130). No test value read.
+- Commit: this iteration's last commit.
+- Next: Amir's rerun of the download cell; the freeze; the stop at the small-polyp count.
+- Needs the team: nothing new.

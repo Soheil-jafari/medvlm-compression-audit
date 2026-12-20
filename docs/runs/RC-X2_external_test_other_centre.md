@@ -224,7 +224,7 @@ Whether the archive matches its page is checked by the cell (exit 6 with the dif
 | Inputs (Add Input) | `medcompress-data` only (the overlap) |
 | Kaggle Secrets attached | `SYNAPSE_AUTH_TOKEN` (View and Download scopes; the new token), `KAGGLE_USERNAME` and `KAGGLE_KEY` (the save). `MEDCOMPRESS_SHARE_WITH` may stay attached: the cell sets `MEDCOMPRESS_SHARE_WITH=soheiljafarifard` on its own line, which wins over the Secret, and `save_dataset.py` refuses any other list for PolypGen |
 | Disk | `/kaggle/temp` must hold 2.2 times the archive plus 1 GiB: 8.60 GB (the download script checks it and stops if short). The peak is now the extracted release and the save's staging copy together (about 2 x the archive) |
-| Time | not measured: about 1 h for the download (an estimate), minutes for the counts, then the upload of about 3.4 GB and Kaggle's processing (never timed for a dataset this size) |
+| Time | the download took about a minute on the first run (2026-12-20, section 6); minutes for the extraction and the counts, then the upload of about 3.4 GB and Kaggle's processing (never timed for a dataset this size) |
 
 The Synapse token is read from Kaggle Secrets only, and never printed or written: it is never typed in
 a cell. **First** sign in on https://www.synapse.org/Synapse:syn26376615 and record the page's wording
@@ -276,11 +276,12 @@ run python scripts/save_dataset.py --name polypgen-raw --src "$RAW" --staging "$
 finish $CODE
 ```
 
-**Expected lines, in order:** `access: level ...`, `release: syn45200214, version 1, PolypGen2021_MultiCenterData_v3.zip, 3419253506 bytes, MD5 ...`, `disk: ...`, `downloaded ... size and MD5 match Synapse's`, the files per top folder, `DOWNLOAD OK`; the layout's counts and `LAYOUT OK` (sequences without a centre are printed as `CENTRE UNKNOWN`, a recorded state since the amendment of 2026-12-18, not a stop); the `polypgen:` counts of `describe` and `overlap`, each ending `wrote ...`; `PolypGen data: share list soheiljafarifard (allowed)`; `DATASET OK stamir/polypgen-raw (<n> files, names and sizes match the source)`; `SHARE OK shared (read) with soheiljafarifard`; `exit code: 0`.
+**Expected lines, in order:** `access: level ...`, `release: syn45200214, version 1, PolypGen2021_MultiCenterData_v3.zip, 3419253506 bytes, MD5 ...`, `disk: ...`, `downloaded ... size and MD5 match Synapse's`, `inner archive <name>: <bytes> bytes, CRC-32 <hex> (the outer archive's listing)` (printed before any extraction), the files per top folder of the inner archive's release, `inner archive <name>: <n> files extracted into <folder>, then deleted`, `<k> other file(s) of the outer archive, kept in <folder>`, `DOWNLOAD OK`; the layout's counts and `LAYOUT OK` (sequences without a centre are printed as `CENTRE UNKNOWN`, a recorded state since the amendment of 2026-12-18, not a stop); the `polypgen:` counts of `describe` and `overlap`, each ending `wrote ...`; `PolypGen data: share list soheiljafarifard (allowed)`; `DATASET OK stamir/polypgen-raw (<n> files, names and sizes match the source)`; `SHARE OK shared (read) with soheiljafarifard`; `exit code: 0`.
 
 **Send** `results_RCX2A.zip` and the printed output. The zip holds `log.txt`, `release.json` (the
-archive's Synapse id, version, file name, size and MD5; files per top-level folder), `commit.txt` and
-the two count files. **May be printed:** counts, folder patterns, the archive's own name, sequence
+archive's Synapse id, version, file name, size and MD5; the inner archive's name, size, CRC-32 and
+file count; the count and folders of the outer archive's other files; files per top-level folder), `commit.txt` and
+the two count files. **May be printed:** counts, folder patterns, the archives' own names (outer and inner), sequence
 folder names (`seqN`), the dataset's name. Never an image, a file name inside the release or a
 per-image row (the `hide` filter also replaces any such name in the log). Exit codes: 0 everything ran
 and the dataset is saved; 5 access, entity, disk or download (nothing saved); 6 the layout differs, or
@@ -509,6 +510,42 @@ Nothing in the method or in any registered rule:
   3 (`alexbd79`) is not an author's and never gets PolypGen. The cells set the share list on their
   own line, and `save_dataset.py` refuses any other list for PolypGen data (2026-12-20, the commit
   after this record).
+
+### Run note: the first download (Amir, 2026-12-20; the download step only)
+
+Amir ran section 3b at `3c7b665` (notebook `stamir/mip-final1`, 2026-12-20 18:41). Its lines:
+
+```
+syn45200214: FileEntity PolypGen2021_MultiCenterData_v3.zip, version 1
+access: level OPEN, conditions not yet accepted: False, may download: True
+release: syn45200214, version 1, PolypGen2021_MultiCenterData_v3.zip, 3419253506 bytes, MD5 bd0c0b6d70a0c0b1a5a36f6a5a200205
+disk: 2683.71 GB free in /kaggle/temp/polypgen_download; the archive is 3.42 GB; needed 8.60 GB
+downloaded PolypGen2021_MultiCenterData_v3.zip (3.42 GB); size and MD5 match Synapse's
+STOP: the archive holds 1 further archives, which would need a second extraction: tell the research lead
+exit code: 5
+```
+
+Access, entity, size, MD5 and disk passed; the outer zip holds one further archive, so the script
+stopped before extracting anything, and nothing was saved.
+
+**The fix (research lead, 2026-12-20; `scripts/polypgen_download.py`, `extract()`).** Exactly one
+inner archive, and only a `.zip`: the outer archive is extracted, then the inner zip, into the folder
+it lies in, with the outer one's checks (an operating system's own files left out, no encryption,
+the disk rule, no path leaving the folder, the file count matching the listing; new for both levels:
+the explicit path check and a compression method Python's `zipfile` reads, Deflate64 for one being
+unreadable; for the inner zip: it must be a readable zip, and no file of it may replace one of the
+outer archive's), then the inner zip is deleted. The inner archive's name, size and CRC-32 are
+printed from the outer listing before anything is extracted, and named in every stop. A third level (an archive inside the inner zip), two or more inner archives, or an inner one
+that is no zip (`.tar`, `.gz`, `.7z`, `.rar`) stop. The outer archive's other files (a README, say)
+stay where they lie, counted apart, with their folders printed; the files per top folder are counted
+below the inner archive's own wrapping folders, and `layout` reads the release wherever it lies.
+`release.json` records the inner archive's name, size and CRC-32 (from the outer listing) and its
+file count; archive and folder names only, never an image's. No change to the method and no
+amendment: the download step only. The cell is unchanged; Amir reruns it in a new private notebook.
+Tests: `tests/test_polypgen_download.py` (one inner zip with a README, in two layouts; a third
+level, two inner zips, an inner `.tar`, an escaping path and an unreadable compression method stop,
+with no image where `layout` looks). Only Kaggle shows the inner archive's real name and wrapping
+folder, what else the outer zip holds, and whether `layout` passes on it.
 
 ### Part A, before the download (Amir, 2026-12-17; committed 2026-12-18 as sent, formatting only)
 

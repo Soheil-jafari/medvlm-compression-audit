@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import io
 import json
 import sys
+import tarfile
 import types
 import zipfile
 from pathlib import Path
@@ -394,3 +396,146 @@ def test_the_token_comes_from_the_kaggle_secret_only_and_is_never_shown(
     assert module.main(argv) == 5
     printed = capsys.readouterr()
     assert "tok-123" not in printed.out + printed.err
+
+
+# The v3 archive holds one inner zip (the first run, 2026-12-20, RC-X2 section 6).
+
+
+def _zip_of(folder: Path, prefix: str = "") -> bytes:
+    """A zip, in memory, of every file under ``folder``, each path below ``prefix``."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as bundle:
+        for path in sorted(folder.rglob("*.*")):
+            bundle.write(path, prefix + path.relative_to(folder).as_posix())
+    return buffer.getvalue()
+
+
+def _outer(path: Path, members: dict[str, bytes]) -> Path:
+    with zipfile.ZipFile(path, "w") as bundle:
+        for name, data in members.items():
+            bundle.writestr(name, data)
+    return path
+
+
+@pytest.fixture
+def serve(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
+    """The script with a fake Synapse that serves the archive it is given, and a release."""
+    _release(tmp_path / "release", published_names=True)
+
+    def sync(syn, entity: str, path: str, manifest: str) -> list:  # noqa: ANN001
+        target = Path(path) / "new_v3.zip"
+        target.write_bytes(syn.archive.read_bytes())
+        return [SimpleNamespace(path=str(target))]
+
+    monkeypatch.setitem(sys.modules, "synapseutils", SimpleNamespace(syncFromSynapse=sync))
+    module = _script("polypgen_download")
+    monkeypatch.setattr(module, "SPARE", 1024)
+    return module, tmp_path / "release"
+
+
+def _images(raw: Path) -> list[Path]:
+    return [p for p in raw.rglob("*") if p.suffix == ".jpg"]
+
+
+@pytest.mark.parametrize(
+    ("folder", "wrapper"), [("v3/", "PolypGen2021_MultiCenterData/"), ("", "")]
+)
+def test_one_inner_zip_is_extracted_where_it_lies_and_the_readme_kept_apart(
+    tmp_path: Path, serve, capsys: pytest.CaptureFixture[str], folder: str, wrapper: str
+) -> None:  # noqa: ANN001
+    module, release = serve
+    inner = _zip_of(release, wrapper)
+    archive = _outer(tmp_path / "outer.zip", {
+        f"{folder}README.txt": b"terms of use",
+        f"{folder}PolypGen2021_MultiCenterData.zip": inner,
+        f"__MACOSX/{folder}._PolypGen2021_MultiCenterData.zip": b"x",  # not a second archive
+    })  # fmt: skip
+    assert _run(module, tmp_path, FakeSynapse(archive)) == 0
+    out = capsys.readouterr().out
+    raw = tmp_path / "t" / "polypgen-raw"
+    released = sorted(p.relative_to(release).as_posix() for p in release.rglob("*.*"))
+    below = raw / folder / wrapper
+    assert sorted(p.relative_to(below).as_posix() for p in below.rglob("*.*")
+                  if p.name != "README.txt") == released  # fmt: skip
+    assert (raw / folder / "README.txt").is_file() and not list(raw.rglob("*.zip"))
+    summary = json.loads((tmp_path / "s" / "release.json").read_text())
+    with zipfile.ZipFile(io.BytesIO(archive.read_bytes())) as bundle:
+        crc = bundle.getinfo(f"{folder}PolypGen2021_MultiCenterData.zip").CRC
+    assert summary["inner_archive"] == {
+        "name": f"{folder}PolypGen2021_MultiCenterData.zip", "bytes": len(inner),
+        "crc32": f"{crc:08x}", "files": len(released), "system_files_left_out": 0,
+        "extracted_into": folder.rstrip("/") or ".",
+    }  # fmt: skip
+    kept_in = folder.rstrip("/") or "."
+    assert summary["outer_archive_other_files"] == {"files": 1, "folders": [kept_in]}
+    assert summary["files"] == len(released) + 1 and summary["system_files_left_out"] == 1
+    assert summary["inside"] == (folder + wrapper).rstrip("/")
+    assert summary["files_per_top_folder"]["sequenceData"] == 6
+    assert "(files)" not in summary["files_per_top_folder"]  # the README is counted apart
+    assert "secretname" not in out + json.dumps(summary)
+    assert f"{len(inner)} bytes, CRC-32 {crc:08x} (the outer archive's listing)" in out
+    assert f"{len(released)} files extracted into {folder.rstrip('/') or '.'}, then deleted" in out
+    assert "1 other file(s) of the outer archive" in out
+    assert _script("polypgen").main(["layout", "--root", str(raw)]) == 0  # finds the release
+
+
+@pytest.mark.parametrize(
+    ("case", "message"),
+    [
+        ("third level", "the inner archive holds 1 further archive(s), a third level"),
+        ("two inner zips", "2 further archives (release.zip, release_v2.zip); only one inner"),
+        ("inner tar", "a further archive that is not a zip (release.tar, .tar)"),
+        ("escaping path", "holds 1 path(s) that would leave the folder"),
+    ],
+)
+def test_a_third_level_two_inner_archives_a_tar_or_an_escaping_path_stop(
+    tmp_path: Path, serve, capsys: pytest.CaptureFixture[str], case: str, message: str
+) -> None:  # noqa: ANN001
+    module, release = serve
+    inner = _zip_of(release, "PolypGen2021_MultiCenterData/")
+    members = {"README.txt": b"terms"}
+    if case == "third level":
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as bundle:
+            bundle.writestr("PolypGen2021_MultiCenterData/more.zip", inner)
+        members["release.zip"] = buffer.getvalue()
+    elif case == "two inner zips":
+        members |= {"release.zip": inner, "release_v2.zip": inner}
+    elif case == "inner tar":
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w") as bundle:
+            bundle.add(release, arcname="PolypGen2021_MultiCenterData")
+        members["release.tar"] = buffer.getvalue()
+    else:
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as bundle:
+            bundle.writestr("PolypGen2021_MultiCenterData/data_C1/images_C1/a.jpg", b"x")
+            bundle.writestr("../../outside.jpg", b"x")
+        members["release.zip"] = buffer.getvalue()
+    archive = _outer(tmp_path / "outer.zip", members)
+    assert _run(module, tmp_path, FakeSynapse(archive)) == 5
+    got = capsys.readouterr()
+    assert message in got.err and "DOWNLOAD OK" not in got.out
+    raw = tmp_path / "t" / "polypgen-raw"
+    assert not _images(raw)  # nothing where layout looks
+    assert not (tmp_path / "s" / "release.json").exists()
+    assert not list(tmp_path.glob("**/outside.jpg"))
+    assert _script("polypgen").main(["layout", "--root", str(raw)]) != 0
+
+
+def test_a_compression_method_zipfile_cannot_read_stops_before_anything_is_extracted(
+    tmp_path: Path, serve
+) -> None:  # noqa: ANN001
+    module, release = serve
+    data = bytearray(_zip_of(release, "PolypGen2021_MultiCenterData/"))
+    for signature, offset in ((b"PK\x03\x04", 8), (b"PK\x01\x02", 10)):  # Deflate64 is method 9
+        start = data.find(signature)
+        while start != -1:
+            data[start + offset : start + offset + 2] = (9).to_bytes(2, "little")
+            start = data.find(signature, start + 4)
+    archive = tmp_path / "outer.zip"
+    archive.write_bytes(bytes(data))
+    raw = tmp_path / "t" / "polypgen-raw"
+    with pytest.raises(module.Stop, match=r"compression method Python's zipfile cannot read \(9\)"):
+        module.extract(archive, raw)
+    assert not _images(raw)

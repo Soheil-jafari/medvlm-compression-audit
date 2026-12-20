@@ -14,12 +14,16 @@
    the save's staging copy (RC-X2 section 3b, 2026-12-20), about twice the archive each time.
 5. Downloads with ``synapseutils.syncFromSynapse``, checks size and MD5, extracts, deletes the
    archive, and prints the files per top-level folder and the total bytes. No file name inside
-   the release is printed.
+   the release is printed. The v3 archive holds one inner zip (the first run, 2026-12-20, RC-X2
+   section 6): it is extracted with the same checks where it lies, then deleted; its name, size,
+   CRC-32 and file count are printed and recorded. A third level, two inner archives or an inner
+   one that is no zip stop.
 
-Writes ``--summary`` (JSON: the archive's Synapse id, version, file name, size and MD5, and the
-counts). The extracted images stay in ``--out``; nothing here saves them. Since the permission of
-2026-12-20 (RC-X2 section 6) the cell saves ``--out`` afterwards as Amir's private dataset
-``polypgen-raw``, shared with Soheil only (``scripts/save_dataset.py`` refuses any other list).
+Writes ``--summary`` (JSON: the archive's Synapse id, version, file name, size and MD5, the inner
+archive's name, size, CRC-32 and file count, and the counts). The extracted images stay in
+``--out``; nothing here saves them. Since the permission of 2026-12-20 (RC-X2 section 6) the cell
+saves ``--out`` afterwards as Amir's private dataset ``polypgen-raw``, shared with
+Soheil only (``scripts/save_dataset.py`` refuses any other list).
 
 Example (Kaggle CPU notebook, Internet on, the Secret attached):
     pip install -q synapseclient==4.15.0
@@ -55,6 +59,8 @@ extracted files and the save's staging copy (saved again since 2026-12-20, RC-X2
 SPARE = 1 << 30
 JUNK = ("__MACOSX", ".DS_Store", "Thumbs.db")
 ARCHIVES = (".zip", ".tar", ".gz", ".7z", ".rar")
+READABLE = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA)
+"""The compression methods Python's ``zipfile`` reads (not Deflate64, say)."""
 
 
 class Stop(RuntimeError):
@@ -182,37 +188,141 @@ def download(syn: Any, project: str, facts: dict[str, Any], folder: Path) -> Pat
     return archive
 
 
+def _escapes(name: str, dest: Path) -> bool:
+    """Whether a member's path would leave ``dest`` (absolute, a drive, or ``..``)."""
+    path = PurePosixPath(name.replace("\\", "/"))
+    if path.is_absolute() or ".." in path.parts or (path.parts and ":" in path.parts[0]):
+        return True
+    try:
+        (dest / path).resolve().relative_to(dest.resolve())
+    except ValueError:
+        return True
+    return False
+
+
+def _unpack(bundle: zipfile.ZipFile, size_on_disk: int, dest: Path, free: int | None,
+            what: str, check: Any = None) -> tuple[list[zipfile.ZipInfo], int]:  # fmt: skip
+    """One zip's files in ``dest`` with every check: an operating system's own files left out, no
+    encryption, no path leaving ``dest``, the disk rule (the zip of ``size_on_disk`` bytes is
+    deleted afterwards), and ``check`` (the kept members; raises :class:`Stop`) before anything
+    is written. Returns the members extracted and how many were left out."""
+    members = [m for m in bundle.infolist() if not m.is_dir()]
+    kept = [m for m in members
+            if not any(part in JUNK or part.startswith("._")
+                       for part in PurePosixPath(m.filename).parts)]  # fmt: skip
+    if any(m.flag_bits & 1 for m in kept):
+        raise Stop(f"{what} is encrypted")
+    methods = sorted({m.compress_type for m in kept} - set(READABLE))
+    if methods:
+        raise Stop(f"{what} uses a compression method Python's zipfile cannot read "
+                   f"({', '.join(map(str, methods))}): nothing of it was extracted; tell the "
+                   "research lead")  # fmt: skip
+    escaping = sum(_escapes(m.filename, dest) for m in members)
+    if escaping:
+        raise Stop(f"{what} holds {escaping} path(s) that would leave the folder it is extracted "
+                   "into: nothing of it was extracted")  # fmt: skip
+    if check is not None:
+        check(kept)
+    size = sum(m.file_size for m in kept)
+    free = shutil.disk_usage(dest).free if free is None else free
+    after = free - size + size_on_disk  # once the zip is deleted
+    if free < size + SPARE // 4 or after < 1.05 * size + SPARE // 4:
+        raise Stop(f"not enough disk for {what}: {gb(size)} once extracted, and a margin of as "
+                   f"much; {gb(free)} free now")  # fmt: skip
+    for member in kept:
+        bundle.extract(member, dest)
+    return kept, len(members) - len(kept)
+
+
+def _is_archive(member: zipfile.ZipInfo) -> bool:
+    return member.filename.lower().endswith(ARCHIVES)
+
+
+def _one_inner_zip(kept: list[zipfile.ZipInfo]) -> None:
+    """Prints each further archive (name, size, CRC-32: from the outer listing, before anything is
+    extracted); stops unless there is at most one, a zip."""
+    inner = [m for m in kept if _is_archive(m)]
+    for member in inner:
+        print(f"inner archive {member.filename}: {member.file_size} bytes, CRC-32 "
+              f"{member.CRC:08x} (the outer archive's listing)")  # fmt: skip
+    names = ", ".join(m.filename for m in inner)
+    if len(inner) > 1:
+        raise Stop(f"the archive holds {len(inner)} further archives ({names}); only one inner "
+                   "zip is extracted: tell the research lead")  # fmt: skip
+    if inner and not inner[0].filename.lower().endswith(".zip"):
+        kind = PurePosixPath(inner[0].filename).suffix
+        raise Stop(f"the archive holds a further archive that is not a zip ({names}, {kind}): "
+                   "tell the research lead")  # fmt: skip
+
+
+def _no_third_level(kept: list[zipfile.ZipInfo]) -> None:
+    nested = sum(_is_archive(m) for m in kept)
+    if nested:
+        raise Stop(f"the inner archive holds {nested} further archive(s), a third level: "
+                   "tell the research lead")  # fmt: skip
+
+
 def extract(archive: Path, out: Path, free: int | None = None) -> dict[str, Any]:
     """The archive's files in ``out`` (an operating system's own files left out), then the archive
-    deleted; returns the counts."""
+    deleted; returns the counts.
+
+    An archive that holds exactly one further archive, a zip (the v3 release, RC-X2 section 6,
+    2026-12-20): that zip is extracted with the same checks into the folder it lies in, then
+    deleted. The outer archive's other files (a README, say) stay where they were, counted apart
+    from the release. A third level, two inner archives or an inner one that is no zip stop."""
     if out.exists() and any(out.iterdir()):
         raise Stop(f"{out} is not empty")
     out.mkdir(parents=True, exist_ok=True)
+    archive_bytes = archive.stat().st_size
     with zipfile.ZipFile(archive) as bundle:
-        members = [m for m in bundle.infolist() if not m.is_dir()]
-        kept = [m for m in members
-                if not any(part in JUNK or part.startswith("._")
-                           for part in PurePosixPath(m.filename).parts)]  # fmt: skip
-        size = sum(m.file_size for m in kept)
-        free = shutil.disk_usage(out).free if free is None else free
-        after = free - size + archive.stat().st_size  # once the archive is deleted
-        if free < size + SPARE // 4 or after < 1.05 * size + SPARE // 4:
-            raise Stop(f"not enough disk: {gb(size)} once extracted, and a margin of as much; "
-                       f"{gb(free)} free now")  # fmt: skip
-        if any(m.flag_bits & 1 for m in kept):
-            raise Stop("the archive is encrypted")
-        nested = sum(m.filename.lower().endswith(ARCHIVES) for m in kept)
-        if nested:
-            raise Stop(f"the archive holds {nested} further archives, which would need a "
-                       "second extraction: tell the research lead")  # fmt: skip
-        for member in kept:
-            bundle.extract(member, out)
+        kept, left_out = _unpack(bundle, archive_bytes, out, free, "the archive", _one_inner_zip)
     archive.unlink()
     files = [p for p in out.rglob("*") if p.is_file()]
     if len(files) != len(kept):
         raise Stop(f"{len(files)} files extracted, the archive lists {len(kept)}")
-    return {"files": len(files), "bytes": sum(p.stat().st_size for p in files),
-            "system_files_left_out": len(members) - len(kept), **top_level(out, files)}  # fmt: skip
+    inner = [m for m in kept if _is_archive(m)]
+    if not inner:
+        return {"files": len(files), "bytes": sum(p.stat().st_size for p in files),
+                "system_files_left_out": left_out, **top_level(out, files)}  # fmt: skip
+    member = inner[0]
+    path = out / PurePosixPath(member.filename)
+    dest = path.parent
+    room = None if free is None else free - sum(m.file_size for m in kept) + archive_bytes
+    what = f"the inner archive {member.filename}"
+    try:
+        bundle = zipfile.ZipFile(path)
+    except zipfile.BadZipFile:
+        raise Stop(f"{what} is not a readable zip: tell the research lead") from None
+
+    def no_clash(members: list[zipfile.ZipInfo]) -> None:
+        _no_third_level(members)
+        clash = sum((dest / PurePosixPath(m.filename)).exists() for m in members)
+        if clash:
+            raise Stop(f"{clash} file(s) of {what} would replace files of the outer archive")
+
+    with bundle:
+        inner_kept, inner_left_out = _unpack(bundle, member.file_size, dest, room, what, no_clash)
+    path.unlink()
+    others = [p for p in files if p != path]
+    released = [dest / PurePosixPath(m.filename) for m in inner_kept]
+    files = [p for p in out.rglob("*") if p.is_file()]
+    if len(files) != len(others) + len(inner_kept) or not all(p.is_file() for p in released):
+        raise Stop(f"{len(files) - len(others)} files extracted from {what}, it lists "
+                   f"{len(inner_kept)}")  # fmt: skip
+    where = dest.relative_to(out).as_posix()
+    counts = top_level(dest, released)
+    folders = sorted({p.parent.relative_to(out).as_posix() for p in others})
+    return {
+        "files": len(files), "bytes": sum(p.stat().st_size for p in files),
+        "system_files_left_out": left_out + inner_left_out,
+        "inner_archive": {"name": member.filename, "bytes": member.file_size,
+                          "crc32": f"{member.CRC:08x}", "files": len(inner_kept),
+                          "system_files_left_out": inner_left_out,
+                          "extracted_into": where},
+        "outer_archive_other_files": {"files": len(others), "folders": folders},
+        "inside": "/".join(x for x in (where, counts["inside"]) if x and x != "."),
+        "files_per_top_folder": counts["files_per_top_folder"],
+    }  # fmt: skip
 
 
 def top_level(out: Path, files: list[Path]) -> dict[str, Any]:
@@ -258,6 +368,16 @@ def main(argv: list[str] | None = None, syn: Any = None) -> int:
           f"{counts['inside'] or 'the top level'}:")  # fmt: skip
     for folder, count in counts["files_per_top_folder"].items():
         print(f"  {folder}: {count} files")
+    if "inner_archive" in counts:  # archive and folder names only, never an image's
+        inner, other = counts["inner_archive"], counts["outer_archive_other_files"]
+        print(
+            f"inner archive {inner['name']}: {inner['files']} files extracted into "
+            f"{inner['extracted_into']}, then deleted"
+        )
+        print(
+            f"{other['files']} other file(s) of the outer archive, kept in "
+            f"{', '.join(other['folders']) or 'no folder'}"
+        )
     args.summary.parent.mkdir(parents=True, exist_ok=True)
     args.summary.write_text(json.dumps({"project": args.project, "archive": facts, **counts},
                                        indent=2) + "\n", encoding="utf-8")  # fmt: skip
