@@ -1866,3 +1866,15 @@ must be logged here.
   open: in the Holm family a not-estimable p-value is entered as 1, so the family keeps its size
   and its hypothesis is never rejected, and its own `p_holm:` is not estimable (no row); H3's
   verdict then stays pending, since it needs both `p_holm:` rows.
+- **2026-12-20 (research lead; recorded before any PolypGen download).** PolypGen permission
+  received: the release's corresponding author allowed download and processing in private Kaggle
+  sessions, a private copy on Kaggle visible only to Soheil and Amir, and publishing results and
+  non-image metadata. Soheil's record is committed in RC-X2 section 6, one clause reworded at his
+  request; the email itself is not recorded. It replaces the hold of 2026-12-18 in RC-X2 and RC-X2S;
+  RC-X2 section 3d's two options are marked "not used". Nothing in the method or any registered rule
+  changes: no centre map, so the amendment of 2026-12-18's fallback (unknown centre) applies;
+  `seqN` and `seqN_neg` are different videos and different clusters (the data paper's Methods, as
+  the research lead states it); `external_test.csv` stays private and the repository keeps counts,
+  digests and hashed ids. Sharing: each PolypGen dataset is Amir's and shared with
+  `soheiljafarifard` only; account 3 never gets PolypGen. The cells are not to be run until they are
+  updated in the next commit.

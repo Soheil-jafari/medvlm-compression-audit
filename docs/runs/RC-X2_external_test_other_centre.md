@@ -20,10 +20,12 @@
     of its images are near-copies of ours.
 - Who: **Amir** (the download and the two CPU steps; 2026-11-08). Steps 1 to 3 are under way
   (2026-12-17); the download cell is section 3b, the cells after it section 3c.
-- **On hold (research lead, 2026-12-18): no PolypGen download on Kaggle, not even into
-  `/kaggle/temp`, until the release's authors answer.** Amir writes to the lead contact the page
-  names; the date goes in section 6 (the mail's text is not recorded here: it holds his address).
-  If they say no to any Kaggle use, section 3d has the two options. Nothing else waits on PolypGen.
+- **Permission received (2026-12-20; replaces the hold of 2026-12-18).** The release's
+  corresponding author allowed the download and processing in private Kaggle sessions, a private
+  copy on Kaggle visible only to Soheil and Amir, and publishing our results and non-image
+  metadata (Soheil's record, section 6). Section 3d is not used. The method and every registered
+  rule are unchanged. **The cells of sections 3b and 3c are not to be run until the next commit
+  brings them up to date** (a private `polypgen-raw` dataset, shared with Soheil only).
 - Status: `blocked` until the download (2026-11-08; after it, the fp16 vision scan of the second amendment of 2026-11-13: images non-finite for the student or the teacher are dropped for every arm before any test evaluation): the licence is recorded from the paper
   (Ali et al., Sci Data 2023: **CC BY 4.0**, research use allowed, citation and acknowledgement
   required; the paper's commercial-use wording is inconsistent, irrelevant for academic use).
@@ -359,12 +361,14 @@ the access check, on public metadata), the archive's real folders, and every tim
 
 ## 3d. If the authors say no to any Kaggle use (written 2026-12-18; neither is chosen)
 
+**Not used: permission received (2026-12-20).** Both options below are kept as they were weighed.
+
 The choice is Soheil's and Amir's, when the answer comes (research lead, 2026-12-18).
 
 | Option | What it takes | Cost |
 |---|---|---|
-| 1. A rented GPU for every PolypGen step | the download, the freeze and the vision scan, the 28 scoring sessions and the comparisons on a machine outside Kaggle; RC-T1 rents one already | **about 45 GPU h** (the estimate of section 3c, from T4 times); the GPU type is still open (`hardware.final_timing` is `TODO` in `configs/base.yaml`), so no price is recorded. The 28 models' hand-offs and the shared data have to be copied there from Kaggle (their size is not recorded here). `t` was measured on a T4 only, so the time per model there is not known, and the internal tests were scored on T4s: a different GPU for the external test is a deviation the paper states. Whether the authors' terms cover a rented machine is part of their answer |
-| 2. PolypGen dropped, as a stated limitation | a dated amendment (section 10): the external test is co-primary (D02 amendment 7), so the verdicts would be the internal tests' alone, without the combined column | no GPU h. The internal test is a reduced-leakage test (same-examination pairs remain), the reason an external test was made co-primary; the paper states that no external test was run and why. Part B's code (the frozen set, the `external_test` split, its comparisons) stays unused; E5 activation B3's rerun model was saved for this test only |
+| 1. A rented GPU for every PolypGen step (**not used: permission received (2026-12-20)**) | the download, the freeze and the vision scan, the 28 scoring sessions and the comparisons on a machine outside Kaggle; RC-T1 rents one already | **about 45 GPU h** (the estimate of section 3c, from T4 times); the GPU type is still open (`hardware.final_timing` is `TODO` in `configs/base.yaml`), so no price is recorded. The 28 models' hand-offs and the shared data have to be copied there from Kaggle (their size is not recorded here). `t` was measured on a T4 only, so the time per model there is not known, and the internal tests were scored on T4s: a different GPU for the external test is a deviation the paper states. Whether the authors' terms cover a rented machine is part of their answer |
+| 2. PolypGen dropped, as a stated limitation (**not used: permission received (2026-12-20)**) | a dated amendment (section 10): the external test is co-primary (D02 amendment 7), so the verdicts would be the internal tests' alone, without the combined column | no GPU h. The internal test is a reduced-leakage test (same-examination pairs remain), the reason an external test was made co-primary; the paper states that no external test was run and why. Part B's code (the frozen set, the `external_test` split, its comparisons) stays unused; E5 activation B3's rerun model was saved for this test only |
 
 ## 4. What to paste back and commit
 
@@ -384,11 +388,52 @@ The choice is Soheil's and Amir's, when the answer comes (research lead, 2026-12
 
 ## 6. Run report (filled by the person who ran it)
 
-- Mail to the release's lead contact (Amir; research lead, 2026-12-18), its date: (to fill in).
-  It asks about: a private Kaggle session that downloads at run time and saves nothing; a private
-  dataset shared only among the authors; the sequence-to-centre map; whether `seqN` and `seqN_neg`
-  are the same video; committing non-image metadata (file names, labels, mask areas). Its text is not
-  recorded (it holds his address). The answer, when it comes: (to fill in).
+- Mail to the release's lead contact (Amir; research lead, 2026-12-18). It asks about: a private
+  Kaggle session that downloads at run time and saves nothing; a private dataset shared only among
+  the authors; the sequence-to-centre map; whether `seqN` and `seqN_neg` are the same video;
+  committing non-image metadata (file names, labels, mask areas). Its text is not recorded (it holds
+  his address). Soheil wrote with the same questions on 2026-12-19. The answer is recorded below.
+
+### PolypGen permission (Soheil's record, committed 2026-12-20)
+
+**PolypGen permission (recorded by Soheil Jafari, 2026-12-20).**
+
+On 2026-12-20, Dr Sharib Ali (University of Leeds, corresponding author of PolypGen) answered by
+email the questions Soheil Jafari sent on 2026-12-19, following an earlier email from Amir. He
+asked that his email not be shared beyond the authors, so its text is not recorded here. Soheil and
+Amir keep the original.
+
+In summary, he gave permission to:
+
+1. download PolypGen and process it in private Kaggle sessions;
+2. keep a private copy on Kaggle, visible only to Soheil and Amir;
+3. publish our results, and non-image metadata derived from the release (file names, labels,
+   mask areas).
+
+He noted that PolypGen is a public dataset released to be used.
+
+He did not answer the questions on which centre each sequence comes from, or on whether `seqN`
+and `seqN_neg` are the same video.
+
+*(One clause of the third sentence is reworded at Soheil's request, 2026-12-20; the rest is as he
+wrote it.)*
+
+### What the permission changes (research lead, 2026-12-20)
+
+Nothing in the method or in any registered rule:
+
+- **No centre map:** the fallback of the amendment of 2026-12-18 applies (sequences of unknown
+  centre).
+- **`seqN` and `seqN_neg`: different videos and different clusters.** Source: the data paper's
+  Methods, as the research lead states it: positive sequences come from videos with a confirmed
+  polyp, negative ones from patient videos with normal mucosa. This agrees with the amendment of
+  2026-12-18, item 4 (each sequence folder its own cluster).
+- **Metadata publishing is allowed, but the design does not change:** `external_test.csv` stays in
+  the private dataset `polypgen-external-set`, and the repository keeps counts, digests and hashed
+  ids, as planned.
+- **Sharing:** Amir owns the PolypGen datasets; each is shared with `soheiljafarifard` only. Account
+  3 (`alexbd79`) is not an author's and never gets PolypGen. The cells set the share list on their
+  own line, and `save_dataset.py` refuses any other list for PolypGen data (next commit).
 
 ### Part A, before the download (Amir, 2026-12-17; committed 2026-12-18 as sent, formatting only)
 

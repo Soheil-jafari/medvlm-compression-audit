@@ -29,7 +29,10 @@
   `comparison_intervals.json`): each interval's draws and undefined draws, and whether it is
   reported or not estimable (amendment of 2026-12-18); commit them with the rows. `VERDICTS.md` then gives each hypothesis per test and the two
   combined (`verdicts.combine_tests`: supported only if supported on both).
-- Status: `blocked` (section 2)
+- Status: `blocked` (section 2). **PolypGen permission received (2026-12-20; RC-X2 section 6):**
+  the hold of 2026-12-18 is lifted; this card waits for RC-X2's download, freeze and vision scan
+  only. Every PolypGen session runs on Soheil's or Amir's account, never on account 3, and every
+  dataset holding PolypGen data is shared with the other of the two only.
 
 ## 2. Requirements
 
