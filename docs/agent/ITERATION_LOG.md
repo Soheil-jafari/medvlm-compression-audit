@@ -2021,3 +2021,23 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: Amir's rerun of the download cell; the freeze; the stop at the small-polyp count.
 - Needs the team: nothing new.
+
+## Iteration 132: 2026-12-20
+- Stage / item: S11, PolypGen's second download: the layout stop.
+- Did: the run note and the research lead's decisions in RC-X2 section 6, the reading of the
+  centres under the amendment of 2026-12-18 (`docs/preregistration.md`) and the reading of the
+  freeze on images without a mask (`docs/decisions/polypgen_part_b_2026-12-13.md`), pushed alone.
+  Then `data/polypgen.py` and `scripts/polypgen.py`: the concatenated copies (a check in `layout`
+  by name and size, then second copies), images without an exactly matching mask excluded and
+  counted with their hashed ids in the record and a stop above 0.5 %, a stop on two images matched
+  to one mask, second copies out of the mask count, the files in mask folders counted by
+  `describe`, the centres the release's own files give (`release_centres`, branch
+  `release-internal`). Tests: `test_polypgen_release.py` (new); `test_polypgen_download.py`,
+  `test_polypgen.py`, `test_polypgen_external.py` updated.
+- Verified: ruff check, ruff format --check; pytest torch 1,764 passed / 10 failed / 8 skipped, pandas 2.3.3
+  1,525 / 6 / 30, GPTQ subset 43 / 2 / 3 (the known Windows-only failures,
+  the same names and reasons as iteration 131). The aggregator's outputs are byte-identical to
+  HEAD's (`compare_outputs.py`). No test value read.
+- Commit: this iteration's last commit.
+- Next: Amir's rerun of the download cell; the freeze; the stop at the small-polyp count.
+- Needs the team: the research lead: the code's choices (a) to (g) in the decisions log.

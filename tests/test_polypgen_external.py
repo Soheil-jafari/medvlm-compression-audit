@@ -145,9 +145,10 @@ def test_the_scoring_stops_on_a_set_that_is_not_the_frozen_one(tmp_path: Path) -
 
 
 def test_the_freeze_command_writes_counts_and_the_record_but_keeps_the_set_private(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root, rows = _frozen(tmp_path)
+    monkeypatch.setattr(pg, "MAX_UNLABELLED_SHARE", 0.1)  # 1 of 14 here; the rule's test: below
     private, results = tmp_path / "private", tmp_path / "results"
     private.mkdir()
     spec = importlib.util.spec_from_file_location("polypgen_cli", REPO / "scripts" / "polypgen.py")
@@ -174,7 +175,11 @@ def test_the_freeze_command_writes_counts_and_the_record_but_keeps_the_set_priva
     committed = (results / "data" / "polypgen_external.csv").read_text() + (
         results / pg.FROZEN_RECORD
     ).read_text()
-    assert ".png" not in committed and "pg-" not in committed  # no file name, no id
+    orphan = pg.sample_id_of("data_C5/images_C5/orphan.png")
+    record = json.loads((results / pg.FROZEN_RECORD).read_text())
+    assert record["unlabelled_left_out"] == {"images": 1, "ids": [orphan], "orphan_masks": 0}
+    assert ".png" not in committed  # no file name; the one id: the image left out, hashed
+    assert committed.count("pg-") == 1 and orphan in committed
     assert len(pg.read_set(private)) == len(rows) - 1
 
 

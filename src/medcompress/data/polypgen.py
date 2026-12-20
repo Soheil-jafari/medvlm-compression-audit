@@ -17,12 +17,17 @@ step prints counts for before anything is used (aggregate counts only leave the 
 - its **mask** is the file with the same stem (optionally with a ``_mask`` suffix) in the
   folder whose path replaces ``images`` by ``masks``; a frame without a mask file counts as a
   negative only when it lies under a folder named ``negative*`` (negative-only sequences),
-  otherwise it is reported as unlabelled and left out;
+  otherwise it is unlabelled: excluded from the external set and counted, as is the mask left
+  without an image, never paired by a similar name; more than 0.5 % of the images unlabelled
+  stops ``layout`` (reading of the freeze, research lead, 2026-12-20);
 - the release's second copies of its images are not images of their own: the folders with the
-  boxes drawn in (``bbox_image_*``) and the one that gathers the positive images again
-  (``imagesAll_positive``). Both are named in the folder tree of the release's Synapse page
-  (read 2026-12-17). They have no masks, so they were never labelled images; ``layout`` counts
-  them and checks that the gathered ones are byte for byte images found elsewhere.
+  boxes drawn in (``bbox_image_*``), the one that gathers the positive images again
+  (``imagesAll_positive``), both named in the folder tree of the release's Synapse page (read
+  2026-12-17), and the concatenated copies (``*_Concatenated``, the archive's inner zip; research
+  lead, 2026-12-20). They have no masks, so they were never labelled images, nor are they masks;
+  ``layout`` counts them, checks that the gathered ones are byte for byte images found elsewhere,
+  and that each concatenated one is its original (found by name) widened a whole number of times
+  (2 or more) at the same height.
 
 **Probes** (part B plan of RC-X2): one per image, polyp present (a mask with a polyp pixel) or
 absent; the lesion area is the mask's polyp pixels over all pixels, stratified with **our**
@@ -31,9 +36,12 @@ training quartiles (unchanged). **The bootstrap clusters by video sequence, not 
 
 **Centres (amendment of 2026-12-18).** The release's single frames carry their centre in their
 folder; its sequences do not. With the authors' map, a sequence gets the map's centre. Without
-it (or for a sequence the map does not name), its images are of unknown centre: they count in
-the overall analysis, form their own stratum of the image-reliance subset's draw, and are left
-out of the analysis without C4 (they might be from C4). This is a recorded state, not a stop.
+it, a sequence gets the centre the release's own files give (:func:`release_centres`; reading of
+2026-12-20): its paths, the names of its copies and its own text or CSV file lists, only where
+every source that names one agrees. Otherwise (or for a sequence the authors' map does not name)
+its images are of unknown centre: they count in the overall analysis, form their own stratum of
+the image-reliance subset's draw, and are left out of the analysis without C4 (they might be from
+C4). This is a recorded state, not a stop.
 
 **Overlap check** (:func:`heldout_flags`): the held-out filter of D02 amendment 6 against our
 training split, with the same settings as for our test (full-view cosine >= F = 0.86 with the
@@ -45,6 +53,7 @@ a pre-registered sensitivity analysis.
 
 from __future__ import annotations
 
+import functools
 import re
 from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
@@ -124,12 +133,19 @@ def _mask_for(root: Path, image: Path) -> Path | None:
 
 _OVERLAY = re.compile(r"box|overlay", re.IGNORECASE)
 _GATHERED = re.compile(r"^imagesAll", re.IGNORECASE)
+_CONCATENATED = re.compile(r"concatenat", re.IGNORECASE)
+COPY_KINDS: tuple[str, ...] = ("drawn boxes", "gathered", "concatenated")
+MAX_UNLABELLED_SHARE = 0.005
+"""More than this share of the images without a mask (in a positive folder) stops ``layout``
+(reading of the freeze, research lead, 2026-12-20); up to it, they are excluded and counted."""
 
 
 def second_copy(relative: str) -> str | None:
-    """``"drawn boxes"`` or ``"gathered"`` for a file in one of the release's folders of copies
-    (module rules), else None."""
+    """``"concatenated"``, ``"drawn boxes"`` or ``"gathered"`` for a file in one of the
+    release's folders of copies (module rules), else None."""
     folders = Path(relative).parts[:-1]
+    if any(_CONCATENATED.search(p) for p in folders):
+        return "concatenated"
     if any(_OVERLAY.search(p) for p in folders):
         return "drawn boxes"
     if any(_GATHERED.match(p) for p in folders):
@@ -193,7 +209,9 @@ def _sequence_folder(relative: str) -> str:
     return relative
 
 
-def layout_problems(root: Path | str, items: Sequence[PolypGenItem]) -> list[str]:
+def layout_problems(
+    root: Path | str, items: Sequence[PolypGenItem], concatenated: ConcatenatedCheck | None = None
+) -> list[str]:
     """Where a release differs from what this module's rules read correctly (counts only); empty:
     it fits. A file that is read wrongly gives no error by itself, so every case that would
     change the external set silently is looked for. Images without a centre are
@@ -210,23 +228,63 @@ def layout_problems(root: Path | str, items: Sequence[PolypGenItem]) -> list[str
             f"{len(gathered) - len(elsewhere)} of {len(gathered)} files in the imagesAll* folder "
             "are no copy of an image found elsewhere: the loader would leave them out"
         )
-    unlabelled = sum(not i.labelled for i in items)
-    if unlabelled:
-        out.append(f"{unlabelled} images have neither a mask nor a negative* folder")
+    if too_many := unlabelled_problem(items):
+        out.append(too_many)
     if not any(i.negative_folder for i in items):
         out.append("no folder named negative*: no frame would count as a negative by its folder")
     both = sum(i.negative_folder and i.mask is not None for i in items)
     if both:
         out.append(f"{both} images under a negative* folder have a mask file")
-    masks = sum(
-        p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES
-        and any("mask" in part.lower() for part in p.relative_to(root).parts)
-        for p in root.rglob("*")
-    )  # fmt: skip
-    used = len({i.mask for i in items if i.mask})
-    if masks != used:
-        out.append(f"{masks} mask files, {used} of them matched to an image")
+    shared = sum(n > 1 for n in Counter(i.mask for i in items if i.mask).values())
+    if shared:
+        out.append(f"{shared} mask files are matched to more than one image")
+    concatenated = concatenated_check(root, items) if concatenated is None else concatenated
+    if concatenated.files and not concatenated.ok:
+        out.append(f"the concatenated copies do not all fit: {concatenated.line()}")
     return out
+
+
+def unlabelled_problem(items: Sequence[PolypGenItem]) -> str | None:
+    """A stop if more than 0.5 % of the images have no exactly matching mask and no negative*
+    folder (reading of the freeze, research lead, 2026-12-20); None up to it."""
+    unlabelled = sum(not i.labelled for i in items)
+    if unlabelled <= MAX_UNLABELLED_SHARE * len(items):
+        return None
+    return (f"{unlabelled} of {len(items)} images have neither a mask nor a negative* folder: "
+            "more than 0.5 % (reading of the freeze, 2026-12-20)")  # fmt: skip
+
+
+def mask_files(root: Path | str) -> list[str]:
+    """The image files in a ``mask`` folder or with ``mask`` in their name (no second copy)."""
+    root = Path(root)
+    found = []
+    for path in root.rglob("*"):
+        rel = path.relative_to(root)
+        if (path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES
+                and any("mask" in part.lower() for part in rel.parts)
+                and second_copy(rel.as_posix()) is None):  # fmt: skip
+            found.append(rel.as_posix())
+    return sorted(found)
+
+
+def orphan_masks(root: Path | str, items: Sequence[PolypGenItem]) -> int:
+    """The mask files matched to no image (counted; reading of the freeze, 2026-12-20)."""
+    used = {i.mask for i in items if i.mask}
+    return sum(rel not in used for rel in mask_files(root))
+
+
+def mask_folder_others(root: Path | str) -> Counter[str]:
+    """``{folder: files}`` of the files in a ``mask`` folder that are no image (the release's
+    ``.txt`` files there): not read, counted by ``describe`` (research lead, 2026-12-20)."""
+    root = Path(root)
+    found: Counter[str] = Counter()
+    for path in root.rglob("*"):
+        rel = path.relative_to(root)
+        if (path.is_file() and path.suffix.lower() not in IMAGE_SUFFIXES
+                and any("mask" in part.lower() for part in rel.parts[:-1])
+                and second_copy(rel.as_posix()) is None):  # fmt: skip
+            found[rel.parent.as_posix()] += 1
+    return found
 
 
 def centre_problems(items: Sequence[PolypGenItem]) -> list[str]:
@@ -281,16 +339,41 @@ def layout_notes(root: Path | str, items: Sequence[PolypGenItem]) -> list[str]:
         for p in Path(root).rglob("*")
         if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES
     )
-    for kind in ("drawn boxes", "gathered"):
+    for kind in COPY_KINDS:
         if copies[kind]:
             out.append(f"{copies[kind]} files are second copies ({kind}): not read as images")
+    unlabelled = sum(not i.labelled for i in items)
+    if unlabelled:
+        out.append(f"{unlabelled} of {len(items)} images (at most 0.5 %) have no exactly matching "
+                   "mask and no negative* folder: excluded from the external set and counted "
+                   "(reading of the freeze, 2026-12-20)")  # fmt: skip
+    orphans = orphan_masks(root, items)
+    if orphans:
+        out.append(f"{orphans} mask files are matched to no image: counted")
     return out
 
 
 def _sha256(path: Path) -> str:
+    stat = Path(path).stat()
+    return _sha256_of(str(path), stat.st_size, stat.st_mtime_ns)
+
+
+@functools.cache
+def _sha256_of(path: str, size: int, mtime_ns: int) -> str:
+    """One read per file and version: ``layout`` asks for the gathered copies more than once."""
     import hashlib
 
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _digest_of(lines: Sequence[str]) -> str:
+    import hashlib
+
+    return hashlib.sha256("\n".join(sorted(lines)).encode("utf-8")).hexdigest()
 
 
 def gathered_copies(
@@ -310,6 +393,123 @@ def gathered_copies(
     known = {_sha256(root / item.image): item for item in items}
     found = {rel: known.get(_sha256(root / rel)) for rel in gathered}
     return gathered, {rel: item for rel, item in found.items() if item is not None}
+
+
+# ------------------------------------- the concatenated copies (research lead, 2026-12-20)
+
+
+@dataclass(frozen=True)
+class ConcatenatedCheck:
+    """Each concatenated copy against its original (counts; no file name leaves it)."""
+
+    files: int
+    originals: Mapping[str, PolypGenItem]
+    """Copy -> its original: the one image of its group with the copy's file name (stem), or the
+    one whose gathered copy has it."""
+    by_gathered: int
+    without: int
+    several: int
+    ratios: Mapping[int, int]
+    """Width over the original's width -> copies, for those of the same height whose width is a
+    whole multiple."""
+    height_differs: int
+    not_multiple: int
+
+    @property
+    def passed(self) -> int:
+        return sum(n for ratio, n in self.ratios.items() if ratio >= 2)
+
+    @property
+    def ok(self) -> bool:
+        return self.passed == self.files
+
+    def line(self) -> str:
+        ratios = ", ".join(f"{r} x {n}" for r, n in sorted(self.ratios.items())) or "none"
+        return (
+            f"{self.passed} of {self.files} concatenated copies pass (width a whole multiple, 2 "
+            f"or more, of the original's, the same height); {len(self.originals)} have one "
+            f"original by name ({self.by_gathered} of them through a gathered copy's name), "
+            f"{self.without} none, {self.several} several; width ratios {ratios}; height "
+            f"differs {self.height_differs}; width no whole multiple {self.not_multiple}"
+        )
+
+
+def _copy_group(relative: str) -> tuple[str, str] | None:
+    """``("centre", "C<k>")`` or ``("sequence", "seq<k>")`` from the folders below the copies'
+    folder, else None."""
+    parts = Path(relative).parts[:-1]
+    below = [p for k, p in enumerate(parts) if any(_CONCATENATED.search(q) for q in parts[:k])]
+    for part in below:
+        if match := _SEQUENCE.match(part):
+            return ("sequence", f"seq{int(match.group(1))}")
+        if match := re.fullmatch(r"C(\d+)", part, re.IGNORECASE):
+            return ("centre", f"C{int(match.group(1))}")
+    return None
+
+
+def _in_group(item: PolypGenItem, group: tuple[str, str] | None) -> bool:
+    if group is None:
+        return True
+    if group[0] == "centre":
+        return item.sequence is None and item.centre == group[1]
+    return item.sequence == group[1] and not _sequence_name(item).endswith("_neg")
+
+
+def _image_size(path: Path) -> tuple[int, int]:
+    from PIL import Image
+
+    with Image.open(path) as image:  # the header only
+        return image.size
+
+
+def concatenated_check(root: Path | str, items: Sequence[PolypGenItem]) -> ConcatenatedCheck:
+    """Each file of the concatenated copies (``*_Concatenated``) with its original: the one image
+    of its group (the folder ``C<k>`` below the copies' folder: single frames of that centre;
+    ``seq<k>``: that positive sequence's frames) whose file name has the copy's stem, or else the
+    one whose gathered copy (``imagesAll*``, byte for byte an image) has it; then its width must be
+    a whole multiple, 2 or more, of the original's, at the same height (image and mask side by
+    side, research lead, 2026-12-20). Any copy that fails stops ``layout``."""
+    root = Path(root)
+    copies = sorted(
+        rel for p in root.rglob("*")
+        if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES
+        and second_copy(rel := p.relative_to(root).as_posix()) == "concatenated"
+    )  # fmt: skip
+    if not copies:
+        return ConcatenatedCheck(0, {}, 0, 0, 0, {}, 0, 0)
+    by_stem: dict[str, list[PolypGenItem]] = {}
+    for item in items:
+        by_stem.setdefault(Path(item.image).stem, []).append(item)
+    _, gathered = gathered_copies(root, items)
+    by_gathered_stem: dict[str, list[PolypGenItem]] = {}
+    for rel, item in gathered.items():
+        by_gathered_stem.setdefault(Path(rel).stem, []).append(item)
+    originals: dict[str, PolypGenItem] = {}
+    through, without, several = 0, 0, 0
+    ratios: Counter[int] = Counter()
+    height, not_multiple = 0, 0
+    for rel in copies:
+        group, stem = _copy_group(rel), Path(rel).stem
+        found = [i for i in by_stem.get(stem, []) if _in_group(i, group)]
+        if not found:
+            found = list({i.image: i for i in by_gathered_stem.get(stem, [])
+                          if _in_group(i, group)}.values())  # fmt: skip
+            through += len(found) == 1
+        if len(found) != 1:
+            without += not found
+            several += len(found) > 1
+            continue
+        originals[rel] = found[0]
+        width, tall = _image_size(root / rel)
+        o_width, o_tall = _image_size(root / found[0].image)
+        if tall != o_tall:
+            height += 1
+        elif width % o_width:
+            not_multiple += 1
+        else:
+            ratios[width // o_width] += 1
+    return ConcatenatedCheck(len(copies), originals, through, without, several, dict(ratios),
+                             height, not_multiple)  # fmt: skip
 
 
 # ------------------------------------------- the authors' map (amendment of 2026-12-18, item 1)
@@ -403,13 +603,20 @@ def apply_centre_map(
 
 
 def centre_record(
-    rows: Sequence[Mapping[str, Any]], centre_map: CentreMap | None
-) -> dict[str, Any]:
+    rows: Sequence[Mapping[str, Any]], centre_map: CentreMap | None,
+    release: ReleaseCentres | None = None,
+) -> dict[str, Any]:  # fmt: skip
     """What the frozen record says about the centres (amendment of 2026-12-18): the branch, the
-    map's source and SHA-256, and the images and clusters of unknown centre."""
+    map's source and SHA-256, the images and clusters of unknown centre, and without the map the
+    centres the release gives (reading of 2026-12-20: per sequence, the conflicts, each source's
+    digest; branch ``release-internal`` if it gives any)."""
     unknown = [r for r in rows if not known_centre(str(r["centre"]))]
-    return {
-        "branch": "the authors' map (item 1)" if centre_map else "no map (item 2)",
+    if centre_map:
+        branch = "the authors' map (item 1)"
+    else:
+        branch = "release-internal" if release and release.centres else "no map (item 2)"
+    record = {
+        "branch": branch,
         "map": None if centre_map is None else {
             "source": centre_map.source, "sha256": centre_map.sha256,
             "sequences": len(centre_map.centres), "same_video_groups": len(centre_map.same_video),
@@ -417,6 +624,190 @@ def centre_record(
         "unknown_centre": {"images": len(unknown),
                            "clusters": len({str(r["cluster"]) for r in unknown})},
     }  # fmt: skip
+    if release is not None and centre_map is None:
+        record["release"] = release.record()
+    return record
+
+
+# ------------------------------- the centres the release itself gives (reading of 2026-12-20)
+
+RELEASE_SOURCES: tuple[str, ...] = ("paths", "gathered copies", "concatenated copies", "documents")
+"""The release's own files that may name a sequence's centre (reading of the amendment of
+2026-12-18, research lead, 2026-12-20); not Figure 7, nothing outside the release."""
+_SEQUENCE_TOKEN = re.compile(r"(?<![A-Za-z0-9])seq[_\-]?(\d+)(_neg)?(?![0-9])", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class ReleaseCentres:
+    """The centres the release's own files give its sequences (by published name)."""
+
+    named: Mapping[str, Mapping[str, tuple[str, ...]]]
+    """Sequence -> source -> the centres that source names for it (empty: none)."""
+    sources: Mapping[str, Any]
+    """Each source's digest and counts (no file name)."""
+    frames: Mapping[str, int]
+    """Sequence -> its frames."""
+
+    @property
+    def centres(self) -> dict[str, str]:
+        """The sequences every naming source agrees on, with that centre."""
+        out = {}
+        for sequence, by_source in self.named.items():
+            found = {c for cs in by_source.values() for c in cs}
+            if len(found) == 1:
+                out[sequence] = found.pop()
+        return out
+
+    @property
+    def conflicts(self) -> dict[str, list[str]]:
+        """The sequences whose sources name more than one centre: unknown centre."""
+        out = {}
+        for sequence, by_source in self.named.items():
+            found = sorted({c for cs in by_source.values() for c in cs})
+            if len(found) > 1:
+                out[sequence] = found
+        return out
+
+    def record(self) -> dict[str, Any]:
+        centres = self.centres
+        per_centre = Counter()
+        for sequence, centre in centres.items():
+            per_centre[centre] += self.frames[sequence]
+        return {"sequences": dict(sorted(centres.items())),
+                "conflicts": dict(sorted(self.conflicts.items())),
+                "frames_per_centre": dict(sorted(per_centre.items())),
+                "sources": dict(self.sources)}  # fmt: skip
+
+    def lines(self) -> list[str]:
+        """What ``layout`` prints (counts and sequence names only)."""
+        centres, conflicts = self.centres, self.conflicts
+        negative = [s for s in self.named if s.endswith("_neg")]
+        positive = [s for s in self.named if not s.endswith("_neg")]
+        combos = Counter(
+            "+".join(k for k in RELEASE_SOURCES if self.named[s].get(k)) for s in centres
+        )
+        named = {k: sum(bool(self.named[s].get(k)) for s in self.named) for k in RELEASE_SOURCES}
+        per_centre = self.record()["frames_per_centre"]
+        documents = self.sources.get("documents", [])
+        used = sum(d["lines_used"] for d in documents)
+        left_out = sum(d["lines_left_out"] for d in documents)
+        return [
+            f"{sum(s in centres for s in positive)} of {len(positive)} positive and "
+            f"{sum(s in centres for s in negative)} of {len(negative)} negative sequences get a "
+            f"centre; {len(conflicts)} conflicts (centre unknown)"
+            + (f": {', '.join(sorted(conflicts))}" if conflicts else ""),
+            "sequences named by: " + ", ".join(f"{k} {n}" for k, n in named.items()),
+            "the centre comes from: "
+            + (", ".join(f"{k} {n}" for k, n in sorted(combos.items())) or "no source"),
+            "frames given a centre: "
+            + (", ".join(f"{c} {n}" for c, n in per_centre.items()) or "none"),
+            f"documents: {len(documents)} read; lines naming one sequence and one centre {used}, "
+            f"lines left out (several sequences or centres, or positive or negative unclear) "
+            f"{left_out}",
+        ]
+
+
+def _documents(root: Path) -> list[Path]:
+    """The release's own text and CSV files: not in a box, mask or copies' folder."""
+    return sorted(
+        p for p in root.rglob("*")
+        if p.is_file() and p.suffix.lower() in (".txt", ".csv")
+        and not any(re.search(r"bbox|mask", part, re.IGNORECASE)
+                    for part in p.relative_to(root).parts[:-1])
+        and second_copy(p.relative_to(root).as_posix()) is None
+    )  # fmt: skip
+
+
+def _named_in_line(line: str) -> tuple[str, str] | None | bool:
+    """``(sequence, centre)`` if the line names exactly one sequence (positive or negative clear)
+    and exactly one centre; False if it names some but not so; None if it names neither."""
+    sequences = {f"seq{int(m.group(1))}{'_neg' if m.group(2) else ''}"
+                 for m in _SEQUENCE_TOKEN.finditer(line)}  # fmt: skip
+    centres = set(_CENTRE_WORD.findall(line))
+    if not sequences or not centres:
+        return None
+    unclear = all(not s.endswith("_neg") for s in sequences) and re.search(
+        "negative", line, re.IGNORECASE
+    )
+    if len(sequences) != 1 or len(centres) != 1 or unclear:
+        return False
+    return sequences.pop(), centres.pop().upper()
+
+
+def release_centres(
+    root: Path | str, items: Sequence[PolypGenItem],
+    concatenated: ConcatenatedCheck | None = None,
+) -> ReleaseCentres:  # fmt: skip
+    """Where the release's own files name a sequence's centre (reading of the amendment of
+    2026-12-18, research lead, 2026-12-20), by source: ``paths`` (a frame's path, its file name
+    included, as ``layout``'s search reads it), ``gathered copies`` and ``concatenated copies``
+    (the file name of a copy of one of its frames), ``documents`` (a line of the release's text or
+    CSV files naming exactly one sequence and one centre). A sequence gets a centre only if every
+    source that names one agrees (:attr:`ReleaseCentres.centres`). The digest of a source with no
+    file of its own is over the sorted paths it read."""
+    root = Path(root)
+    frames: dict[str, list[PolypGenItem]] = {}
+    for item in items:
+        if item.sequence is not None:
+            frames.setdefault(_sequence_name(item), []).append(item)
+    named: dict[str, dict[str, set[str]]] = {s: {} for s in frames}
+
+    def add(source: str, sequence: str, centre: str) -> None:
+        if centre and sequence in named:
+            named[sequence].setdefault(source, set()).add(centre)
+
+    paths = [i.image for group in frames.values() for i in group]
+    for item in (i for group in frames.values() for i in group):
+        add("paths", _sequence_name(item), centre_of(Path(item.image).with_suffix("").as_posix()))
+    sources: dict[str, Any] = {"paths": {"sha256": _digest_of(paths), "files": len(paths)}}
+    _, gathered = gathered_copies(root, items)
+    concatenated = concatenated_check(root, items) if concatenated is None else concatenated
+    for source, copies in (("gathered copies", gathered),
+                           ("concatenated copies", concatenated.originals)):  # fmt: skip
+        read = [rel for rel, item in copies.items() if item.sequence is not None]
+        for rel in read:
+            add(source, _sequence_name(copies[rel]), centre_of(Path(rel).stem))
+        sources[source] = {"sha256": _digest_of(read), "files": len(read)}
+    documents = []
+    for path in _documents(root):
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        used = left_out = 0
+        seen = set()
+        for line in lines:
+            found = _named_in_line(line)
+            if found is None:
+                continue
+            if found is False or found[0] not in named:
+                left_out += 1
+                continue
+            used += 1
+            seen.add(found[0])
+            add("documents", *found)
+        documents.append({"sha256": _sha256(path), "lines": len(lines), "lines_used": used,
+                          "lines_left_out": left_out, "sequences": len(seen)})  # fmt: skip
+    sources["documents"] = sorted(documents, key=lambda d: d["sha256"])
+    for source in RELEASE_SOURCES:
+        if isinstance(sources[source], dict):
+            sources[source]["sequences"] = sum(bool(n.get(source)) for n in named.values())
+    return ReleaseCentres(
+        {s: {k: tuple(sorted(v)) for k, v in by.items()} for s, by in named.items()},
+        sources, {s: len(g) for s, g in frames.items()},
+    )  # fmt: skip
+
+
+def apply_release_centres(
+    items: Sequence[PolypGenItem], release: ReleaseCentres
+) -> list[PolypGenItem]:
+    """The items with the centre the release gives their sequence, or none (unknown) where it
+    gives none or its sources conflict: this replaces a centre read from a frame's own path."""
+    from dataclasses import replace
+
+    centres = release.centres
+    return [
+        item if item.sequence is None
+        else replace(item, centre=centres.get(_sequence_name(item), ""))
+        for item in items
+    ]  # fmt: skip
 
 
 # ------------------------------------------- where a sequence's centre could be read (RC-X2 3b)
@@ -543,9 +934,14 @@ def polyp_area(root: Path | str, item: PolypGenItem) -> float:
     return lesion_area_fraction(load_mask(str(Path(root) / item.mask)))
 
 
-def describe_rows(items: Sequence[PolypGenItem], areas: Mapping[str, float] | None = None) -> list:
+def describe_rows(
+    items: Sequence[PolypGenItem], areas: Mapping[str, float] | None = None,
+    root: Path | str | None = None,
+) -> list:  # fmt: skip
     """Aggregate counts (results schema, experiment ``DATA``): per centre the images, masks,
-    sequences, clusters, unlabelled frames and, with ``areas``, positives and negatives."""
+    sequences, clusters, unlabelled frames and, with ``areas``, positives and negatives; with
+    ``root``, the masks matched to no image and the files in mask folders that are no image, in
+    all and per folder (research lead, 2026-12-20)."""
     rows: list[dict[str, Any]] = []
 
     def row(metric: str, value: float) -> None:
@@ -568,6 +964,12 @@ def describe_rows(items: Sequence[PolypGenItem], areas: Mapping[str, float] | No
             labelled = [i for i in group if i.labelled]
             row(f"polypgen:positives:{centre}", sum(areas.get(i.image, 0.0) > 0 for i in labelled))
             row(f"polypgen:negatives:{centre}", sum(areas.get(i.image, 0.0) == 0 for i in labelled))
+    if root is not None:
+        row("polypgen:orphan_masks", orphan_masks(root, items))
+        others = mask_folder_others(root)
+        row("polypgen:non_images_in_mask_folders", sum(others.values()))
+        for folder, count in sorted(others.items()):
+            row(f"polypgen:non_images_in_mask_folders:{folder}", count)
     return rows
 
 
@@ -794,12 +1196,21 @@ def read_set(folder: Path | str) -> list[dict[str, Any]]:
         return [dict(r) for r in csv.DictReader(handle)]
 
 
+def unlabelled_record(root: Path | str, items: Sequence[PolypGenItem]) -> dict[str, Any]:
+    """The images excluded for want of a mask, by hashed id, and the masks matched to no image
+    (reading of the freeze, research lead, 2026-12-20): committed, no file name."""
+    left_out = sorted(sample_id_of(i.image) for i in items if not i.labelled)
+    return {"images": len(left_out), "ids": left_out, "orphan_masks": orphan_masks(root, items)}
+
+
 def write_record(
     results_root: Path | str, rows: Sequence[Mapping[str, Any]],
-    centre_map: CentreMap | None = None,
+    centre_map: CentreMap | None = None, release: ReleaseCentres | None = None,
+    unlabelled: Mapping[str, Any] | None = None,
 ) -> Path:  # fmt: skip
-    """The committed record of the frozen set: digest and size, no file name; and the centres'
-    branch (:func:`centre_record`)."""
+    """The committed record of the frozen set: digest and size, no file name; the centres'
+    branch (:func:`centre_record`); and the images left out without a mask
+    (:func:`unlabelled_record`)."""
     import json
 
     path = Path(results_root) / FROZEN_RECORD
@@ -809,7 +1220,9 @@ def write_record(
               # the image-reliance subset (amendment of 2026-12-14)
               "reliance_subset": {"digest": subset_digest(rows),
                                   "images": sum(_truthy(r["reliance"]) for r in rows)},
-              "centres": centre_record(rows, centre_map)}  # fmt: skip
+              "centres": centre_record(rows, centre_map, release)}  # fmt: skip
+    if unlabelled is not None:
+        record["unlabelled_left_out"] = dict(unlabelled)
     path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return path
 

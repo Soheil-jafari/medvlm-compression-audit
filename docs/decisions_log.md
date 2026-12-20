@@ -1922,3 +1922,23 @@ must be logged here.
   where every source that names one agrees, a conflict meaning unknown
   (`docs/preregistration.md`); (5) Amir runs only cells taken from the repository, and on a
   failure sends the lines and waits.
+- **2026-12-20 (agent; follows the research lead's entry above; before the freeze, no
+  pre-registered metric, rule, threshold or weight changed).** The second run's decisions coded in
+  `data/polypgen.py` and `scripts/polypgen.py`. Of the unadopted patch: taken, written anew with
+  tests: the concatenated copies as second copies (only once the check passes), second copies out of
+  the mask count, a stop when two images match one mask; not taken: the mask match ignoring case
+  and spaces (no pairing by a similar name). Choices where the decisions leave room, open to the
+  research lead: (a) the 0.5 % is of every image the loader reads (second copies are not images);
+  (b) a concatenated copy's original is the one image of its group (the folder `C<k>` below the
+  copies' folder: that centre's single frames; `seq<k>`: that positive sequence's frames) whose file
+  name has the copy's stem, or else the one whose gathered copy has it; none or several fails the
+  check; (c) the source "paths" is a frame's whole path, its file name included, as `layout`'s
+  search counted it in the second run; a copy's source is its file name only; (d) a document is a
+  `.txt` or `.csv` of the release outside box, mask and copies' folders; a line counts only if it
+  names exactly one sequence and one centre, `seqN_neg` by its `_neg` (a line with "negative" and no
+  `_neg` is unclear), otherwise it is left out and counted; (e) a source with no file of its own
+  (paths, the copies) is digested over the sorted paths it read, a document by its file's SHA-256;
+  (f) the branch is `release-internal` when the release gives at least one sequence a centre, else
+  "no map (item 2)", the release's record kept in both; (g) the release's centre replaces a
+  centre read from a frame's own path, so a conflict leaves the sequence unknown; with the authors'
+  map nothing of this applies.

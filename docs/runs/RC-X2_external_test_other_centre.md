@@ -213,6 +213,9 @@ Whether the archive matches its page is checked by the cell (exit 6 with the dif
 
 **Ready to run (2026-12-20; permission in section 6).** The cell downloads the release into
 `/kaggle/temp`, checks and counts it as before, and saves it as the private dataset `polypgen-raw`.
+**Run it exactly as it stands here** (research lead, 2026-12-20): no cell is changed or patched on
+Kaggle. If it fails, send its lines and wait. The cell's code is unchanged since the second run;
+what `layout` and `describe` do changed (section 6, the second run's decisions).
 
 **Set-up.**
 
@@ -276,7 +279,7 @@ run python scripts/save_dataset.py --name polypgen-raw --src "$RAW" --staging "$
 finish $CODE
 ```
 
-**Expected lines, in order:** `access: level ...`, `release: syn45200214, version 1, PolypGen2021_MultiCenterData_v3.zip, 3419253506 bytes, MD5 ...`, `disk: ...`, `downloaded ... size and MD5 match Synapse's`, `inner archive <name>: <bytes> bytes, CRC-32 <hex> (the outer archive's listing)` (printed before any extraction), the files per top folder of the inner archive's release, `inner archive <name>: <n> files extracted into <folder>, then deleted`, `<k> other file(s) of the outer archive, kept in <folder>`, `DOWNLOAD OK`; the layout's counts and `LAYOUT OK` (sequences without a centre are printed as `CENTRE UNKNOWN`, a recorded state since the amendment of 2026-12-18, not a stop); the `polypgen:` counts of `describe` and `overlap`, each ending `wrote ...`; `PolypGen data: share list soheiljafarifard (allowed)`; `DATASET OK stamir/polypgen-raw (<n> files, names and sizes match the source)`; `SHARE OK shared (read) with soheiljafarifard`; `exit code: 0`.
+**Expected lines, in order:** `access: level ...`, `release: syn45200214, version 1, PolypGen2021_MultiCenterData_v3.zip, 3419253506 bytes, MD5 ...`, `disk: ...`, `downloaded ... size and MD5 match Synapse's`, `inner archive <name>: <bytes> bytes, CRC-32 <hex> (the outer archive's listing)` (printed before any extraction), the files per top folder of the inner archive (on v3, the concatenated copies; the release itself is the outer archive's other files), `inner archive <name>: <n> files extracted into <folder>, then deleted`, `<k> other file(s) of the outer archive, kept in <folder>`, `DOWNLOAD OK`; the layout's counts, among them `note: <n> files are second copies (concatenated): not read as images`, `concatenated copies: <n> of <n> concatenated copies pass ...` (any copy that fails stops the layout with the same counts), `note: 1 of <n> images (at most 0.5 %) have no exactly matching mask ...` and `note: 1 mask files are matched to no image: counted` (as the second run read the release), and under `centres the release gives` the sequences that get a centre, the sources, the conflicts and the frames per centre (sequence names and counts only), then `centres: release-internal` or `centres: no map`, and `LAYOUT OK` (sequences without a centre are printed as `CENTRE UNKNOWN`, a recorded state since the amendment of 2026-12-18, not a stop); the `polypgen:` counts of `describe` (with `polypgen:orphan_masks` and `polypgen:non_images_in_mask_folders`, and the line `files that are no image in mask folders: <n>, in <folders>`) and of `overlap`, each ending `wrote ...`; `PolypGen data: share list soheiljafarifard (allowed)`; `DATASET OK stamir/polypgen-raw (<n> files, names and sizes match the source)`; `SHARE OK shared (read) with soheiljafarifard`; `exit code: 0`.
 
 **Send** `results_RCX2A.zip` and the printed output. The zip holds `log.txt`, `release.json` (the
 archive's Synapse id, version, file name, size and MD5; the inner archive's name, size, CRC-32 and
@@ -355,14 +358,16 @@ echo "STOP HERE: send results_RCX2_freeze.zip; no vision scan or scoring cell ru
 ```
 
 **Expected lines:** `LAYOUT OK`; the `polypgen:heldout_*` counts and `wrote ...` of `overlap`; the
-`polypgen_external:` counts and `froze <n> images ...` of `freeze` (and `CENTRE UNKNOWN (recorded in the
-record)` without a map); `PolypGen data: share list soheiljafarifard (allowed)`; `DATASET OK
+`polypgen_external:` counts, `left out without a mask: <n> images (hashed ids in the record), <m> masks
+matched to no image` and `froze <n> images ...` of `freeze` (and `CENTRE UNKNOWN (recorded in the
+record)` for the sequences the release gives no centre); `PolypGen data: share list soheiljafarifard (allowed)`; `DATASET OK
 stamir/polypgen-external-set (<n> files, names and sizes match the source; `external_test.csv` and `polypgen_removed.json` among them)`; `SHARE OK shared (read)
 with soheiljafarifard`; the count lines (images, positives, negatives, small positives, clusters):
 overall, `:without_C4` (C4 **and the images of unknown centre** left out, as the sensitivity
 analysis does; without the authors' map that is every sequence), `:C4` and `:unknown` (no
 `:unknown` line if every image has a centre); `STOP HERE`. **Send** `results_RCX2_freeze.zip`: `polypgen_heldout_filter.csv`,
-`polypgen_external.csv` (counts) and `polypgen_external.json` (digest, size, centres; no file name).
+`polypgen_external.csv` (counts) and `polypgen_external.json` (digest, size; the centres, with the release's centre per sequence, its
+conflicts and each source's digest; the image left out without a mask by hashed id; no file name).
 **May be printed:** counts and sequence folder names only. `external_test.csv` and
 `polypgen_removed.json` hold file names: they stay in `/kaggle/temp` and the private dataset, never in
 the zip or the output. Exit: 0 done; 6 the layout differs; 7 the save failed; 1 another step.

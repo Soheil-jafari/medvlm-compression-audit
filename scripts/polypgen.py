@@ -48,11 +48,33 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 LAYOUT_DIFFERS = 6
 
 
-def read_items(args: argparse.Namespace) -> list:
-    """The release's items, with the authors' map applied if ``--centre-map`` gives one."""
-    from medcompress.data.polypgen import apply_centre_map, scan
+def read_release(args: argparse.Namespace) -> tuple:
+    """The release's items with their centres: the authors' map's if ``--centre-map`` gives one,
+    else the ones the release's own files give (reading of 2026-12-20); and the centres the
+    release gives (None with the map) and the check of the concatenated copies. Read once."""
+    from medcompress.data.polypgen import (
+        apply_centre_map,
+        apply_release_centres,
+        concatenated_check,
+        release_centres,
+        scan,
+    )
 
-    return apply_centre_map(scan(args.root), centre_map(args))
+    if getattr(args, "_read", None) is None:
+        items = scan(args.root)
+        concatenated = concatenated_check(args.root, items)
+        mapped = centre_map(args)
+        if mapped is not None:
+            args._read = (apply_centre_map(items, mapped), None, concatenated)
+        else:
+            release = release_centres(args.root, items, concatenated)
+            args._read = (apply_release_centres(items, release), release, concatenated)
+    return args._read
+
+
+def read_items(args: argparse.Namespace) -> list:
+    """The release's items with their centres (:func:`read_release`)."""
+    return read_release(args)[0]
 
 
 def centre_map(args: argparse.Namespace):  # noqa: ANN201
@@ -75,17 +97,23 @@ def layout(args: argparse.Namespace) -> int:
     print("files per folder pattern (digits as #):")
     for (folder, suffix), count in sorted(folder_patterns(args.root).items()):
         print(f"  {folder}/*{suffix}: {count}")
-    items = read_items(args)
-    problems = layout_problems(args.root, items)
+    items, release, concatenated = read_release(args)
+    problems = layout_problems(args.root, items, concatenated)
     labelled = sum(i.labelled for i in items)
     print(f"the loader reads {len(items)} images, {labelled} labelled, "
           f"{sum(i.mask is not None for i in items)} with a mask, "
           f"{len({i.cluster for i in items})} clusters")  # fmt: skip
     for note in layout_notes(args.root, items):
         print(f"note: {note}")
+    if concatenated.files:
+        print(f"concatenated copies: {concatenated.line()}")
     print("a centre for each video sequence, searched in the release (counts only):")
     for line in centre_search(args.root, items):
         print(f"  {line}")
+    if release is not None:
+        print("centres the release gives (reading of 2026-12-20; counts and sequence names):")
+        for line in release.lines():
+            print(f"  {line}")
     if problems:
         print("STOP: the layout differs from what src/medcompress/data/polypgen.py expects:")
         for problem in problems:
@@ -94,7 +122,10 @@ def layout(args: argparse.Namespace) -> int:
     if args.link_images is not None:
         print(f"linked {link_images(args.root, items, args.link_images)} images (no masks)")
     mapped = centre_map(args)
-    print(f"centres: {'the authors map, ' + mapped.source if mapped else 'no map'}")
+    if mapped:
+        print(f"centres: the authors map, {mapped.source}")
+    else:
+        print(f"centres: {'release-internal' if release.centres else 'no map'}")
     unknown = unknown_centres(items)
     if unknown:
         print(f"CENTRE UNKNOWN (recorded, not a stop): {unknown}")
@@ -103,7 +134,7 @@ def layout(args: argparse.Namespace) -> int:
 
 
 def describe(args: argparse.Namespace) -> int:
-    from medcompress.data.polypgen import describe_rows, polyp_area
+    from medcompress.data.polypgen import describe_rows, mask_folder_others, polyp_area
     from medcompress.utils.io import append_results
 
     items = read_items(args)
@@ -111,12 +142,16 @@ def describe(args: argparse.Namespace) -> int:
         print(f"STOP: no images under {args.root}", file=sys.stderr)
         return 5
     areas = {i.image: polyp_area(args.root, i) for i in items if i.labelled}
-    rows = describe_rows(items, areas)
+    rows = describe_rows(items, areas, args.root)
     target = args.results_root / "data" / "polypgen_describe.csv"
     target.unlink(missing_ok=True)
     append_results(rows, target)
     for row in rows:
         print(f"{row['metric']}: {row['value']:g}")
+    others = mask_folder_others(args.root)
+    if others:  # folder names only (research lead, 2026-12-20): not read, no stop
+        print(f"files that are no image in mask folders: {sum(others.values())}, in "
+              f"{', '.join(sorted(others))}")  # fmt: skip
     print(f"wrote {target}")
     return 0
 
@@ -199,6 +234,8 @@ def freeze(args: argparse.Namespace) -> int:
         freeze_rows,
         polyp_area,
         unknown_centres,
+        unlabelled_problem,
+        unlabelled_record,
         write_record,
         write_set,
     )
@@ -209,11 +246,13 @@ def freeze(args: argparse.Namespace) -> int:
         print(f"STOP: {removed_path} is missing: run `overlap` first", file=sys.stderr)
         return 5
     removed = set(json.loads(removed_path.read_text(encoding="utf-8")))
-    items = read_items(args)
+    items, release, _ = read_release(args)
     if not items:
         print(f"STOP: no images under {args.root}", file=sys.stderr)
         return 5
     problems = centre_problems(items)
+    if too_many := unlabelled_problem(items):
+        problems.append(too_many)
     if problems:
         print(f"STOP: not frozen: {'; '.join(problems)}", file=sys.stderr)
         return LAYOUT_DIFFERS
@@ -225,7 +264,10 @@ def freeze(args: argparse.Namespace) -> int:
     domain = load_config("domain/endoscopy.yaml")["domain"]
     q1 = float(domain["small_findings"]["thresholds"][0])  # our training q1, unchanged
     private = write_set(args.private_dir, rows)
-    record = write_record(args.results_root, rows, centre_map(args))
+    left_out = unlabelled_record(args.root, items)
+    record = write_record(args.results_root, rows, centre_map(args), release, left_out)
+    print(f"left out without a mask: {left_out['images']} images (hashed ids in the record), "
+          f"{left_out['orphan_masks']} masks matched to no image")  # fmt: skip
     target = args.results_root / "data" / "polypgen_external.csv"
     target.unlink(missing_ok=True)
     labelled = [i for i in items if i.labelled]

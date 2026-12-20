@@ -66,7 +66,7 @@ def test_seq_k_and_seq_k_neg_are_two_clusters_unless_the_map_says_one_video(
     assert joined == {"video:seq7+seq7_neg"}
     assert any("1 clusters join 2 sequence folders" in n
                for n in pg.layout_notes(tmp_path, pg.apply_centre_map(items, one)))  # fmt: skip
-    assert pg.layout_notes(tmp_path, items) == []  # no map: nothing joined
+    assert not any("clusters join" in n for n in pg.layout_notes(tmp_path, items))  # no map
 
 
 def test_the_counts_are_per_centre_and_aggregate_only(tmp_path: Path) -> None:
