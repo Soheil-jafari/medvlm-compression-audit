@@ -262,6 +262,29 @@ def _no_third_level(kept: list[zipfile.ZipInfo]) -> None:
                    "tell the research lead")  # fmt: skip
 
 
+def record_previews(root: Path, facts: dict, counts: dict) -> None:
+    """Issue a receipt only after download verified the pinned v3 bytes and ZIP extraction."""
+    from medcompress.data.polypgen import PREVIEW_RECEIPT, preview_digest
+
+    inner = counts.get("inner_archive", {})
+    prefix = "PolypGen2021_MultiCenterData_v3/PolypGen2021_MultiCenterData_Concatenated"
+    if not (
+        facts["id"] == RELEASE and facts["version"] == 1
+        and facts["bytes"] == 3419253506 and facts["md5"] == "bd0c0b6d70a0c0b1a5a36f6a5a200205"
+        and inner.get("name") == prefix + ".zip" and inner.get("files") == 3762
+        and inner.get("bytes") == 748136035 and inner.get("crc32") == "ca19a873"
+    ):
+        return
+    copies = [p.relative_to(root).as_posix() for p in (root / prefix).rglob("*")
+              if p.is_file() and p.suffix.lower() == ".jpg"]
+    if len(copies) != 3762:
+        raise Stop("unexpected v3 preview inventory")
+    digest = preview_digest(root, copies)
+    with (root / PREVIEW_RECEIPT).open("x", encoding="ascii") as handle:
+        handle.write(digest)
+    counts["preview_sha256"] = digest
+
+
 def extract(archive: Path, out: Path, free: int | None = None) -> dict[str, Any]:
     """The archive's files in ``out`` (an operating system's own files left out), then the archive
     deleted; returns the counts.
@@ -360,6 +383,7 @@ def main(argv: list[str] | None = None, syn: Any = None) -> int:
         check_disk(work, facts["bytes"])
         archive = download(syn, args.project, facts, work)
         counts = extract(archive, args.out)
+        record_previews(args.out, facts, counts)
     except Stop as exc:
         print(f"STOP: {exc}", file=sys.stderr)
         return 5

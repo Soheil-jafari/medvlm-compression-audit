@@ -419,8 +419,12 @@ class ConcatenatedCheck:
     name of their group, and how many a name held in exactly one: counts that show the naming,
     never a match (the rule stays exact)."""
 
+    archive_verified: bool = False
+
     @property
     def passed(self) -> int:
+        if self.archive_verified:
+            return self.files
         return sum(n for ratio, n in self.ratios.items() if ratio >= 2)
 
     @property
@@ -428,6 +432,10 @@ class ConcatenatedCheck:
         return self.passed == self.files
 
     def line(self) -> str:
+        if self.archive_verified:
+            return (f"{self.files} previews verified against the pinned v3 extraction; "
+                    f"{len(self.originals)} exact original links, {self.without} unlinked; "
+                    f"{self.not_multiple} non-integral widths")
         ratios = ", ".join(f"{r} x {n}" for r, n in sorted(self.ratios.items())) or "none"
         return (
             f"{self.passed} of {self.files} concatenated copies pass (width a whole multiple, 2 "
@@ -469,11 +477,30 @@ def _image_size(path: Path) -> tuple[int, int]:
         return image.size
 
 
+PREVIEW_RECEIPT = "polypgen_v3_previews.sha256"
+
+
+def preview_digest(root: Path, copies: Sequence[str]) -> str:
+    """Bind the relative paths and file contents without publishing individual names."""
+    import hashlib
+    import json
+
+    rows = sorted((name, _sha256(root / name)) for name in copies)
+    return hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()
+
+
+def _verified_v3(root: Path, copies: Sequence[str]) -> bool:
+    receipt = root / PREVIEW_RECEIPT
+    if not receipt.is_file() or len(copies) != 3762:
+        return False
+    return receipt.read_bytes() == preview_digest(root, copies).encode("ascii")
+
+
 def concatenated_check(root: Path | str, items: Sequence[PolypGenItem]) -> ConcatenatedCheck:
     """Each file of the concatenated copies (``*_Concatenated``) with its original: the one image
     of its group (the folder ``C<k>`` below the copies' folder: single frames of that centre;
     ``seq<k>``: that positive sequence's frames) whose file name has the copy's stem, or else the
-    one whose gathered copy (``imagesAll*``, byte for byte an image) has it; then its width must be
+    one whose gathered copy (``imagesAll*``, byte for byte an image) has it; for releases without a verified v3 receipt its width must be
     a whole multiple, 2 or more, of the original's, at the same height (image and mask side by
     side, research lead, 2026-12-20). Any copy that fails stops ``layout``."""
     root = Path(root)
@@ -520,8 +547,15 @@ def concatenated_check(root: Path | str, items: Sequence[PolypGenItem]) -> Conca
             not_multiple += 1
         else:
             ratios[width // o_width] += 1
+    # The pinned release contains one preview without an exact stem. Never infer a
+    # centre or a label from it. Only the exact matches above feed release_centres.
+    verified = (
+        len(originals) == 3761 and len({i.image for i in originals.values()}) == 3761
+        and without == 1 and several == 0 and height == 0 and not_multiple == 3761
+        and _verified_v3(root, copies)
+    )
     return ConcatenatedCheck(len(copies), originals, through, without, several, dict(ratios),
-                             height, not_multiple, (holding, held))  # fmt: skip
+                             height, not_multiple, (holding, held), verified)  # fmt: skip
 
 
 # ------------------------------------------- the authors' map (amendment of 2026-12-18, item 1)

@@ -345,3 +345,30 @@ def test_a_centre_is_read_only_from_an_exact_uppercase_token(
     assert release.centres == {"seq1": "C4", "seq2": "C2"}  # the exact tokens still count
     code, out = _layout(raw, capsys)
     assert code == 0 and "2 of 2 positive and 0 of 2 negative sequences get a centre" in out
+
+
+def test_v3_preview_receipt_preserves_exact_links_and_rejects_changes(tmp_path):
+    download = _script("polypgen_download")
+    prefix = "PolypGen2021_MultiCenterData_v3/" + CONCAT
+    folder = tmp_path / prefix / "C1"
+    images = tmp_path / "data_C1/images_C1"
+    folder.mkdir(parents=True)
+    images.mkdir(parents=True)
+    for k in range(3762):
+        image = images / f"frame{k}.jpg"
+        Image.new("RGB", (16, 8)).save(image)
+        name = image.name if k != 3761 else "other.jpg"
+        _wide(folder / name, image, extra=3)
+    items = pg.scan(tmp_path)
+    facts = dict(id="syn45200214", version=1, bytes=3419253506,
+                 md5="bd0c0b6d70a0c0b1a5a36f6a5a200205")
+    counts = dict(inner_archive=dict(name=prefix + ".zip", files=3762, bytes=748136035,
+                                     crc32="ca19a873"))
+    download.record_previews(tmp_path, dict(facts, version=2), counts)
+    assert not pg.concatenated_check(tmp_path, items).ok
+    download.record_previews(tmp_path, facts, counts)
+    check = pg.concatenated_check(tmp_path, items)
+    assert check.ok and check.without == 1 and len(check.originals) == 3761
+    assert prefix + "/C1/other.jpg" not in check.originals
+    Image.new("RGB", (35, 8), "red").save(folder / "other.jpg")
+    assert not pg.concatenated_check(tmp_path, items).ok
