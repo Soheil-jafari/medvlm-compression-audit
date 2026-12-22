@@ -1,0 +1,137 @@
+{
+  "centres": {
+    "branch": "release-internal",
+    "map": null,
+    "release": {
+      "conflicts": {
+        "seq1": [
+          "C5",
+          "C6"
+        ],
+        "seq2": [
+          "C5",
+          "C6"
+        ],
+        "seq3": [
+          "C5",
+          "C6"
+        ]
+      },
+      "frames_per_centre": {
+        "C5": 731,
+        "C6": 942
+      },
+      "sequences": {
+        "seq11_neg": "C5",
+        "seq12_neg": "C5",
+        "seq13_neg": "C5",
+        "seq16": "C6",
+        "seq17": "C6",
+        "seq18": "C6",
+        "seq19": "C6",
+        "seq20": "C6",
+        "seq21": "C6",
+        "seq22": "C6",
+        "seq23": "C6",
+        "seq4": "C6",
+        "seq5": "C6",
+        "seq6": "C6",
+        "seq7": "C6",
+        "seq8": "C6"
+      },
+      "sources": {
+        "concatenated copies": {
+          "files": 2225,
+          "sequences": 8,
+          "sha256": "1b65cb121a5c0cd31cbd2dd7ef899552ceedda1b809b1835a268c2ec7dbd8e4a"
+        },
+        "documents": [
+          {
+            "lines": 257,
+            "lines_left_out": 0,
+            "lines_used": 0,
+            "sequences": 0,
+            "sha256": "01a34807dedbf56d56c7b6a1b19e544840c971f06c9d1df0d087a36f94adc2d3"
+          },
+          {
+            "lines": 458,
+            "lines_left_out": 0,
+            "lines_used": 0,
+            "sequences": 0,
+            "sha256": "247e6c8dbbcc6ba5d356f73479c40d3d29201c1029050d2985c525906adfb8a2"
+          },
+          {
+            "lines": 23328,
+            "lines_left_out": 0,
+            "lines_used": 2891,
+            "sequences": 8,
+            "sha256": "4d6e6f1d973424b1c09b3266c50d6e2ebc0a179b11b48c5a07e2f0f5f76577ba"
+          },
+          {
+            "lines": 209,
+            "lines_left_out": 0,
+            "lines_used": 0,
+            "sequences": 0,
+            "sha256": "50a4bd6ddb17aba7533ad431f91d8c9e843d2fa904112be831696a499fa2f960"
+          },
+          {
+            "lines": 439,
+            "lines_left_out": 0,
+            "lines_used": 0,
+            "sequences": 0,
+            "sha256": "7074fb66818fbbc771e52bb25b0273a586a4ed42bf21c923b7e880cf1a9597e9"
+          },
+          {
+            "lines": 175,
+            "lines_left_out": 0,
+            "lines_used": 0,
+            "sequences": 0,
+            "sha256": "81476d85d601842b937f7a65872de9ce375a8d73f931a51c782773fd6c3d1038"
+          },
+          {
+            "lines": 228,
+            "lines_left_out": 0,
+            "lines_used": 0,
+            "sequences": 0,
+            "sha256": "bdaa2e17cf5230e8f2c9c1dfb2c546200914936206cea7599a696b7de0af0d6e"
+          },
+          {
+            "lines": 302,
+            "lines_left_out": 0,
+            "lines_used": 0,
+            "sequences": 0,
+            "sha256": "c16d599ced9cc049e1979faee61d2248b86e8f63db92a4aa1460c09da16612fb"
+          }
+        ],
+        "gathered copies": {
+          "files": 2225,
+          "sequences": 8,
+          "sha256": "08901470949cede101a0eead85fde3b0cadc0a88111a6a73dc98904209018105"
+        },
+        "paths": {
+          "files": 6500,
+          "sequences": 11,
+          "sha256": "19520ee154d789bb803736675c21d3c42d45cffbfacf831caf916772351308aa"
+        }
+      }
+    },
+    "unknown_centre": {
+      "clusters": 30,
+      "images": 3723
+    }
+  },
+  "digest": "591667aacff41afbc6a056632b910bc9e45d7ddb91c4c44a0cdf29653ee29ec9",
+  "images": 6323,
+  "positives": 2786,
+  "reliance_subset": {
+    "digest": "6ca5a9558791bf0392aaa877f4d5b88a6614784c3801992aa4617216d9ec9260",
+    "images": 1000
+  },
+  "unlabelled_left_out": {
+    "ids": [
+      "pg-f6bd8af7842e0769"
+    ],
+    "images": 1,
+    "orphan_masks": 1
+  }
+}
