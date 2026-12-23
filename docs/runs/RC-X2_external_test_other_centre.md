@@ -28,7 +28,7 @@
   release is saved as the private dataset `polypgen-raw`, Amir's, shared with Soheil only, and
   every PolypGen save sets that share list on its own line; `save_dataset.py` refuses any other.
 - Status: `done` (2026-12-22: the download, the freeze and the vision scan ran; section 6, runs (3)
-  to (6); the cell as run is still to be added there). **The scoring (RC-X2S) is decided: go, 2026-12-22**
+  to (6), with the cell as run). **The scoring (RC-X2S) is decided: go, 2026-12-22**
   (section 6). Before: blocked until the download (2026-11-08; after it, the fp16 vision scan of the second amendment of 2026-11-13: images non-finite for the student or the teacher are dropped for every arm before any test evaluation): the licence is recorded from the paper
   (Ali et al., Sci Data 2023: **CC BY 4.0**, research use allowed, citation and acknowledgement
   required; the paper's commercial-use wording is inconsistent, irrelevant for academic use).
@@ -671,13 +671,301 @@ exact links only.
 3. One notebook with approval switches instead of three cells.
 4. Clone retries and log redaction.
 
-**The cell as run:** to be added here from Amir's `PolypGen_Packed_Cell.txt` (not received yet), after
-checking that it holds no token, password or file name.
+**The cell as run** is at the end of this section ("The cell of runs (3) to (6)").
 
 ### The decision to score (Soheil and Amir, 2026-12-22; recorded 2026-12-23)
 
 **Go:** the 28 models of RC-X2S are scored on the frozen set. Decided by Soheil and Amir from the freeze's counts (small positives
 1,435 overall, 798 without C4), before any model was scored.
+
+### The cell of runs (3) to (6) (Amir's `PolypGen_Packed_Cell.txt`, received 2026-12-23, unchanged)
+
+**A record of what ran, not a cell to run.** SHA-256
+`7f54064bb6c1c850b40dba0d2bd99ca35bafa022ee5250160d571c9925335d62` (16,394 bytes). It holds no token, password or
+image file name. Its `CHECKPOINT` is a zip of `commit.txt` (`038b210`) and of the three reports committed in
+`c7fb4d5`, byte for byte (`polypgen_release.json`, `polypgen_describe.csv`, `polypgen_overlap.csv`).
+
+Switches: run (3), the recovery, both false; run (4), the freeze, `FREEZE_APPROVED` true; runs (5) and (6),
+the scan, both true. The scoring sessions restore the pack with `scripts/polypgen.py restore` (RC-X2S).
+
+```python
+# Private Kaggle notebook. Save Version > Save & Run All. Default: recover the raw dataset.
+# Set FREEZE_APPROVED after RCX2A review. Set SCAN_APPROVED only after the team decision
+# and commit of freeze reports. For later runs attach the corresponding saved datasets.
+FREEZE_APPROVED = False
+SCAN_APPROVED = False
+
+import io, json, os, re, shutil, subprocess, sys, tempfile, time, zipfile
+from pathlib import Path
+base = "038b2105c107b2b2a1ab00ab6c701601e55ab4dc"
+out, inputs = Path("/kaggle/working"), Path("/kaggle/input")
+Path("/kaggle/temp").mkdir(exist_ok=True)
+job = Path(tempfile.mkdtemp(dir="/kaggle/temp", prefix="rcx2-"))
+repo = job/"code"
+reports = job/"rcx2a"
+reports.mkdir()
+env = dict(os.environ, CUDA_VISIBLE_DEVICES="", HF_HOME=str(job/"hf"),
+           MEDCOMPRESS_OUTPUT_ROOT=str(job/"outputs"), MEDCOMPRESS_CACHE_ROOT=str(job/"cache"),
+           MEDCOMPRESS_CHECKPOINT_ROOT=str(job/"checkpoints"), PYTHONUNBUFFERED="1",
+           MEDCOMPRESS_SHARE_WITH="soheiljafarifard")
+url = "https://github.com/Soheil-jafari/medvlm-compression-audit.git"
+for attempt in range(3):
+    repo = job/f"code{attempt}"
+    if subprocess.run(["git","clone","-q","-b","research-loop","--single-branch",url,repo]).returncode == 0:
+        break
+    if attempt == 2:
+        raise RuntimeError("GitHub clone failed.")
+    time.sleep(15)
+def git(*args):
+    return subprocess.check_output(["git",*args],cwd=repo)
+git("checkout","-q","--detach",base)
+print("Pinned RC-X2 commit",base)
+def pip(*args):
+    subprocess.run([sys.executable,"-m","pip","install","-q",*args],cwd=repo,check=True)
+pip("-r","requirements/base.txt","kaggle==2.2.5","six")
+sys.path.insert(0,str(repo/"src"))
+sys.path.insert(0,str(repo))
+from medcompress.utils import kaggle_dataset as kd
+from medcompress.data.polypgen import PREVIEW_RECEIPT
+results = repo/"results/data"
+def note(line):
+    print(line,flush=True)
+    with (reports/"log.txt").open("a") as f:
+        print(line,file=f)
+def run(script,*args,extra=None):
+    with subprocess.Popen([sys.executable,"scripts/"+script+".py",*args],cwd=repo,
+            env={**env,**(extra or {})},text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT) as p:
+        for line in p.stdout:
+            line = re.sub(r"""[^ '"/*]+\.(?:jpe?g|png|tiff?|bmp|txt|csv|xml)""","<file>",line,flags=re.I)
+            line = re.sub(r"(non-finite value in fp16): .*",r"\1 (IDs withheld)",line)
+            note(line.rstrip())
+    if p.returncode:
+        raise RuntimeError(f"{script} stopped with code {p.returncode}")
+def archive(name,folder,files):
+    with zipfile.ZipFile(out/name,"w",zipfile.ZIP_DEFLATED) as z:
+        for p in files:
+            if p.is_file():
+                z.write(p,folder+"/"+p.name)
+    print("Output:",name)
+CHECKPOINT = 'UEsDBBQAAAAIAM5bll0E6MD1KAAAACkAAAAQAAAAcmN4MmEvY29tbWl0LnR4dAXBQQEAIAgDwL9pNhS0zob2r+Ad5nEQ2cR2OEQZkKs3WODLlNft8QFQSwMEFAAAAAgAzluWXRhA5yOzBAAACDAAABIAAAByY3gyYS9yZWxlYXNlLmpzb26tmktv4zYUhff5FYHXg5oPUY/uCg/aVdECXRaFQEl0olaWXElJxw3mv5eUKZHDYGpLcxaBwyuej/ceibBuwreHx8fdue/+VOW4+/5xN1xaFvMkjqnYfTDXZF8+169KX3vTQx2oKzsvEowQRqNpnr7QypOZtvu1ay7nn1TL9MX855dmrA+qHVX/UY4yf+Xf/VufZ8mr6oe6a7WK2khxGdWgxzyiGRNckNheOFXCwIuKlKSIq4RI8wuVQvL4GOsPkwwROz3785T4sW4mEoszmk2RhZ0mURJHaZRM4eEyjOqUT/PzRh3HvHsxXgiRpNOEum1Vn78z4s569/97/dC1pRxVq38q35k51yRKKY8JFzZe9iVnZtVS0kymCZ8Fc7n63jEb+lphPMkiO0V9GntZ6rXzuh27O6px/mqWcyXvxmc9mpN4+zInxqlI5jy7ptJ3XUd/nwKPt5f8cOfEfdlVer110/d5fr6UsnxWeX6/tNKfH9Uo62bI57n5b3X71Kgfe/1crMiimh4Dui+K7pP+3CisT/JJbZJPymGT9CSHv7YomS2WbRTaYjfI52I3SG2xq5XcFrviOf5CaIvdIJ+L3SC1xa5WRrbYaKPQFrtBPhe7QWqLXa0UtlixUWiL3SCfi90gtcWuVsa22HijcE55g/4bpLbaFcrrYj80TX7uhno03/h3awf194tqS2XG+1Y9SSP/pW0u5goluQ6hYBQJY0gYR8IiJEwgYTESliBhKRKWIWFAFkPuJgbNDLmbGHI3IRND5oXc5Mg9jtziyB2O3ODfsr/nL8hpb/uvNGaMY8Jo9j0Cxru+XKBwJHSQAKlAnuciiOh8hADfPYqQ2+M9jCCeZySI6IyEAFlo5Ire9yYVyPOMBBGdkRAgD41c0VffpAJ5npEgojMSAoxCI1f07DepQJ5nJIjojIQARWjkir8H3KQCeZ6RIKIzEgKMQyNX/KnhJhXI84wEEZ2REGASGpkAqUCeZySI6IyEANPQyBRIBfI8I0FEZyQEmIVGZkAqkOcZCSI6IxHA8DUS8UrlXiIxNOchhrc4CMGFrSFD9EnMtYYonuciiOh8hADD1pAh+iTmWkMUzzMSRHRGQoDv9jTkOfd2NYjnGQkiOiMhwLA1ZIg+ibnWEMXzjAQRnZEIYOgjkAmjOQ8xvMVBBC5srRFtpmusMTRnIIa3GIjAhS01or10DTWG5gzE8BYDEbiwlUa0la6RxtCcgRjeYiACF7bQiHbSNdAYmjMQw1sMRODC1hnRRrrGGUNzBmJ4i4EIXNgyI9pH1zBjaM5ADG8xMNtNtD8e5hOydTvUFfaI8JTx9VxtflZ9Pnbn/Hqi1p26PVBz5FbMB6cP5rgwJ/MB6wPXw2g5jnuIzGS2DM0ha0bSeRjrYTqPBvOfTs2KvTGZ1vIC0+LMl7BpCvEi/F1kyiLKvIhJhFJ/KZNL5IsSHYi5F0jDQGaOcXsMFkxgJn3BvAANFUYS+QEezDBj6jlgSom8+kVYrKkjo26cBAJTReIlORVBl6fq3KvXWv2TD89S3+TrmfhSFEodK1WUREqiZFomiaiIIIKqIiPkWKiyUIwyKQtWVWUiM5LyI02EjKpi9/D54T9QSwMEFAAAAAgAzluWXQKiZbrVAQAArAkAABsAAAByY3gyYS9wb2x5cGdlbl9kZXNjcmliZS5jc3a91j1v2zAQBuA9QP/JIaZIUWK8BQmQKUCH7oJiX2UiNKXow27/fUULsjn0SGZIJn/g9d35IUUJ/3TY6yPaEd6mfYMjDIh7OOLY6x2cajMh7HRl2rN7Oejm8OPu+fHXIwCDrjV/uwbtVh/rBgdQTJT3DOA/iZ2ZhhH7ATKpBJFZqmyfMuCyIDJnPR6qYz28h2MDfkxod0s1FpkpXGqypn5DY3AfqtW1gx71aR0/I2IWm/oakxEHDoJRhTyHUMxz4AkOoVK+A13Lc+DASyrmOcw9qZYrhIBcUhvLg3CxhA0hEiBCHX0IAdTsHoQrRq21B0HXWh1y4DzBIRTzHPIEh1Ap34Gu5TnkkOXU+ngOOagYhIQH8RCHkMCZikNIoE6kG8RcKku5MmQKhJsrAUJCKWJnZQEZE1RLjyKY8yzmXBzDFUvBKFIwCigLapE8jAJ4wcMYk3237dlCrhKukjWccfJ+dGNZw6Tg1Saa9HzWbBzpOizj8YPkOoJiFFjbd4faXiAG8tSxra0W2Uov2ep3a/aXm7jKP/2j7U+XeUHLGc+q18mM+ml+6sD+uR7r6iQ2K7f7vFn/u/uWby6DVu4tFNRqfUXn8ta5nLfVN3ZWt85qPgaWzv8AUEsDBBQAAAAIAM5bll1p9MPvjwAAABYBAAAaAAAAcmN4MmEvcG9seXBnZW5fb3ZlcmxhcC5jc3aNz80OwiAQBOC7iW8yh2prWn0ZgmUKJBQIUH/eXhpPVg+e5rDfbmb5iEx2pi+4LkqzIJMKM0uyI27SLcRohQv3NYzVZr+LwT2jpgca2FlqZgxN2wOfI0W1RFFMYjbBKXRb4CmTqMbZURZmEaZLjYLj16lfMknrcejPf9j6Bk7NFr6rCzkV1oW1LPqha1f2AlBLAQIUAxQAAAAIAM5bll0E6MD1KAAAACkAAAAQAAAAAAAAAAAAAACAAQAAAAByY3gyYS9jb21taXQudHh0UEsBAhQDFAAAAAgAzluWXRhA5yOzBAAACDAAABIAAAAAAAAAAAAAAIABVgAAAHJjeDJhL3JlbGVhc2UuanNvblBLAQIUAxQAAAAIAM5bll0ComW61QEAAKwJAAAbAAAAAAAAAAAAAACAATkFAAByY3gyYS9wb2x5cGdlbl9kZXNjcmliZS5jc3ZQSwECFAMUAAAACADOW5ZdafTD748AAAAWAQAAGgAAAAAAAAAAAAAAgAFHBwAAcmN4MmEvcG9seXBnZW5fb3ZlcmxhcC5jc3ZQSwUGAAAAAAQABAAPAQAADggAAAAA'
+import sqlite3, hashlib, base64
+PACKED = "polypgen-raw-packed"
+DB = "polypgen.sqlite"
+def pack_tree(root, dest):
+    dest.mkdir()
+    with sqlite3.connect(dest/DB) as db:
+        db.execute("CREATE TABLE files (path TEXT PRIMARY KEY, digest TEXT, content BLOB)")
+        for f in sorted(root.rglob("*")):
+            if f.is_file():
+                data=f.read_bytes()
+                db.execute("INSERT INTO files VALUES (?,?,?)",(f.relative_to(root).as_posix(),hashlib.sha256(data).hexdigest(),data))
+    db.close()
+
+def unpack_tree(source, root, expected=26920):
+    root.mkdir()
+    db=sqlite3.connect(source.resolve().as_uri()+"?mode=ro&immutable=1",uri=True)
+    try:
+        db.execute("PRAGMA trusted_schema=OFF")
+        if db.execute("SELECT COUNT(*) FROM files").fetchone()[0]!=expected:
+            raise RuntimeError("Unexpected packed file count.")
+        for name,digest,data in db.execute("SELECT path,digest,content FROM files"):
+            target=root/name
+            if Path(name).is_absolute() or ".." in Path(name).parts or target.exists():
+                raise RuntimeError("Invalid archive path.")
+            if hashlib.sha256(data).hexdigest()!=digest:
+                raise RuntimeError("Packed content failed verification.")
+            target.parent.mkdir(parents=True,exist_ok=True)
+            with target.open("xb") as f:
+                f.write(data)
+    finally:
+        db.close()
+
+def detail(err):
+    msg=str(err)
+    for key in ("KAGGLE_KEY","KAGGLE_API_TOKEN","SYNAPSE_AUTH_TOKEN"):
+        secret=os.environ.get(key)
+        if secret:
+            msg=msg.replace(secret,"[hidden]")
+    msg=re.sub(r'(?i)(authorization|cookie|password|token|signature|api.key)\s*[:=].*',r'\1=[hidden]',msg)
+    msg=re.sub(r'https?://\S+|\S+\.(?:jpg|jpeg|png|bmp|txt|xml|csv)\b','[hidden]',msg,flags=re.I)
+    return " ".join(msg.split())[:400]
+
+def restore_report(raw):
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(CHECKPOINT))) as z:
+        def read(name):
+            return z.read("rcx2a/"+name)
+        release=json.loads(read("release.json"))
+        if (read("commit.txt").decode().strip()!=base or
+            release["preview_sha256"]!=(raw/PREVIEW_RECEIPT).read_text().strip() or
+            release["archive"]["md5"]!="bd0c0b6d70a0c0b1a5a36f6a5a200205"):
+            raise RuntimeError("Checkpoint does not match this release.")
+        for name in ("release.json","polypgen_describe.csv","polypgen_overlap.csv"):
+            (reports/name).write_bytes(read(name))
+    note("Restored both report tables from the supplied checkpoint. Skipping dHash.")
+
+def listing(api,ref):
+    try:
+        return kd.list_files(api,ref)
+    except Exception as exc:
+        if kd._not_found(exc) or kd._forbidden(exc):
+            note("File listing unavailable: "+detail(exc))
+            return {}
+        raise
+
+def ensure_saved(api,user,folder,slug):
+    ref=user+"/"+slug
+    files=kd.source_files([folder])
+    users=["soheiljafarifard"]
+    kd.check_polypgen_sharing(slug,files,users,owner=user)
+    visible=listing(api,ref)
+    if not visible and folder.is_relative_to(inputs):
+        raise RuntimeError("Attached dataset listing cannot be verified. No upload attempted.")
+    if not visible and not kd.dataset_exists(api,ref):
+        try:
+            kd.quiet_exit(api.dataset_metadata,ref,str(job/("metadata-"+slug)))
+        except Exception as exc:
+            if not (kd._not_found(exc) or kd._forbidden(exc)):
+                raise
+            stage=job/("stage-"+slug)
+            stage.mkdir()
+            if slug==PACKED:
+                os.link(folder/DB,stage/DB)
+            else:
+                kd.pack(folder,stage,inside=True)
+            meta={"id":ref,"title":slug,"isPrivate":True,"licenses":[{"name":kd.LICENSE}]}
+            (stage/"dataset-metadata.json").write_text(json.dumps(meta))
+            note("Creating private "+ref+" with "+str(len(files))+" source file(s).")
+            result=api.dataset_create_new(str(stage),public=False,quiet=True,convert_to_csv=False,dir_mode="skip")
+            status=kd._field(result,"status")
+            error=kd._field(result,"error","error_message","errorMessage")
+            note("Kaggle create response: status="+detail(status)+", error="+detail(error))
+            if error or str(status).lower() in ("error","failed"):
+                raise RuntimeError("Kaggle rejected dataset creation: "+detail(error or status))
+    end=time.monotonic()+600
+    last=None
+    while not visible or len(visible)<len(files):
+        try:
+            state=str(api.dataset_status(ref)).lower()
+        except Exception as exc:
+            state=detail(exc)
+        if state!=last:
+            note("Kaggle status for "+ref+": "+state)
+            last=state
+        if state in ("error","failed"):
+            raise RuntimeError("Kaggle processing failed for "+ref)
+        visible=listing(api,ref)
+        if len(visible)>=len(files):
+            break
+        if time.monotonic()>=end:
+            raise RuntimeError("Still unverified after 10 minutes: "+ref+". Check the private dataset page before retrying.")
+        time.sleep(30)
+    if len(visible)!=len(files):
+        raise RuntimeError("Dataset contains unexpected files. Sharing stopped.")
+    kd.match_listing(visible,files)
+    note("DATASET OK "+ref+" (names and sizes verified)")
+    # Avoid changing access to an unrelated or differently shared dataset.
+    def metadata():
+        path=kd.quiet_exit(api.dataset_metadata,ref,str(job/("read-"+slug)))
+        obj=json.loads(Path(path).read_text())
+        obj=obj.get("info",obj)
+        if obj.get("isPrivate",obj.get("is_private")) is not True:
+            raise RuntimeError("Private status unconfirmed. Verify Settings > Sharing.")
+        return {c["username"].lower() for c in obj.get("collaborators",[]) if c.get("username")} - {user}
+    current=metadata()
+    if current-set(users):
+        raise RuntimeError("Unexpected collaborators. Review sharing before proceeding.")
+    if not current:
+        kd.share(api,ref,kd.dataset_title(slug),users,job/("share-"+slug))
+    if metadata()!=set(users):
+        raise RuntimeError("Dataset saved. Confirm Soheil-only sharing manually before continuing.")
+    note("SHARE OK: private, soheiljafarifard only")
+
+def main():
+    if SCAN_APPROVED and not FREEZE_APPROVED:
+        raise RuntimeError("Freeze review is required first.")
+    given=kd.load_credentials()
+    api=kd.kaggle_api()
+    kd.check_login(api)
+    user=kd.api_user(api,given)
+    if user!="stamir":
+        raise RuntimeError("Use the stamir account.")
+    data=subprocess.check_output([sys.executable,"scripts/find_inputs.py","data"],cwd=repo,env=env,text=True).strip()
+    if not data or not Path(data).is_dir():
+        raise RuntimeError("Attach medcompress-data.")
+    found=[p.parent for p in inputs.rglob(PREVIEW_RECEIPT) if "polypgen-raw" in p.parts]
+    if len(found)>1:
+        raise RuntimeError("Attach a single raw dataset.")
+    raw=found[0] if found else job/"polypgen-raw"
+    (reports/"commit.txt").write_text(base+"\n")
+    attached=[p for p in inputs.rglob(DB) if PACKED in p.parts]
+    if len(attached)>1 or (attached and found):
+        raise RuntimeError("Attach only one PolypGen source.")
+    if attached:
+        note("Restoring private packed dataset.")
+        unpack_tree(attached[0],raw)
+    elif found:
+        note("Using attached polypgen-raw. Skipping Synapse.")
+    else:
+        note("Restoring temporary raw files from verified Synapse release.")
+        pip("--target",str(job/"synapse"),"synapseclient==4.15.0")
+        run("polypgen_download","--out",raw,"--summary",reports/"release.json",extra={"PYTHONPATH":str(job/"synapse")})
+    if not (raw/PREVIEW_RECEIPT).is_file() or len(kd.source_files([raw]))!=26920:
+        raise RuntimeError("Expected 26,920 files including the pinned release receipt.")
+    run("polypgen","layout","--root",raw,"--link-images",job/"links")
+    restore_report(raw)
+    archive("results_RCX2A.zip","rcx2a",list(reports.iterdir()))
+    if found:
+        ensure_saved(api,user,raw,"polypgen-raw")
+    elif attached:
+        ensure_saved(api,user,attached[0].parent,PACKED)
+    else:
+        packed=job/PACKED
+        note("Packing 26,920 files for private upload.")
+        pack_tree(raw,packed)
+        ensure_saved(api,user,packed,PACKED)
+    if not FREEZE_APPROVED:
+        note("RECOVERY COMPLETE. Review RCX2A before freeze.")
+        return
+    frozen=job/"polypgen-external-set"
+    tables=[results/n for n in ("polypgen_heldout_filter.csv","polypgen_external.csv","polypgen_external.json")]
+    if SCAN_APPROVED:
+        paths=[p.parent for p in inputs.rglob("external_test.csv") if "polypgen-external-set" in p.parts]
+        if len(paths)!=1:
+            raise RuntimeError("Attach the reviewed polypgen-external-set dataset.")
+        frozen=paths[0]
+        for table in tables:
+            table.write_bytes(git("show","origin/research-loop:"+table.relative_to(repo).as_posix()))
+    else:
+        frozen.mkdir()
+        run("polypgen","overlap","--root",raw,"--data-root",data,"--private-dir",frozen)
+        run("polypgen","freeze","--root",raw,"--private-dir",frozen)
+        archive("results_RCX2_freeze.zip","rcx2_freeze",tables)
+        ensure_saved(api,user,frozen,"polypgen-external-set")
+        print("FREEZE COMPLETE. Review small-polyp counts before the scan.")
+        return
+    scan=job/"scan"
+    scan.mkdir()
+    for model in ("student","teacher"):
+        run("scan_vision_finite","--model",model,"--external",frozen,"--external-images",raw,"--out",scan,extra={"CUDA_VISIBLE_DEVICES":"0"})
+    run("make_drop_list",scan/"vision_scan_student.csv",scan/"vision_scan_teacher.csv","--external")
+    archive("results_RCX2_scan.zip","rcx2_scan",[results/"nonfinite_drop_external.csv"])
+try:
+    if SCAN_APPROVED:
+        from importlib.metadata import version,PackageNotFoundError
+        try:
+            if tuple(map(int,version("torchao").split(".")[:2])) < (0,16):
+                subprocess.run([sys.executable,"-m","pip","uninstall","-y","torchao"],check=True)
+        except PackageNotFoundError:
+            pass
+    if FREEZE_APPROVED:
+        pip("-r","requirements/base.txt","-r","requirements/train.txt")
+    main()
+except Exception as error:
+    note("STOP: "+type(error).__name__+": "+detail(error))
+    raise RuntimeError("RC-X2 stopped. See the preceding STOP line.") from None
+finally:
+    archive("results_RCX2A.zip","rcx2a",list(reports.iterdir()))
+```
 
 ### Facts for the paper (counts only; computed from the committed files, 2026-12-23)
 

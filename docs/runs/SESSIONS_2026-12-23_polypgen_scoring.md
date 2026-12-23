@@ -3,11 +3,9 @@
 **Go, 2026-12-22:** "decided by Soheil and Amir from the freeze's counts (small positives
 1,435 overall, 798 without C4), before any model was scored".
 
-**Not started: nothing here runs yet.** One thing blocks it: **the restore step.** The release is on Kaggle
-only packed (`stamir/polypgen-raw-packed`). Its restore code is in Amir's `PolypGen_Packed_Cell.txt`, which
-is not in the repository yet. Every scoring pass opens raw images and the mask audit opens the masks, so
-every session needs it. It becomes a tested script here first; until then the cell stops at `RAW`, and
-RC-X2S stays `blocked`.
+**S1 is ready to run; the others wait for it.** S1 prints the digest of the restored release; once that is
+committed (`results/data/polypgen_release_tree.json`) and recorded in RC-X2S section 6, S2 and the rest can
+start. Until then their restore stops (exit 5).
 
 **Before Amir's sessions:** account 3 shares its seven model datasets with `stamir` (section 3).
 
@@ -37,7 +35,7 @@ RC-X2S stays `blocked`.
 | H2's rerun check | **met** (2026-12-15): IDENTICAL, 77 rows, largest difference 0; no override is used | `results/exploratory/rerun/E5_activation_B3_seed0/check.json` |
 | Smoke gate | **met**: `run_card.py` finds nothing missing for RC-X2S | `src/medcompress/smoke.py` |
 | Go | **met** (2026-12-22) | above |
-| Restore step | **missing** | above |
+| Restore step | **met**: `scripts/polypgen.py restore`, tested on synthetic packs | section 4 |
 | Sharing | **open**: section 3 | - |
 
 ## 3. The sharing check (first, on each owner's account; CPU, minutes)
@@ -103,6 +101,21 @@ weekly quota (about 30 h per account).
 
 Every session also attaches `soheiljafarifard/medcompress-data`, `stamir/polypgen-raw-packed` and
 `stamir/polypgen-external-set`. Internet on. Secrets: `KAGGLE_USERNAME`, `KAGGLE_KEY`.
+
+**The restore, first in every session.** The pack is written to `/kaggle/temp/polypgen-raw`, never to
+`/kaggle/working`, so no PolypGen file reaches the notebook's output.
+
+- **The checks of the cell that packed it:** 26,920 files, no absolute or `..` path, no file written twice,
+  each file's SHA-256 against the stored one, the database read-only (`immutable`, `trusted_schema` off), and
+  the previews' receipt against `preview_sha256` in `results/data/polypgen_release.json`.
+- **Against that committed record, too:** the 3,762 previews are digested again, and the total size must be
+  the download's (3,874,764,847 bytes without the receipt).
+- **The digest route.** The frozen set's list holds no content hash (its ids are hashes of paths), so S1
+  prints one digest: SHA-256 over the sorted (path, file SHA-256) pairs of all 26,920 files. Every later
+  session must get the same one. It shows that every model saw the bytes S1 saw. That those are the bytes that
+  were frozen rests on the pack's own digests and the two checks above.
+- **Space:** 3.9 GB on disk. The time is not measured yet: S1 prints it with the free space, and the estimates
+  below are then corrected.
 
 | Session | Account | Accelerator | Models (`--only`) | Model inputs | Formula | Plan with |
 |---|---|---|---|---|---|---|
@@ -177,8 +190,9 @@ pip install -q "kaggle==2.2.5" six                              # the Kaggle cli
 DATA=$(python scripts/find_inputs.py data) || exit 1            # stops if the shared data are not attached
 SET=$(dirname "$(find /kaggle/input -name external_test.csv | head -1)")
 [ -f "$SET/external_test.csv" ] || { echo "STOP: polypgen-external-set is not attached"; exit 1; }
-RAW=$(find /kaggle/input /kaggle/temp -type d -name polypgen-raw 2>/dev/null | awk '{print length($0), $0}' | sort -n | tail -1 | cut -d' ' -f2-)
-[ -n "$RAW" ] || { echo "STOP: no unpacked release: the restore of polypgen-raw-packed is not in this cell yet (the page's second missing item)"; exit 1; }
+PACKED=$(find /kaggle/input -path '*polypgen-raw-packed*' -name polypgen.sqlite | head -1)
+[ -n "$PACKED" ] || { echo "STOP: polypgen-raw-packed is not attached"; exit 1; }
+RAW=""                                                          # set by restore_release only
 ALL=$(python scripts/find_inputs.py handoffs)                   # every attached hand-off; each row takes only its own
 export HF_HOME=/kaggle/temp/hf PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 LIMIT=43200; MARGIN=2700                                         # Kaggle's 12 h; keep 45 min spare
@@ -200,6 +214,13 @@ row_env() {     # own output, checkpoint and cache roots; the clone's results ba
 }
 time_ok() { [ $(( $1 + MARGIN )) -le $(( LIMIT - SECONDS )) ]; }
 stop_in() { local s=$(( LIMIT - SECONDS - 600 )); [ $s -gt 60 ] || s=60; echo "${s}s"; }  # hard stop 10 min before the 12 h
+restore_release() {   # every session, first; S1 adds --record (research lead, 2026-12-23)
+  local TO=/kaggle/temp/polypgen-raw; mkdir -p /kaggle/temp; rm -rf "$TO"
+  python scripts/polypgen.py restore --packed "$PACKED" --out "$TO" "$@" 2>&1 | hide | tee -a "$SUMMARY"
+  local CODE=${PIPESTATUS[0]}
+  [ "$CODE" = 0 ] || { note "restore: exit $CODE; no model was scored"; echo "===== SUMMARY ====="; cat "$SUMMARY"; exit "$CODE"; }
+  RAW=$TO
+}
 first_checks() {   # S1 only, before any model is loaded: counts only (research lead, 2026-12-23)
   row_env checks
   python scripts/polypgen.py scoring-checks --root "$RAW" --private-dir "$SET" --data-root "$DATA" 2>&1 | hide | tee -a "$SUMMARY"
@@ -208,6 +229,7 @@ first_checks() {   # S1 only, before any model is loaded: counts only (research 
 }
 x2s_row() {     # MODEL EST(s) "INPUT DATASETS"
   local KEY=$1 EST=$2 DSETS=$3 SLUG; SLUG=x2s-$(echo "$1" | tr 'A-Z_' 'a-z-')
+  [ -n "$RAW" ] || { note "$KEY: not run (the release is not restored)"; return; }
   time_ok "$EST" || { note "$KEY: skipped (not enough of the 12 h left)"; return; }
   row_env "$KEY"
   local FROM; FROM=$(from_list $DSETS)
@@ -229,6 +251,9 @@ echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>
 
 **Pass lines.**
 
+- **The restore:** `release restored: 26920 files, 3.87 GB, <min> min; <GB> GB still free there`; `previews and
+  total size: as in the committed release record`; `release digest: <64 hex digits> (first session: to be
+  committed)` in S1, `(as committed)` after it; `RESTORE OK`. Exit 5: send the lines and wait.
 - **S1's checks:** `frozen set: 6323 images, digests as committed; 19 on the non-finite list, all in the set;
   6304 are scored`; the sizes after the drop, overall and for `:without_C4`, `:C4` and `:unknown`; the
   number of our images per split (none may be 0); the frozen images within 4 dHash bits of
@@ -237,6 +262,9 @@ echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>
   not be counted, and no model was scored: send the lines and wait.
 - **Each model:** `external_test: dropped 19 non-finite image(s) (19 rows) for every arm: 6323 -> 6304
   images`; `<model>: exit 0`; `DATASET OK`; a `SHARE OK` naming the other author only.
+- **S1 also gives** `polypgen_release_tree.json` (three values: files, bytes, digest) at the top level of the
+  output. It is committed unchanged in `results/data/`, and its digest is recorded in RC-X2S section 6,
+  before S2 starts.
 - **Send:** the zips at the top level of the output and the summary. **Commit** (unchanged): each model's
   `metrics_external.csv`, `metrics_external_intervals.json` and run report. Not the card log.
 
@@ -251,6 +279,7 @@ those lines into RC-X2S section 6, for the paper's denominators.
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
+restore_release --record /kaggle/working/polypgen_release_tree.json
 first_checks
 x2s_row E2-s0 7920 "e2-seed0-adapter"
 ```
@@ -259,6 +288,7 @@ x2s_row E2-s0 7920 "e2-seed0-adapter"
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
+restore_release
 x2s_row E5-magnitude-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s1a"
 x2s_row E5-activation-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s1b"
 x2s_row E7-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s4"
@@ -269,6 +299,7 @@ x2s_row E7U-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s5b"
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
+restore_release
 x2s_row E7-B1-s0 7920 "e2-seed0-adapter e7-b1-seed0"
 x2s_row E7-B3-s0 7920 "e2-seed0-adapter e7-b3-seed0"
 x2s_row E5-activation-B3-s0 7920 "e2-seed0-adapter e5-act-b3-seed0-pruned"
@@ -278,6 +309,7 @@ x2s_row E5-activation-B3-s0 7920 "e2-seed0-adapter e5-act-b3-seed0-pruned"
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
+restore_release
 x2s_row E1-s0 7920 "e1-seed0-adapter"
 x2s_row E10-s0 7920 "e10-seed0-adapter"
 x2s_row E4-s0 8520 "e4-seed0-quantized"
@@ -287,6 +319,7 @@ x2s_row E4-s0 8520 "e4-seed0-quantized"
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
+restore_release
 x2s_row E2-s1 7920 "e2-seed1-adapter"
 x2s_row E7-B2-s1 7920 "e2-seed1-adapter e7-b2-seed1"
 x2s_row E5-magnitude-B2-s1 7920 "e2-seed1-adapter e5-mag-b2-seed1"
@@ -296,6 +329,7 @@ x2s_row E5-magnitude-B2-s1 7920 "e2-seed1-adapter e5-mag-b2-seed1"
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
+restore_release
 x2s_row E0-s0 9720 "e0-teacher-adapter"
 x2s_row E9-s0 11520 "e0-teacher-adapter e9-seed0-quantized"
 ```
@@ -304,6 +338,7 @@ x2s_row E9-s0 11520 "e0-teacher-adapter e9-seed0-quantized"
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
+restore_release
 x2s_row E3-w4-s0 7920 "e2-seed0-adapter e3-seed0-handoff"
 x2s_row E3-w8-s0 7920 "e2-seed0-adapter e3-seed0-handoff"
 x2s_row E3-w8a8-s0 8760 "e2-seed0-adapter e3-seed0-handoff"
@@ -314,6 +349,7 @@ x2s_row E10Q-s0 7920 "e10-seed0-adapter e10q-seed0"
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
+restore_release
 x2s_row E3-awq_w4-s0 17700 "e2-seed0-adapter e3-seed0-awq"
 x2s_row E8-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s4 e8-b2-seed0"
 ```
@@ -322,6 +358,7 @@ x2s_row E8-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s4 e8-b2-seed0"
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
+restore_release
 x2s_row E5-taylor-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s2"
 x2s_row E6-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s2"
 x2s_row E5R-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s5"
@@ -331,6 +368,7 @@ x2s_row E5R-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s5"
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
+restore_release
 x2s_row E2-s2 7920 "e2-seed2-adapter"
 x2s_row E7-B2-s2 7920 "e2-seed2-adapter e7-b2-seed2"
 x2s_row E5-magnitude-B2-s2 7920 "e2-seed2-adapter e5-mag-b2-seed2"
@@ -338,5 +376,5 @@ x2s_row E5-magnitude-B2-s2 7920 "e2-seed2-adapter e5-mag-b2-seed2"
 
 ## 7. What only Kaggle shows
 
-The restore and its time, the real t of every model, check (a) and (b)'s counts, whether all 19 dropped images
+The restore's time and space, whether the pack passes its checks, the real t of every model, check (a) and (b)'s counts, whether all 19 dropped images
 are in the frozen set, the disk, and the sharing as it is today.

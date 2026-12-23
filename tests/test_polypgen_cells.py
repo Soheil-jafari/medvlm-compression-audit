@@ -124,7 +124,12 @@ def test_the_scoring_page_shares_with_the_other_author_and_checks_first() -> Non
     assert not any("alexbd79" in part for part in (cell, *blocks))  # account 3 runs none
     assert [b.count("first_checks") for b in blocks] == [1] + [0] * (len(blocks) - 1)
     lines = blocks[0].splitlines()
-    assert lines[1] == "first_checks" and lines[2].startswith("x2s_row") and len(lines) == 3
+    record = "restore_release --record /kaggle/working/polypgen_release_tree.json"
+    assert lines[1:3] == [record, "first_checks"]
+    assert lines[3].startswith("x2s_row") and len(lines) == 4
+    for block in blocks[1:]:  # restored first, against the digest S1 recorded
+        assert block.splitlines()[1] == "restore_release" and block.count("restore_release") == 1
+    assert "TO=/kaggle/temp/polypgen-raw" in cell and "polypgen.py restore" in cell
     assert "scoring-checks" in cell and "MEDCOMPRESS_SHARE_WITH" not in cell
 
 
@@ -153,3 +158,45 @@ def test_the_scoring_cell_parses_with_every_block_and_stops_when_a_check_fails(
         assert done.returncode == code, done.stderr
         assert ("ROWS RUN" in done.stdout) == (code == 0)
         assert "pg-0" not in done.stdout and "b_c.png" not in done.stdout  # hidden
+
+
+@pytest.mark.skipif(BASH is None, reason="no bash here")
+def test_a_failed_restore_ends_the_session_and_no_row_runs_without_the_release(
+    tmp_path: Path,
+) -> None:
+    cell, _ = _page_parts()
+    names = ("restore_release", "x2s_row")
+    found = [
+        re.search(rf"^{n}\(\) \{{.*?^\}}", cell, flags=re.DOTALL | re.MULTILINE) for n in names
+    ]
+    assert all(found)
+    restore, row = (m[0].replace("/kaggle/temp", "temp") for m in found if m)
+    helpers = "\n".join(ln for ln in cell.splitlines() if ln.startswith(("note()", "hide()")))
+    for code, call in ((0, "restore_release"), (5, "restore_release"), (0, "x2s_row E2-s0 1 a")):
+        script = "\n".join([
+            'SUMMARY=s.txt; : > $SUMMARY; PACKED=p; RAW=""',
+            f'python() {{ echo "ARGS $*"; return {code}; }}',
+            helpers, restore, row, call, 'echo "AFTER [$RAW]"',
+        ])  # fmt: skip
+        done = subprocess.run([BASH], input=script, text=True, capture_output=True, cwd=tmp_path)
+        assert done.returncode == code, done.stderr
+        if call == "restore_release":
+            assert "polypgen.py restore --packed p --out temp/polypgen-raw" in done.stdout
+            assert ("AFTER [temp/polypgen-raw]" in done.stdout) == (code == 0)
+        else:
+            assert "not run (the release is not restored)" in done.stdout
+            assert "ARGS" not in done.stdout
+
+
+def test_the_cell_as_run_is_recorded_unchanged_and_names_no_image() -> None:
+    import hashlib
+
+    text = CARDS[0].read_text(encoding="utf-8").replace("\r\n", "\n")
+    [cell] = [c for c in re.findall(r"```python\n(.*?)```", text, flags=re.DOTALL)
+              if "FREEZE_APPROVED" in c]  # fmt: skip
+    digest = hashlib.sha256(cell.encode()).hexdigest()
+    assert digest == "7f54064bb6c1c850b40dba0d2bd99ca35bafa022ee5250160d571c9925335d62"
+    assert digest in text and "alexbd79" not in cell
+    assert not re.search(
+        r"[\w-]+\.(jpe?g|png|tiff?|bmp)\b|pg-[0-9a-f]{16}", cell, flags=re.IGNORECASE
+    )

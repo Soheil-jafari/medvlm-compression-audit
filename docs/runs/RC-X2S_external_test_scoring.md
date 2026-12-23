@@ -29,9 +29,10 @@
   `comparison_intervals.json`): each interval's draws and undefined draws, and whether it is
   reported or not estimable (amendment of 2026-12-18); commit them with the rows. `VERDICTS.md` then gives each hypothesis per test and the two
   combined (`verdicts.combine_tests`: supported only if supported on both).
-- Status: `blocked` (2026-12-23) only on Amir's packed cell, whose restore of the packed release becomes
-  a tested script here. Everything else of section 2 is met; the sessions are written
-  (`SESSIONS_2026-12-23_polypgen_scoring.md`). **Go, 2026-12-22:** "decided by Soheil and Amir from the freeze's counts (small positives
+- Status: `ready` (2026-12-23). Section 2 is met, and the packed release is restored by a tested command
+  (`scripts/polypgen.py restore`). **Session S1 runs alone, first;** every other session waits for
+  the release digest that S1 prints to be committed (section 6), and stops without it. The sessions:
+  `SESSIONS_2026-12-23_polypgen_scoring.md`. **Go, 2026-12-22:** "decided by Soheil and Amir from the freeze's counts (small positives
   1,435 overall, 798 without C4), before any model was scored". **PolypGen permission received (2026-12-20; RC-X2
   section 6):** the hold of 2026-12-18 is lifted; RC-X2's download, freeze and vision scan ran on
   2026-12-22. Every PolypGen session runs on Soheil's or Amir's account, never on account 3, and every
@@ -227,8 +228,8 @@ attached:
 python scripts/run_card.py --card RC-X2S --only compare
 ```
 
-The session page with the notebook cells is written when the status becomes `ready` (the
-dataset names are known then).
+The notebook cells, with the dataset names and the restore of the packed release, are in
+`SESSIONS_2026-12-23_polypgen_scoring.md`.
 
 ## 4. What to paste back and commit
 
@@ -243,6 +244,7 @@ dataset names are known then).
 
 | Check | Pass if |
 |---|---|
+| Release | restored from the pack; previews and total size as in `results/data/polypgen_release.json`; from the second session on, the digest over all 26,920 files as committed |
 | Frozen set | the attached set matches the committed digest and size |
 | Non-finite list | `results/data/nonfinite_drop_external.csv` is committed before any scoring |
 | Each model | its `metrics_external.csv` and its hand-off are written; the session ends `ok` |
@@ -251,5 +253,7 @@ dataset names are known then).
 
 ## 6. Run report (filled by the person who ran it)
 
+- **The release digest** (from S1, before S2 starts; `results/data/polypgen_release_tree.json`): not
+  recorded yet.
 - Sessions run (model, commit, dataset):
 - Anything unusual:

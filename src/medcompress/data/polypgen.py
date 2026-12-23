@@ -484,10 +484,16 @@ PREVIEW_RECEIPT = "polypgen_v3_previews.sha256"
 
 def preview_digest(root: Path, copies: Sequence[str]) -> str:
     """Bind the relative paths and file contents without publishing individual names."""
+    return files_digest({name: _sha256(root / name) for name in copies})
+
+
+def files_digest(digests: Mapping[str, str]) -> str:
+    """SHA-256 over the sorted (relative path, file SHA-256) pairs: the previews' receipt and the
+    whole release's digest (:func:`restore_release`)."""
     import hashlib
     import json
 
-    rows = sorted((name, _sha256(root / name)) for name in copies)
+    rows = sorted(digests.items())
     return hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -1401,3 +1407,79 @@ def near_counts(
     counts = {name: len(hits) for name, hits in near.items()}
     counts["val or test"] = len(near["val"] | near["test"])
     return counts
+
+
+# ------------------------------------------- the packed release, restored for the scoring
+
+PACKED_FILE = "polypgen.sqlite"
+"""The release as Amir's private dataset ``polypgen-raw-packed`` holds it: one SQLite table
+``files (path, digest, content)``, 26,920 files, the previews' receipt among them (RC-X2 section
+6, the cell as run)."""
+RELEASE_RECORD = Path("data") / "polypgen_release.json"
+"""The download's committed record (counts, bytes, the previews' digest; no file name)."""
+RELEASE_TREE = Path("data") / "polypgen_release_tree.json"
+"""The committed digest of the whole release: written by the first scoring session, checked by
+every later one (research lead, 2026-12-23)."""
+
+
+class RestoreError(ValueError):
+    """The packed release cannot be restored as it was recorded (the message names no file)."""
+
+
+def restore_release(packed: Path | str, root: Path | str, release: Mapping[str, Any]) -> dict:
+    """Write the packed release to the new folder ``root`` and return ``files``, ``bytes`` and
+    ``sha256`` (:func:`files_digest` over every file, read back from the disk).
+
+    The checks of the cell that packed it: the file count, no absolute or ``..`` path, no file
+    written twice, each file's SHA-256 against the stored one, the database opened read-only and
+    immutable with ``trusted_schema`` off, and the previews' receipt against ``release`` (the
+    committed :data:`RELEASE_RECORD`). Two more tie the content to that record: the previews
+    themselves are digested again, and the total size must be the download's. The stored digests
+    only show that the pack agrees with itself, hence the returned digest, to be recorded once and
+    compared afterwards."""
+    import hashlib
+    import sqlite3
+
+    root = Path(root)
+    expected = int(release["files"]) + 1  # the previews' receipt was written after the count
+    root.mkdir(parents=True)
+    base = root.resolve()
+    db = sqlite3.connect(Path(packed).resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
+    try:
+        db.execute("PRAGMA trusted_schema=OFF")
+        count = db.execute("SELECT COUNT(*) FROM files").fetchone()[0]
+        if count != expected:
+            raise RestoreError(f"the pack holds {count} files, not {expected}")
+        for name, digest, data in db.execute("SELECT path, digest, content FROM files"):
+            if not isinstance(name, str) or not isinstance(data, bytes):
+                raise RestoreError("an entry of the pack is not a path and a file's bytes")
+            target = root / name
+            if (name.startswith("/") or Path(name).is_absolute() or ".." in Path(name).parts
+                    or not target.resolve().is_relative_to(base)):  # fmt: skip
+                raise RestoreError("a path of the pack leaves the folder")
+            if target.exists():
+                raise RestoreError("two entries of the pack write the same file")
+            if hashlib.sha256(data).hexdigest() != digest:
+                raise RestoreError("a file of the pack differs from its stored SHA-256")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as handle:
+                handle.write(data)
+    finally:
+        db.close()
+    files = {p.relative_to(root).as_posix(): p for p in root.rglob("*") if p.is_file()}
+    if len(files) != expected:
+        raise RestoreError(f"{len(files)} files restored, not {expected}")
+    digests = {name: _sha256(path) for name, path in files.items()}
+    receipt = files.get(PREVIEW_RECEIPT)
+    previews = {name: d for name, d in digests.items()
+                if Path(name).suffix.lower() in IMAGE_SUFFIXES
+                and second_copy(name) == "concatenated"}  # fmt: skip
+    recorded = str(release["preview_sha256"])
+    if receipt is None or receipt.read_text(encoding="ascii").strip() != recorded:
+        raise RestoreError("the previews' receipt is not the one of the committed release record")
+    if files_digest(previews) != recorded:
+        raise RestoreError("the previews differ from the committed release record")
+    size = sum(path.stat().st_size for path in files.values())
+    if size - receipt.stat().st_size != int(release["bytes"]):
+        raise RestoreError("the total size differs from the committed release record")
+    return {"files": len(files), "bytes": size, "sha256": files_digest(digests)}

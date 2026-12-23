@@ -1993,3 +1993,11 @@ must be logged here.
   confirmed and recorded in `docs/preregistration.md` section 10, note of 2026-12-23: the frozen images,
   labels and centres are unaffected. (3) Accepted: the filter checked 8,036 images (1,713 removed, 21.3 %;
   the release holds 8,037); C5 has 250 removed, 244 by the crop rule; 221 of the 250 are negatives.
+- **2026-12-23 (research lead's request (c); no pre-registered metric, rule, threshold or weight changed).**
+  Amir's packed cell is recorded unchanged in RC-X2 section 6; the three reports in it are byte-identical
+  to the committed ones. Its restore is `scripts/polypgen.py restore`, with the cell's checks. **The bytes are
+  pinned by a digest:** the frozen set's list holds no content hash, so S1 prints SHA-256 over the sorted
+  (path, file SHA-256) pairs of all 26,920 files, it is committed as `results/data/polypgen_release_tree.json`
+  before S2 starts, and every later session stops (exit 5) without it or on another value. Added while
+  coding: the previews are digested again and the total size compared, both against the committed
+  `polypgen_release.json`. RC-X2S is `ready`; S1 runs alone, first.

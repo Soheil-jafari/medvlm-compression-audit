@@ -32,6 +32,13 @@ images lie within 4 dHash bits of one of our training, validation or test images
 reported and never stop the session (reading of 2026-12-23); it stops (exit 5) only on something it
 could not check or count.
 
+``restore`` (every scoring session, first; research lead, 2026-12-23): the packed release
+(``polypgen-raw-packed``) into a new folder outside the notebook's output, checked
+(``restore_release``); prints counts, the time, the disk and the release's digest, no file name. The
+first session writes that digest with ``--record``; it is then committed as
+``results/data/polypgen_release_tree.json``, and every later session stops (exit 5) if it is
+missing or differs.
+
 Example (Kaggle CPU notebook, medcompress-data and the PolypGen dataset attached):
     DATA=$(python scripts/find_inputs.py data) || exit 1
     POLYPGEN=/kaggle/input/datasets/<user>/<polypgen-dataset>
@@ -290,6 +297,55 @@ def freeze(args: argparse.Namespace) -> int:
     return 0
 
 
+def restore(args: argparse.Namespace) -> int:
+    """The packed release into ``--out``, against the committed record and digest."""
+    import shutil
+    import sqlite3
+    import time
+
+    from medcompress.data.polypgen import (
+        RELEASE_RECORD,
+        RELEASE_TREE,
+        RestoreError,
+        restore_release,
+    )
+
+    pinned_path = args.results_root / RELEASE_TREE
+    pinned = json.loads(pinned_path.read_text("utf-8")) if pinned_path.is_file() else None
+    if pinned is None and args.record is None:
+        print("STOP: the release's digest is not committed yet: the first scoring session "
+              "records it (--record)", file=sys.stderr)  # fmt: skip
+        return 5
+    if f"{args.out.as_posix()}/".startswith("/kaggle/working/"):
+        print("STOP: --out is in the notebook's output; use /kaggle/temp", file=sys.stderr)
+        return 5
+    start = time.monotonic()
+    try:
+        release = json.loads((args.results_root / RELEASE_RECORD).read_text("utf-8"))
+        tree = restore_release(args.packed, args.out, release)
+    except RestoreError as exc:
+        print(f"STOP: {exc}", file=sys.stderr)
+        return 5
+    except (OSError, sqlite3.Error) as exc:  # their text may hold a path
+        why = getattr(exc, "strerror", None) or "no reason given"
+        print(f"STOP: the restore failed ({type(exc).__name__}, {why})", file=sys.stderr)
+        return 5
+    free, minutes = shutil.disk_usage(args.out).free / 1e9, (time.monotonic() - start) / 60
+    print(f"release restored: {tree['files']} files, {tree['bytes'] / 1e9:.2f} GB, "
+          f"{minutes:.1f} min; {free:.1f} GB still free there")  # fmt: skip
+    print("previews and total size: as in the committed release record")
+    if pinned is not None and tree != pinned:
+        print(f"release digest: {tree['sha256']}")
+        print("STOP: this is not the release the first scoring session read", file=sys.stderr)
+        return 5
+    print(f"release digest: {tree['sha256']} "
+          f"({'as committed' if pinned else 'first session: to be committed'})")  # fmt: skip
+    if args.record is not None:
+        args.record.write_text(json.dumps(tree, indent=2) + "\n", encoding="utf-8")
+    print("RESTORE OK")
+    return 0
+
+
 def scoring_checks(args: argparse.Namespace) -> int:
     """Counts only, before any model is scored on the frozen set (research lead, 2026-12-23)."""
     from medcompress.config import ConfigError, load_config
@@ -391,12 +447,17 @@ def main(argv: list[str] | None = None) -> int:
     four.add_argument("--private-dir", type=Path, required=True, help="the frozen set's folder")
     four.add_argument("--data-root", type=Path, required=True, help="the shared data (RC-D1)")
     four.add_argument("--results-root", type=Path, default=Path("results"))
+    five = sub.add_parser("restore", help="the packed release, before a scoring session")
+    five.add_argument("--packed", type=Path, required=True, help="polypgen.sqlite")
+    five.add_argument("--out", type=Path, required=True, help="a new folder in /kaggle/temp")
+    five.add_argument("--record", type=Path, default=None, help="first session: write the digest")
+    five.add_argument("--results-root", type=Path, default=Path("results"))
     for command in (zero, one, two, three):
         command.add_argument("--centre-map", type=Path, default=None,
                              help="the authors' sequence-to-centre map (JSON)")  # fmt: skip
     args = parser.parse_args(argv)
     commands = {"layout": layout, "describe": describe, "overlap": overlap, "freeze": freeze,
-                "scoring-checks": scoring_checks}  # fmt: skip
+                "scoring-checks": scoring_checks, "restore": restore}  # fmt: skip
     from medcompress.data.polypgen import CentreMapError
 
     try:
