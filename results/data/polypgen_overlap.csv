@@ -1,0 +1,7 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+polypgen,,0,images,8037,,
+polypgen,,0,dedup_threshold,4,,
+polypgen,,0,near_duplicates_of:test,27,,
+polypgen,,0,near_duplicates_of:train,179,,
+polypgen,,0,near_duplicates_of:val,50,,
+polypgen,,0,images_after_dedup,7843,,

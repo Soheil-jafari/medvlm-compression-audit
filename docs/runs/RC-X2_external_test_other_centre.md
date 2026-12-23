@@ -27,7 +27,8 @@
   rule are unchanged. The cells of sections 3b and 3c are brought up to date (2026-12-20): the
   release is saved as the private dataset `polypgen-raw`, Amir's, shared with Soheil only, and
   every PolypGen save sets that share list on its own line; `save_dataset.py` refuses any other.
-- Status: `blocked` until the download (2026-11-08; after it, the fp16 vision scan of the second amendment of 2026-11-13: images non-finite for the student or the teacher are dropped for every arm before any test evaluation): the licence is recorded from the paper
+- Status: `done` (2026-12-22: the download, the freeze and the vision scan ran; section 6, runs (3)
+  to (6); the cell as run is still to be added there). Before: blocked until the download (2026-11-08; after it, the fp16 vision scan of the second amendment of 2026-11-13: images non-finite for the student or the teacher are dropped for every arm before any test evaluation): the licence is recorded from the paper
   (Ali et al., Sci Data 2023: **CC BY 4.0**, research use allowed, citation and acknowledgement
   required; the paper's commercial-use wording is inconsistent, irrelevant for academic use).
   **The Synapse page is stricter (read 2026-12-17: no redistribution, not on Kaggle, three papers to
@@ -279,7 +280,7 @@ run python scripts/save_dataset.py --name polypgen-raw --src "$RAW" --staging "$
 finish $CODE
 ```
 
-**Expected lines, in order:** `access: level ...`, `release: syn45200214, version 1, PolypGen2021_MultiCenterData_v3.zip, 3419253506 bytes, MD5 ...`, `disk: ...`, `downloaded ... size and MD5 match Synapse's`, `inner archive <name>: <bytes> bytes, CRC-32 <hex> (the outer archive's listing)` (printed before any extraction), the files per top folder of the inner archive (on v3, the concatenated copies; the release itself is the outer archive's other files), `inner archive <name>: <n> files extracted into <folder>, then deleted`, `<k> other file(s) of the outer archive, kept in <folder>`, `DOWNLOAD OK`; the layout's counts, among them `note: <n> files are second copies (concatenated): not read as images`, `concatenated copies: <n> of <n> concatenated copies pass ...` (any copy that fails stops the layout with the same counts), `note: 1 of <n> images (at most 0.5 %) have no exactly matching mask ...` and `note: 1 mask files are matched to no image: counted` (as the second run read the release), and under `centres the release gives` the sequences that get a centre, the sources, the conflicts and the frames per centre (sequence names and counts only), then `centres: release-internal` or `centres: no map`, and `LAYOUT OK` (sequences without a centre are printed as `CENTRE UNKNOWN`, a recorded state since the amendment of 2026-12-18, not a stop); the `polypgen:` counts of `describe` (with `polypgen:orphan_masks` and `polypgen:non_images_in_mask_folders`, and the line `files that are no image in mask folders: <n>, in <folders>`) and of `overlap`, each ending `wrote ...`; `PolypGen data: share list soheiljafarifard (allowed)`; `DATASET OK stamir/polypgen-raw (<n> files, names and sizes match the source)`; `SHARE OK shared (read) with soheiljafarifard`; `exit code: 0`.
+**Expected lines, in order:** `access: level ...`, `release: syn45200214, version 1, PolypGen2021_MultiCenterData_v3.zip, 3419253506 bytes, MD5 ...`, `disk: ...`, `downloaded ... size and MD5 match Synapse's`, `inner archive <name>: <bytes> bytes, CRC-32 <hex> (the outer archive's listing)` (printed before any extraction), the files per top folder of the inner archive (on v3, the concatenated copies; the release itself is the outer archive's other files), `inner archive <name>: <n> files extracted into <folder>, then deleted`, `<k> other file(s) of the outer archive, kept in <folder>`, `DOWNLOAD OK`; the layout's counts, among them `note: <n> files are second copies (concatenated): not read as images`, `concatenated copies: 3762 previews verified against the pinned v3 extraction ...` (since `038b210`; on another release `<n> of <n> concatenated copies pass ...`, and any copy that fails stops the layout with the same counts), `note: 1 of <n> images (at most 0.5 %) have no exactly matching mask ...` and `note: 1 mask files are matched to no image: counted` (as the second run read the release), and under `centres the release gives` the sequences that get a centre, the sources, the conflicts and the frames per centre (sequence names and counts only), then `centres: release-internal` or `centres: no map`, and `LAYOUT OK` (sequences without a centre are printed as `CENTRE UNKNOWN`, a recorded state since the amendment of 2026-12-18, not a stop); the `polypgen:` counts of `describe` (with `polypgen:orphan_masks` and `polypgen:non_images_in_mask_folders`, and the line `files that are no image in mask folders: <n>, in <folders>`) and of `overlap`, each ending `wrote ...`; `PolypGen data: share list soheiljafarifard (allowed)`; `DATASET OK stamir/polypgen-raw (<n> files, names and sizes match the source)`; `SHARE OK shared (read) with soheiljafarifard`; `exit code: 0`.
 
 **Send** `results_RCX2A.zip` and the printed output. The zip holds `log.txt`, `release.json` (the
 archive's Synapse id, version, file name, size and MD5; the inner archive's name, size, CRC-32 and
@@ -605,6 +606,93 @@ reading.
    recorded in `docs/preregistration.md` (2026-12-20), before the freeze.
 5. **Process:** Amir runs only cells taken from the repository. If a cell fails, he sends its lines
    and waits.
+
+### Run note: the download, the freeze and the scan (Amir, 2026-12-22; runs (3) to (6))
+
+From Amir's handoff of 2026-12-22; the counts are read from the committed files. The research lead
+checked the three result zips (counts and schemas only), 2026-12-23.
+
+| Run | What | Outcome |
+|---|---|---|
+| (3) | the release restored and packed, `layout`, `describe`, the dHash count | `results_RCX2A.zip`; the packed release saved as a private dataset |
+| (4) | the held-out filter and the freeze | `results_RCX2_freeze.zip`; `stamir/polypgen-external-set` saved |
+| (5) | the vision scan, first attempt | stopped before inference (exit 128): `polypgen_heldout_filter.csv` was not on the branch yet |
+| (6) | the vision scan | passed after `c80c05f`; `results_RCX2_scan.zip`; about 1 h 42 min in all |
+
+- **Code:** pinned at `038b210`. **Shared data:** commit `4038a6bb`, as the scan reported it.
+- **Scan:** 6,323 images per encoder, about 26 min each. Non-finite in fp16: 19 images for the
+  student, 0 for the teacher. The union, 19 images (0.30 %), is dropped from every arm, so
+  **6,304 images** stay for every full-set pass.
+- **The code commits `038b210` and `c80c05f` were pushed from Amir's account directly.** Content
+  reviewed: `038b210` by the research lead of that day, `c80c05f` by the present research lead (the
+  same rows as his zip).
+
+**What `038b210` changed in `layout`.** On v3, 3,761 of the 3,762 concatenated copies have an exact
+original but a width that is no whole multiple of it, and one copy has no exact original. By
+decision 1 of the second run (above) that stops `layout`. Since `038b210` the copies pass instead when
+they are exactly the files of the pinned v3 archive: the download step writes a receipt (a SHA-256
+over their paths and contents) only for that archive (its id, version, size, MD5 and the inner
+archive's size, CRC-32 and file count), and `layout` checks it. Any other release still meets the
+whole-multiple rule. The copies are never read as images, so the frozen set's images and labels do
+not depend on this check; they are one of the sources of a sequence's centre, through the 3,761
+exact links only.
+
+**The files (SHA-256).** "Git" is the committed file; "zip" is the file in Amir's zip.
+
+| File in `results/data/` | Rows | Git | Zip |
+|---|---|---|---|
+| `polypgen_heldout_filter.csv` | 37 | `99d1bea9bf2f6475bc7b916d72898548392e917755466ae9c7761f25fb403a72` | `a02d9c94388b48e2a2994bf39a4640055de5481560efef80f6f76775cad0afc0` |
+| `polypgen_external.csv` | 65 | `e9dc40072fe674a023ed3553dc9e4a03fb29688114a012a36c5b78205478004d` | `e3f8e45ca1de419f21cdaf1721d04de8b375622953dfb8bb371824f08e20d583` |
+| `polypgen_external.json` | - | `e6cc1141b3732b7db4a121935039910c3239e475978f3e9065688a63dabdb14a` | the same |
+| `nonfinite_drop_external.csv` | 19 | `aea5632906c47a96094759f91dc5c51b5d36b813df747d2d5653cef7fecc00c0` | the same |
+| `polypgen_describe.csv` | 56 | `f4299ec775c33ebfb2b11c94c0248463536b849b522682543b26d53328405ac3` | the same |
+| `polypgen_overlap.csv` | 6 | `5ddca227d43a09cbe1f436ef0d31741b1ae1051a692929827580b80b693dbf58` | the same |
+| `polypgen_release.json` | - | `f8dafd153e6149e577684a566a1c17aa6eac6d0a1c204032d2ef33e9b1f22346` | the same (`release.json`) |
+
+- The two freeze CSVs differ from the zip's **in line endings only** (LF in git, the writer's CRLF in
+  the zip); the rows and their order are the same. Nothing depends on them: the readers accept both,
+  the frozen set's digests are in the JSON, and `compare_outputs.py` normalises line endings. They stay
+  as committed.
+- **Frozen set:** digest `591667aacff41afbc6a056632b910bc9e45d7ddb91c4c44a0cdf29653ee29ec9`, 6,323
+  images. **Image-reliance subset:** digest
+  `6ca5a9558791bf0392aaa877f4d5b88a6614784c3801992aa4617216d9ec9260`, 1,000 images.
+- The last three files were in `results_RCX2A.zip` and are committed 2026-12-23 (sections 3b and 4 ask
+  for them).
+
+**Deviations from the card's cells (notebook adaptations; the method is unchanged):**
+
+1. The 26,920 release files (the receipt among them) are packed into a private SQLite dataset,
+   `stamir/polypgen-raw-packed`, instead of `polypgen-raw`. The restore checks the file count, that
+   every path is safe and each file's SHA-256.
+2. `polypgen_describe.csv` and `polypgen_overlap.csv` were reused from a checkpoint, after checking the
+   pinned commit, the preview receipt and the archive's MD5. The freeze ran the held-out filter itself.
+3. One notebook with approval switches instead of three cells.
+4. Clone retries and log redaction.
+
+**The cell as run:** to be added here from Amir's `PolypGen_Packed_Cell.txt` (not received yet), after
+checking that it holds no token, password or file name.
+
+### Facts for the paper (counts only; computed from the committed files, 2026-12-23)
+
+- **The held-out filter** checked the 8,036 labelled images (8,037 in the release, one without a mask)
+  and removed 1,713 (21.3 %): 335 of 3,121 positives (10.7 %) and 1,378 of 4,915 negatives (28.0 %).
+  By rule: cosine 477, crop 1,241, dHash 9 (an image can meet several). The crop rule dominates where
+  the sequence frames are: C5 244 of its 250 removed images (221 of the 250 are negatives), unknown
+  centre 870 of 1,104 (1,061 negatives). So the filter moved the composition towards positives, from
+  38.8 % to 44.1 %. This is a property of the pre-registered filter, which is not changed.
+- **Small positives:** 1,435 of 2,786 positives (51.5 %) lie below the training q1, against a quarter
+  by construction in our training data: PolypGen's polyps cover less of the frame.
+- **Centres:** 16 of the 46 sequence folders have a centre stated by the release (13 are C6;
+  `seq11_neg` to `seq13_neg` are C5). `seq1` to `seq3` conflict (C5 against C6), so they are unknown.
+  In all, 30 sequence folders and 3,723 frozen images are of unknown centre.
+- **Negatives per centre after the filter:** C1 5, C2 27, C3 0, C4 69, C5 512, C6 183, unknown 2,741.
+  **C3 has no negative**, so any measure that needs both labels is "not estimable" for C3 (reading of
+  2026-12-18, stated here before any scoring). No performance per centre is planned; the analysis without
+  C4 has 727 negatives, so its measures that need both labels can be computed.
+- **dHash, before the held-out filter:** 179 of the 8,037 images lie within 4 bits of a training
+  image, 50 of a validation image and 27 of an internal (filtered) test image. The first scoring session
+  counts what is left in the frozen set (RC-X2S). The filter removes an image within 4 bits only if the same
+  training image also has a crop correlation of at least 0.50, so what is left need not be 0.
 
 ### Part A, before the download (Amir, 2026-12-17; committed 2026-12-18 as sent, formatting only)
 

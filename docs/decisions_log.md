@@ -1958,3 +1958,17 @@ must be logged here.
   set-off). Used by the paths, both copies' names and the documents; a path or name holding two
   different centres names both (a conflict). The single frames' centre from their folders
   (`centre_of`, the loader's rule since 2026-12-17) and the search lines of `layout` are unchanged.
+- **2026-12-23 (research lead).** PolypGen's three preparation stages are finished and checked (counts
+  and schemas): the external drop list is committed (19 images), a listed id outside the external split
+  is reported as a count only, and the held-out filter's shift of the composition is reported as a
+  property of the pre-registered filter, which is not changed (RC-X2 section 6; data card
+  `docs/data_cards/polypgen.md`). The scoring's go is the team's and is not recorded yet.
+- **2026-12-23 (agent; follows the entry above; for the research lead to confirm).** (a) `038b210`
+  replaced decision 1 of 2026-12-20 for the pinned v3 archive: its concatenated copies are no whole
+  multiple of their originals' width (3,761 of 3,762; one has no exact original), and `layout` now
+  passes them by a receipt over their contents. The decision itself was never amended. The copies are
+  not read as images; they are a source of the sequence centres through exact links only. (b) The two
+  freeze CSVs keep their line endings (LF, the writer's is CRLF): no reader or digest depends on them.
+  (c) `polypgen_describe.csv`, `polypgen_overlap.csv` and `polypgen_release.json` were not committed yet;
+  they are now, unchanged from `results_RCX2A.zip`, because the facts for the paper rest on them and
+  RC-X2 asks for the last two.
