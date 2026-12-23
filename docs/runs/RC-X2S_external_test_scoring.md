@@ -313,6 +313,7 @@ SCORING CHECKS OK
 
 - **S1's times:** restore 8.3 min (3.87 GB; 2,679.3 GB still free in `/kaggle/temp`); external test 73.8 min
   (132 min estimated).
-- **Not committed:** S1's `environment.json`. It is a newer copy of the committed one of E2 seed 0, and
-  the session page does not list it.
+- **Not committed:** S1's `environment.json`. The committed one of E2 seed 0 has the same three stages but other
+  content (another SHA-256), and the session page does not list the file. Every session returns one; the research
+  lead decides.
 - Anything unusual: nothing reported.

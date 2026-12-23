@@ -2010,4 +2010,4 @@ must be logged here.
 - **2026-12-23 (agent; for the research lead).** PS3's dataset `alexbd79/ex1-passes-acc3-e4` cannot be read
   without account 3's login, and a passes dataset holds no manifest, so its commit and inputs cannot be read
   from it at all. Cell PS3-save (2026-12-06 completion page) compares its two files with the refused run's by
-  SHA-256 and saves a new version only if the dataset lacks one; if both are there and differ it stops.
+  SHA-256: the same two files are PS3's result; otherwise this run's are saved as a new version, as asked.

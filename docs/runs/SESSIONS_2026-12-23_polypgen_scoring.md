@@ -137,8 +137,8 @@ Every session also attaches `soheiljafarifard/medcompress-data`, `stamir/polypge
 | Amir | 14 | 20.9 h | 23.4 h |
 | Both | 28 | 37.8 h | 42.8 h |
 
-By the planning figure each account's sessions fit in one week's quota, if nothing else runs on it (Soheil:
-17.7 h left after S1).
+By the planning figure each account's sessions fit in one week's quota, if nothing else runs on it. After
+S1, 17.7 h of Soheil's are still to run.
 
 **How the times are made** (2026-12-23, from S1). S1 measured 73.8 min for E2 seed 0's external test, loading
 included, against 132 min estimated. Every other model is that time multiplied by its own internal time over E2

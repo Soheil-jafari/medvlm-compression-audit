@@ -566,11 +566,14 @@ JOBS=(
 passes done and the save refused, because the dataset exists already: an earlier launch may have saved it. A
 passes dataset holds no manifest (only the files the passes wrote), so its commit and inputs cannot be read
 from it. The cell compares the files themselves instead, by SHA-256, and prints names, sizes and digests only.
-It never opens them. It ends in one of three ways:
+It never opens them (the files hold no time, path or commit, so the same answers give the same bytes). It ends in
+one of four ways:
 
 - `SAME`: the dataset holds both files, byte for byte this run's. It is PS3's result; nothing is saved.
 - `INCOMPLETE`: a file is missing in the dataset. This run's files are saved as a new version of it.
-- `STOP: DIFFERENT`: both files are there and differ. Nothing is saved; send the lines and wait.
+- `DIFFERENT`: both files are there and at least one differs. This run's files are saved as a new version (the
+  research lead's rule, 2026-12-23); the dataset keeps its earlier version, and both digests are printed.
+- Any `STOP`: nothing was saved; send the lines and wait.
 
 **`SRC`, the one line to change** (`OWNER/NOTEBOOK/VERSION`, as in the notebook's address): on account 3, the
 version of the PS3 notebook whose log ends with `DATASET ERROR: alexbd79/ex1-passes-acc3-e4 already exists`
@@ -649,7 +652,8 @@ for w, (size, sha) in old.items():
 if len(old) != 2:
     stop("the dataset's two files could not be read back")
 if old != run:
-    stop("DIFFERENT files under the same names")
+    print("DIFFERENT: not this run's files under the same names", flush=True)
+    sys.exit(3)
 print("SAME: the dataset holds this run's two files, byte for byte; nothing to save")
 PY
 CODE=$?

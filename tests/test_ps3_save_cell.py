@@ -1,5 +1,5 @@
 """Cell PS3-save of the 2026-12-06 completion page: it compares PS3's two files with the dataset
-that refused them, and saves a new version only when the dataset lacks one (2026-12-23)."""
+that refused them, and saves a new version unless the dataset holds the same two (2026-12-23)."""
 
 from __future__ import annotations
 
@@ -63,12 +63,12 @@ BOTH = {TEST: b"answers", FULL: b"more answers"}
         (BOTH, BOTH, "alexbd79", 0, "SAME:"),
         (BOTH, {TEST: b"answers"}, "alexbd79", 3, "INCOMPLETE:"),
         (BOTH, {}, "alexbd79", 3, "INCOMPLETE:"),
-        (BOTH, {**BOTH, FULL: b"MORE ANSWERS"}, "alexbd79", 1, "STOP: DIFFERENT"),
+        (BOTH, {**BOTH, FULL: b"MORE ANSWERS"}, "alexbd79", 3, "DIFFERENT:"),
         ({TEST: b"answers"}, BOTH, "alexbd79", 1, "kept 1 of the 2 files"),
         (BOTH, BOTH, "soheiljafarifard", 1, "run it on alexbd79's"),
     ],
 )
-def test_the_cell_saves_only_what_the_dataset_lacks(
+def test_the_cell_saves_unless_the_dataset_holds_the_same_files(
     run: dict, old: dict, me: str, code: int, says: str, tmp_path: Path
 ) -> None:
     found = re.search(r"<<'PY'\n(.*?)\nPY\n", _cell(), flags=re.DOTALL)
@@ -85,7 +85,7 @@ def test_the_cell_saves_only_what_the_dataset_lacks(
     assert ("nothing" in done.stdout) == (code != 3)
 
 
-def test_only_an_incomplete_dataset_reaches_the_save() -> None:
+def test_only_exit_3_reaches_the_save() -> None:
     cell = _cell()
     lines = cell.splitlines()
     guard = lines.index('[ "$CODE" = 3 ] || exit "$CODE"')
