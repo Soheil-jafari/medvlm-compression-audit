@@ -334,6 +334,98 @@ def test_polypgen_has_its_own_non_finite_list_and_stops_without_it(tmp_path: Pat
     assert len(kept) == len(rows) - 1 and counts["nonfinite_images_dropped"] == 1
 
 
+def _script(name: str):  # noqa: ANN202
+    spec = importlib.util.spec_from_file_location(name, REPO / "scripts" / f"{name}.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    return script
+
+
+def _checks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, near: dict[str, int]) -> tuple:
+    """A frozen set, a drop list of its first image, and shared data whose splits hold copies of
+    ``near[split]`` frozen images beside an unrelated one. Returns the call and the rows."""
+    from types import SimpleNamespace
+
+    from medcompress.data import prepared
+    from medcompress.utils import bundles
+
+    root, rows = _frozen(tmp_path)
+    config = _config(tmp_path, root, rows)
+    results = Path(config["paths"]["results_root"])
+    (results / "data" / "nonfinite_drop_external.csv").write_text(
+        "split,sample_id,encoder,first_non_finite\n"
+        f"external_test,{rows[0]['sample_id']},student,block 31\n"
+    )
+    shared = tmp_path / "shared"
+    splits, k = {}, 0
+    for n, name in enumerate(("train", "val", "test")):
+        paths = [f"img/{name}.png"]
+        (shared / "data" / "img").mkdir(parents=True, exist_ok=True)
+        flat = np.tile(np.linspace(0, 255, SIDE, dtype=np.uint8), (SIDE, 1))
+        flat = (flat, flat[:, ::-1], np.roll(flat, SIDE // 2, axis=1))[n]
+        Image.fromarray(flat).convert("RGB").save(shared / "data" / paths[0])
+        for _ in range(near.get(name, 0)):
+            paths.append(f"img/{name}_{k}.png")
+            Image.open(root / rows[k]["image"]).save(shared / "data" / paths[-1])
+            k += 1
+        splits[name] = [SimpleNamespace(image_path=p) for p in paths]
+    monkeypatch.setattr(bundles, "attach_data", lambda config, path: SimpleNamespace(root=shared))
+    monkeypatch.setattr(prepared, "load_prepared", lambda *args, **kwargs: splits)
+    argv = ["scoring-checks", "--root", str(root), "--private-dir",
+            config["paths"]["external_set"], "--data-root", str(shared),
+            "--results-root", str(results)]  # fmt: skip
+    return argv, rows, root, results
+
+
+def test_the_scoring_checks_print_the_counts_after_the_drop_and_no_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    argv, rows, _, _ = _checks(tmp_path, monkeypatch, {"val": 1, "test": 2})
+    assert _script("polypgen").main(argv) == 0
+    out = capsys.readouterr().out
+    n = len(rows)
+    assert f"{n} images, digests as committed; 1 on the non-finite list, all in the set" in out
+    assert f"  images: {n - 1} ({n})" in out  # the dropped image is a C1 image, rows[0]
+    assert rows[0]["centre"] == "C1" and "  images:C4: 4 (4)" in out
+    assert "  negatives:unknown: 2 (2)" in out  # seq3_neg has no centre
+    assert f"  reliance_subset_images: {n - 1} ({n})" in out
+    assert "  val: 1 (reported)" in out and "  test: 2 (reported)" in out
+    assert "  val or test: 3 (reported)" in out and "  train: 0 (expected 0)" in out
+    assert out.rstrip().endswith("SCORING CHECKS OK")
+    assert "pg-" not in out and ".png" not in out and "external_test" not in out
+
+
+def test_a_frozen_image_near_a_training_image_stops_the_first_session(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    argv, _, _, _ = _checks(tmp_path, monkeypatch, {"train": 2})
+    assert _script("polypgen").main(argv) == 6
+    out = capsys.readouterr().out
+    assert "  train: 2 (expected 0)" in out and "STOP:" in out and "CHECKS OK" not in out
+
+
+def test_the_scoring_checks_stop_on_a_wrong_list_a_missing_file_or_another_set(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    argv, rows, root, results = _checks(tmp_path, monkeypatch, {})
+    script = _script("polypgen")
+    path = results / "data" / "nonfinite_drop_external.csv"
+    good = path.read_text()
+    path.write_text(good + "external_test,pg-0123456789abcdef,student,block 31\n")
+    assert script.main(argv) == 5
+    err = capsys.readouterr().err
+    assert "1 of the 2 listed ids are not in the frozen set" in err and "pg-" not in err
+    path.unlink()
+    assert script.main(argv) == 5 and "no committed list" in capsys.readouterr().err
+    path.write_text(good)
+    (root / rows[1]["image"]).unlink()
+    assert script.main(argv) == 5
+    err = capsys.readouterr().err
+    assert "1 images or masks of the frozen set are not under --root" in err and ".png" not in err
+    pg.write_set(argv[4], rows[:-1])
+    assert script.main(argv) == 5 and "is not the frozen one" in capsys.readouterr().err
+
+
 def test_the_audit_in_blocks_gives_the_same_answers(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

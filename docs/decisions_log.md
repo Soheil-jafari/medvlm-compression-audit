@@ -1972,3 +1972,13 @@ must be logged here.
   (c) `polypgen_describe.csv`, `polypgen_overlap.csv` and `polypgen_release.json` were not committed yet;
   they are now, unchanged from `results_RCX2A.zip`, because the facts for the paper rest on them and
   RC-X2 asks for the last two.
+- **2026-12-23 (agent; items 3 and 4 of the research lead's request of the day; no pre-registered metric,
+  rule, threshold or weight changed).** `scripts/polypgen.py scoring-checks` (counts only; before a model
+  is loaded in the first scoring session): the frozen set against its digests, the drop list's
+  membership, the sizes after the drop, and the frozen images within 4 dHash bits of our images; exit 6
+  if any is near a training image, as requested. **Open to the research lead before that session:** the
+  registered filter removes an image within 4 bits only if the same training image also has a crop
+  correlation of at least 0.50, so a non-zero count is possible with the filter working as registered.
+  `scripts/check_sharing.py` reads who a dataset is shared with and changes nothing. The session page
+  `docs/runs/SESSIONS_2026-12-23_polypgen_scoring.md` is written and waits for the team's go and for the
+  restore of the packed release.

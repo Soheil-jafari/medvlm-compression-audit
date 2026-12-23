@@ -1357,3 +1357,42 @@ def load_external(config: Mapping[str, Any]) -> list[VQASample]:
         raise ConfigError(f"the image-reliance subset at {folder} is not the frozen one ({size} "
                           f"images; the record says {subset.get('images')})")  # fmt: skip
     return external_samples(rows)
+
+
+# ------------------------------------------- the checks before the first scoring session
+
+CHECKED_GROUPS: tuple[str, ...] = ("", f":without_{SENSITIVITY_CENTRE}", f":{SENSITIVITY_CENTRE}",
+                                   f":{UNKNOWN_CENTRE}")  # fmt: skip
+"""The groups whose sizes are printed after the non-finite drop (research lead, 2026-12-23)."""
+
+
+def after_drop(rows: Sequence[Mapping[str, Any]], listed: Collection[str]) -> list:
+    """The frozen set's rows that are scored: those not on the committed non-finite list. A listed
+    id that is not in the set raises with the count only (no id reaches a log)."""
+    missing = len(set(listed) - {str(r["sample_id"]) for r in rows})
+    if missing:
+        raise ValueError(
+            f"{missing} of the {len(set(listed))} listed ids are not in the frozen set"
+        )
+    return [r for r in rows if str(r["sample_id"]) not in listed]
+
+
+def missing_files(root: Path | str, rows: Sequence[Mapping[str, Any]]) -> int:
+    """How many images and masks of the frozen set are not under ``root`` (a count, no name)."""
+    root = Path(root)
+    names = [str(r["image"]) for r in rows] + [str(r["mask"]) for r in rows if r["mask"]]
+    return sum(not (root / name).is_file() for name in names)
+
+
+def near_counts(
+    fingerprints: Mapping[str, str], splits: Mapping[str, Mapping[str, str]], bits: int
+) -> dict[str, int]:
+    """How many of the images in ``fingerprints`` lie within ``bits`` dHash bits of an image of
+    each split, and of the validation or the test split together (``val or test``)."""
+    from medcompress.data.dedup import near_duplicate_pairs
+
+    near = {name: {c for c, _, _ in near_duplicate_pairs(ours, fingerprints, threshold=bits)}
+            for name, ours in splits.items()}  # fmt: skip
+    counts = {name: len(hits) for name, hits in near.items()}
+    counts["val or test"] = len(near.get("val", set()) | near.get("test", set()))
+    return counts

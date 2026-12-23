@@ -82,3 +82,74 @@ def test_the_cells_parse_as_bash() -> None:
         body = cell.removeprefix("%%bash\n")
         done = subprocess.run([BASH, "-n"], input=body, text=True, capture_output=True)
         assert done.returncode == 0, done.stderr
+
+
+# ------------------------------------------------------------ the scoring sessions (2026-12-23)
+
+PAGE = REPO / "docs" / "runs" / "SESSIONS_2026-12-23_polypgen_scoring.md"
+
+
+def _page_parts() -> tuple[str, list[str]]:
+    """The scoring cell and the session blocks that replace its ``ROWS`` line."""
+    cells = _cells(PAGE)
+    [cell] = [c for c in cells if "# ---- ROWS (section 6) ----" in c]
+    return cell, [c for c in cells if c.startswith("export MEDCOMPRESS_SHARE_WITH=")]
+
+
+def test_the_scoring_page_runs_each_of_the_28_models_once_with_its_own_inputs() -> None:
+    from medcompress.external_models import EXTERNAL_MODELS
+    from medcompress.utils.kaggle_dataset import check_slug, polypgen_kind
+
+    _, blocks = _page_parts()
+    rows = [re.match(r'x2s_row (\S+) (\d+) "([^"]+)"$', line)
+            for b in blocks for line in b.splitlines() if line.startswith("x2s_row")]  # fmt: skip
+    assert all(rows) and [r[1] for r in rows if r].count("E2-s0") == 1
+    keys = [r[1] for r in rows if r]
+    assert sorted(keys) == sorted(m.key for m in EXTERNAL_MODELS) and len(keys) == 28
+    needs = {m.key: len(m.needs) for m in EXTERNAL_MODELS}
+    text = PAGE.read_text(encoding="utf-8")
+    for row in rows:
+        assert row is not None
+        assert len(row[3].split()) == needs[row[1]], row[1]  # one dataset per hand-off it reads
+        slug = "x2s-" + row[1].lower().replace("_", "-")
+        assert check_slug(slug) and polypgen_kind(slug) is None and f"`{slug}`" in text
+
+
+def test_the_scoring_page_shares_with_the_other_author_and_checks_first() -> None:
+    cell, blocks = _page_parts()
+    share = [re.match(r"export MEDCOMPRESS_SHARE_WITH=(\S+)", b)[1] for b in blocks]  # type: ignore[index]
+    models = {who: sum(b.count("x2s_row") for b, s in zip(blocks, share, strict=True) if s == who)
+              for who in set(share)}  # fmt: skip
+    assert models == {"stamir": 14, "soheiljafarifard": 14}  # Soheil's account, Amir's account
+    assert not any("alexbd79" in part for part in (cell, *blocks))  # account 3 runs none
+    assert [b.count("first_checks") for b in blocks] == [1] + [0] * (len(blocks) - 1)
+    lines = blocks[0].splitlines()
+    assert lines[1] == "first_checks" and lines[2].startswith("x2s_row") and len(lines) == 3
+    assert "scoring-checks" in cell and "MEDCOMPRESS_SHARE_WITH" not in cell
+
+
+@pytest.mark.skipif(BASH is None, reason="no bash here")
+def test_the_scoring_cell_parses_with_every_block_and_stops_when_a_check_fails(
+    tmp_path: Path,
+) -> None:
+    cell, blocks = _page_parts()
+    for block in blocks:
+        body = cell.replace("# ---- ROWS (section 6) ----", block).removeprefix("%%bash\n")
+        done = subprocess.run([BASH, "-n"], input=body, text=True, capture_output=True)
+        assert done.returncode == 0, done.stderr
+    # the cell's own first_checks with a stand-in for python: exit 6 ends the session before a row
+    functions = "\n".join(
+        line for line in cell.splitlines() if line.startswith(("note()", "hide()"))
+    )
+    checks = re.search(r"^first_checks\(\) \{.*?^\}", cell, flags=re.DOTALL | re.MULTILINE)
+    assert checks is not None
+    for code in (0, 6):
+        script = "\n".join([
+            f"SUMMARY=summary_{code}.txt; : > $SUMMARY; row_env() {{ :; }}",
+            f'python() {{ echo "train: 2 of a/b_c.png pg-0123456789abcdef"; return {code}; }}',
+            functions, checks[0], "first_checks", "echo ROWS RUN",
+        ])  # fmt: skip
+        done = subprocess.run([BASH], input=script, text=True, capture_output=True, cwd=tmp_path)
+        assert done.returncode == code, done.stderr
+        assert ("ROWS RUN" in done.stdout) == (code == 0)
+        assert "pg-0" not in done.stdout and "b_c.png" not in done.stdout  # hidden

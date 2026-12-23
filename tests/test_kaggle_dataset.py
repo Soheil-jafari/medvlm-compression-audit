@@ -463,3 +463,50 @@ def test_polypgen_outcomes_go_to_the_authors_accounts_only(
     assert third.main(["--name", "e2-s1-external", "--src", src]) == 1
     assert "saved from an author's account only, not alexbd79" in capsys.readouterr().out
     assert [c["ref"] for c in api.created] == ["soheiljafarifard/e2-s0-external"]
+
+
+def test_the_sharing_check_reads_only_and_names_each_gap(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """RC-X2S: the owner sees whom a dataset lacks, the reader whether it is visible."""
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "check_sharing.py"
+    spec = importlib.util.spec_from_file_location("check_sharing", path)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    settings = {"soheil/both": (True, ["stamir", "other"]), "soheil/one": (True, ["other"]),
+                "soheil/open": (False, ["stamir"])}  # fmt: skip
+
+    class Api:
+        def dataset_list(self, mine: bool = False) -> list:
+            return []
+
+        def dataset_status(self, ref: str) -> str:
+            if ref != "third/seen":
+                raise RuntimeError("403 Client Error: Forbidden for url")
+            return "ready"
+
+        def dataset_metadata(self, ref: str, path: str) -> str:
+            private, users = settings[ref]
+            Path(path).mkdir(parents=True, exist_ok=True)
+            target = Path(path) / "dataset-metadata.json"
+            target.write_text(json.dumps(
+                {"info": {"isPrivate": private, "collaborators": [{"username": u} for u in users]}}
+            ))  # fmt: skip
+            return str(target)
+
+    # no update, creation or download exists on this client: any such call would fail
+    monkeypatch.setattr(kd, "load_credentials", lambda: "soheil")
+    monkeypatch.setattr(kd, "kaggle_api", Api)
+    assert script.main(["--with", "Stamir", "both", "soheil/one", "open"]) == 1
+    out = capsys.readouterr().out
+    assert "SHARED soheil/both: private, shared with other, stamir" in out
+    assert "GAP soheil/one: not shared with stamir" in out
+    assert "GAP soheil/open: IT IS PUBLIC" in out and "3 datasets checked: 2 gaps" in out
+    assert script.main(["third/seen", "both"]) == 0
+    assert "READABLE third/seen" in capsys.readouterr().out
+    assert script.main(["third/hidden"]) == 1
+    assert "GAP third/hidden: this account (soheil) cannot see it" in capsys.readouterr().out
+    assert script.main(["gone", "both"]) == 2  # a failed reading is not a gap and not an OK
+    assert "ERROR gone" in capsys.readouterr().out

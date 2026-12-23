@@ -29,14 +29,17 @@
   `comparison_intervals.json`): each interval's draws and undefined draws, and whether it is
   reported or not estimable (amendment of 2026-12-18); commit them with the rows. `VERDICTS.md` then gives each hypothesis per test and the two
   combined (`verdicts.combine_tests`: supported only if supported on both).
-- Status: `blocked` (section 2). **PolypGen permission received (2026-12-20; RC-X2 section 6):**
-  the hold of 2026-12-18 is lifted; this card waits for RC-X2's download, freeze and vision scan
-  only. Every PolypGen session runs on Soheil's or Amir's account, never on account 3, and every
+- Status: `blocked` (2026-12-23) on two things: the team's go, and the restore of the packed release
+  as a tested script. Everything else of section 2 is met; the sessions are written
+  (`SESSIONS_2026-12-23_polypgen_scoring.md`). **PolypGen permission received (2026-12-20; RC-X2
+  section 6):** the hold of 2026-12-18 is lifted; RC-X2's download, freeze and vision scan ran on
+  2026-12-22. Every PolypGen session runs on Soheil's or Amir's account, never on account 3, and every
   dataset holding PolypGen data is shared with the other of the two only.
 
 ## 2. Requirements
 
-Blocked until all of these are committed; the agent sets the status to `ready` then:
+Blocked until all of these are committed; the status is set to `ready` then. **State, 2026-12-23:** 1 to
+4 are met, one by one in section 2 of the session page.
 
 1. RC-X2 part A: the licence, the centres and the overlap (its card, sections 3 to 6).
 2. **The frozen set** (part A's CPU notebook, after `overlap`):
@@ -87,6 +90,12 @@ model is asked to score. N, S and P_S come from the freeze's committed counts
 comparison session is CPU only (minutes to tens of minutes, as RC-C1).
 
 ## 2a. The scoring plan so far (2026-12-20; the session page with real times follows the freeze)
+
+**Since 2026-12-23 the session page `SESSIONS_2026-12-23_polypgen_scoring.md` holds the plan**: the ten
+sessions, their times with the frozen counts, the cell and the sharing check. What it changes here: the
+release is attached packed (`stamir/polypgen-raw-packed`; `polypgen-raw` was never saved), and two of the 18
+sharing gaps below are closed, `e7-b1-seed0` and `e7-b3-seed0` (Amir's RC-E8 runs of 2026-12-08 read
+both).
 
 The times need the frozen set's counts (N, S, P_S), so the session page is written after the
 freeze. Prepared now: who runs each model, what it attaches, its GPUs, and how runs share a

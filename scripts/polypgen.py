@@ -25,6 +25,12 @@ settings as for our filtered test (F 0.86), counts per centre to
 ``--private-dir`` only (outside the repository, never committed). Our training embeddings come
 from RC-D1-embed's output (``--embed-dir``) or are computed again with the pinned model.
 
+``scoring-checks`` (the first scoring session, before any model is loaded; research lead,
+2026-12-23): counts only, nothing written. The frozen set against its committed digests, its files
+under ``--root``, the committed non-finite list; the set's sizes after the drop; how many frozen
+images lie within 4 dHash bits of an internal validation or test image (reported) and of a
+training image (exit 6 unless 0).
+
 Example (Kaggle CPU notebook, medcompress-data and the PolypGen dataset attached):
     DATA=$(python scripts/find_inputs.py data) || exit 1
     POLYPGEN=/kaggle/input/datasets/<user>/<polypgen-dataset>
@@ -46,6 +52,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 
 LAYOUT_DIFFERS = 6
+NEAR_TRAINING = 6
+"""``scoring-checks``: a frozen image lies within 4 dHash bits of a training image."""
 
 
 def read_release(args: argparse.Namespace) -> tuple:
@@ -283,6 +291,74 @@ def freeze(args: argparse.Namespace) -> int:
     return 0
 
 
+def scoring_checks(args: argparse.Namespace) -> int:
+    """Counts only, before any model is scored on the frozen set (research lead, 2026-12-23)."""
+    from medcompress.config import ConfigError, load_config
+    from medcompress.data.dedup import image_fingerprint
+    from medcompress.data.heldout_filter import FILTER_BITS
+    from medcompress.data.nonfinite import drop_path, read_drop
+    from medcompress.data.polypgen import (
+        CHECKED_GROUPS,
+        EXTERNAL_SPLIT,
+        after_drop,
+        freeze_counts,
+        load_external,
+        missing_files,
+        near_counts,
+        read_set,
+    )
+    from medcompress.data.prepared import load_prepared
+    from medcompress.utils.bundles import BundleError, attach_data
+
+    dataset = load_config("data/kvasir_vqa_x1.yaml")["dataset"]
+    q1 = float(load_config("domain/endoscopy.yaml")["domain"]["small_findings"]["thresholds"][0])
+    paths = {"external_set": str(args.private_dir), "external_root": str(args.root),
+             "results_root": str(args.results_root)}  # fmt: skip
+    try:
+        load_external({"paths": paths})  # the set and its subset against the committed digests
+        rows = read_set(args.private_dir)
+        listed = read_drop(args.results_root, EXTERNAL_SPLIT)
+        if listed is None:
+            raise ConfigError(f"no committed list at {drop_path('results', EXTERNAL_SPLIT)}")
+        kept = after_drop(rows, listed)
+        shared = attach_data({}, args.data_root)
+    except (BundleError, ConfigError, ValueError) as exc:
+        print(f"STOP: {exc}", file=sys.stderr)
+        return 5
+    absent = missing_files(args.root, rows)
+    if absent:
+        print(f"STOP: {absent} images or masks of the frozen set are not under --root",
+              file=sys.stderr)  # fmt: skip
+        return 5
+    print(f"frozen set: {len(rows)} images, digests as committed; {len(listed)} on the non-finite "
+          f"list, all in the set; {len(kept)} are scored")  # fmt: skip
+    before = {r["metric"]: int(r["value"]) for r in freeze_counts(rows, q1)}
+    after = {r["metric"]: int(r["value"]) for r in freeze_counts(kept, q1)}
+    print("after the drop (before it):")
+    for group in CHECKED_GROUPS:
+        for name in ("images", "positives", "negatives", "small_positives", "clusters",
+                     "reliance_subset_images", "reliance_subset_positives"):  # fmt: skip
+            key = f"polypgen_external:{name}{group}"
+            print(f"  {name}{group}: {after.get(key, 0)} ({before.get(key, 0)})")
+    prints = {str(r["sample_id"]): image_fingerprint(str(Path(args.root) / str(r["image"])))
+              for r in rows}  # fmt: skip
+    data = shared.root / "data"
+    splits = load_prepared(data, dataset, shared.root / "private")
+    ours = {name: {p: image_fingerprint(str(data / p)) for p in {s.image_path for s in samples}}
+            for name, samples in splits.items()}  # fmt: skip
+    near = near_counts(prints, ours, FILTER_BITS)
+    print(f"frozen images within {FILTER_BITS} dHash bits of one of ours (of {len(rows)}):")
+    for name in ("val", "test", "val or test"):
+        print(f"  {name}: {near.get(name, 0)} (reported)")
+    print(f"  train: {near.get('train', 0)} (expected 0)")
+    if near.get("train", 0):
+        print("STOP: frozen images lie within the dHash distance of a training image; no model is "
+              "scored: send these lines and wait")  # fmt: skip
+        return NEAR_TRAINING
+    print("SCORING CHECKS OK")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -303,11 +379,17 @@ def main(argv: list[str] | None = None) -> int:
     three.add_argument("--root", type=Path, required=True)
     three.add_argument("--private-dir", type=Path, required=True, help="overlap's folder")
     three.add_argument("--results-root", type=Path, default=Path("results"))
+    four = sub.add_parser("scoring-checks", help="counts only, before the first scoring session")
+    four.add_argument("--root", type=Path, required=True)
+    four.add_argument("--private-dir", type=Path, required=True, help="the frozen set's folder")
+    four.add_argument("--data-root", type=Path, required=True, help="the shared data (RC-D1)")
+    four.add_argument("--results-root", type=Path, default=Path("results"))
     for command in (zero, one, two, three):
         command.add_argument("--centre-map", type=Path, default=None,
                              help="the authors' sequence-to-centre map (JSON)")  # fmt: skip
     args = parser.parse_args(argv)
-    commands = {"layout": layout, "describe": describe, "overlap": overlap, "freeze": freeze}
+    commands = {"layout": layout, "describe": describe, "overlap": overlap, "freeze": freeze,
+                "scoring-checks": scoring_checks}  # fmt: skip
     from medcompress.data.polypgen import CentreMapError
 
     try:

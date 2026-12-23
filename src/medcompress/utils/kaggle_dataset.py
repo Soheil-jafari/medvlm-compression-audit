@@ -416,6 +416,16 @@ def share_with_default(secrets: Callable[[str], str | None] | None = None) -> li
     return user_names(value)
 
 
+def sharing_of(api: Any, ref: str, workdir: Path) -> tuple[bool | None, set[str]]:
+    """Whether the dataset ``ref`` is private (None: not shown) and who it is shared with, as
+    Kaggle gives its settings back to the owner. Reads only."""
+    back = Path(quiet_exit(api.dataset_metadata, ref, str(workdir)))
+    info = json.loads(back.read_text(encoding="utf-8"))
+    info = info.get("info", info)
+    listed = {str(c.get("username", "")).lower() for c in info.get("collaborators") or ()}
+    return info.get("isPrivate", info.get("is_private")), listed
+
+
 def share(api: Any, ref: str, title: str, users: Sequence[str], workdir: Path) -> list[str]:
     """Give ``users`` read access to the private dataset ``ref`` and read its settings back.
     The client's metadata update makes a dataset public unless ``isPrivate`` is set, so it is
@@ -429,15 +439,11 @@ def share(api: Any, ref: str, title: str, users: Sequence[str], workdir: Path) -
     quiet_exit(api.dataset_metadata_update, ref, str(workdir))
     notes = []
     try:
-        back = Path(quiet_exit(api.dataset_metadata, ref, str(workdir / "read_back")))
-        info = json.loads(back.read_text(encoding="utf-8"))
+        private, listed = sharing_of(api, ref, workdir / "read_back")
     except Exception as exc:  # the settings were sent; only the check is missing
         return [f"shared with {', '.join(users)}; the read-back failed ({exc})"]
-    info = info.get("info", info)
-    private = info.get("isPrivate", info.get("is_private"))
     if private is False:
         raise DatasetError(f"{ref} IS PUBLIC after sharing: make it private on Kaggle now")
-    listed = {str(c.get("username", "")).lower() for c in info.get("collaborators") or ()}
     missing = [u for u in users if u.lower() not in listed]
     notes.append(f"shared (read) with {', '.join(users)}"
                  + (f"; not listed back: {missing}" if missing else "")
