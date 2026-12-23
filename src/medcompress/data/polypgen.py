@@ -433,9 +433,11 @@ class ConcatenatedCheck:
 
     def line(self) -> str:
         if self.archive_verified:
-            return (f"{self.files} previews verified against the pinned v3 extraction; "
-                    f"{len(self.originals)} exact original links, {self.without} unlinked; "
-                    f"{self.not_multiple} non-integral widths")
+            return (
+                f"{self.files} previews verified against the pinned v3 extraction; "
+                f"{len(self.originals)} exact original links, {self.without} unlinked; "
+                f"{self.not_multiple} non-integral widths"
+            )
         ratios = ", ".join(f"{r} x {n}" for r, n in sorted(self.ratios.items())) or "none"
         return (
             f"{self.passed} of {self.files} concatenated copies pass (width a whole multiple, 2 "
@@ -500,9 +502,10 @@ def concatenated_check(root: Path | str, items: Sequence[PolypGenItem]) -> Conca
     """Each file of the concatenated copies (``*_Concatenated``) with its original: the one image
     of its group (the folder ``C<k>`` below the copies' folder: single frames of that centre;
     ``seq<k>``: that positive sequence's frames) whose file name has the copy's stem, or else the
-    one whose gathered copy (``imagesAll*``, byte for byte an image) has it; for releases without a verified v3 receipt its width must be
-    a whole multiple, 2 or more, of the original's, at the same height (image and mask side by
-    side, research lead, 2026-12-20). Any copy that fails stops ``layout``."""
+    one whose gathered copy (``imagesAll*``, byte for byte an image) has it; for releases without a
+    verified v3 receipt its width must be a whole multiple, 2 or more, of the original's, at the
+    same height (image and mask side by side, research lead, 2026-12-20). Any copy that fails stops
+    ``layout``."""
     root = Path(root)
     copies = sorted(
         rel for p in root.rglob("*")
@@ -550,8 +553,12 @@ def concatenated_check(root: Path | str, items: Sequence[PolypGenItem]) -> Conca
     # The pinned release contains one preview without an exact stem. Never infer a
     # centre or a label from it. Only the exact matches above feed release_centres.
     verified = (
-        len(originals) == 3761 and len({i.image for i in originals.values()}) == 3761
-        and without == 1 and several == 0 and height == 0 and not_multiple == 3761
+        len(originals) == 3761
+        and len({i.image for i in originals.values()}) == 3761
+        and without == 1
+        and several == 0
+        and height == 0
+        and not_multiple == 3761
         and _verified_v3(root, copies)
     )
     return ConcatenatedCheck(len(copies), originals, through, without, several, dict(ratios),

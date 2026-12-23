@@ -360,10 +360,12 @@ def test_v3_preview_receipt_preserves_exact_links_and_rejects_changes(tmp_path):
         name = image.name if k != 3761 else "other.jpg"
         _wide(folder / name, image, extra=3)
     items = pg.scan(tmp_path)
-    facts = dict(id="syn45200214", version=1, bytes=3419253506,
-                 md5="bd0c0b6d70a0c0b1a5a36f6a5a200205")
-    counts = dict(inner_archive=dict(name=prefix + ".zip", files=3762, bytes=748136035,
-                                     crc32="ca19a873"))
+    facts = dict(
+        id="syn45200214", version=1, bytes=3419253506, md5="bd0c0b6d70a0c0b1a5a36f6a5a200205"
+    )
+    counts = dict(
+        inner_archive=dict(name=prefix + ".zip", files=3762, bytes=748136035, crc32="ca19a873")
+    )
     download.record_previews(tmp_path, dict(facts, version=2), counts)
     assert not pg.concatenated_check(tmp_path, items).ok
     download.record_previews(tmp_path, facts, counts)

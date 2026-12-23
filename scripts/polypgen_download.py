@@ -269,14 +269,21 @@ def record_previews(root: Path, facts: dict, counts: dict) -> None:
     inner = counts.get("inner_archive", {})
     prefix = "PolypGen2021_MultiCenterData_v3/PolypGen2021_MultiCenterData_Concatenated"
     if not (
-        facts["id"] == RELEASE and facts["version"] == 1
-        and facts["bytes"] == 3419253506 and facts["md5"] == "bd0c0b6d70a0c0b1a5a36f6a5a200205"
-        and inner.get("name") == prefix + ".zip" and inner.get("files") == 3762
-        and inner.get("bytes") == 748136035 and inner.get("crc32") == "ca19a873"
+        facts["id"] == RELEASE
+        and facts["version"] == 1
+        and facts["bytes"] == 3419253506
+        and facts["md5"] == "bd0c0b6d70a0c0b1a5a36f6a5a200205"
+        and inner.get("name") == prefix + ".zip"
+        and inner.get("files") == 3762
+        and inner.get("bytes") == 748136035
+        and inner.get("crc32") == "ca19a873"
     ):
         return
-    copies = [p.relative_to(root).as_posix() for p in (root / prefix).rglob("*")
-              if p.is_file() and p.suffix.lower() == ".jpg"]
+    copies = [
+        p.relative_to(root).as_posix()
+        for p in (root / prefix).rglob("*")
+        if p.is_file() and p.suffix.lower() == ".jpg"
+    ]
     if len(copies) != 3762:
         raise Stop("unexpected v3 preview inventory")
     digest = preview_digest(root, copies)
