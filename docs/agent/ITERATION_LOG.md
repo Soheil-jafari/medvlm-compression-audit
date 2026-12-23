@@ -2075,3 +2075,17 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: the go; the packed cell, its restore as tested code; the sharing checks; then session S1 alone.
 - Needs the team: the go and its date; the two questions to the research lead (decisions log).
+
+## Iteration 135: 2026-12-23
+- Stage / item: S11, PolypGen: the go, the research lead's answers (RC-X2, RC-X2S).
+- Did: recorded the go of 2026-12-22 by Soheil and Amir; the reading on frozen images near our training
+  images in dHash alone (`docs/decisions/polypgen_part_b_2026-12-13.md`): `scoring-checks` reports the
+  count with its share and no longer stops on it; the note on `038b210`'s preview receipt
+  (`docs/preregistration.md` section 10, under the amendment of 2026-12-18 on the centres), each of its
+  conditions checked against the code; C5's removals reworded. RC-X2S is blocked only on the packed cell.
+- Verified: ruff check, ruff format --check; pytest torch 1,779 passed / 10 failed / 8 skipped, pandas 2.3.3
+  1,540 / 6 / 30, GPTQ subset 43 / 2 / 3 (the known Windows-only failures, the same names as iteration
+  134). CI green on `822ea2a`. No test value read.
+- Commit: this iteration's last commit.
+- Next: Amir's packed cell: check it, add it to RC-X2, make its restore a tested script; then session S1.
+- Needs the team: the packed cell; account 3's seven model datasets shared with `stamir`.

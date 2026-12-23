@@ -1992,4 +1992,4 @@ must be logged here.
   has an exit 6). No image is removed for it. (2) `038b210`'s receipt for the pinned v3 previews is
   confirmed and recorded in `docs/preregistration.md` section 10, note of 2026-12-23: the frozen images,
   labels and centres are unaffected. (3) Accepted: the filter checked 8,036 images (1,713 removed, 21.3 %;
-  the release holds 8,037); C5 has 250 removed, 244 by the crop rule, 221 of them negatives.
+  the release holds 8,037); C5 has 250 removed, 244 by the crop rule; 221 of the 250 are negatives.

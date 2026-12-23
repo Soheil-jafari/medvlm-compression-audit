@@ -684,8 +684,8 @@ checking that it holds no token, password or file name.
 - **The held-out filter** checked the 8,036 labelled images (8,037 in the release, one without a mask)
   and removed 1,713 (21.3 %): 335 of 3,121 positives (10.7 %) and 1,378 of 4,915 negatives (28.0 %).
   By rule: cosine 477, crop 1,241, dHash 9 (an image can meet several). The crop rule dominates where
-  the sequence frames are: C5 has 250 images removed, 244 of them by the crop rule, 221 of them
-  negatives; unknown centre 870 of 1,104 (1,061 negatives). So the filter moved the composition towards positives, from
+  the sequence frames are: C5 has 250 images removed, 244 of them by the crop rule; 221 of
+  the 250 are negatives; unknown centre 870 of 1,104 (1,061 negatives). So the filter moved the composition towards positives, from
   38.8 % to 44.1 %. This is a property of the pre-registered filter, which is not changed.
 - **Small positives:** 1,435 of 2,786 positives (51.5 %) lie below the training q1, against a quarter
   by construction in our training data: PolypGen's polyps cover less of the frame.
