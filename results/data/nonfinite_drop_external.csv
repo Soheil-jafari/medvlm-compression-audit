@@ -1,0 +1,20 @@
+split,sample_id,encoder,first_non_finite
+external_test,pg-0235cad06493e560,student,block 31
+external_test,pg-1b681f8b0cc18e96,student,block 31
+external_test,pg-1d2065eb094ef86e,student,block 31
+external_test,pg-26c3a5d5caa81c09,student,block 31
+external_test,pg-2c25581a96bf823d,student,block 31
+external_test,pg-39f40386411b7160,student,block 31
+external_test,pg-3f59a47b36f8c8ad,student,block 31
+external_test,pg-47afc950d160d2c5,student,block 31
+external_test,pg-69a03bb6cfa1709e,student,block 31
+external_test,pg-6c74b879939849a6,student,block 31
+external_test,pg-75c0130ae5ca6dfe,student,block 31
+external_test,pg-797757c7630df1b8,student,block 31
+external_test,pg-80335da89223d106,student,block 31
+external_test,pg-a021b970fe5a99ae,student,block 31
+external_test,pg-abb8a35bd315ed17,student,block 31
+external_test,pg-c2f1147718ce052d,student,block 31
+external_test,pg-d0a66a7d51559131,student,block 31
+external_test,pg-e9f7511d2b4766fb,student,block 31
+external_test,pg-fd4054103e59d347,student,block 31

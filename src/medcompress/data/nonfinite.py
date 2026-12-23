@@ -47,14 +47,20 @@ def read_drop(results_root: Path | str, split: str) -> set[str] | None:
         return {r["sample_id"] for r in csv.DictReader(handle) if r["split"] == split}
 
 
-def apply_drop(samples: Sequence[VQASample], listed: set[str]) -> tuple[list[VQASample], int, int]:
+def apply_drop(
+    samples: Sequence[VQASample], listed: set[str], split: str = "test"
+) -> tuple[list[VQASample], int, int]:
     """``(kept rows, dropped images, dropped rows)``: every row of a listed image goes.
 
     Raises:
         ValueError: a listed id is not a row of this split (the list belongs to another split).
+            For the external split the message gives the count only: PolypGen's ids stay out of
+            the logs (research lead, 2026-12-23).
     """
     by_id = {s.sample_id: s for s in samples}
     missing = sorted(listed - set(by_id))
+    if missing and split == EXTERNAL_SPLIT:
+        raise ValueError(f"{len(missing)} of the {len(listed)} listed ids are not in this split")
     if missing:
         raise ValueError(f"listed ids not in this split: {missing[:3]}")
     images = {by_id[i].image_path for i in listed}
@@ -85,7 +91,7 @@ def drop_for_split(
             "evaluations wait for it (second amendment of 2026-11-13, RC-CAL0)"
         )
     images_before = len({s.image_path for s in samples})
-    kept, images, rows = apply_drop(samples, listed)
+    kept, images, rows = apply_drop(samples, listed, split)
     counts = {
         "nonfinite_images_dropped": float(images),
         "nonfinite_rows_dropped": float(rows),
