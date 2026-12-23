@@ -25,3 +25,31 @@ Rules: `src/medcompress/evaluation/verdicts.py` (to be frozen in the pre-registr
 ## H4: pending
 
 - no evidence rows yet
+
+# The external test (PolypGen) and the two tests combined
+
+Per test, and combined by `combine_tests` (D02 amendment 7). PolypGen scores the 28
+models whose weights were saved (amendment of 2026-12-13, item 3).
+
+| Hypothesis | Internal | External | Combined |
+|---|---|---|---|
+| H1 | pending | pending | **pending** |
+| H2 | pending | pending | **pending** |
+| H3 | pending | pending | **pending** |
+| H4 | pending | pending | **pending** |
+
+## H1 on the external test: pending
+
+- no evidence rows yet
+
+## H2 on the external test: pending
+
+- no evidence rows yet
+
+## H3 on the external test: pending
+
+- no evidence rows yet
+
+## H4 on the external test: pending
+
+- no evidence rows yet
