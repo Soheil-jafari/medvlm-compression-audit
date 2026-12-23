@@ -151,3 +151,19 @@ id in the committed record (`results/data/polypgen_external.json`). It is never 
 name. If more than 0.5 % of the images fall under this, `layout` stops instead. With the release
 as the second download read it (RC-X2 section 6: one such image among 8,037), the expected set is
 8,036 images before the held-out filter.
+
+## Reading of 2026-12-23 (research lead, before any scoring): frozen images within 4 dHash bits of a training image
+
+The first scoring session counts the frozen images within 4 dHash bits of one of our training images.
+**The count and its share of the frozen set are reported; they never stop the session.** This replaces
+the research lead's instruction of the same day, which expected 0 and stopped otherwise.
+
+- The pre-registered held-out filter removes an image within 4 dHash bits of a training image only if
+  that pair's crop correlation is also at least 0.50 (or the image falls under another of its rules:
+  cosine at least 0.86, or crop correlation at least 0.70). dHash alone is the weakest signal, which is
+  why the filter pairs it with the crop correlation.
+- So a non-zero count means "close in dHash but below every pre-registered threshold". It does not mean a
+  missed duplicate: the filter's rule decides what is removed.
+- No image is removed for it, and there is no new analysis. The paper reports the count as a property
+  of the filter, in the limitations, next to the count for our validation and test images.
+- The checks still stop on anything they could not check or count.

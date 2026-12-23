@@ -855,6 +855,28 @@ centre); (f) a line of the release's text or CSV files counts only if it names e
 and exactly one centre, with the same token rule. The code's other choices ((a), (b), (e), (f),
 (g) of the decisions log) are accepted.
 
+#### Note of 2026-12-23 (research lead)
+
+Recorded after the freeze and before any scoring. It concerns the check of the release's
+concatenated copies (previews: image and mask side by side), a decision of 2026-12-20
+(`docs/runs/RC-X2_external_test_other_centre.md`, section 6, second download, decision 1) that was
+changed in code without a written reading. The entry above and its readings are unchanged.
+
+- **What changed.** In commit `038b210` (2026-12-22, before the freeze; pushed from Amir's account and
+  reviewed that day), the check of the previews of the pinned v3 archive became a byte-level receipt
+  instead of the width rule (each preview's width a whole multiple, 2 or more, of its original's, at the
+  same height). The receipt counts only when all of these hold: the archive is the pinned v3 (its id,
+  version, bytes and MD5, and the inner zip's name, file count, bytes and CRC-32); the digest over the
+  previews' paths and contents equals the one the download step wrote for that archive; and 3,761 of
+  the 3,762 previews link to exactly one original each by exact stem, 1 has no link, none has several,
+  and all 3,761 have their original's height and a width that is no whole multiple of it. Any other
+  release still meets the width rule.
+- **Why.** The rule's premise is false for this release: all 3,761 linked previews have a non-integral
+  width ratio at the same height, so every one would have failed it and `layout` could only have stopped.
+- **Why the frozen set is not affected.** The previews are never test images under either rule, and no
+  label is read from them. Centres from their names still come only from exact-stem matches with exact
+  tokens (readings (d) and (e) above). So the frozen images, labels and centres are the same.
+
 ### Amendment of 2026-12-18 (research lead; recorded the same day): bootstrap draws where a measure is undefined
 
 Decided before any value it affects is read. It changes how intervals are reported, not any

@@ -66,6 +66,11 @@ non-finite drop:
 - **Small polyps are over-represented** against our training data: 1,435 of 2,786 positives (51.5 %)
   lie below our training q1, a quarter by construction there. PolypGen's polyps cover less of the frame.
 - **Most images have no known centre** (3,723 of 6,323); they count in the overall analysis only.
+- **Some frozen images may lie within 4 dHash bits of a training image.** The filter removes such an image
+  only if the same training image also has a crop correlation of at least 0.50 (or by cosine at least
+  0.86, or crop at least 0.70), because dHash alone is the weakest signal. What is left is close in dHash
+  but below every pre-registered threshold, not a missed duplicate; nothing more is removed (research
+  lead, 2026-12-23). The first scoring session reports the count and its share: a property of the filter.
 - **The filter compares with the training split only**, so a few images may be near-identical to an
   internal validation or test image: the two co-primary tests then share a few scenes. The first
   scoring session counts them.

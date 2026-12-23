@@ -28,7 +28,8 @@
   release is saved as the private dataset `polypgen-raw`, Amir's, shared with Soheil only, and
   every PolypGen save sets that share list on its own line; `save_dataset.py` refuses any other.
 - Status: `done` (2026-12-22: the download, the freeze and the vision scan ran; section 6, runs (3)
-  to (6); the cell as run is still to be added there). Before: blocked until the download (2026-11-08; after it, the fp16 vision scan of the second amendment of 2026-11-13: images non-finite for the student or the teacher are dropped for every arm before any test evaluation): the licence is recorded from the paper
+  to (6); the cell as run is still to be added there). **The scoring (RC-X2S) is decided: go, 2026-12-22**
+  (section 6). Before: blocked until the download (2026-11-08; after it, the fp16 vision scan of the second amendment of 2026-11-13: images non-finite for the student or the teacher are dropped for every arm before any test evaluation): the licence is recorded from the paper
   (Ali et al., Sci Data 2023: **CC BY 4.0**, research use allowed, citation and acknowledgement
   required; the paper's commercial-use wording is inconsistent, irrelevant for academic use).
   **The Synapse page is stricter (read 2026-12-17: no redistribution, not on Kaggle, three papers to
@@ -633,7 +634,8 @@ decision 1 of the second run (above) that stops `layout`. Since `038b210` the co
 they are exactly the files of the pinned v3 archive: the download step writes a receipt (a SHA-256
 over their paths and contents) only for that archive (its id, version, size, MD5 and the inner
 archive's size, CRC-32 and file count), and `layout` checks it. Any other release still meets the
-whole-multiple rule. The copies are never read as images, so the frozen set's images and labels do
+whole-multiple rule. Confirmed by the research lead and recorded in `docs/preregistration.md` section 10
+(note of 2026-12-23, under the amendment of 2026-12-18 on the centres). The copies are never read as images, so the frozen set's images and labels do
 not depend on this check; they are one of the sources of a sequence's centre, through the 3,761
 exact links only.
 
@@ -672,13 +674,18 @@ exact links only.
 **The cell as run:** to be added here from Amir's `PolypGen_Packed_Cell.txt` (not received yet), after
 checking that it holds no token, password or file name.
 
+### The decision to score (Soheil and Amir, 2026-12-22; recorded 2026-12-23)
+
+**Go:** the 28 models of RC-X2S are scored on the frozen set. Decided by Soheil and Amir from the freeze's counts (small positives
+1,435 overall, 798 without C4), before any model was scored.
+
 ### Facts for the paper (counts only; computed from the committed files, 2026-12-23)
 
 - **The held-out filter** checked the 8,036 labelled images (8,037 in the release, one without a mask)
   and removed 1,713 (21.3 %): 335 of 3,121 positives (10.7 %) and 1,378 of 4,915 negatives (28.0 %).
   By rule: cosine 477, crop 1,241, dHash 9 (an image can meet several). The crop rule dominates where
-  the sequence frames are: C5 244 of its 250 removed images (221 of the 250 are negatives), unknown
-  centre 870 of 1,104 (1,061 negatives). So the filter moved the composition towards positives, from
+  the sequence frames are: C5 has 250 images removed, 244 of them by the crop rule, 221 of them
+  negatives; unknown centre 870 of 1,104 (1,061 negatives). So the filter moved the composition towards positives, from
   38.8 % to 44.1 %. This is a property of the pre-registered filter, which is not changed.
 - **Small positives:** 1,435 of 2,786 positives (51.5 %) lie below the training q1, against a quarter
   by construction in our training data: PolypGen's polyps cover less of the frame.
@@ -691,8 +698,13 @@ checking that it holds no token, password or file name.
   C4 has 727 negatives, so its measures that need both labels can be computed.
 - **dHash, before the held-out filter:** 179 of the 8,037 images lie within 4 bits of a training
   image, 50 of a validation image and 27 of an internal (filtered) test image. The first scoring session
-  counts what is left in the frozen set (RC-X2S). The filter removes an image within 4 bits only if the same
-  training image also has a crop correlation of at least 0.50, so what is left need not be 0.
+  counts what is left in the frozen set (RC-X2S). **How to read that count (research lead, 2026-12-23,
+  before any scoring; `docs/decisions/polypgen_part_b_2026-12-13.md`):** the filter removes an image
+  within 4 bits only if the same training image also has a crop correlation of at least 0.50 (or by
+  cosine at least 0.86, or crop at least 0.70). What is left is close in dHash but below every
+  pre-registered threshold, not a missed duplicate. It is reported with its share, stops nothing and
+  removes nothing. The paper gives it in the limitations as a property of the filter, next to the
+  count for our validation and test images.
 
 ### Part A, before the download (Amir, 2026-12-17; committed 2026-12-18 as sent, formatting only)
 

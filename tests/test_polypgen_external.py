@@ -390,8 +390,8 @@ def test_the_scoring_checks_print_the_counts_after_the_drop_and_no_name(
     assert rows[0]["centre"] == "C1" and "  images:C4: 4 (4)" in out
     assert "  negatives:unknown: 2 (2)" in out  # seq3_neg has no centre
     assert f"  reliance_subset_images: {n - 1} ({n})" in out
-    assert "  val: 1 (reported)" in out and "  test: 2 (reported)" in out
-    assert "  val or test: 3 (reported)" in out and "  train: 0 (expected 0)" in out
+    for name, count in (("train", 0), ("val", 1), ("test", 2), ("val or test", 3)):
+        assert f"  {name}: {count} ({100 * count / n:.2f} % of the frozen set)" in out
     assert out.rstrip().endswith("SCORING CHECKS OK")
     assert "pg-" not in out and ".png" not in out and "external_test" not in out
     known = [r for r in rows[1:] if r["centre"] in pg.CENTRES and r["centre"] != "C4"]
@@ -403,13 +403,16 @@ def test_the_scoring_checks_print_the_counts_after_the_drop_and_no_name(
             assert len(re.findall(rf"^  {name}{group}: \d+ \(\d+\)$", out, re.M)) == 1
 
 
-def test_a_frozen_image_near_a_training_image_stops_the_first_session(
+def test_frozen_images_near_training_images_are_reported_and_never_stop_the_session(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    argv, _, _, _ = _checks(tmp_path, monkeypatch, {"train": 2})
-    assert _script("polypgen").main(argv) == 6
-    out = capsys.readouterr().out
-    assert "  train: 2 (expected 0)" in out and "STOP:" in out and "CHECKS OK" not in out
+    """Reading of 2026-12-23: the held-out filter decides what is removed, not dHash alone."""
+    argv, rows, _, _ = _checks(tmp_path, monkeypatch, {"train": 2})
+    assert _script("polypgen").main(argv) == 0
+    captured = capsys.readouterr()
+    assert f"  train: 2 ({200 / len(rows):.2f} % of the frozen set)" in captured.out
+    assert "STOP" not in captured.out + captured.err
+    assert captured.out.rstrip().endswith("SCORING CHECKS OK")
 
 
 def test_the_scoring_checks_stop_on_a_wrong_list_a_missing_file_or_another_set(
@@ -864,4 +867,4 @@ def test_the_scoring_checks_read_shared_data_as_rc_d1_writes_it(
     out = capsys.readouterr().out
     found = re.search(r"^our images: train (\d+), val (\d+), test (\d+)$", out, re.M)
     assert found is not None and all(int(n) > 0 for n in found.groups())
-    assert code in (0, 6) and "val or test:" in out
+    assert code == 0 and "val or test:" in out

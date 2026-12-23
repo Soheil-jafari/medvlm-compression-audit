@@ -28,8 +28,9 @@ from RC-D1-embed's output (``--embed-dir``) or are computed again with the pinne
 ``scoring-checks`` (the first scoring session, before any model is loaded; research lead,
 2026-12-23): counts only, nothing written. The frozen set against its committed digests, its files
 under ``--root``, the committed non-finite list; the set's sizes after the drop; how many frozen
-images lie within 4 dHash bits of an internal validation or test image (reported) and of a
-training image (exit 6 unless 0).
+images lie within 4 dHash bits of one of our training, validation or test images. These counts are
+reported and never stop the session (reading of 2026-12-23); it stops (exit 5) only on something it
+could not check or count.
 
 Example (Kaggle CPU notebook, medcompress-data and the PolypGen dataset attached):
     DATA=$(python scripts/find_inputs.py data) || exit 1
@@ -52,8 +53,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 
 LAYOUT_DIFFERS = 6
-NEAR_TRAINING = 6
-"""``scoring-checks``: a frozen image lies within 4 dHash bits of a training image."""
 
 
 def read_release(args: argparse.Namespace) -> tuple:
@@ -361,13 +360,8 @@ def scoring_checks(args: argparse.Namespace) -> int:
         "our images: " + ", ".join(f"{name} {len(ours[name])}" for name in ("train", "val", "test"))
     )
     print(f"frozen images within {FILTER_BITS} dHash bits of one of ours (of {len(rows)}):")
-    for name in ("val", "test", "val or test"):
-        print(f"  {name}: {near[name]} (reported)")
-    print(f"  train: {near['train']} (expected 0)")
-    if near["train"]:
-        print("STOP: frozen images lie within the dHash distance of a training image; no model is "
-              "scored: send these lines and wait")  # fmt: skip
-        return NEAR_TRAINING
+    for name in ("train", "val", "test", "val or test"):  # reported, whatever the count
+        print(f"  {name}: {near[name]} ({100 * near[name] / len(rows):.2f} % of the frozen set)")
     print("SCORING CHECKS OK")
     return 0
 

@@ -1,20 +1,15 @@
 # Sessions of the PolypGen scoring (RC-X2S), 2026-12-23
 
-**Not started: nothing here runs yet.** Two things are missing:
+**Go, 2026-12-22:** "decided by Soheil and Amir from the freeze's counts (small positives
+1,435 overall, 798 without C4), before any model was scored".
 
-1. **The team's go.** The research lead recommends go: 1,435 small polyps overall (798 without C4, whose
-   2,393 images are 1,097 clusters), against 13 on our validation split. Soheil confirms it; the decision
-   and its date are then recorded here, in the decisions log and in RC-X2S, whose status becomes `ready`.
-2. **The restore step.** The release is on Kaggle only packed (`stamir/polypgen-raw-packed`). Its
-   restore code is in Amir's `PolypGen_Packed_Cell.txt`, which is not in the repository yet. Every
-   scoring pass opens raw images and the mask audit opens the masks, so every session needs it. It
-   becomes a tested script here first; until then the cell stops at `RAW`.
+**Not started: nothing here runs yet.** One thing blocks it: **the restore step.** The release is on Kaggle
+only packed (`stamir/polypgen-raw-packed`). Its restore code is in Amir's `PolypGen_Packed_Cell.txt`, which
+is not in the repository yet. Every scoring pass opens raw images and the mask audit opens the masks, so
+every session needs it. It becomes a tested script here first; until then the cell stops at `RAW`, and
+RC-X2S stays `blocked`.
 
-**To decide before S1: what a non-zero check (a) means.** S1 counts the frozen images within 4 dHash bits of
-a training image and stops (exit 6) unless it is 0. The pre-registered filter does not guarantee 0: it
-removes an image within 4 bits only if the same training image also has a crop correlation of at least 0.50.
-179 images were within 4 bits before the filter, and that rule applied to 9 of the 1,713 removed. So a non-zero
-count can be the filter working as registered. The filter does not change either way.
+**Before Amir's sessions:** account 3 shares its seven model datasets with `stamir` (section 3).
 
 ## 1. The rules of every session
 
@@ -41,7 +36,7 @@ count can be the filter working as registered. The filter does not change either
 | Drop list | **met**: 19 images, SHA-256 `aea56329...`; whether all 19 are in the frozen set is checked in S1 | `results/data/nonfinite_drop_external.csv` |
 | H2's rerun check | **met** (2026-12-15): IDENTICAL, 77 rows, largest difference 0; no override is used | `results/exploratory/rerun/E5_activation_B3_seed0/check.json` |
 | Smoke gate | **met**: `run_card.py` finds nothing missing for RC-X2S | `src/medcompress/smoke.py` |
-| Go | **missing** | above |
+| Go | **met** (2026-12-22) | above |
 | Restore step | **missing** | above |
 | Sharing | **open**: section 3 | - |
 
@@ -51,8 +46,9 @@ RC-X2S section 2a lists 18 datasets not recorded as shared with both `soheiljafa
 
 - **Two are closed by the records:** `e7-b1-seed0` and `e7-b3-seed0`. Amir's runs of RC-E8 at B1 and B3
   (2026-12-08) verified both as inputs from Soheil's account (`run_report_RC-E8_seed0_B1.md`, `_B3.md`).
-- **Seven block a session:** account 3's datasets, which Amir's sessions A2 to A5 read. Account 3 adds
-  `stamir`.
+- **Seven block a session:** account 3's datasets, which Amir's sessions A2 to A5 read. Soheil shares
+  them from account 3 with `stamir`: by hand, on each dataset's Sharing tab, then account 3's line below
+  shows that it is done. They are model datasets only; nothing of PolypGen goes to account 3.
 - **Nine block nothing here:** they are Soheil's own and read in his own sessions. They matter only if a
   model moves to Amir's account.
 
@@ -235,9 +231,10 @@ echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>
 
 - **S1's checks:** `frozen set: 6323 images, digests as committed; 19 on the non-finite list, all in the set;
   6304 are scored`; the sizes after the drop, overall and for `:without_C4`, `:C4` and `:unknown`; the
-  number of our images per split (none may be 0); the counts within 4 dHash bits of a validation or test image (reported only); `train: 0 (expected 0)`;
-  `SCORING CHECKS OK`. Exit 5: the set, the list, the shared data or a file is wrong. Exit 6: a frozen image
-  is near a training image. In both cases no model was scored: send the lines and wait.
+  number of our images per split (none may be 0); the frozen images within 4 dHash bits of
+  one of ours (`train`, `val`, `test`, `val or test`), each with its share of the frozen set: reported,
+  whatever the count (reading of 2026-12-23); `SCORING CHECKS OK`. Exit 5: something is wrong or could
+  not be counted, and no model was scored: send the lines and wait.
 - **Each model:** `external_test: dropped 19 non-finite image(s) (19 rows) for every arm: 6323 -> 6304
   images`; `<model>: exit 0`; `DATASET OK`; a `SHARE OK` naming the other author only.
 - **Send:** the zips at the top level of the output and the summary. **Commit** (unchanged): each model's

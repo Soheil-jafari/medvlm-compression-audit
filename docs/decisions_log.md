@@ -1982,3 +1982,14 @@ must be logged here.
   `scripts/check_sharing.py` reads who a dataset is shared with and changes nothing. The session page
   `docs/runs/SESSIONS_2026-12-23_polypgen_scoring.md` is written and waits for the team's go and for the
   restore of the packed release.
+- **2026-12-23 (Soheil and Amir, decided 2026-12-22; recorded at the research lead's request).** **Go for
+  the PolypGen scoring** (RC-X2S, the 28 models): "decided by Soheil and Amir from the freeze's counts (small positives
+  1,435 overall, 798 without C4), before any model was scored". RC-X2S stays `blocked` only on Amir's packed cell.
+- **2026-12-23 (research lead; answers to the two open points above; before any scoring).** (1) The frozen
+  images within 4 dHash bits of a training image are counted and reported with their share, and never
+  stop the session: the held-out filter's rule decides what is removed, so a non-zero count is not a
+  missed duplicate (reading in `docs/decisions/polypgen_part_b_2026-12-13.md`; `scoring-checks` no longer
+  has an exit 6). No image is removed for it. (2) `038b210`'s receipt for the pinned v3 previews is
+  confirmed and recorded in `docs/preregistration.md` section 10, note of 2026-12-23: the frozen images,
+  labels and centres are unaffected. (3) Accepted: the filter checked 8,036 images (1,713 removed, 21.3 %;
+  the release holds 8,037); C5 has 250 removed, 244 by the crop rule, 221 of them negatives.

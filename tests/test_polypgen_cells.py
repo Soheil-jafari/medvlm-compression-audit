@@ -137,13 +137,13 @@ def test_the_scoring_cell_parses_with_every_block_and_stops_when_a_check_fails(
         body = cell.replace("# ---- ROWS (section 6) ----", block).removeprefix("%%bash\n")
         done = subprocess.run([BASH, "-n"], input=body, text=True, capture_output=True)
         assert done.returncode == 0, done.stderr
-    # the cell's own first_checks with a stand-in for python: exit 6 ends the session before a row
+    # the cell's own first_checks with a stand-in for python: exit 5 ends the session before a row
     functions = "\n".join(
         line for line in cell.splitlines() if line.startswith(("note()", "hide()"))
     )
     checks = re.search(r"^first_checks\(\) \{.*?^\}", cell, flags=re.DOTALL | re.MULTILINE)
     assert checks is not None
-    for code in (0, 6):
+    for code in (0, 5):
         script = "\n".join([
             f"SUMMARY=summary_{code}.txt; : > $SUMMARY; row_env() {{ :; }}",
             f'python() {{ echo "train: 2 of a/b_c.png pg-0123456789abcdef"; return {code}; }}',

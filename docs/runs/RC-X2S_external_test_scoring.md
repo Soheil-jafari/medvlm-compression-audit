@@ -29,9 +29,10 @@
   `comparison_intervals.json`): each interval's draws and undefined draws, and whether it is
   reported or not estimable (amendment of 2026-12-18); commit them with the rows. `VERDICTS.md` then gives each hypothesis per test and the two
   combined (`verdicts.combine_tests`: supported only if supported on both).
-- Status: `blocked` (2026-12-23) on two things: the team's go, and the restore of the packed release
-  as a tested script. Everything else of section 2 is met; the sessions are written
-  (`SESSIONS_2026-12-23_polypgen_scoring.md`). **PolypGen permission received (2026-12-20; RC-X2
+- Status: `blocked` (2026-12-23) only on Amir's packed cell, whose restore of the packed release becomes
+  a tested script here. Everything else of section 2 is met; the sessions are written
+  (`SESSIONS_2026-12-23_polypgen_scoring.md`). **Go, 2026-12-22:** "decided by Soheil and Amir from the freeze's counts (small positives
+  1,435 overall, 798 without C4), before any model was scored". **PolypGen permission received (2026-12-20; RC-X2
   section 6):** the hold of 2026-12-18 is lifted; RC-X2's download, freeze and vision scan ran on
   2026-12-22. Every PolypGen session runs on Soheil's or Amir's account, never on account 3, and every
   dataset holding PolypGen data is shared with the other of the two only.
