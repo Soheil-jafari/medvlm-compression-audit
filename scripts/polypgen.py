@@ -307,7 +307,7 @@ def scoring_checks(args: argparse.Namespace) -> int:
         near_counts,
         read_set,
     )
-    from medcompress.data.prepared import load_prepared
+    from medcompress.data.prepared import load_prepared, pinned_split_sha256
     from medcompress.utils.bundles import BundleError, attach_data
 
     dataset = load_config("data/kvasir_vqa_x1.yaml")["dataset"]
@@ -322,6 +322,9 @@ def scoring_checks(args: argparse.Namespace) -> int:
             raise ConfigError(f"no committed list at {drop_path('results', EXTERNAL_SPLIT)}")
         kept = after_drop(rows, listed)
         shared = attach_data({}, args.data_root)
+        data = shared.root / "data"
+        splits = load_prepared(data, dataset, shared.root / "private",
+                               expected_split_sha256=pinned_split_sha256(dataset))  # fmt: skip
     except (BundleError, ConfigError, ValueError) as exc:
         print(f"STOP: {exc}", file=sys.stderr)
         return 5
@@ -334,24 +337,34 @@ def scoring_checks(args: argparse.Namespace) -> int:
           f"list, all in the set; {len(kept)} are scored")  # fmt: skip
     before = {r["metric"]: int(r["value"]) for r in freeze_counts(rows, q1)}
     after = {r["metric"]: int(r["value"]) for r in freeze_counts(kept, q1)}
+    sizes = [f"{name}{group}" for group in CHECKED_GROUPS
+             for name in ("images", "positives", "negatives", "small_positives", "clusters",
+                          "reliance_subset_images", "reliance_subset_positives")]  # fmt: skip
+    lacking = [s for s in sizes if f"polypgen_external:{s}" not in after]
+    if lacking:  # never printed as a 0 that was not counted
+        print(f"STOP: not counted after the drop: {', '.join(lacking)}", file=sys.stderr)
+        return 5
     print("after the drop (before it):")
-    for group in CHECKED_GROUPS:
-        for name in ("images", "positives", "negatives", "small_positives", "clusters",
-                     "reliance_subset_images", "reliance_subset_positives"):  # fmt: skip
-            key = f"polypgen_external:{name}{group}"
-            print(f"  {name}{group}: {after.get(key, 0)} ({before.get(key, 0)})")
+    for size in sizes:
+        key = f"polypgen_external:{size}"
+        print(f"  {size}: {after[key]} ({before[key]})")
     prints = {str(r["sample_id"]): image_fingerprint(str(Path(args.root) / str(r["image"])))
               for r in rows}  # fmt: skip
-    data = shared.root / "data"
-    splits = load_prepared(data, dataset, shared.root / "private")
     ours = {name: {p: image_fingerprint(str(data / p)) for p in {s.image_path for s in samples}}
             for name, samples in splits.items()}  # fmt: skip
-    near = near_counts(prints, ours, FILTER_BITS)
+    try:
+        near = near_counts(prints, ours, FILTER_BITS)
+    except ValueError as exc:  # an empty split
+        print(f"STOP: {exc}", file=sys.stderr)
+        return 5
+    print(
+        "our images: " + ", ".join(f"{name} {len(ours[name])}" for name in ("train", "val", "test"))
+    )
     print(f"frozen images within {FILTER_BITS} dHash bits of one of ours (of {len(rows)}):")
     for name in ("val", "test", "val or test"):
-        print(f"  {name}: {near.get(name, 0)} (reported)")
-    print(f"  train: {near.get('train', 0)} (expected 0)")
-    if near.get("train", 0):
+        print(f"  {name}: {near[name]} (reported)")
+    print(f"  train: {near['train']} (expected 0)")
+    if near["train"]:
         print("STOP: frozen images lie within the dHash distance of a training image; no model is "
               "scored: send these lines and wait")  # fmt: skip
         return NEAR_TRAINING

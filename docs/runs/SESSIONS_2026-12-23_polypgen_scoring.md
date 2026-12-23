@@ -73,7 +73,12 @@ Soheil's line:
 
 ```bash
 python scripts/check_sharing.py --with stamir e1-seed0-adapter e2-seed1-adapter g2-b2-seed0-pruned-s1a g2-b2-seed0-pruned-s1b g2-b2-seed0-pruned-s5b e7-b1-seed0 e7-b3-seed0 e4-seed0-quantized e7-b2-seed1 e5-mag-b2-seed1 e5-act-b3-seed0-pruned
+python scripts/check_sharing.py stamir/polypgen-raw-packed stamir/polypgen-external-set
 ```
+
+The second line asks whether Soheil's account can read Amir's two PolypGen datasets, which S1 to S5 attach: if
+it says `GAP`, Amir adds `soheiljafarifard` and no one else. The owner of `g2-b2-seed0-pruned-s5b` is taken from
+the records' text, not from an input path; an `ERROR` for it here means it is on another account.
 
 Account 3's line (its own models only, no PolypGen):
 
@@ -87,7 +92,7 @@ Amir's line (can his account read what his sessions attach?):
 python scripts/check_sharing.py soheiljafarifard/medcompress-data soheiljafarifard/e0-teacher-adapter soheiljafarifard/e9-seed0-quantized soheiljafarifard/e2-seed0-adapter soheiljafarifard/e10-seed0-adapter soheiljafarifard/g2-b2-seed0-pruned-s4 alexbd79/e3-seed0-handoff alexbd79/e3-seed0-awq alexbd79/g2-b2-seed0-pruned-s2 alexbd79/g2-b2-seed0-pruned-s5 alexbd79/e2-seed2-adapter alexbd79/e7-b2-seed2 alexbd79/e5-mag-b2-seed2
 ```
 
-**Pass:** the last line says `0 gaps, 0 not read`.
+**Pass:** each command's last line says `0 gaps, 0 not read`.
 
 ## 4. The sessions
 
@@ -225,7 +230,7 @@ echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>
 
 - **S1's checks:** `frozen set: 6323 images, digests as committed; 19 on the non-finite list, all in the set;
   6304 are scored`; the sizes after the drop, overall and for `:without_C4`, `:C4` and `:unknown`; the
-  counts within 4 dHash bits of a validation or test image (reported only); `train: 0 (expected 0)`;
+  number of our images per split (none may be 0); the counts within 4 dHash bits of a validation or test image (reported only); `train: 0 (expected 0)`;
   `SCORING CHECKS OK`. Exit 5: the set, the list, the shared data or a file is wrong. Exit 6: a frozen image
   is near a training image. In both cases no model was scored: send the lines and wait.
 - **Each model:** `external_test: dropped 19 non-finite image(s) (19 rows) for every arm: 6323 -> 6304

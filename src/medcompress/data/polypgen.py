@@ -1388,11 +1388,16 @@ def near_counts(
     fingerprints: Mapping[str, str], splits: Mapping[str, Mapping[str, str]], bits: int
 ) -> dict[str, int]:
     """How many of the images in ``fingerprints`` lie within ``bits`` dHash bits of an image of
-    each split, and of the validation or the test split together (``val or test``)."""
+    each split, and of the validation or the test split together (``val or test``). An image near
+    several of ours counts once. A split without images raises: its count would be a 0 that was
+    never checked."""
     from medcompress.data.dedup import near_duplicate_pairs
 
+    empty = [name for name in ("train", "val", "test") if not splits.get(name)]
+    if empty or not fingerprints:
+        raise ValueError(f"no images to compare in: {', '.join(empty) or 'the frozen set'}")
     near = {name: {c for c, _, _ in near_duplicate_pairs(ours, fingerprints, threshold=bits)}
             for name, ours in splits.items()}  # fmt: skip
     counts = {name: len(hits) for name, hits in near.items()}
-    counts["val or test"] = len(near.get("val", set()) | near.get("test", set()))
+    counts["val or test"] = len(near["val"] | near["test"])
     return counts

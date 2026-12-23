@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -393,6 +394,13 @@ def test_the_scoring_checks_print_the_counts_after_the_drop_and_no_name(
     assert "  val or test: 3 (reported)" in out and "  train: 0 (expected 0)" in out
     assert out.rstrip().endswith("SCORING CHECKS OK")
     assert "pg-" not in out and ".png" not in out and "external_test" not in out
+    known = [r for r in rows[1:] if r["centre"] in pg.CENTRES and r["centre"] != "C4"]
+    assert f"  images:without_C4: {len(known)} ({len(known) + 1})" in out
+    names = ("images", "positives", "negatives", "small_positives", "clusters",
+             "reliance_subset_images", "reliance_subset_positives")  # fmt: skip
+    for group in ("", ":without_C4", ":C4", ":unknown"):  # all 28 sizes, each once
+        for name in names:
+            assert len(re.findall(rf"^  {name}{group}: \d+ \(\d+\)$", out, re.M)) == 1
 
 
 def test_a_frozen_image_near_a_training_image_stops_the_first_session(
@@ -816,3 +824,44 @@ def test_the_scoring_stops_on_a_subset_that_is_not_the_frozen_one(tmp_path: Path
     pg.write_set(config["paths"]["external_set"], changed)
     with pytest.raises(ConfigError, match="image-reliance subset"):
         pg.load_external(config)
+
+
+def test_an_image_near_several_of_ours_counts_once_and_an_empty_split_stops() -> None:
+    frozen = {"pg-a": "0" * 16, "pg-b": "f" * 16}
+    far = {"x.png": "00000000ffffffff"}
+    ours = {"train": far, "val": {"v1.png": "0" * 16, "v2.png": "0" * 15 + "1"},
+            "test": {"t1.png": "0" * 15 + "3"}}  # fmt: skip
+    # one frozen image, two of ours in val and one in test: 1 everywhere, not 2 or 3
+    assert pg.near_counts(frozen, ours, 4) == {"train": 0, "val": 1, "test": 1, "val or test": 1}
+    # two frozen images near one of ours: 2
+    twins = {"pg-a": "0" * 16, "pg-b": "0" * 15 + "1"}
+    assert pg.near_counts(twins, {**ours, "val": far}, 4)["test"] == 2
+    for broken in ({**ours, "train": {}}, {"val": far, "test": far}):
+        with pytest.raises(ValueError, match="no images to compare in: train"):
+            pg.near_counts(frozen, broken, 4)
+
+
+def test_the_scoring_checks_read_shared_data_as_rc_d1_writes_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The real manifest, folders and split names; and the pinned split is required."""
+    from test_bundles import _shared_data
+
+    from medcompress.data import prepared
+    from medcompress.utils import bundles
+
+    with monkeypatch.context() as stand_ins:
+        argv, _, _, _ = _checks(tmp_path, stand_ins, {})
+    shared = tmp_path / "rc_d1"
+    _shared_data(shared)
+    bundles.write_bundle_manifest(shared, kind=bundles.DATA_KIND, meta={})
+    argv[argv.index("--data-root") + 1] = str(shared)
+    script = _script("polypgen")
+    assert script.main(argv) == 5  # not the split the config pins
+    assert "split fingerprint" in capsys.readouterr().err
+    monkeypatch.setattr(prepared, "pinned_split_sha256", lambda dataset: None)
+    code = script.main(argv)
+    out = capsys.readouterr().out
+    found = re.search(r"^our images: train (\d+), val (\d+), test (\d+)$", out, re.M)
+    assert found is not None and all(int(n) > 0 for n in found.groups())
+    assert code in (0, 6) and "val or test:" in out
