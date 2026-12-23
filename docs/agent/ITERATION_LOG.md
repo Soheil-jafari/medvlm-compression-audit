@@ -2089,3 +2089,17 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: Amir's packed cell: check it, add it to RC-X2, make its restore a tested script; then session S1.
 - Needs the team: the packed cell; account 3's seven model datasets shared with `stamir`.
+
+## Iteration 136: 2026-12-23
+- Stage / item: S11, PolypGen: Amir's packed cell and the restore for the scoring (RC-X2, RC-X2S).
+- Did: recorded the cell unchanged in RC-X2 section 6 (its three reports are byte-identical to the committed
+  ones); `scripts/polypgen.py restore` with the cell's checks, the previews and total size against the
+  committed release record, and one digest over all 26,920 files (S1 records it, later sessions stop on
+  another); the restore first in every session of the page; RC-X2S `ready`.
+- Verified: ruff check, ruff format --check; pytest torch 1,790 passed / 10 failed / 8 skipped, pandas 2.3.3
+  1,551 / 6 / 30, GPTQ subset 43 / 2 / 3 (the known Windows-only failures, the same names as iteration
+  135). `run_card.py --dry-run` accepts S1's model. CI green on `3b7b2b4`. No test value read.
+- Not tested here: the real pack, its restore time and disk use (S1 prints them).
+- Commit: this iteration's last commit.
+- Next: S1 on Soheil's account; commit its digest and record it in RC-X2S; correct the times; then S2.
+- Needs the team: S1; account 3's seven model datasets shared with `stamir`.
