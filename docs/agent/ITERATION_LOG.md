@@ -2058,3 +2058,20 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: Amir's rerun of the download cell; the freeze; the stop at the small-polyp count.
 - Needs the team: nothing new.
+
+## Iteration 134: 2026-12-23
+- Stage / item: S11, PolypGen: the preparation recorded, the scoring prepared (RC-X2, RC-X2S).
+- Did: committed the external drop list unchanged and made `apply_drop` report a missing external id as a
+  count only; recorded the runs (3) to (6), the deviations and the facts for the paper (RC-X2 section 6,
+  `docs/data_cards/polypgen.md`), with the describe, overlap and release reports; summaries rebuilt (164
+  count rows added, none changed). Then `scoring-checks` (stops on an empty split, a missing size or a
+  split other than the pinned one), `check_sharing.py`, and the session page with 28 models in ten sessions,
+  none on account 3. Two of the 18 sharing gaps are closed by the records. Formatted three files of
+  `038b210` (CI was red since then).
+- Verified: ruff check, ruff format --check; pytest torch 1,779 passed / 10 failed / 8 skipped, pandas 2.3.3
+  1,540 / 6 / 30, GPTQ subset 43 / 2 / 3 (the known Windows-only failures, the same names as iteration
+  133). CI green on `c7fb4d5`. No test value read.
+- Not tested here: the restore, the real shared data and the real sharing (Kaggle only).
+- Commit: this iteration's last commit.
+- Next: the go; the packed cell, its restore as tested code; the sharing checks; then session S1 alone.
+- Needs the team: the go and its date; the two questions to the research lead (decisions log).
