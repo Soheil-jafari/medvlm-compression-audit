@@ -2103,3 +2103,19 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: S1 on Soheil's account; commit its digest and record it in RC-X2S; correct the times; then S2.
 - Needs the team: S1; account 3's seven model datasets shared with `stamir`.
+
+## Iteration 137: 2026-12-23
+- Stage / item: S11, PolypGen: S1 recorded, the other nine sessions ready; PS3's stopped save (RC-X2S, RC-EX1).
+- Did: S1's files and the release digest committed unchanged (`7ad0053`, SHA-256 checked); the digest and the
+  counts after the drop in RC-X2S section 6; the session page's `EST` values and totals from S1's measured
+  times; the summaries rebuilt with S1's 91 external rows (no existing row changed); cell PS3-save (completion
+  page), which compares PS3's two files with the dataset that refused them.
+- Verified: ruff check, ruff format --check; the scoring cells differ from S1's in `EST` only, and `src/` and
+  `scripts/` are unchanged since S1's commit; pytest torch 1,797 passed / 10 failed / 8 skipped, pandas 2.3.3
+  1,558 / 6 / 30, GPTQ subset 43 / 2 / 3 (the known Windows-only failures, the same names as iteration
+  136). No test value read.
+- Not tested here: PS3-save's two downloads (its logic ran with a stand-in client).
+- Commit: this iteration's last commit.
+- Next: commit each session's files unchanged as they come, and rebuild the summaries.
+- Needs the team: S2 to S5 and A1 to A5; account 3's seven model datasets shared with `stamir` (before A2 to
+  A5); PS3-save on account 3; whether the sessions' `environment.json` is committed.
