@@ -3,11 +3,12 @@
 **Go, 2026-12-22:** "decided by Soheil and Amir from the freeze's counts (small positives
 1,435 overall, 798 without C4), before any model was scored".
 
-**S1 is ready to run; the others wait for it.** S1 prints the digest of the restored release; once that is
-committed (`results/data/polypgen_release_tree.json`) and recorded in RC-X2S section 6, S2 and the rest can
-start. Until then their restore stops (exit 5).
+**S1 is done** (2026-12-23, every check passed; RC-X2S section 6). Its release digest is committed
+(`results/data/polypgen_release_tree.json`), so each later restore must print `(as committed)`.
 
-**Before Amir's sessions:** account 3 shares its seven model datasets with `stamir` (section 3).
+**S2 to S5 and A1 to A5 are ready to run**, in any order.
+
+**Before A2 to A5:** account 3 shares its seven model datasets with `stamir` (section 3).
 
 ## 1. The rules of every session
 
@@ -31,11 +32,11 @@ start. Until then their restore stops (exit 5).
 | Overlap | **met**: the dHash count and the held-out filter | `results/data/polypgen_overlap.csv`, `polypgen_heldout_filter.csv` |
 | The three freeze files | **met** (`c80c05f`; SHA-256 in RC-X2 section 6) | `results/data/` |
 | Digests | **recorded**: set `591667aa...`, subset `6ca5a955...`; each session checks the attached set against them | `results/data/polypgen_external.json` |
-| Drop list | **met**: 19 images, SHA-256 `aea56329...`; whether all 19 are in the frozen set is checked in S1 | `results/data/nonfinite_drop_external.csv` |
+| Drop list | **met**: 19 images, SHA-256 `aea56329...`; all 19 are in the frozen set (S1) | `results/data/nonfinite_drop_external.csv` |
 | H2's rerun check | **met** (2026-12-15): IDENTICAL, 77 rows, largest difference 0; no override is used | `results/exploratory/rerun/E5_activation_B3_seed0/check.json` |
 | Smoke gate | **met**: `run_card.py` finds nothing missing for RC-X2S | `src/medcompress/smoke.py` |
 | Go | **met** (2026-12-22) | above |
-| Restore step | **met**: `scripts/polypgen.py restore`, tested on synthetic packs | section 4 |
+| Restore step | **met**: `scripts/polypgen.py restore`; the real pack restored in S1 | section 4 |
 | Sharing | **open**: section 3 | - |
 
 ## 3. The sharing check (first, on each owner's account; CPU, minutes)
@@ -95,9 +96,8 @@ python scripts/check_sharing.py soheiljafarifard/medcompress-data soheiljafarifa
 
 ## 4. The sessions
 
-**S1 runs alone, first.** It holds the counts-only checks and one model, and its real time corrects the
-estimates below. The others start once its summary is read. One T4 x2 session counts once against the
-weekly quota (about 30 h per account).
+**S1 ran alone, first** (the counts-only checks and one model); its real times made the estimates below. One
+T4 x2 session counts once against the weekly quota (about 30 h per account).
 
 Every session also attaches `soheiljafarifard/medcompress-data`, `stamir/polypgen-raw-packed` and
 `stamir/polypgen-external-set`. Internet on. Secrets: `KAGGLE_USERNAME`, `KAGGLE_KEY`.
@@ -114,49 +114,60 @@ Every session also attaches `soheiljafarifard/medcompress-data`, `stamir/polypge
   prints one digest: SHA-256 over the sorted (path, file SHA-256) pairs of all 26,920 files. Every later
   session must get the same one. It shows that every model saw the bytes S1 saw. That those are the bytes that
   were frozen rests on the pack's own digests and the two checks above.
-- **Space:** 3.9 GB on disk. The time is not measured yet: S1 prints it with the free space, and the estimates
-  below are then corrected.
+- **Space and time (S1):** 3.87 GB, 8.3 min; 2,679 GB still free in `/kaggle/temp`.
 
-| Session | Account | Accelerator | Models (`--only`) | Model inputs | Formula | Plan with |
-|---|---|---|---|---|---|---|
-| S1 | Soheil | T4 x2 (one used) | `E2-s0` | `soheiljafarifard/e2-seed0-adapter` | 1.2 h | 2.7 h |
-| S2 | Soheil | T4 x2 (one used) | `E5-magnitude-B2-s0`, `E5-activation-B2-s0`, `E7-B2-s0`, `E7U-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `soheiljafarifard/g2-b2-seed0-pruned-s1a`, `soheiljafarifard/g2-b2-seed0-pruned-s1b`, `soheiljafarifard/g2-b2-seed0-pruned-s4`, `soheiljafarifard/g2-b2-seed0-pruned-s5b` | 4.9 h | 9.3 h |
-| S3 | Soheil | T4 x2 (one used) | `E7-B1-s0`, `E7-B3-s0`, `E5-activation-B3-s0` | `soheiljafarifard/e2-seed0-adapter`, `soheiljafarifard/e7-b1-seed0`, `soheiljafarifard/e7-b3-seed0`, `soheiljafarifard/e5-act-b3-seed0-pruned` | 3.7 h | 7.1 h |
-| S4 | Soheil | T4 x2 (one used) | `E1-s0`, `E10-s0`, `E4-s0` | `soheiljafarifard/e1-seed0-adapter`, `soheiljafarifard/e10-seed0-adapter`, `soheiljafarifard/e4-seed0-quantized` | 3.8 h | 7.3 h |
-| S5 | Soheil | T4 x2 (one used) | `E2-s1`, `E7-B2-s1`, `E5-magnitude-B2-s1` | `soheiljafarifard/e2-seed1-adapter`, `soheiljafarifard/e7-b2-seed1`, `soheiljafarifard/e5-mag-b2-seed1` | 3.7 h | 7.1 h |
-| A1 | Amir | T4 x2 (both used) | `E0-s0`, `E9-s0` | `soheiljafarifard/e0-teacher-adapter`, `soheiljafarifard/e9-seed0-quantized` | 3.9 h | 6.4 h |
-| A2 | Amir | T4 x2 (one used) | `E3-w4-s0`, `E3-w8-s0`, `E3-w8a8-s0`, `E10Q-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-handoff`, `soheiljafarifard/e10-seed0-adapter`, `stamir/e10q-seed0` | 5.1 h | 9.5 h |
-| A3 | Amir | T4 x2 (one used) | `E3-awq_w4-s0`, `E8-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-awq`, `soheiljafarifard/g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | 5.2 h | 7.6 h |
-| A4 | Amir | T4 x2 (one used) | `E5-taylor-B2-s0`, `E6-B2-s0`, `E5R-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/g2-b2-seed0-pruned-s2`, `alexbd79/g2-b2-seed0-pruned-s5` | 3.7 h | 7.1 h |
-| A5 | Amir | T4 x2 (one used) | `E2-s2`, `E7-B2-s2`, `E5-magnitude-B2-s2` | `alexbd79/e2-seed2-adapter`, `alexbd79/e7-b2-seed2`, `alexbd79/e5-mag-b2-seed2` | 3.7 h | 7.1 h |
+| Session | Account | Accelerator | Models (`--only`) | Model inputs | Their time | Plan with | State |
+|---|---|---|---|---|---|---|---|
+| S1 | Soheil | T4 x2 (one used) | `E2-s0` | `soheiljafarifard/e2-seed0-adapter` | 1.2 h | 1.7 h | done |
+| S2 | Soheil | T4 x2 (one used) | `E5-magnitude-B2-s0`, `E5-activation-B2-s0`, `E7-B2-s0`, `E7U-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `soheiljafarifard/g2-b2-seed0-pruned-s1a`, `soheiljafarifard/g2-b2-seed0-pruned-s1b`, `soheiljafarifard/g2-b2-seed0-pruned-s4`, `soheiljafarifard/g2-b2-seed0-pruned-s5b` | 4.9 h | 5.4 h | ready |
+| S3 | Soheil | T4 x2 (one used) | `E7-B1-s0`, `E7-B3-s0`, `E5-activation-B3-s0` | `soheiljafarifard/e2-seed0-adapter`, `soheiljafarifard/e7-b1-seed0`, `soheiljafarifard/e7-b3-seed0`, `soheiljafarifard/e5-act-b3-seed0-pruned` | 3.7 h | 4.2 h | ready |
+| S4 | Soheil | T4 x2 (one used) | `E1-s0`, `E10-s0`, `E4-s0` | `soheiljafarifard/e1-seed0-adapter`, `soheiljafarifard/e10-seed0-adapter`, `soheiljafarifard/e4-seed0-quantized` | 3.3 h | 3.8 h | ready |
+| S5 | Soheil | T4 x2 (one used) | `E2-s1`, `E7-B2-s1`, `E5-magnitude-B2-s1` | `soheiljafarifard/e2-seed1-adapter`, `soheiljafarifard/e7-b2-seed1`, `soheiljafarifard/e5-mag-b2-seed1` | 3.8 h | 4.3 h | ready |
+| A1 | Amir | T4 x2 (both used) | `E0-s0`, `E9-s0` | `soheiljafarifard/e0-teacher-adapter`, `soheiljafarifard/e9-seed0-quantized` | 3.9 h | 4.4 h | ready |
+| A2 | Amir | T4 x2 (one used) | `E3-w4-s0`, `E3-w8-s0`, `E3-w8a8-s0`, `E10Q-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-handoff`, `soheiljafarifard/e10-seed0-adapter`, `stamir/e10q-seed0` | 4.6 h | 5.1 h | ready; section 3 first |
+| A3 | Amir | T4 x2 (one used) | `E3-awq_w4-s0`, `E8-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-awq`, `soheiljafarifard/g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | 5.0 h | 5.5 h | ready; section 3 first |
+| A4 | Amir | T4 x2 (one used) | `E5-taylor-B2-s0`, `E6-B2-s0`, `E5R-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/g2-b2-seed0-pruned-s2`, `alexbd79/g2-b2-seed0-pruned-s5` | 3.7 h | 4.2 h | ready; section 3 first |
+| A5 | Amir | T4 x2 (one used) | `E2-s2`, `E7-B2-s2`, `E5-magnitude-B2-s2` | `alexbd79/e2-seed2-adapter`, `alexbd79/e7-b2-seed2`, `alexbd79/e5-mag-b2-seed2` | 3.7 h | 4.2 h | ready; section 3 first |
 
 **GPU hours per account:**
 
-| Account | Models | Formula | Plan with |
+| Account | Models | Their time | Plan with |
 |---|---|---|---|
-| Soheil | 14 | 17.3 h | 33.5 h |
-| Amir | 14 | 21.6 h | 37.7 h |
-| Both | 28 | 38.8 h | 71.2 h |
+| Soheil | 14 | 17.0 h | 19.5 h |
+| Amir | 14 | 20.9 h | 23.4 h |
+| Both | 28 | 37.8 h | 42.8 h |
 
-By the planning figure each account needs more than one week's quota.
+By the planning figure each account's sessions fit in one week's quota, if nothing else runs on it (Soheil:
+17.7 h left after S1).
 
-**How the times are made.** The formula of 2026-12-14 with N = 6,304, S at most 1,000 and P_S at most 441 (S1
-prints both after the drop): at most 6,304 + 3,000 + 1,323 = 10,627 passes per model, times t.
+**How the times are made** (2026-12-23, from S1). S1 measured 73.8 min for E2 seed 0's external test, loading
+included, against 132 min estimated. Every other model is that time multiplied by its own internal time over E2
+seed 0's:
 
-- t was measured on synthetic probes, for the 3B student and the base teacher only. For the slower
-  quantized models it is scaled by their validation time.
-- The vision scan read real images: 26 min for 6,323, so 0.247 s per image for loading and the vision tower.
-- "Plan with" adds that 0.247 s to every pass, as if t held none of it, then 0.25 h per model for loading and
-  0.5 h per session for the set-up and the restore. The two allowances are guesses.
+- **From the tests** where the run report or card gives both test times: the larger of the two ratios (E2 seed
+  0: 33.5 min on the test split, 53.5 min on the unfiltered one).
+- **From the validation pass** (E2 seed 0: 1,906 s) where no test time is recorded outside the test files:
+  E3 `w4`, `w8`, `w8a8`, E9, E10, and E5R, E7 and E7U at B2 seed 0.
+- **3B students that are not quantized** never get less than E2's own time.
+- `EST` in the blocks is this time in seconds, rounded up to a full minute. S1's block keeps the value it ran
+  with. "Plan with" adds 0.5 h per session for the set-up and the restore: 8.3 min of it is measured, the rest
+  is a guess. The cell still keeps 45 min spare (`MARGIN`).
 
-| Model | t | Formula | Plan with, model alone | Basis |
+| Model | Ratio to E2 seed 0 | Time | `EST` | Basis |
 |---|---|---|---|---|
-| `E2-s0` | 0.414 s | 1.22 h | 2.2 h | the 3B student's t; used for every 3B student not named below, and for the 2B (E10, E10Q), an upper bound there |
-| `E3-w8a8-s0` | 0.493 s | 1.46 h | 2.4 h | student x 1.19 (validation time against E2 seed 0) |
-| `E4-s0` | 0.469 s | 1.38 h | 2.4 h | student x 1.13 (the same) |
-| `E3-awq_w4-s0` | 1.333 s | 3.94 h | 4.9 h | student x 3.22 (the same; its free-text decoding is slow, so this may be too high) |
-| `E0-s0` | 0.584 s | 1.72 h | 2.7 h | the base teacher's t |
-| `E9-s0` | 0.750 s | 2.21 h | 3.2 h | teacher x 1.28 (validation time against E0) |
+| `E2-s0` | 1 | 73.8 min | 4440 s | measured in S1; used for every 3B student not named below |
+| `E1-s0` | 1.03 | 76.0 min | 4560 s | tests, 34.5 and 53.5 min |
+| `E2-s1` | 1.07 | 78.9 min | 4740 s | tests, 35.8 and 57.0 min |
+| `E3-w4-s0` | 0.97 | 71.9 min | 4320 s | validation, 1,856 s |
+| `E3-w8-s0` | 0.98 | 72.4 min | 4380 s | validation, 1,870 s |
+| `E3-w8a8-s0` | 1.19 | 88.1 min | 5340 s | validation, 2,275 s |
+| `E3-awq_w4-s0` | 3.13 | 231.3 min | 13920 s | tests, 105 and 129 min (the second gives 2.41) |
+| `E4-s0` | 1.17 | 86.4 min | 5220 s | tests, 39.2 and 59.6 min |
+| `E8-B2-s0` | 0.93 | 68.3 min | 4140 s | tests, 31.0 and 46.8 min |
+| `E10-s0` (2B) | 0.47 | 35.0 min | 2160 s | validation, 905 s |
+| `E10Q-s0` (2B) | 0.55 | 40.5 min | 2460 s | tests, 18.4 and 27.0 min |
+| `E0-s0` (teacher) | 1.35 | 99.4 min | 6000 s | tests, 45.1 and 71.1 min |
+| `E9-s0` (teacher) | 1.78 | 131.1 min | 7920 s | validation, 3,385 s |
 
 The comparisons follow the 28: `python scripts/run_card.py --card RC-X2S --only compare`, CPU, either author's
 account, with the 28 `x2s-*` datasets attached. Its cell is written when they exist.
@@ -252,8 +263,8 @@ echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>
 **Pass lines.**
 
 - **The restore:** `release restored: 26920 files, 3.87 GB, <min> min; <GB> GB still free there`; `previews and
-  total size: as in the committed release record`; `release digest: <64 hex digits> (first session: to be
-  committed)` in S1, `(as committed)` after it; `RESTORE OK`. Exit 5: send the lines and wait.
+  total size: as in the committed release record`; `release digest: 242bf0e5... (as committed)`; `RESTORE OK`.
+  Exit 5: send the lines and wait.
 - **S1's checks:** `frozen set: 6323 images, digests as committed; 19 on the non-finite list, all in the set;
   6304 are scored`; the sizes after the drop, overall and for `:without_C4`, `:C4` and `:unknown`; the
   number of our images per split (none may be 0); the frozen images within 4 dHash bits of
@@ -262,20 +273,19 @@ echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>
   not be counted, and no model was scored: send the lines and wait.
 - **Each model:** `external_test: dropped 19 non-finite image(s) (19 rows) for every arm: 6323 -> 6304
   images`; `<model>: exit 0`; `DATASET OK`; a `SHARE OK` naming the other author only.
-- **S1 also gives** `polypgen_release_tree.json` (three values: files, bytes, digest) at the top level of the
-  output. It is committed unchanged in `results/data/`, and its digest is recorded in RC-X2S section 6,
-  before S2 starts.
+- **S1 also gave** `polypgen_release_tree.json` (files, bytes, digest), committed unchanged in `results/data/`.
 - **Send:** the zips at the top level of the output and the summary. **Commit** (unchanged): each model's
-  `metrics_external.csv`, `metrics_external_intervals.json` and run report. Not the card log.
+  `metrics_external.csv`, `metrics_external_intervals.json` and run report. Not the card log. Every session's
+  report has the same file name, so it is committed as `run_report_RC-X2S_<model>.md`.
 
 **Where the sizes after the drop are written.** Each model's `metrics_external.csv` holds the images dropped,
 the images before and after, and the subset's size after the drop (`reliance_subset_images`). The positives,
-negatives, small positives and clusters, and every size per group, are printed only by S1's checks; copy
-those lines into RC-X2S section 6, for the paper's denominators.
+negatives, small positives and clusters, and every size per group, were printed only by S1's checks; they
+are in RC-X2S section 6, for the paper's denominators.
 
 ## 6. The blocks
 
-**S1, Soheil.** Saves `x2s-e2-s0`.
+**S1, Soheil: done 2026-12-23** (the block as it ran). Saved `x2s-e2-s0`.
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
@@ -289,10 +299,10 @@ x2s_row E2-s0 7920 "e2-seed0-adapter"
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
 restore_release
-x2s_row E5-magnitude-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s1a"
-x2s_row E5-activation-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s1b"
-x2s_row E7-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s4"
-x2s_row E7U-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s5b"
+x2s_row E5-magnitude-B2-s0 4440 "e2-seed0-adapter g2-b2-seed0-pruned-s1a"
+x2s_row E5-activation-B2-s0 4440 "e2-seed0-adapter g2-b2-seed0-pruned-s1b"
+x2s_row E7-B2-s0 4440 "e2-seed0-adapter g2-b2-seed0-pruned-s4"
+x2s_row E7U-B2-s0 4440 "e2-seed0-adapter g2-b2-seed0-pruned-s5b"
 ```
 
 **S3, Soheil.** Saves `x2s-e7-b1-s0`, `x2s-e7-b3-s0`, `x2s-e5-activation-b3-s0`.
@@ -300,9 +310,9 @@ x2s_row E7U-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s5b"
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
 restore_release
-x2s_row E7-B1-s0 7920 "e2-seed0-adapter e7-b1-seed0"
-x2s_row E7-B3-s0 7920 "e2-seed0-adapter e7-b3-seed0"
-x2s_row E5-activation-B3-s0 7920 "e2-seed0-adapter e5-act-b3-seed0-pruned"
+x2s_row E7-B1-s0 4440 "e2-seed0-adapter e7-b1-seed0"
+x2s_row E7-B3-s0 4440 "e2-seed0-adapter e7-b3-seed0"
+x2s_row E5-activation-B3-s0 4440 "e2-seed0-adapter e5-act-b3-seed0-pruned"
 ```
 
 **S4, Soheil.** Saves `x2s-e1-s0`, `x2s-e10-s0`, `x2s-e4-s0`.
@@ -310,9 +320,9 @@ x2s_row E5-activation-B3-s0 7920 "e2-seed0-adapter e5-act-b3-seed0-pruned"
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
 restore_release
-x2s_row E1-s0 7920 "e1-seed0-adapter"
-x2s_row E10-s0 7920 "e10-seed0-adapter"
-x2s_row E4-s0 8520 "e4-seed0-quantized"
+x2s_row E1-s0 4560 "e1-seed0-adapter"
+x2s_row E10-s0 2160 "e10-seed0-adapter"
+x2s_row E4-s0 5220 "e4-seed0-quantized"
 ```
 
 **S5, Soheil.** Saves `x2s-e2-s1`, `x2s-e7-b2-s1`, `x2s-e5-magnitude-b2-s1`.
@@ -320,9 +330,9 @@ x2s_row E4-s0 8520 "e4-seed0-quantized"
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
 restore_release
-x2s_row E2-s1 7920 "e2-seed1-adapter"
-x2s_row E7-B2-s1 7920 "e2-seed1-adapter e7-b2-seed1"
-x2s_row E5-magnitude-B2-s1 7920 "e2-seed1-adapter e5-mag-b2-seed1"
+x2s_row E2-s1 4740 "e2-seed1-adapter"
+x2s_row E7-B2-s1 4440 "e2-seed1-adapter e7-b2-seed1"
+x2s_row E5-magnitude-B2-s1 4440 "e2-seed1-adapter e5-mag-b2-seed1"
 ```
 
 **A1, Amir.** Saves `x2s-e0-s0`, `x2s-e9-s0`.
@@ -330,8 +340,8 @@ x2s_row E5-magnitude-B2-s1 7920 "e2-seed1-adapter e5-mag-b2-seed1"
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
 restore_release
-x2s_row E0-s0 9720 "e0-teacher-adapter"
-x2s_row E9-s0 11520 "e0-teacher-adapter e9-seed0-quantized"
+x2s_row E0-s0 6000 "e0-teacher-adapter"
+x2s_row E9-s0 7920 "e0-teacher-adapter e9-seed0-quantized"
 ```
 
 **A2, Amir.** Saves `x2s-e3-w4-s0`, `x2s-e3-w8-s0`, `x2s-e3-w8a8-s0`, `x2s-e10q-s0`.
@@ -339,10 +349,10 @@ x2s_row E9-s0 11520 "e0-teacher-adapter e9-seed0-quantized"
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
 restore_release
-x2s_row E3-w4-s0 7920 "e2-seed0-adapter e3-seed0-handoff"
-x2s_row E3-w8-s0 7920 "e2-seed0-adapter e3-seed0-handoff"
-x2s_row E3-w8a8-s0 8760 "e2-seed0-adapter e3-seed0-handoff"
-x2s_row E10Q-s0 7920 "e10-seed0-adapter e10q-seed0"
+x2s_row E3-w4-s0 4320 "e2-seed0-adapter e3-seed0-handoff"
+x2s_row E3-w8-s0 4380 "e2-seed0-adapter e3-seed0-handoff"
+x2s_row E3-w8a8-s0 5340 "e2-seed0-adapter e3-seed0-handoff"
+x2s_row E10Q-s0 2460 "e10-seed0-adapter e10q-seed0"
 ```
 
 **A3, Amir.** Saves `x2s-e3-awq-w4-s0`, `x2s-e8-b2-s0`.
@@ -350,8 +360,8 @@ x2s_row E10Q-s0 7920 "e10-seed0-adapter e10q-seed0"
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
 restore_release
-x2s_row E3-awq_w4-s0 17700 "e2-seed0-adapter e3-seed0-awq"
-x2s_row E8-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s4 e8-b2-seed0"
+x2s_row E3-awq_w4-s0 13920 "e2-seed0-adapter e3-seed0-awq"
+x2s_row E8-B2-s0 4140 "e2-seed0-adapter g2-b2-seed0-pruned-s4 e8-b2-seed0"
 ```
 
 **A4, Amir.** Saves `x2s-e5-taylor-b2-s0`, `x2s-e6-b2-s0`, `x2s-e5r-b2-s0`.
@@ -359,9 +369,9 @@ x2s_row E8-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s4 e8-b2-seed0"
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
 restore_release
-x2s_row E5-taylor-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s2"
-x2s_row E6-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s2"
-x2s_row E5R-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s5"
+x2s_row E5-taylor-B2-s0 4440 "e2-seed0-adapter g2-b2-seed0-pruned-s2"
+x2s_row E6-B2-s0 4440 "e2-seed0-adapter g2-b2-seed0-pruned-s2"
+x2s_row E5R-B2-s0 4440 "e2-seed0-adapter g2-b2-seed0-pruned-s5"
 ```
 
 **A5, Amir.** Saves `x2s-e2-s2`, `x2s-e7-b2-s2`, `x2s-e5-magnitude-b2-s2`.
@@ -369,12 +379,12 @@ x2s_row E5R-B2-s0 7920 "e2-seed0-adapter g2-b2-seed0-pruned-s5"
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
 restore_release
-x2s_row E2-s2 7920 "e2-seed2-adapter"
-x2s_row E7-B2-s2 7920 "e2-seed2-adapter e7-b2-seed2"
-x2s_row E5-magnitude-B2-s2 7920 "e2-seed2-adapter e5-mag-b2-seed2"
+x2s_row E2-s2 4440 "e2-seed2-adapter"
+x2s_row E7-B2-s2 4440 "e2-seed2-adapter e7-b2-seed2"
+x2s_row E5-magnitude-B2-s2 4440 "e2-seed2-adapter e5-mag-b2-seed2"
 ```
 
 ## 7. What only Kaggle shows
 
-The restore's time and space, whether the pack passes its checks, the real t of every model, check (a) and (b)'s counts, whether all 19 dropped images
-are in the frozen set, the disk, and the sharing as it is today.
+The real time of every model but E2 seed 0, the disk with four models in one session, and the sharing as it is
+today.

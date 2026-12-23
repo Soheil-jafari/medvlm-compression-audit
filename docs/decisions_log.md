@@ -2001,3 +2001,13 @@ must be logged here.
   before S2 starts, and every later session stops (exit 5) without it or on another value. Added while
   coding: the previews are digested again and the total size compared, both against the committed
   `polypgen_release.json`. RC-X2S is `ready`; S1 runs alone, first.
+- **2026-12-23 (research lead's request (d); no pre-registered metric, rule, threshold or weight changed).** S1
+  of the PolypGen scoring passed. Its release digest `242bf0e5...` is committed and recorded in RC-X2S section
+  6 with the counts after the drop; the other nine sessions are ready. Their time estimates (`EST`) come from
+  S1's 73.8 min for E2 seed 0: each model's internal-test time over E2's, the larger of the two tests' ratios;
+  the validation time where no test time is recorded; never below E2's for a 3B student that is not quantized.
+  `EST` only decides whether a model still fits in a session. The code is unchanged since S1 ran.
+- **2026-12-23 (agent; for the research lead).** PS3's dataset `alexbd79/ex1-passes-acc3-e4` cannot be read
+  without account 3's login, and a passes dataset holds no manifest, so its commit and inputs cannot be read
+  from it at all. Cell PS3-save (2026-12-06 completion page) compares its two files with the refused run's by
+  SHA-256 and saves a new version only if the dataset lacks one; if both are there and differ it stops.

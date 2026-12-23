@@ -392,7 +392,7 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 | E8-B3 | Amir, after PS2's summary; chained, notebook A | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h; **ran 2026-12-08 at e4d9b3d: all steps ok (run 64.2 min, tests 28.8 + 44.1 min); committed 2026-12-09** | `stamir/e8-b3-seed0` (4 files), `stamir/ex1-passes-e8-b3` (both shared with all three accounts) |
 | PS1 | Soheil | passes: validation E1, E2; decoded tests E1, E2, E7 B1, E7 B3 | D, A, `e1-seed0-adapter`, `e7-b1-seed0`, `e7-b3-seed0` | about 4.0 h (validation about 0.6 h per arm; decoding about 0.25 h filtered + 0.4 h unfiltered per model); **ran 2026-12-09: every pass exit 0; validation E1 and E2 110 rows each, largest difference 0; the four E7 B1 / B3 bundles verified and linked** | `ex1-passes-soheil-a` (DATASET OK, 10 files) |
 | PS2 | Soheil (run first: the first decoding of a test split on Kaggle) | passes: validation E10; decoded tests E10 | D, `e10-seed0-adapter` only (a 2B row: never attach a 3B arm's hand-off with it) | about 1.1 h; **ran: `save_outcomes.py` on validation 114 rows, largest difference 0; both test decoding passes exit 0** | `ex1-passes-soheil-e10` (DATASET OK) |
-| PS3 | account 3 (research lead, 2026-12-18; was Soheil's), now: E4 is evaluated | passes: decoded tests E4 | D, A, `soheiljafarifard/e4-seed0-quantized` (all three shared with account 3); Secret `MEDCOMPRESS_SHARE_WITH` = `soheiljafarifard,stamir` | about 0.8 h | `ex1-passes-acc3-e4` |
+| PS3 | account 3 (research lead, 2026-12-18; was Soheil's), now: E4 is evaluated | passes: decoded tests E4 | D, A, `soheiljafarifard/e4-seed0-quantized` (all three shared with account 3); Secret `MEDCOMPRESS_SHARE_WITH` = `soheiljafarifard,stamir` | about 0.8 h; **log received 2026-12-23: both passes exit 0 (678 probes on the test split, 1,275 on the unfiltered); the save stopped, `alexbd79/ex1-passes-acc3-e4` exists already: cell PS3-save (section 3) finds out what it holds** | `ex1-passes-acc3-e4` |
 | PA1 | Amir, **T4 x2**; chained, notebook B (section 6) | passes: E9 audit-only (val, test, unfiltered); decoded tests E0, E9 (both on two T4s) | D, `e0-teacher-adapter`, `e9-seed0-quantized`; RC-E9's outputs dataset if Amir still has it (its name is not recorded; with it the audit flips are checked against the saved ones) | about 3.6 h (E9's validation pass took 56 min in full; the teacher's decoding about twice a student's, an estimate); **reported 2026-12-11: every pass exit 0; E9 audit-only on validation, test and unfiltered test, 14 rows compared with the committed results on each, largest difference 0 (this compares with the committed rows, not with the saved outcomes, so it does not show whether RC-E9's outputs dataset was attached; the summary does not say the audit flips equal the saved ones); decoded tests of E0 and E9 written (678 probes on the test split, 1,275 on the unfiltered)** | `stamir/ex1-passes-amir-teacher` (7 files) |
 | PA2 | Amir; chained, notebook B | passes: decoded tests E7 B2, E8 B2 | D, A, `g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | about 1.5 h; **reported 2026-12-11: every pass exit 0; decoded tests of E7 B2 and E8 B2 written (678 / 1,275 probes)** | `stamir/ex1-passes-amir-e8` (4 files) |
 | PA3 | Amir; chained, notebook B | passes: decoded tests E10Q (a 2B row) | D, `e10-seed0-adapter`, `stamir/e10q-seed0` | about 0.8 h; **reported 2026-12-11: every pass exit 0; decoded tests of E10Q written (678 / 1,275 probes)** | `stamir/ex1-passes-amir-e10q` (2 files) |
@@ -561,6 +561,106 @@ JOBS=(
   "0|fbr_probe_answers.py --exp E4 --any-split -o evaluation.split=test_unfiltered"
 )
 ```
+
+**PS3-save (account 3, CPU; 2026-12-23): is `ex1-passes-acc3-e4` this run's result?** PS3's log shows both
+passes done and the save refused, because the dataset exists already: an earlier launch may have saved it. A
+passes dataset holds no manifest (only the files the passes wrote), so its commit and inputs cannot be read
+from it. The cell compares the files themselves instead, by SHA-256, and prints names, sizes and digests only.
+It never opens them. It ends in one of three ways:
+
+- `SAME`: the dataset holds both files, byte for byte this run's. It is PS3's result; nothing is saved.
+- `INCOMPLETE`: a file is missing in the dataset. This run's files are saved as a new version of it.
+- `STOP: DIFFERENT`: both files are there and differ. Nothing is saved; send the lines and wait.
+
+**`SRC`, the one line to change** (`OWNER/NOTEBOOK/VERSION`, as in the notebook's address): on account 3, the
+version of the PS3 notebook whose log ends with `DATASET ERROR: alexbd79/ex1-passes-acc3-e4 already exists`
+and whose output has `passes/fbr/probe_answers/E4/nobudget/seed0/`. No record here names it. An earlier version
+(or notebook) whose log ends with `DATASET OK alexbd79/ex1-passes-acc3-e4` is the launch that made the dataset.
+
+A new private notebook on account 3; no GPU; Internet on; Secrets attached (`MEDCOMPRESS_SHARE_WITH` =
+`soheiljafarifard,stamir`); no input.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six                              # the Kaggle client save_dataset.py is tested with
+SRC=alexbd79/NOTEBOOK/VERSION     # the PS3 version whose save was refused
+NAME=ex1-passes-acc3-e4
+TMP=/kaggle/temp/ps3; rm -rf "$TMP"; mkdir -p "$TMP/run" "$TMP/dataset"
+python - "$SRC" "$NAME" "$TMP" <<'PY'
+import hashlib, subprocess, sys
+from pathlib import Path
+sys.path.insert(0, "src")
+from medcompress.utils.kaggle_dataset import (
+    DatasetError, api_user, check_login, kaggle_api, list_files, load_credentials)
+src, name, tmp = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+folder = "fbr/probe_answers/E4/nobudget/seed0/"
+want = [folder + "probe_answers_test.npz", folder + "probe_answers_test_unfiltered.npz"]
+def stop(text):
+    print(f"STOP: {text}; nothing was saved", flush=True)
+    sys.exit(1)
+def digests(root):   # the wanted files under root: size and SHA-256, never opened as arrays
+    found = {}
+    for w in want:
+        hits = [p for p in root.rglob("*.npz") if p.as_posix().endswith("/" + w)]
+        if len(hits) == 1:
+            data = hits[0].read_bytes()
+            found[w] = (len(data), hashlib.sha256(data).hexdigest())
+    return found
+try:
+    given = load_credentials()   # the Kaggle Secrets, into this process only; never printed
+    api = kaggle_api()
+    me = api_user(api, given)
+    check_login(api)
+    if me != "alexbd79":
+        stop(f"this is {me}'s account; run it on alexbd79's")
+    listed = list_files(api, f"{me}/{name}")
+except DatasetError as exc:
+    stop(exc)
+print(f"{me}/{name} holds {len(listed)} files:")
+for f, size in sorted(listed.items()):
+    print(f"  {f}  ({size} bytes)")
+if subprocess.call(["kaggle", "kernels", "output", src, "-p", str(tmp / "run"),
+                    "--file-pattern", "^passes/fbr/probe_answers/E4/"], stdout=subprocess.DEVNULL):
+    stop(f"kaggle kernels output failed (is {src} this account's, with that version?)")
+run = digests(tmp / "run")
+print(f"{src} wrote:")
+for w, (size, sha) in run.items():
+    print(f"  {w}  ({size} bytes)  {sha}")
+if len(run) != 2:
+    stop(f"{src} kept {len(run)} of the 2 files: another version")
+missing = [w for w in want if not any(("/" + f).endswith("/" + w) for f in listed)]
+if missing:
+    print(f"INCOMPLETE: the dataset lacks {', '.join(missing)}", flush=True)
+    sys.exit(3)
+api.dataset_download_files(f"{me}/{name}", path=str(tmp / "dataset"), quiet=True, unzip=True)
+old = digests(tmp / "dataset")
+print("the dataset's copies:")
+for w, (size, sha) in old.items():
+    print(f"  {w}  ({size} bytes)  {sha}")
+if len(old) != 2:
+    stop("the dataset's two files could not be read back")
+if old != run:
+    stop("DIFFERENT files under the same names")
+print("SAME: the dataset holds this run's two files, byte for byte; nothing to save")
+PY
+CODE=$?
+[ "$CODE" = 3 ] || exit "$CODE"
+python scripts/save_dataset.py --name "$NAME" --src "$TMP/run/passes" --new-version
+```
+
+Send the whole output, and the `commit:` line at the top of that PS3 version's own log (and of the version that
+made the dataset, if there is one). Do not send `passes.txt`: it holds a count from the test split that the
+summary leaves out. Not tested here: the two downloads; the rest ran with a stand-in client.
+
 
 PA1 (Amir, T4 x2; the first line copies RC-E9's saved outcomes into the output root when that
 dataset is attached, so the audit flips are compared):

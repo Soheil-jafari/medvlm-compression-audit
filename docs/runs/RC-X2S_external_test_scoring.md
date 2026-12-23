@@ -30,8 +30,8 @@
   reported or not estimable (amendment of 2026-12-18); commit them with the rows. `VERDICTS.md` then gives each hypothesis per test and the two
   combined (`verdicts.combine_tests`: supported only if supported on both).
 - Status: `ready` (2026-12-23). Section 2 is met, and the packed release is restored by a tested command
-  (`scripts/polypgen.py restore`). **Session S1 runs alone, first;** every other session waits for
-  the release digest that S1 prints to be committed (section 6), and stops without it. The sessions:
+  (`scripts/polypgen.py restore`). **Session S1 ran on 2026-12-23** (section 6) and its release digest is
+  committed: the other nine sessions are ready. The sessions:
   `SESSIONS_2026-12-23_polypgen_scoring.md`. **Go, 2026-12-22:** "decided by Soheil and Amir from the freeze's counts (small positives
   1,435 overall, 798 without C4), before any model was scored". **PolypGen permission received (2026-12-20; RC-X2
   section 6):** the hold of 2026-12-18 is lifted; RC-X2's download, freeze and vision scan ran on
@@ -253,7 +253,66 @@ The notebook cells, with the dataset names and the restore of the packed release
 
 ## 6. Run report (filled by the person who ran it)
 
-- **The release digest** (from S1, before S2 starts; `results/data/polypgen_release_tree.json`): not
-  recorded yet.
-- Sessions run (model, commit, dataset):
-- Anything unusual:
+- **The release digest** (from S1, 2026-12-23; `results/data/polypgen_release_tree.json`, committed unchanged,
+  SHA-256 of the file `7783c7303f4b03d1d305ca9e08cc625b5c46099f309bec89f96d0ae054054b9b`): files 26920, bytes
+  3874764911, sha256 `242bf0e5bf98e43bee8ceff8996641811c92c9cb0d3cdd8ff5bb9ee0e064e604`. Every later session must
+  print it with `(as committed)`.
+- **S1's counts, as printed** (the paper's denominators; in brackets the size before the drop):
+
+```text
+frozen set: 6323 images, digests as committed; 19 on the non-finite list, all in the set; 6304 are scored
+after the drop (before it):
+  images: 6304 (6323)
+  positives: 2769 (2786)
+  negatives: 3535 (3537)
+  small_positives: 1424 (1435)
+  clusters: 1324 (1334)
+  reliance_subset_images: 996 (1000)
+  reliance_subset_positives: 437 (441)
+  images:without_C4: 2383 (2393)
+  positives:without_C4: 1656 (1666)
+  negatives:without_C4: 727 (727)
+  small_positives:without_C4: 789 (798)
+  clusters:without_C4: 1087 (1097)
+  reliance_subset_images:without_C4: 375 (379)
+  reliance_subset_positives:without_C4: 260 (264)
+  images:C4: 207 (207)
+  positives:C4: 138 (138)
+  negatives:C4: 69 (69)
+  small_positives:C4: 82 (82)
+  clusters:C4: 207 (207)
+  reliance_subset_images:C4: 33 (33)
+  reliance_subset_positives:C4: 22 (22)
+  images:unknown: 3714 (3723)
+  positives:unknown: 975 (982)
+  negatives:unknown: 2739 (2741)
+  small_positives:unknown: 553 (555)
+  clusters:unknown: 30 (30)
+  reliance_subset_images:unknown: 588 (588)
+  reliance_subset_positives:unknown: 155 (155)
+our images: train 4513, val 390, test 512
+frozen images within 4 dHash bits of one of ours (of 6323):
+  train: 153 (2.42 % of the frozen set)
+  val: 48 (0.76 % of the frozen set)
+  test: 22 (0.35 % of the frozen set)
+  val or test: 64 (1.01 % of the frozen set)
+SCORING CHECKS OK
+```
+
+  - The scored set: 6,304 = 2,769 positives + 3,535 negatives = 2,383 (without C4) + 207 (C4) + 3,714
+    (unknown centre).
+  - The 19 dropped images: 17 positives and 2 negatives, 11 of them small; 10 without C4, 0 in C4, 9 of
+    unknown centre; 4 in the reliance subset.
+  - C4's 207 images form 207 clusters (single frames only).
+  - The images near ours are reported, not a stop and not a reason to remove any (reading of 2026-12-23).
+- **Sessions run** (one report has one file name in every session, so each is committed with its model's name):
+
+| Session | Model | Commit | Dataset | Committed, unchanged (SHA-256) |
+|---|---|---|---|---|
+| S1, 2026-12-23, Soheil | `E2-s0` | `27fe828` | `soheiljafarifard/x2s-e2-s0` (2 files; `SHARE OK`, `stamir`) | `results/E2/nobudget/seed0/metrics_external.csv` (91 rows, `ab6ae1746b5451ea93171b573f43187afdaa717a03eca28a6c5c7495e2cac2d3`); `metrics_external_intervals.json` (`f9c5a33e0a4708705388d67bcec6e6609379eae148995f8715358210a039d832`); `docs/runs/reports/run_report_RC-X2S_E2-s0.md` (`74908caf1b9b980e7e55e6e00aa22345085a108f9a2c890d96495045056aeaed`) |
+
+- **S1's times:** restore 8.3 min (3.87 GB; 2,679.3 GB still free in `/kaggle/temp`); external test 73.8 min
+  (132 min estimated).
+- **Not committed:** S1's `environment.json`. It is a newer copy of the committed one of E2 seed 0, and
+  the session page does not list it.
+- Anything unusual: nothing reported.
