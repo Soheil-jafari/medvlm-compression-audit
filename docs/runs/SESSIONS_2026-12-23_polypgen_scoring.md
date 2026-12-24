@@ -6,7 +6,10 @@
 **S1 is done** (2026-12-23, every check passed; RC-X2S section 6). Its release digest is committed
 (`results/data/polypgen_release_tree.json`), so each later restore must print `(as committed)`.
 
-**S2 to S5 and A1 to A5 are ready to run**, in any order.
+**S2, S3 and S5 are done, and S4 but for one model** (2026-12-24, in two notebooks: S2 with S3, S4 with S5;
+RC-X2S section 6). `E1-s0` did not run: `e1-seed0-adapter` was not attached. Its session is **S4b**.
+
+**S4b (Soheil) and A1 to A5 (Amir) are ready to run**, in any order.
 
 **Before A2 to A5:** account 3 shares its seven model datasets with `stamir` (section 3).
 
@@ -119,10 +122,11 @@ Every session also attaches `soheiljafarifard/medcompress-data`, `stamir/polypge
 | Session | Account | Accelerator | Models (`--only`) | Model inputs | Their time | Plan with | State |
 |---|---|---|---|---|---|---|---|
 | S1 | Soheil | T4 x2 (one used) | `E2-s0` | `soheiljafarifard/e2-seed0-adapter` | 1.2 h | 1.7 h | done |
-| S2 | Soheil | T4 x2 (one used) | `E5-magnitude-B2-s0`, `E5-activation-B2-s0`, `E7-B2-s0`, `E7U-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `soheiljafarifard/g2-b2-seed0-pruned-s1a`, `soheiljafarifard/g2-b2-seed0-pruned-s1b`, `soheiljafarifard/g2-b2-seed0-pruned-s4`, `soheiljafarifard/g2-b2-seed0-pruned-s5b` | 4.9 h | 5.4 h | ready |
-| S3 | Soheil | T4 x2 (one used) | `E7-B1-s0`, `E7-B3-s0`, `E5-activation-B3-s0` | `soheiljafarifard/e2-seed0-adapter`, `soheiljafarifard/e7-b1-seed0`, `soheiljafarifard/e7-b3-seed0`, `soheiljafarifard/e5-act-b3-seed0-pruned` | 3.7 h | 4.2 h | ready |
-| S4 | Soheil | T4 x2 (one used) | `E1-s0`, `E10-s0`, `E4-s0` | `soheiljafarifard/e1-seed0-adapter`, `soheiljafarifard/e10-seed0-adapter`, `soheiljafarifard/e4-seed0-quantized` | 3.3 h | 3.8 h | ready |
-| S5 | Soheil | T4 x2 (one used) | `E2-s1`, `E7-B2-s1`, `E5-magnitude-B2-s1` | `soheiljafarifard/e2-seed1-adapter`, `soheiljafarifard/e7-b2-seed1`, `soheiljafarifard/e5-mag-b2-seed1` | 3.8 h | 4.3 h | ready |
+| S2 | Soheil | T4 x2 (one used) | `E5-magnitude-B2-s0`, `E5-activation-B2-s0`, `E7-B2-s0`, `E7U-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `soheiljafarifard/g2-b2-seed0-pruned-s1a`, `soheiljafarifard/g2-b2-seed0-pruned-s1b`, `soheiljafarifard/g2-b2-seed0-pruned-s4`, `soheiljafarifard/g2-b2-seed0-pruned-s5b` | 4.9 h | 5.4 h | done |
+| S3 | Soheil | T4 x2 (one used) | `E7-B1-s0`, `E7-B3-s0`, `E5-activation-B3-s0` | `soheiljafarifard/e2-seed0-adapter`, `soheiljafarifard/e7-b1-seed0`, `soheiljafarifard/e7-b3-seed0`, `soheiljafarifard/e5-act-b3-seed0-pruned` | 3.7 h | 4.2 h | done |
+| S4 | Soheil | T4 x2 (one used) | `E1-s0`, `E10-s0`, `E4-s0` | `soheiljafarifard/e1-seed0-adapter`, `soheiljafarifard/e10-seed0-adapter`, `soheiljafarifard/e4-seed0-quantized` | 3.3 h | 3.8 h | done but for `E1-s0` |
+| S5 | Soheil | T4 x2 (one used) | `E2-s1`, `E7-B2-s1`, `E5-magnitude-B2-s1` | `soheiljafarifard/e2-seed1-adapter`, `soheiljafarifard/e7-b2-seed1`, `soheiljafarifard/e5-mag-b2-seed1` | 3.8 h | 4.3 h | done |
+| S4b | Soheil | T4 x2 (one used) | `E1-s0` | `soheiljafarifard/e1-seed0-adapter` | 1.3 h | 1.8 h | ready |
 | A1 | Amir | T4 x2 (both used) | `E0-s0`, `E9-s0` | `soheiljafarifard/e0-teacher-adapter`, `soheiljafarifard/e9-seed0-quantized` | 3.9 h | 4.4 h | ready |
 | A2 | Amir | T4 x2 (one used) | `E3-w4-s0`, `E3-w8-s0`, `E3-w8a8-s0`, `E10Q-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-handoff`, `soheiljafarifard/e10-seed0-adapter`, `stamir/e10q-seed0` | 4.6 h | 5.1 h | ready; section 3 first |
 | A3 | Amir | T4 x2 (one used) | `E3-awq_w4-s0`, `E8-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-awq`, `soheiljafarifard/g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | 5.0 h | 5.5 h | ready; section 3 first |
@@ -137,8 +141,10 @@ Every session also attaches `soheiljafarifard/medcompress-data`, `stamir/polypge
 | Amir | 14 | 20.9 h | 23.4 h |
 | Both | 28 | 37.8 h | 42.8 h |
 
-By the planning figure each account's sessions fit in one week's quota, if nothing else runs on it. After
-S1, 17.7 h of Soheil's are still to run.
+By the planning figure each account's sessions fit in one week's quota, if nothing else runs on it. Of
+Soheil's, only S4b is still to run (1.8 h; its model's time is also in S4's row and in the totals). The twelve
+models of 2026-12-24 took 13.0 h, each less than
+its estimate, and their two restores 5.9 and 9.5 min.
 
 **How the times are made** (2026-12-23, from S1). S1 measured 73.8 min for E2 seed 0's external test, loading
 included, against 132 min estimated. Every other model is that time multiplied by its own internal time over E2
@@ -294,7 +300,7 @@ first_checks
 x2s_row E2-s0 7920 "e2-seed0-adapter"
 ```
 
-**S2, Soheil.** Saves `x2s-e5-magnitude-b2-s0`, `x2s-e5-activation-b2-s0`, `x2s-e7-b2-s0`, `x2s-e7u-b2-s0`.
+**S2, Soheil: done 2026-12-24.** Saved `x2s-e5-magnitude-b2-s0`, `x2s-e5-activation-b2-s0`, `x2s-e7-b2-s0`, `x2s-e7u-b2-s0`.
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
@@ -305,7 +311,7 @@ x2s_row E7-B2-s0 4440 "e2-seed0-adapter g2-b2-seed0-pruned-s4"
 x2s_row E7U-B2-s0 4440 "e2-seed0-adapter g2-b2-seed0-pruned-s5b"
 ```
 
-**S3, Soheil.** Saves `x2s-e7-b1-s0`, `x2s-e7-b3-s0`, `x2s-e5-activation-b3-s0`.
+**S3, Soheil: done 2026-12-24.** Saved `x2s-e7-b1-s0`, `x2s-e7-b3-s0`, `x2s-e5-activation-b3-s0`.
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
@@ -315,17 +321,24 @@ x2s_row E7-B3-s0 4440 "e2-seed0-adapter e7-b3-seed0"
 x2s_row E5-activation-B3-s0 4440 "e2-seed0-adapter e5-act-b3-seed0-pruned"
 ```
 
-**S4, Soheil.** Saves `x2s-e1-s0`, `x2s-e10-s0`, `x2s-e4-s0`.
+**S4b, Soheil.** Saves `x2s-e1-s0`. Attach `soheiljafarifard/e1-seed0-adapter`.
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
 restore_release
 x2s_row E1-s0 4560 "e1-seed0-adapter"
+```
+
+**S4, Soheil: done 2026-12-24** without `E1-s0` (S4b). Saved `x2s-e10-s0`, `x2s-e4-s0`.
+
+```bash
+export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
+restore_release
 x2s_row E10-s0 2160 "e10-seed0-adapter"
 x2s_row E4-s0 5220 "e4-seed0-quantized"
 ```
 
-**S5, Soheil.** Saves `x2s-e2-s1`, `x2s-e7-b2-s1`, `x2s-e5-magnitude-b2-s1`.
+**S5, Soheil: done 2026-12-24.** Saved `x2s-e2-s1`, `x2s-e7-b2-s1`, `x2s-e5-magnitude-b2-s1`.
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
@@ -386,5 +399,5 @@ x2s_row E5-magnitude-B2-s2 4440 "e2-seed2-adapter e5-mag-b2-seed2"
 
 ## 7. What only Kaggle shows
 
-The real time of every model but E2 seed 0, the disk with four models in one session, and the sharing as it is
-today.
+The real time of E1 seed 0 and of Amir's models, and the sharing as it is today. Seven models ran in one session
+on 2026-12-24 without a disk problem.
