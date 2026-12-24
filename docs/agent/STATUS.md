@@ -8,7 +8,7 @@
 ## Next agent action
 
 **Now (2026-12-24, iteration 138).** **Thirteen of the 28 models are scored on PolypGen.** Soheil's S2, S3 and S5
-are done, and S4 but for `E1-s0`, whose adapter was not attached: session S4b, one model
+are done, and S4 but for `E1-s0`, whose adapter the cell did not find attached: session S4b, one model
 (`docs/runs/SESSIONS_2026-12-23_polypgen_scoring.md`). The twelve models' files are committed unchanged (`7becc16`)
 and the summaries rebuilt (`ae775e2`). **Waiting for:** Soheil: S4b; Amir: A1 to A5; account 3's seven model
 datasets shared with `stamir` (before A2 to A5); PS3-save's output (completion page, section 3); the research lead:

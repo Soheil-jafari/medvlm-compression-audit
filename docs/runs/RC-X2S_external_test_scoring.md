@@ -328,9 +328,10 @@ SCORING CHECKS OK
 - **The runs of 2026-12-24** were two notebooks: S2 with S3 (seven models), S4 with S5 (five). Both restores printed
   S1's digest `(as committed)` and `RESTORE OK` (5.9 and 9.5 min), and every model dropped the 19 images (6,323 ->
   6,304). Minutes per model: `E5-magnitude-B2-s0` 68.5, `E5-activation-B2-s0` 67.2, `E7-B2-s0` 66.1, `E7U-B2-s0` 67.5, `E7-B1-s0` 70.8, `E7-B3-s0` 61.5, `E5-activation-B3-s0` 64.0, `E10-s0` 34.4, `E4-s0` 76.4, `E2-s1` 71.7, `E7-B2-s1` 65.1, `E5-magnitude-B2-s1` 65.9.
-- **`E1-s0` did not run** (`e1-seed0-adapter` was not attached): session S4b.
-- **Row counts differ by design:** the reliability rows are written for non-empty confidence bins only, and E10 has the
-  row `lesion_mask_margin_effect`, as its internal test file has.
+- **`E1-s0` did not run:** the cell printed `not run (one of: e1-seed0-adapter is not attached)`. Session S4b.
+- **Why the row counts differ:** the reliability rows are written for non-empty confidence bins only, and undefined
+  values are left out. So `lesion_mask_margin_effect` is in E10's file and in no 3B student's, as on the internal
+  tests (`docs/decisions/audit_nonfinite_2026-11-25.md`).
 - **Not committed:** S1's `environment.json`. The committed one of E2 seed 0 has the same three stages but other
   content (another SHA-256), and the session page does not list the file. Every session returns one; the research
   lead decides. The twelve of 2026-12-24 differ from the committed ones in the stage `06_evaluate` only.

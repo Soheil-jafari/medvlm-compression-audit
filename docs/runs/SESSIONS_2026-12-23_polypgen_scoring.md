@@ -7,7 +7,8 @@
 (`results/data/polypgen_release_tree.json`), so each later restore must print `(as committed)`.
 
 **S2, S3 and S5 are done, and S4 but for one model** (2026-12-24, in two notebooks: S2 with S3, S4 with S5;
-RC-X2S section 6). `E1-s0` did not run: `e1-seed0-adapter` was not attached. Its session is **S4b**.
+RC-X2S section 6). `E1-s0` did not run: the cell found no attached `e1-seed0-adapter`. Its session is **S4b**; if the
+dataset is attached and the same line comes again, send the output of `python scripts/find_inputs.py handoffs`.
 
 **S4b (Soheil) and A1 to A5 (Amir) are ready to run**, in any order.
 
@@ -143,8 +144,7 @@ Every session also attaches `soheiljafarifard/medcompress-data`, `stamir/polypge
 
 By the planning figure each account's sessions fit in one week's quota, if nothing else runs on it. Of
 Soheil's, only S4b is still to run (1.8 h; its model's time is also in S4's row and in the totals). The twelve
-models of 2026-12-24 took 13.0 h, each less than
-its estimate, and their two restores 5.9 and 9.5 min.
+models of 2026-12-24 took 13.0 h, each less than its estimate, and their two restores 5.9 and 9.5 min.
 
 **How the times are made** (2026-12-23, from S1). S1 measured 73.8 min for E2 seed 0's external test, loading
 included, against 132 min estimated. Every other model is that time multiplied by its own internal time over E2

@@ -2119,3 +2119,17 @@ Append-only, newest at the bottom. One entry per iteration:
 - Next: commit each session's files unchanged as they come, and rebuild the summaries.
 - Needs the team: S2 to S5 and A1 to A5; account 3's seven model datasets shared with `stamir` (before A2 to
   A5); PS3-save on account 3; whether the sessions' `environment.json` is committed.
+
+## Iteration 138: 2026-12-24
+- Stage / item: S11, PolypGen: twelve more models scored (RC-X2S, Soheil's S2 to S5 in two notebooks).
+- Did: the twelve models' files committed unchanged (`7becc16`, SHA-256 checked, 1,060 rows); the summaries
+  rebuilt (`ae775e2`; no row of `all_rows.csv` changed, and in `by_arm.csv` only E2's external rows, now over two
+  seeds); hashes, row counts and times in RC-X2S section 6; `E1-s0`, which the cell did not find attached, gets
+  session S4b.
+- Verified: ruff check, ruff format --check; every session at `65c4480` with S1's release digest; pytest torch
+  1,797 passed / 10 failed / 8 skipped, pandas 2.3.3 1,558 / 6 / 30, GPTQ subset 43 / 2 / 3 on `028a8b5` (the known
+  Windows-only failures, the same names as iteration 137). No test value read.
+- Commit: this iteration's last commit.
+- Next: commit S4b's and Amir's files as they come, and rebuild the summaries; after the 28th, the comparisons.
+- Needs the team: S4b; A1 to A5; account 3's seven model datasets shared with `stamir` (before A2 to A5); PS3-save
+  on account 3; whether the sessions' `environment.json` is committed.

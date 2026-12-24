@@ -2012,6 +2012,6 @@ must be logged here.
   from it at all. Cell PS3-save (2026-12-06 completion page) compares its two files with the refused run's by
   SHA-256: the same two files are PS3's result; otherwise this run's are saved as a new version, as asked.
 - **2026-12-24 (agent; no pre-registered metric, rule, threshold or weight changed).** Soheil ran S2 with S3 and S4 with
-  S5, two notebooks in place of four; the models, their inputs and the code are the page's. `E1-s0` did not run (its
-  adapter was not attached), so the page's block S4 is split: S4b holds `E1-s0` alone, with its `EST` unchanged,
+  S5, two notebooks in place of four; the models, their inputs and the code are the page's. `E1-s0` did not run (the
+  cell found no attached adapter), so the page's block S4 is split: S4b holds `E1-s0` alone, with its `EST` unchanged,
   and the two finished models are not run again.
