@@ -52,9 +52,9 @@ shared with him.
 | Recipe, each of the 8 labels | `.../fbr_followup/<label>/val/outcomes.npz`, in the hand-off `FBRF_<label>_seed0_model` | `.../fbr_followup/<label>/test/outcomes_test.npz`, `outcomes_test_unfiltered.npz`, in `FBRF_<label>_seed0_tests` |
 | Recipe datasets | `soheiljafarifard/fbrf-e2-seed0`, `soheiljafarifard/fbrf-e5-activation-seed0`, `stamir/fbrf-e5-taylor-seed0`, `stamir/fbrf-e7-seed0`, `stamir/fbrf-e7u-seed0`, `stamir/fbrf-e6-seed0`, `alexbd79/fbrf-e5-magnitude-seed0`, `alexbd79/fbrf-e5r-seed0` | the same |
 | Registered E2 | `ex1-passes-soheil-a` (PS1) | `r1-e1-e2-test-outcomes` |
-| Registered E5 magnitude and activation at B2 | `fbr-registered-val-outcomes` | the RC-E5 B2 test session's dataset (Soheil; being looked for, else X3d `ROW=E5MA`) |
-| Registered E5 Taylor at B2 | `alexbd79/ex1-passes-acc3-b2a` (PC1) | account 3's RC-E5 B2 test dataset (being looked for, else X3d `ROW=E5T`) |
-| Registered E6 at B2 | PC1 | account 3's RC-E6 B2 test dataset (being looked for, else X3d `ROW=E6`) |
+| Registered E5 magnitude and activation at B2 | `fbr-registered-val-outcomes` | `soheiljafarifard/e5-mag-act-b2-test-outcomes` (X3d, 2026-12-25) |
+| Registered E5 Taylor at B2 | `alexbd79/ex1-passes-acc3-b2a` (PC1) | `alexbd79/e5-tay-b2-test-outcomes` (X3d, 2026-12-25) |
+| Registered E6 at B2 | PC1 | `alexbd79/e6-b2-test-outcomes` (X3d, 2026-12-25) |
 | Registered E7 at B2 | `fbr-registered-val-outcomes` | `stamir/e7-b2-test-outcomes` (X3d, 2026-12-18) |
 | Registered E5R, E7U at B2 | PC1 / PC2 (`alexbd79/ex1-passes-acc3-b2a`, `-b2b`) | `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` (X3c) |
 

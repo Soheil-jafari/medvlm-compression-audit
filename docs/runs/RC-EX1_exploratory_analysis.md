@@ -294,7 +294,7 @@ have, a run found twice stops the analysis only if the copies differ):
 | `stamir/ex1-passes-amir-teacher` (PA1), `stamir/ex1-passes-amir-e8` (PA2), `stamir/ex1-passes-amir-e10q` (PA3) | E9's audit margins (all three splits); decoded tests of E0, E9, E7 B2, E8 B2 and E10Q |
 | `stamir/ex1-passes-e8-b1`, `stamir/ex1-passes-e8-b3` (notebook A) | decoded tests of E8 at B1 and B3 |
 | `alexbd79/ex1-passes-acc3-b2a` (PC1), `alexbd79/ex1-passes-acc3-b2b` (PC2), `alexbd79/ex1-passes-acc3-e3` (PC3) | validation of E5 Taylor, E6, E7U and E5R at B2; audit margins of E3 `w4`, `w8`, `w8a8`; decoded tests of E5R, E7U, E5 x 3 and E6 at B2, and E3 x 4 |
-| `alexbd79/ex1-passes-acc3-e4` (PS3, account 3 since 2026-12-18; was `ex1-passes-soheil-e4`; it exists, its content is not confirmed yet: cell PS3-save, 2026-12-23) | decoded tests of E4 |
+| `alexbd79/ex1-passes-acc3-e4` (PS3, account 3 since 2026-12-18; was `ex1-passes-soheil-e4`; made by `alexbd79/notebook757f767fda/1`, 2026-12-19, commit `45bbbe9`; settled 2026-12-25) | decoded tests of E4 |
 
 ```bash
 %%bash

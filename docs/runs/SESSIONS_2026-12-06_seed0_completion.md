@@ -33,6 +33,12 @@ under 6 h. A T4 x2 session counts once against the quota.
 
 ## 1. What each final step still lacks
 
+**2026-12-25:** the three X3d recoveries that RC-C1 waited for exist (E5 magnitude and activation, E5 Taylor, E6 at B2;
+cell X3d's table), so **RC-C1 lacks nothing that is not saved**. X3c (E5R, E7U; RC-FU1 and RC-EX1) is still to come from
+Amir. **PS3 is settled and cell PS3-save is not needed:** `alexbd79/ex1-passes-acc3-e4` was made by
+`alexbd79/notebook757f767fda/1` (2026-12-19, commit `45bbbe9`; `DATASET OK`, shared with both authors); the run of
+2026-12-23 (`alexbd79/notebookbc2fa74275/1`, commit `27fe828`) was a repeat whose save was refused.
+
 **2026-12-18:** E4 is evaluated (account 3, RC-E4 section 7, at `97499b4`; all steps ok; the zip
 committed unchanged, RC-E4 section 6): **`alexbd79/e4-seed0-outcomes`** (4 files; shared with
 soheiljafarifard and stamir) is the E4 dataset RC-C1 and RC-EX1 read. PS3 runs next on account 3
@@ -240,6 +246,10 @@ every page of files is fetched whatever `--page-size` says. `check_outcomes.py`,
 `save_dataset.py` take the same arguments as before. What it still needs: the section 3c notebook
 version for `SRC`. The same holds for `E7U` and `E5R` alike.
 
+**X3c, 2026-12-25 (research lead): both are Amir's.** `E7U`: `SRC=stamir/mip-code9/1` (2026-11-24 15:47; inputs
+`medcompress-data`, `e2-seed0-adapter`, `g2-b2-seed0-pruned-s5b`; 86 min). `E5R`: a version of Amir's, still being
+identified; not `alexbd79/notebookac941bf5f4/16` (account 3, 2026-11-23), which is E5R's validation resume, not its test.
+
 **Cell X3d: the other outcomes, recovered from a card's notebook version (CPU; 2026-12-17).** For the
 runs whose outcomes dataset is not found. Two cases:
 
@@ -278,9 +288,9 @@ rows only if their owners do not find the dataset.
 |---|---|---|---|---|
 | `E7` | RC-E7 seed 0, the B2 tests | 2026-11-22 22:31, `ba77598` | Amir, `stamir/e7-b2` (public), the version of 2026-11-22: `SRC=stamir/e7-b2/<that version's number>` | `e7-b2-test-outcomes`: **made, `stamir/e7-b2-test-outcomes` (2026-12-18); check lines pending** |
 | `E9` | RC-E9 (validation, benchmark, both tests; "quantize ... skipped") | 2026-11-15 18:46, `74104b4` | Amir, `stamir/rc-e9`: `SRC=` the version whose log starts 2026-11-15 18:46 with commit `74104b4` (research lead, 2026-12-18; Amir reads its number off the version list; the latest version holds the benchmark files only; version 3 is the benchmark alone, 2026-11-16, `4f54655`) | `e9-seed0-outcomes`: **made, `stamir/e9-seed0-outcomes` (2026-12-18); check lines pending** |
-| `E5MA` | `run_report_RC-E5_seed0_test_mag_act.md` | 2026-11-21 00:00, `2ecf302` | Soheil; only if the dataset is gone | `e5-mag-act-b2-test-outcomes` |
-| `E5T` | `run_report_RC-E5_seed0_test_taylor.md` | 2026-11-21 00:14, `ba77598` | account 3; only if the dataset is gone | `e5-tay-b2-test-outcomes` |
-| `E6` | `run_report_RC-E6_seed0_test.md` | 2026-11-21 01:48, `ba77598` | account 3; only if the dataset is gone | `e6-b2-test-outcomes` |
+| `E5MA` | `run_report_RC-E5_seed0_test_mag_act.md` | 2026-11-21 00:00, `2ecf302` | Soheil, `soheiljafarifard/notebook581d7bcf98/11` (2026-11-20 23:58, `2ecf302`) | **made 2026-12-25: `soheiljafarifard/e5-mag-act-b2-test-outcomes`** (`DATASET OK`, 5 files). Rows compared, test / unfiltered: magnitude 92 / 92, activation 77 / 77, largest difference 0. The first save was refused (the name existed); saved again with `--new-version`. Not shared (the Secret was off); RC-C1 runs on the same account |
+| `E5T` | `run_report_RC-E5_seed0_test_taylor.md` | 2026-11-21 00:14, `ba77598` | account 3, `alexbd79/notebookac941bf5f4/15` (2026-11-21 00:13, `ba77598`) | **made 2026-12-25: `alexbd79/e5-tay-b2-test-outcomes`** (`DATASET OK`, 3 files; shared with soheiljafarifard and stamir). Rows compared 92 / 92, largest difference 0 |
+| `E6` | `run_report_RC-E6_seed0_test.md` | 2026-11-21 01:48, `ba77598` | account 3, the same version (E6 ran in the same session) | **made 2026-12-25: `alexbd79/e6-b2-test-outcomes`** (`DATASET OK`, 3 files; shared with both). Rows compared 80 / 80, largest difference 0 |
 
 On the account that owns the notebook; no GPU; Internet on; `KAGGLE_USERNAME`, `KAGGLE_KEY` and
 `MEDCOMPRESS_SHARE_WITH` attached; no input. Two lines change: `SRC=` and `ROW=`.
@@ -392,7 +402,7 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 | E8-B3 | Amir, after PS2's summary; chained, notebook A | `--card RC-E8 --seed 0 --budget B3`, then the decoding lines (`--budget B3`) | D, A, `e7-b3-seed0` | about 4.2 h; **ran 2026-12-08 at e4d9b3d: all steps ok (run 64.2 min, tests 28.8 + 44.1 min); committed 2026-12-09** | `stamir/e8-b3-seed0` (4 files), `stamir/ex1-passes-e8-b3` (both shared with all three accounts) |
 | PS1 | Soheil | passes: validation E1, E2; decoded tests E1, E2, E7 B1, E7 B3 | D, A, `1-seed0-adapter` (title `e1-seed0-adapter`), `e7-b1-seed0`, `e7-b3-seed0` | about 4.0 h (validation about 0.6 h per arm; decoding about 0.25 h filtered + 0.4 h unfiltered per model); **ran 2026-12-09: every pass exit 0; validation E1 and E2 110 rows each, largest difference 0; the four E7 B1 / B3 bundles verified and linked** | `ex1-passes-soheil-a` (DATASET OK, 10 files) |
 | PS2 | Soheil (run first: the first decoding of a test split on Kaggle) | passes: validation E10; decoded tests E10 | D, `e10-seed0-adapter` only (a 2B row: never attach a 3B arm's hand-off with it) | about 1.1 h; **ran: `save_outcomes.py` on validation 114 rows, largest difference 0; both test decoding passes exit 0** | `ex1-passes-soheil-e10` (DATASET OK) |
-| PS3 | account 3 (research lead, 2026-12-18; was Soheil's), now: E4 is evaluated | passes: decoded tests E4 | D, A, `soheiljafarifard/e4-seed0-quantized` (all three shared with account 3); Secret `MEDCOMPRESS_SHARE_WITH` = `soheiljafarifard,stamir` | about 0.8 h; **log received 2026-12-23: both passes exit 0 (678 probes on the test split, 1,275 on the unfiltered); the save stopped, `alexbd79/ex1-passes-acc3-e4` exists already: cell PS3-save (section 3) finds out what it holds** | `ex1-passes-acc3-e4` |
+| PS3 | account 3 (research lead, 2026-12-18; was Soheil's), now: E4 is evaluated | passes: decoded tests E4 | D, A, `soheiljafarifard/e4-seed0-quantized` (all three shared with account 3); Secret `MEDCOMPRESS_SHARE_WITH` = `soheiljafarifard,stamir` | about 0.8 h; **log received 2026-12-23: both passes exit 0 (678 probes on the test split, 1,275 on the unfiltered); the save stopped, `alexbd79/ex1-passes-acc3-e4` exists already: 2026-12-25: that dataset is PS3's result, made by `alexbd79/notebook757f767fda/1` (2026-12-19, `45bbbe9`); this run was a repeat, nothing to save** | `ex1-passes-acc3-e4` |
 | PA1 | Amir, **T4 x2**; chained, notebook B (section 6) | passes: E9 audit-only (val, test, unfiltered); decoded tests E0, E9 (both on two T4s) | D, `e0-teacher-adapter`, `e9-seed0-quantized`; RC-E9's outputs dataset if Amir still has it (its name is not recorded; with it the audit flips are checked against the saved ones) | about 3.6 h (E9's validation pass took 56 min in full; the teacher's decoding about twice a student's, an estimate); **reported 2026-12-11: every pass exit 0; E9 audit-only on validation, test and unfiltered test, 14 rows compared with the committed results on each, largest difference 0 (this compares with the committed rows, not with the saved outcomes, so it does not show whether RC-E9's outputs dataset was attached; the summary does not say the audit flips equal the saved ones); decoded tests of E0 and E9 written (678 probes on the test split, 1,275 on the unfiltered)** | `stamir/ex1-passes-amir-teacher` (7 files) |
 | PA2 | Amir; chained, notebook B | passes: decoded tests E7 B2, E8 B2 | D, A, `g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | about 1.5 h; **reported 2026-12-11: every pass exit 0; decoded tests of E7 B2 and E8 B2 written (678 / 1,275 probes)** | `stamir/ex1-passes-amir-e8` (4 files) |
 | PA3 | Amir; chained, notebook B | passes: decoded tests E10Q (a 2B row) | D, `e10-seed0-adapter`, `stamir/e10q-seed0` | about 0.8 h; **reported 2026-12-11: every pass exit 0; decoded tests of E10Q written (678 / 1,275 probes)** | `stamir/ex1-passes-amir-e10q` (2 files) |
@@ -561,6 +571,8 @@ JOBS=(
   "0|fbr_probe_answers.py --exp E4 --any-split -o evaluation.split=test_unfiltered"
 )
 ```
+
+**PS3-save: not needed (2026-12-25; section 1). Do not run it; kept as the record.**
 
 **PS3-save (account 3, CPU; 2026-12-23): is `ex1-passes-acc3-e4` this run's result?** PS3's log shows both
 passes done and the save refused, because the dataset exists already: an earlier launch may have saved it. A

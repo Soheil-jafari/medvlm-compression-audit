@@ -4,8 +4,8 @@ Two private notebooks on Soheil's account, no GPU, Internet on, no Secrets:
 
 | Notebook | Runs | Can start |
 |---|---|---|
-| **A** (section 3) | RC-C1, then RC-FU1, then RC-EX1: the internal tests | when section 1's three B2 recoveries are in and section 2 shows no `GAP` |
-| **B** (section 4) | RC-X2S `--only compare`: the comparisons on PolypGen, with and without C4 | **now**: all 28 `x2s-*` datasets exist and are shared between the authors |
+| **A** (section 3) | RC-C1, then RC-FU1, then RC-EX1: the internal tests | once, when Amir's two X3c datasets exist (section 1) and section 2 shows no `GAP` |
+| **B** (section 4) | RC-X2S `--only compare`: the comparisons on PolypGen, with and without C4, and the exploratory metrics per centre | **now**, from this version of the page on (it has the per-centre step): all 28 `x2s-*` datasets exist and are shared between the authors |
 
 They stay apart because PolypGen's outcomes belong to the two authors only, and because B waits for nothing.
 **The order of A and B does not matter.** Each rebuilds the summaries from its own rows only, so after both are
@@ -19,33 +19,32 @@ open the tables before the research lead says so.
 RC-C1 reads per-probe outcomes, which are never in git. It stops before computing anything if one of its 28 arms
 lacks its seed-0 test outcomes. The committed results of all 28 arms are there.
 
-**Not available yet (three datasets, four arms):**
+**Nothing is missing any more (2026-12-25).** The last three datasets (four arms) were recovered with cell X3d of
+`SESSIONS_2026-12-06_seed0_completion.md`, which records their versions and checks (every compared row equal, largest
+difference 0):
 
-| Arm | Dataset | How it comes | Account |
-|---|---|---|---|
-| E5 magnitude and activation, B2 | `e5-mag-act-b2-test-outcomes` | X3d `ROW=E5MA` | Soheil |
-| E5 Taylor, B2 | `e5-tay-b2-test-outcomes` | X3d `ROW=E5T` | account 3 |
-| E6, B2 | `e6-b2-test-outcomes` | X3d `ROW=E6` | account 3 |
-
-X3d is in `SESSIONS_2026-12-06_seed0_completion.md`. If an owner finds the test session's own dataset instead
-(`E5_seed0_outcomes`, `E6_seed0_outcomes`), it serves as well: the notebook finds runs by their paths, not by name.
+| Arm | Dataset | Shared with Soheil's account |
+|---|---|---|
+| E5 magnitude and activation, B2 | `soheiljafarifard/e5-mag-act-b2-test-outcomes` | his own |
+| E5 Taylor, B2 | `alexbd79/e5-tay-b2-test-outcomes` | yes |
+| E6, B2 | `alexbd79/e6-b2-test-outcomes` | yes |
 
 **Recorded, but not confirmed as readable from Soheil's account** (section 2 checks them): `e3-seed0-handoff` and
 `e3-seed0-awq`; the grid's `e5-mag-b1-seed0`, `e5-mag-b3-seed0`, `e5-tay-b1-seed0`, `e6-b1-seed0`,
 `e5-act-b1-seed0`, `e5-act-b3-seed0`, `e5-tay-b3-seed0`, `e6-b3-seed0`; `a1-b2-seed0`; and account 3's
 `e7-b2-seed2` and `e5-mag-b2-seed2`, which the three-seed rows need. An arm with exactly two seeds stops the step.
 
-**Asked about, but not inputs of RC-C1:**
+**Notebook A still waits for two datasets that RC-C1 does not read** (research lead, 2026-12-25: it runs once, with E5R and
+E7U in RC-FU1 and RC-EX1). Amir makes them with cell X3c, and shares them with Soheil's account:
 
-| Item | Who reads it | Without it |
-|---|---|---|
-| `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` (X3c) | RC-FU1, RC-EX1 | both run; those two models' intervals read "not computed" (RC-FU1), the runs are listed as missing (RC-EX1) |
-| PS3-save's output (`alexbd79/ex1-passes-acc3-e4`) | RC-EX1 | it runs without E4's decoded answers |
-| E9's check lines | RC-EX1 (`stamir/e9-seed0-outcomes` exists) | a record only: the cell saves after its check passes |
-| E7's check lines | a record only, for the same reason; `stamir/e7-b2-test-outcomes` exists and RC-C1 reads it | nothing waits |
+| Dataset | From |
+|---|---|
+| `stamir/e7u-b2-test-outcomes` | `stamir/mip-code9/1` (2026-11-24 15:47) |
+| `stamir/e5r-b2-test-outcomes` | a version of Amir's, still being identified |
 
-So RC-C1 can run before X3c and PS3-save are done. RC-FU1 and RC-EX1 then run again when those arrive, with the
-same cell and `RUN="fu1 ex1"`.
+Settled: `alexbd79/ex1-passes-acc3-e4` (E4's decoded answers, for RC-EX1) was made by `alexbd79/notebook757f767fda/1`
+(2026-12-19, commit `45bbbe9`); PS3-save is not needed. E7's and E9's check lines are a record only: the cell saves after
+its check passes, and both datasets exist.
 
 ## 2. The sharing check (first; Soheil's account, CPU, minutes; reads only)
 
@@ -67,8 +66,12 @@ pip install -q "kaggle==2.2.5" six
 python scripts/check_sharing.py alexbd79/e3-seed0-handoff alexbd79/e3-seed0-awq alexbd79/e4-seed0-outcomes alexbd79/e5-mag-b1-seed0 alexbd79/e5-mag-b3-seed0 alexbd79/e5-tay-b1-seed0 alexbd79/e6-b1-seed0 alexbd79/e5-tay-b2-test-outcomes alexbd79/e6-b2-test-outcomes alexbd79/e2-seed2-adapter alexbd79/e7-b2-seed2 alexbd79/e5-mag-b2-seed2 stamir/e5-act-b1-seed0 stamir/e5-act-b3-seed0 stamir/e5-tay-b3-seed0 stamir/e6-b3-seed0 stamir/e7-b2-test-outcomes stamir/e8-b1-seed0 stamir/e8-b2-seed0 stamir/e8-b3-seed0 stamir/e10q-seed0 alexbd79/a1-b2-seed0
 ```
 
-**Pass:** the last line says `0 gaps, 0 not read`. A `GAP` on one of the two `*-b2-test-outcomes` of account 3 means
-that X3d has not run there yet. For any other `GAP` its owner adds `soheiljafarifard` on the Sharing tab. These are
+**Corrected 2026-12-25; run it again.** Soheil's first run (at `bb615eb`) reported 15 gaps in this list and 21 in the
+next, many of them false: it asked Kaggle for another account's dataset status, which Kaggle refused for datasets shared to
+read. `alexbd79/e5-tay-b2-test-outcomes` and `stamir/e7-b2-test-outcomes`, both called `GAP`, appear in his Add Input
+search and can be attached. The check now lists the dataset's files instead. The cell itself is unchanged.
+
+**Pass:** the last line says `0 gaps, 0 not read`. For a `GAP`, the owner adds `soheiljafarifard` on the Sharing tab. These are
 model outcomes, nothing of PolypGen.
 
 **The same for what only RC-FU1 and RC-EX1 read** (neither stops without one: the gap shows as "not computed" or as a
@@ -78,38 +81,51 @@ missing run). In place of the last line of the cell:
 python scripts/check_sharing.py alexbd79/fbrf-e5-magnitude-seed0 alexbd79/fbrf-e5r-seed0 stamir/fbrf-e5-taylor-seed0 stamir/fbrf-e6-seed0 stamir/fbrf-e7-seed0 stamir/fbrf-e7u-seed0 alexbd79/fbr-registered-val-outcomes alexbd79/fbr-probe-answers-acc3 alexbd79/ex1-passes-acc3-b2a alexbd79/ex1-passes-acc3-b2b alexbd79/ex1-passes-acc3-e3 alexbd79/ex1-passes-acc3-e4 stamir/ex1-passes-amir-teacher stamir/ex1-passes-amir-e8 stamir/ex1-passes-amir-e10q stamir/ex1-passes-e8-b1 stamir/ex1-passes-e8-b3 stamir/e9-seed0-outcomes stamir/a3-b2-seed0 stamir/a4-n256-b2-seed0 stamir/a6-layers-b2-seed0 alexbd79/a4-n32-b2-seed0 alexbd79/a5-logprob-b2-seed0 alexbd79/a6-heads-b2-seed0
 ```
 
-The A3 to A6 owners are the scheduled ones. `e5r-b2-test-outcomes` and `e7u-b2-test-outcomes` come from X3c.
+The A3 to A6 owners are the scheduled ones. When X3c has run, check `stamir/e5r-b2-test-outcomes` and
+`stamir/e7u-b2-test-outcomes` the same way.
 
 ## 3. Notebook A: RC-C1, RC-FU1 and RC-EX1
 
-**Attach** (Add Input; every dataset is private):
+**Attach** (Add Input; every dataset is private; 65 in all, by owner):
 
-- **Shared data:** `medcompress-data`.
-- **RC-C1, seed 0:** `r1-e0-test-outcomes`, `r1-e1-e2-test-outcomes`, `e3-seed0-handoff`, `e3-seed0-awq`,
-  `e4-seed0-outcomes`, `e5-mag-b1-seed0`, `e5-mag-b3-seed0`, `e5-act-b1-seed0`, `e5-act-b3-seed0`, `e5-tay-b1-seed0`,
-  `e5-tay-b3-seed0`, `e6-b1-seed0`, `e6-b3-seed0`, `e7-b1-seed0`, `e7-b2-test-outcomes`, `e7-b3-seed0`, `e8-b1-seed0`,
-  `e8-b2-seed0`, `e8-b3-seed0`, `a1-b2-seed0`, `e10-seed0-outcomes`, `e10q-seed0`, and section 1's three:
-  `e5-mag-act-b2-test-outcomes`, `e5-tay-b2-test-outcomes`, `e6-b2-test-outcomes`.
-- **RC-C1, seeds 1 and 2:** `e2-seed1-adapter`, `e2-seed2-adapter`, `e5-mag-b2-seed1`, `e5-mag-b2-seed2`, `e7-b2-seed1`,
-  `e7-b2-seed2`.
-- **RC-FU1:** the eight `fbrf-*-seed0` datasets of its card (section 2b), `fbr-registered-val-outcomes`,
-  `ex1-passes-soheil-a`, `ex1-passes-acc3-b2a`, `ex1-passes-acc3-b2b`, and, when they exist, `e5r-b2-test-outcomes` and
-  `e7u-b2-test-outcomes`.
-- **RC-EX1:** the rest of its card's list (section 3d): `e9-seed0-outcomes`, the other `ex1-passes-*`, the A2 to A6
-  datasets, and `ex1-passes-acc3-e4` once PS3-save has answered.
-- **Not:** `e5-act-b3-seed0-pruned` (the rerun: a second, different copy of one run stops RC-C1) and any `x2s-*` or
-  `polypgen-*` dataset.
+RC-C1 (32, the shared data included; RC-FU1 and RC-EX1 read many of them too):
+
+- `soheiljafarifard/`: `medcompress-data`, `r1-e0-test-outcomes`, `r1-e1-e2-test-outcomes`,
+  `e5-mag-act-b2-test-outcomes`, `e7-b1-seed0`, `e7-b3-seed0`, `e10-seed0-outcomes`, `e2-seed1-adapter`,
+  `e5-mag-b2-seed1`, `e7-b2-seed1`.
+- `alexbd79/`: `e3-seed0-handoff`, `e3-seed0-awq`, `e4-seed0-outcomes`, `e5-mag-b1-seed0`, `e5-mag-b3-seed0`,
+  `e5-tay-b1-seed0`, `e5-tay-b2-test-outcomes`, `e6-b1-seed0`, `e6-b2-test-outcomes`, `a1-b2-seed0`,
+  `e2-seed2-adapter`, `e5-mag-b2-seed2`, `e7-b2-seed2`.
+- `stamir/`: `e5-act-b1-seed0`, `e5-act-b3-seed0`, `e5-tay-b3-seed0`, `e6-b3-seed0`, `e7-b2-test-outcomes`,
+  `e8-b1-seed0`, `e8-b2-seed0`, `e8-b3-seed0`, `e10q-seed0`.
+
+RC-FU1 and RC-EX1 (33 more):
+
+- `soheiljafarifard/`: `ex1-passes-soheil-a`, `ex1-passes-soheil-e10`, `fbrf-e2-seed0`, `fbrf-e5-activation-seed0`,
+  `a2-b2-seed0`, `a4-n64-b2-seed0`, `a5-kl-b2-seed0`.
+- `alexbd79/`: `ex1-passes-acc3-b2a`, `ex1-passes-acc3-b2b`, `ex1-passes-acc3-e3`, `ex1-passes-acc3-e4`,
+  `fbr-registered-val-outcomes`, `fbr-probe-answers-acc3`, `fbrf-e5-magnitude-seed0`, `fbrf-e5r-seed0`,
+  `a4-n32-b2-seed0`, `a5-logprob-b2-seed0`, `a6-heads-b2-seed0`.
+- `stamir/`: `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes`, `e9-seed0-outcomes`, `ex1-passes-amir-teacher`,
+  `ex1-passes-amir-e8`, `ex1-passes-amir-e10q`, `ex1-passes-e8-b1`, `ex1-passes-e8-b3`, `fbrf-e5-taylor-seed0`,
+  `fbrf-e6-seed0`, `fbrf-e7-seed0`, `fbrf-e7u-seed0`, `a3-b2-seed0`, `a4-n256-b2-seed0`, `a6-layers-b2-seed0`.
+  **The first two do not exist yet** (cell X3c; section 1).
+
+The owners of the B1 and B3 grid's and the A1 to A6 datasets are the scheduled ones.
+**Not:** `e5-act-b3-seed0-pruned` (the rerun: a second, different copy of one run stops RC-C1) and any `x2s-*` or
+`polypgen-*` dataset.
 
 **Time:** about 30 to 60 min, an estimate. RC-C1 allows 30 min and RC-EX1 15 to 30 min by their cards; RC-FU1 takes
 minutes. On a laptop, with made-up
 outcomes of the real sizes: RC-C1's three steps 1.3 min, RC-EX1 5.3 min for 30 runs.
 
-**What the cell does.** Each analysis gets its own copy of the repository and its own output folder, so none reads what
+**What the cell does.** It first checks that RC-C1's 34 runs and E5R's and E7U's test outcomes are attached; if one is
+missing it names it and starts nothing, because this notebook runs once. Then each analysis gets its own copy of the repository and its own output folder, so none reads what
 another wrote, and one that stops does not stop the next. RC-C1 gets only the hand-offs with its 34 runs' test
 outcomes (28 arms at seed 0, six runs of seeds 1 and 2), chosen by run path (`scripts/analysis_inputs.py`):
 the card runner links every outcomes hand-off it is given and refuses two of one run, so a recovered dataset beside the
 original would stop it, even with the same bytes. The cell asks for the six seed runs as well: without them stage 09 leaves the three-seed rows out and still ends `ok`. RC-EX1 reads
-every attached run at seed 0. **Seeds 1 and 2 are kept out of it, for the research lead to confirm:** its card's list
+every attached run at seed 0. **Seeds 1 and 2 are kept out of it (confirmed by the research lead, 2026-12-25):** its card's list
 (section 3d) names no seed dataset, and its audit drops the union of all attached arms' non-finite images, so the seeds,
 attached here for RC-C1, would change the seed-0 rows. The check of the training answers' patterns (card section 3d) is not repeated: it
 passed on 2026-12-08 and is committed.
@@ -126,6 +142,9 @@ done
 cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
 pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
 RUN="c1 fu1 ex1"                                                 # the analyses to run, in this order
+for WHICH in comparisons exploratory; do                         # everything is attached, or nothing starts
+  python scripts/analysis_inputs.py "$WHICH" > /dev/null || { echo "STOP: $WHICH: an input is missing (above); nothing ran; attach it and rerun the cell"; exit 1; }
+done
 SUMMARY=/kaggle/working/chain_summary.txt; : > "$SUMMARY"
 note() { echo "$1" | tee -a "$SUMMARY"; }
 row() {         # NAME: its own copy of the clone and its own output folder
@@ -164,7 +183,7 @@ echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>
 ```
 
 **Pass lines:** `comparisons: 34 of 34 runs found`; `comparisons: exit 0` and `- Outcome: all steps ok`; `fu1: exit 0`; `ex1: exit 0`.
-A `MISSING` line names the run and the dataset to attach; RC-C1 then did not start, and the other two went on.
+A `MISSING` line names the run and the dataset to attach; nothing ran then.
 **Send:** the results zip of RC-C1, `followup_analysis.zip`, `exploratory.zip` and the summary.
 
 **Commit** (unchanged, SHA-256 and row counts only): RC-C1's `results/comparisons/` and `results/comparisons_unfiltered/`;
@@ -174,7 +193,14 @@ A `MISSING` line names the run and the dataset to attach; RC-C1 then did not sta
 ## 4. Notebook B: the comparisons on PolypGen (RC-X2S, `--only compare`)
 
 **Attach:** `medcompress-data` and the 28 `x2s-*` datasets: Soheil's 14 and Amir's 14 (RC-X2S section 6 names them; each
-run printed `SHARE OK`). No image, no frozen set, no model.
+run printed `SHARE OK`). No image, no frozen set, no model:
+
+- `soheiljafarifard/`: `x2s-e1-s0`, `x2s-e10-s0`, `x2s-e2-s0`, `x2s-e2-s1`, `x2s-e4-s0`, `x2s-e5-activation-b2-s0`, `x2s-e5-activation-b3-s0`, `x2s-e5-magnitude-b2-s0`, `x2s-e5-magnitude-b2-s1`, `x2s-e7-b1-s0`, `x2s-e7-b2-s0`, `x2s-e7-b2-s1`, `x2s-e7-b3-s0`, `x2s-e7u-b2-s0`.
+- `stamir/`: `x2s-e0-s0`, `x2s-e10q-s0`, `x2s-e2-s2`, `x2s-e3-awq-w4-s0`, `x2s-e3-w4-s0`, `x2s-e3-w8-s0`, `x2s-e3-w8a8-s0`, `x2s-e5-magnitude-b2-s2`, `x2s-e5-taylor-b2-s0`, `x2s-e5r-b2-s0`, `x2s-e6-b2-s0`, `x2s-e7-b2-s2`, `x2s-e8-b2-s0`, `x2s-e9-s0`.
+
+**Metrics per centre** (exploratory, not pre-registered; pre-registration, section 10, note of 2026-12-25): the same
+session computes them from the attached per-image outcomes (`scripts/polypgen_centres.py`), after the comparisons. It
+stops if a model's outcomes do not give its committed rows of the whole set.
 
 **Time:** about 15 min with the set-up, an estimate (2.3 min for the three steps on a laptop, with made-up outcomes of
 the frozen set's size).
@@ -214,8 +240,9 @@ echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>
 ```
 
 **Pass lines:** `external: 28 of 28 runs found`; `external: exit 0` and `- Outcome: all steps ok`. **Send:** the results zip and the
-summary. **Commit** (unchanged): `results/comparisons_external/` and `results/comparisons_external_noC4/`; then the
-summaries are rebuilt, which fills the appendix table of the comparisons without C4.
+summary. **Commit** (unchanged): `results/comparisons_external/`, `results/comparisons_external_noC4/` and
+`results/exploratory/polypgen_centres/`; then the summaries are rebuilt, which fills the appendix tables of the
+comparisons without C4 and of the metrics per centre.
 
 ## 5. What only Kaggle shows
 

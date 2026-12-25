@@ -174,8 +174,8 @@ Check before committing: `git status` shows no `.npz` files.
 | Primary endpoints present | `results/comparisons/E7_vs_best/B2/comparison.csv` | `diff:` and `p_holm:` rows for both endpoints |
 | Verdicts written | `docs/results/VERDICTS.md` | no hypothesis left `pending` |
 
-**After the futility stop (note of 2026-12-25, before the run, for the research lead to confirm; no rule changed).** Two of these lines were written for
-three seeds of every main-tier arm and cannot be met as worded. A complete run now gives: `incomplete` names exactly
+**After the futility stop (note of 2026-12-25, before the run; accepted by the research lead the same day).** It changes no
+analysis, threshold or verdict rule, only what "complete" means here. Two of these lines were written for three seeds of every main-tier arm and cannot be met as worded. A complete run now gives: `incomplete` names exactly
 three arms read at seed 0 only (`E3:w8`, `E5:activation@B3`, `A1@B2`) and none of E2, E7 at B2 or E5 magnitude at B2; the
 primary endpoints are in `E7_vs_best_seed0/B2/comparison.csv`, with the three-seed rows in `E7_vs_best_3seed`. The
 verdicts on PolypGen need RC-X2S's comparison step as well. Seen in a run on made-up outcomes, by names only.

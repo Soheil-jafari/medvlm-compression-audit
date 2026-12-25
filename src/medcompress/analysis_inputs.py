@@ -40,6 +40,13 @@ SEED_RUNS: tuple[tuple[RunContext, str], ...] = (
 """Seeds 1 and 2 of the main tier (amendment of 2026-12-13). Stage 09 runs without them and
 leaves the three-seed rows out, so the notebook asks for them before it starts."""
 
+EXPLORATORY_RUNS: tuple[tuple[RunContext, str], ...] = (
+    (RunContext("E5R", seed=0, budget="B2"), "`stamir/e5r-b2-test-outcomes` (cell X3c)"),
+    (RunContext("E7U", seed=0, budget="B2"), "`stamir/e7u-b2-test-outcomes` (cell X3c)"),
+)
+"""The runs RC-FU1 and RC-EX1 wait for (research lead, 2026-12-25: their notebook runs once, with
+both). Without them the two analyses would run and only list them as missing."""
+
 
 @dataclass
 class Selection:
@@ -119,6 +126,7 @@ def exploratory_roots(root: str | Path | None = None) -> Selection:
     base = input_root(root)
     out = Selection()
     skipped: dict[Path, str] = {}
+    tested: dict[tuple, set[str]] = {}
     for path in sorted(base.rglob("*.npz")):
         parsed = parse_run(path, list(REGISTRY))
         if parsed is None:
@@ -128,13 +136,19 @@ def exploratory_roots(root: str | Path | None = None) -> Selection:
             skipped[folder] = f"seed {parsed[3]}"
         elif path.name in EXTERNAL_FILES:
             skipped[folder] = "PolypGen"
-        elif folder not in out.folders:
-            out.folders.append(folder)
+        else:
+            tested.setdefault(parsed[:3], set()).add(path.name)
+            if folder not in out.folders:
+                out.folders.append(folder)
     out.conflicts = [
         f"{f}: holds seed-0 runs and also {skipped[f]}; split it, or its seed-0 runs are not read"
         for f in out.folders if f in skipped
     ]  # fmt: skip
     out.folders = [f for f in out.folders if f not in skipped]
     out.notes = [f"{folder}: left out ({why})" for folder, why in skipped.items()]
-    out.wanted = len(out.folders) + len(out.conflicts)
+    for run, where in EXPLORATORY_RUNS:
+        held = tested.get((run.experiment_id, run.variant, run.budget), set())
+        if not set(INTERNAL_FILES) <= held:
+            out.missing.append(f"{_label(run)}: attach {where}")
+    out.wanted = len(out.folders) + len(out.conflicts) + len(out.missing)
     return out

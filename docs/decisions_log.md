@@ -2049,3 +2049,22 @@ must be logged here.
   changed).** Performance per centre on PolypGen: yes, as an exploratory appendix table. The dated entry is in the
   pre-registration, section 10, under the amendment of 2026-12-18 on the centres ("Note of 2026-12-25"), committed before
   any code that computes a per-centre value and before any such value. It closes the open point above.
+- **2026-12-25 (research lead; no pre-registered setting changed).** The three choices of the notebook entry above: (1)
+  RC-EX1 reads seed 0 only: confirmed; seeds 1 and 2 feed RC-C1's seed table only. (2) RC-C1 marked `ready`: fine; its
+  three datasets now exist. (3) RC-C1's note after the pass criteria: accepted, as it changes no analysis, threshold or
+  verdict rule, only what "complete" means after the futility stop. Notebook A runs once, with E5R and E7U, so its cell
+  starts nothing until RC-C1's 34 runs and those two are attached.
+- **2026-12-25 (research lead).** PS3 is settled, so cell PS3-save (entry of 2026-12-23) is not needed:
+  `alexbd79/ex1-passes-acc3-e4` was made by `alexbd79/notebook757f767fda/1` (2026-12-19, commit `45bbbe9`); the run of
+  2026-12-23 (`alexbd79/notebookbc2fa74275/1`, commit `27fe828`) was a repeat whose save was refused.
+- **2026-12-25 (agent; exploratory, within the note of 2026-12-25).** How the metrics per centre are computed: in RC-X2S's
+  comparison session, from the saved outcomes, with the intervals (not point values only: they take about a minute). Each
+  measure resamples the clusters of its own rows, as the evaluation does. The counts shown are the scored images', except the
+  subset's images, which the outcomes do not name: those are the frozen set's. "The seed rows go in the seed table only" is
+  read as a table of their own, seed by seed, because the existing seed table holds averages over the seeds. The files are in
+  `results/exploratory/polypgen_centres/`, which no summary, macro or verdict reads.
+- **2026-12-25 (research lead; no pre-registered setting changed).** `scripts/check_sharing.py` reported false gaps: for
+  another account's dataset it asked for the status (`dataset_exists`), which Kaggle refused (403) for datasets shared to
+  read (the false gaps; that status answers owners and editors only is the likely reason, not confirmed). It now lists the
+  files (`readable_files`): a listing is `READABLE`, "not found" or "forbidden" is `GAP`, anything else (401 and an empty
+  listing included) is "not read". `dataset_exists` is unchanged for the guard before a dataset is created.

@@ -115,9 +115,16 @@ def test_the_exploratory_pass_reads_seed_0_and_nothing_of_polypgen(tmp_path: Pat
     mixed = tmp_path / "datasets" / "someone" / "both" / "more" / "E6" / "B2" / "seed2"
     mixed.mkdir(parents=True)
     np.savez(mixed / "outcomes_test.npz", probe_margin=np.zeros(1))
+    waiting = ai.exploratory_roots(tmp_path)  # it runs once, with E5R and E7U (2026-12-25)
+    assert [m.split(":")[0] for m in waiting.missing] == ["E5R/B2/seed0", "E7U/B2/seed0"]
+    _dataset(tmp_path, "e5r", RunContext("E5R", seed=0, budget="B2"), TESTS[:1])
+    assert "`stamir/e5r-b2-test-outcomes`" in ai.exploratory_roots(tmp_path).missing[0]
+    for name in ("E5R", "E7U"):
+        _dataset(tmp_path, f"{name.lower()}-both", RunContext(name, seed=0, budget="B2"), TESTS)
     chosen = ai.exploratory_roots(tmp_path)
+    assert not chosen.missing
     assert len(chosen.conflicts) == 1 and "someone/both" in chosen.conflicts[0].replace("\\", "/")
-    assert [f.name for f in chosen.folders] == ["e7", "passes"]
+    assert [f.name for f in chosen.folders] == ["e5r", "e5r-both", "e7", "e7u-both", "passes"]
     assert sorted(n.split(": ")[1] for n in chosen.notes) == ["left out (PolypGen)",
                                                               "left out (seed 1)",
                                                               "left out (seed 2)"]  # fmt: skip
@@ -142,6 +149,7 @@ def test_the_page_attaches_every_dataset_the_comparisons_name() -> None:
         for slug in re.findall(r"`(?:stamir/)?([a-z0-9]+(?:-[a-z0-9]+)+)`", where)
     }
     assert len(named) == 27 and named <= listed
+    assert {"e5r-b2-test-outcomes", "e7u-b2-test-outcomes"} <= listed
     recovered = {"e5-mag-act-b2-test-outcomes", "e5-tay-b2-test-outcomes", "e6-b2-test-outcomes",
                  "e7-b2-test-outcomes"}  # fmt: skip
     assert recovered <= listed  # the four whose arm list names a session, not a dataset
@@ -151,6 +159,10 @@ def test_the_cells_give_each_card_its_own_inputs_and_print_no_table() -> None:
     internal, polypgen = _notebooks()
     assert "card comparisons --card RC-C1" in internal and "card external" not in internal
     assert "card external --card RC-X2S --only compare" in polypgen
+    gate = internal.index("for WHICH in comparisons exploratory; do")
+    assert (
+        gate < internal.index("for A in $RUN; do") and "exit 1" in internal[gate:].split("done")[0]
+    )
     for cell in (internal, polypgen):
         assert "alexbd79" not in cell and "save_dataset" not in cell
         for line in cell.splitlines():  # the logs stay on Kaggle; the summary has names and counts
