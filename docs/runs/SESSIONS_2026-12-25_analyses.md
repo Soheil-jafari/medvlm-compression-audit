@@ -163,7 +163,7 @@ done
 echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>/dev/null
 ```
 
-**Pass lines:** `comparisons: 34 of 34 runs found`; `comparisons: exit 0` and `- Outcome: ok`; `fu1: exit 0`; `ex1: exit 0`.
+**Pass lines:** `comparisons: 34 of 34 runs found`; `comparisons: exit 0` and `- Outcome: all steps ok`; `fu1: exit 0`; `ex1: exit 0`.
 A `MISSING` line names the run and the dataset to attach; RC-C1 then did not start, and the other two went on.
 **Send:** the results zip of RC-C1, `followup_analysis.zip`, `exploratory.zip` and the summary.
 
@@ -213,7 +213,7 @@ card external --card RC-X2S --only compare
 echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>/dev/null
 ```
 
-**Pass lines:** `external: 28 of 28 runs found`; `external: exit 0` and `- Outcome: ok`. **Send:** the results zip and the
+**Pass lines:** `external: 28 of 28 runs found`; `external: exit 0` and `- Outcome: all steps ok`. **Send:** the results zip and the
 summary. **Commit** (unchanged): `results/comparisons_external/` and `results/comparisons_external_noC4/`; then the
 summaries are rebuilt, which fills the appendix table of the comparisons without C4.
 
