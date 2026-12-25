@@ -65,10 +65,10 @@ def test_the_comparisons_need_every_arm_and_the_main_tiers_seeds() -> None:
 
 
 def test_a_second_hand_off_of_a_run_without_its_tests_is_not_passed_on(tmp_path: Path) -> None:
-    """``fbr-registered-val-outcomes`` holds E7 at B2 on validation: linked beside the test
-    hand-off, it would stop the card ("already exists here")."""
+    """Two hand-offs of one run cannot both be linked ("already exists here"): one with the
+    validation outcomes only stays out, and so does a run the card does not compare."""
     _everything(tmp_path)
-    val = _dataset(tmp_path, "fbr-registered-val-outcomes", E7, ("outcomes.npz",))
+    val = _dataset(tmp_path, "e7-val-only", E7, ("outcomes.npz",))
     extra = _dataset(tmp_path, "e1", RunContext("E1", seed=0), TESTS)
     chosen = ai.comparison_handoffs(tmp_path)
     assert chosen.complete and len(chosen.folders) == 34
@@ -111,10 +111,16 @@ def test_the_exploratory_pass_reads_seed_0_and_nothing_of_polypgen(tmp_path: Pat
     passes = tmp_path / "datasets" / "someone" / "passes" / "rescored" / "E9" / "nobudget" / "seed0"
     passes.mkdir(parents=True)  # a passes dataset has no manifest
     np.savez(passes / "outcomes.npz", probe_margin=np.zeros(1))
+    _dataset(tmp_path, "both", RunContext("E6", seed=0, budget="B2"), TESTS)
+    mixed = tmp_path / "datasets" / "someone" / "both" / "more" / "E6" / "B2" / "seed2"
+    mixed.mkdir(parents=True)
+    np.savez(mixed / "outcomes_test.npz", probe_margin=np.zeros(1))
     chosen = ai.exploratory_roots(tmp_path)
+    assert len(chosen.conflicts) == 1 and "someone/both" in chosen.conflicts[0].replace("\\", "/")
     assert [f.name for f in chosen.folders] == ["e7", "passes"]
     assert sorted(n.split(": ")[1] for n in chosen.notes) == ["left out (PolypGen)",
-                                                              "left out (seed 1)"]  # fmt: skip
+                                                              "left out (seed 1)",
+                                                              "left out (seed 2)"]  # fmt: skip
 
 
 # ------------------------------------------------------------------------------- the page

@@ -71,6 +71,15 @@ python scripts/check_sharing.py alexbd79/e3-seed0-handoff alexbd79/e3-seed0-awq 
 that X3d has not run there yet. For any other `GAP` its owner adds `soheiljafarifard` on the Sharing tab. These are
 model outcomes, nothing of PolypGen.
 
+**The same for what only RC-FU1 and RC-EX1 read** (neither stops without one: the gap shows as "not computed" or as a
+missing run). In place of the last line of the cell:
+
+```bash
+python scripts/check_sharing.py alexbd79/fbrf-e5-magnitude-seed0 alexbd79/fbrf-e5r-seed0 stamir/fbrf-e5-taylor-seed0 stamir/fbrf-e6-seed0 stamir/fbrf-e7-seed0 stamir/fbrf-e7u-seed0 alexbd79/fbr-registered-val-outcomes alexbd79/fbr-probe-answers-acc3 alexbd79/ex1-passes-acc3-b2a alexbd79/ex1-passes-acc3-b2b alexbd79/ex1-passes-acc3-e3 alexbd79/ex1-passes-acc3-e4 stamir/ex1-passes-amir-teacher stamir/ex1-passes-amir-e8 stamir/ex1-passes-amir-e10q stamir/ex1-passes-e8-b1 stamir/ex1-passes-e8-b3 stamir/e9-seed0-outcomes stamir/a3-b2-seed0 stamir/a4-n256-b2-seed0 stamir/a6-layers-b2-seed0 alexbd79/a4-n32-b2-seed0 alexbd79/a5-logprob-b2-seed0 alexbd79/a6-heads-b2-seed0
+```
+
+The A3 to A6 owners are the scheduled ones. `e5r-b2-test-outcomes` and `e7u-b2-test-outcomes` come from X3c.
+
 ## 3. Notebook A: RC-C1, RC-FU1 and RC-EX1
 
 **Attach** (Add Input; every dataset is private):
@@ -92,15 +101,17 @@ model outcomes, nothing of PolypGen.
   `polypgen-*` dataset.
 
 **Time:** about 30 to 60 min, an estimate. RC-C1 allows 30 min and RC-EX1 15 to 30 min by their cards; RC-FU1 takes
-minutes. SIMTIME_A
+minutes. On a laptop, with made-up
+outcomes of the real sizes: RC-C1's three steps 1.3 min, RC-EX1 5.3 min for 30 runs.
 
 **What the cell does.** Each analysis gets its own copy of the repository and its own output folder, so none reads what
 another wrote, and one that stops does not stop the next. RC-C1 gets only the hand-offs with its 34 runs' test
 outcomes (28 arms at seed 0, six runs of seeds 1 and 2), chosen by run path (`scripts/analysis_inputs.py`):
-`fbr-registered-val-outcomes` holds E7 at B2 too, and the card runner refuses two hand-offs of one run. The cell asks
-for the six seed runs as well: without them stage 09 leaves the three-seed rows out and still ends `ok`. RC-EX1 reads
-every attached run at seed 0, as its card lists; seeds 1 and 2 are kept out of it, because every further arm changes the
-union of dropped images in its audit. The check of the training answers' patterns (card section 3d) is not repeated: it
+the card runner links every outcomes hand-off it is given and refuses two of one run, so a recovered dataset beside the
+original would stop it, even with the same bytes. The cell asks for the six seed runs as well: without them stage 09 leaves the three-seed rows out and still ends `ok`. RC-EX1 reads
+every attached run at seed 0. **Seeds 1 and 2 are kept out of it, for the research lead to confirm:** its card's list
+(section 3d) names no seed dataset, and its audit drops the union of all attached arms' non-finite images, so the seeds,
+attached here for RC-C1, would change the seed-0 rows. The check of the training answers' patterns (card section 3d) is not repeated: it
 passed on 2026-12-08 and is committed.
 
 ```bash
@@ -165,7 +176,8 @@ A `MISSING` line names the run and the dataset to attach; RC-C1 then did not sta
 **Attach:** `medcompress-data` and the 28 `x2s-*` datasets: Soheil's 14 and Amir's 14 (RC-X2S section 6 names them; each
 run printed `SHARE OK`). No image, no frozen set, no model.
 
-**Time:** SIMTIME_B
+**Time:** about 15 min with the set-up, an estimate (2.3 min for the three steps on a laptop, with made-up outcomes of
+the frozen set's size).
 
 ```bash
 %%bash
@@ -207,6 +219,9 @@ summaries are rebuilt, which fills the appendix table of the comparisons without
 
 ## 5. What only Kaggle shows
 
-That the real outcomes load and agree with one another. Both cells ran here on made-up outcomes, with every run at its
-real path and the tests' real numbers of probes; the made-up numbers were not looked at. The real times, and who can
+That the real outcomes load and agree with one another. Here, on made-up outcomes with every run at
+its real path and the tests' real numbers of probes, notebook B ran to the end, and in notebook A RC-C1 and RC-EX1 did.
+RC-FU1 stopped with exit 5, as it must on made-up outcomes: they do not reproduce the committed rows. So its intervals
+did not run in this cell (its own tests cover them). Decoded answers were not made up, so RC-EX1's native readout was
+empty. The real times, and who can
 read what (section 2), are Kaggle's to show.

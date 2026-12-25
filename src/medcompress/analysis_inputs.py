@@ -1,8 +1,8 @@
 """Which attached datasets each CPU analysis reads (2026-12-25), found by run path, not by name.
 
-One notebook can hold the inputs of RC-C1, RC-FU1 and RC-EX1 at once, and some of them hold the
-same run: a validation-only hand-off of E7 at B2 beside its test hand-off, say, which the card
-runner cannot link to one place. So each analysis gets its own part of what is attached:
+One notebook can hold the inputs of RC-C1, RC-FU1 and RC-EX1 at once, and two hand-offs may hold
+the same run (a recovered dataset beside the original), which the card runner refuses to link. So
+each analysis gets its own part of what is attached:
 
 * :func:`comparison_handoffs`: the hand-offs with the internal test outcomes of RC-C1's 28 arms
   at seed 0 and of the main tier at seeds 1 and 2;
@@ -130,7 +130,11 @@ def exploratory_roots(root: str | Path | None = None) -> Selection:
             skipped[folder] = "PolypGen"
         elif folder not in out.folders:
             out.folders.append(folder)
+    out.conflicts = [
+        f"{f}: holds seed-0 runs and also {skipped[f]}; split it, or its seed-0 runs are not read"
+        for f in out.folders if f in skipped
+    ]  # fmt: skip
     out.folders = [f for f in out.folders if f not in skipped]
     out.notes = [f"{folder}: left out ({why})" for folder, why in skipped.items()]
-    out.wanted = len(out.folders)
+    out.wanted = len(out.folders) + len(out.conflicts)
     return out

@@ -2039,7 +2039,9 @@ must be logged here.
   would need a dated entry and a small addition to the comparison step, from the saved outcomes.
 - **2026-12-25 (agent; no pre-registered setting changed).** RC-C1, RC-FU1 and RC-EX1 share one CPU notebook. Each gets its
   own part of what is attached, chosen by run path (`scripts/analysis_inputs.py`): the card runner refuses two hand-offs of
-  one run, and `fbr-registered-val-outcomes` holds runs whose test hand-offs RC-C1 needs. RC-EX1 gets seed 0 only, as its
-  card lists: its audit drops the union of all attached arms' non-finite images, so an arm more would change the others'
-  rows. PolypGen's comparisons run in a notebook of their own. RC-C1 is `ready`, and its notebook starts nothing
-  while an input is missing.
+  one run, so a recovered dataset beside the original would stop RC-C1. PolypGen's comparisons run in a notebook of their
+  own. **Three choices for the research lead to confirm or reverse:** (1) RC-EX1 gets seed 0 only: its card's list
+  (section 3d) names no seed dataset, and its audit drops the union of all attached arms' non-finite images, so seeds 1 and
+  2, attached for RC-C1, would change the seed-0 rows. (2) RC-C1 is `ready` although three datasets are missing: its
+  notebook starts nothing while an input is missing. (3) RC-C1's section 5 gets a note: two pass lines, written for three
+  seeds of every main-tier arm, cannot be met as worded after the futility stop; the note says what a complete run gives.

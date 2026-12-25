@@ -2160,7 +2160,10 @@ Append-only, newest at the bottom. One entry per iteration:
 - Tests added: T6 has a value for every scored arm; the two appendix tables; the input selection and the page's cells.
 - Blinding: while checking the layout of `external.tex` a masked view hid every digit but showed the minus sign of one
   lesion-mask cell. No choice followed from it: T6's rows and metrics were already fixed. Masks hide signs from now on.
-- Verified: VERIFIED_LINE
+- Verified: ruff check, ruff format --check; pytest torch 1,821 passed / 10 failed / 8 skipped, pandas 2.3.3 1,582 / 6 / 30,
+  GPTQ subset 43 / 2 / 3 (the known Windows-only failures, the same names as iteration 139). On made-up outcomes of the
+  real sizes, notebook B's cell ran to the end, and in notebook A RC-C1 and RC-EX1 did; RC-FU1 stopped there, as it must
+  on outcomes that do not reproduce the committed rows. No test value read but for the sign above.
 - Commit: this iteration's last commit.
 - Next: commit the PolypGen comparisons and the internal analyses unchanged as they come; rebuild the summaries.
 - Needs the team: X3d for E5 magnitude and activation (Soheil), E5 Taylor and E6 (account 3); the sharing check; notebook

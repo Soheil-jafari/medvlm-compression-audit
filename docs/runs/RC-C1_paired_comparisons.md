@@ -114,8 +114,8 @@ in `choices.json`, as before.
 ## 3. Commands
 
 **Use the notebook of `SESSIONS_2026-12-25_analyses.md`, section 3** (with RC-FU1 and RC-EX1): it gives this step only
-the hand-offs it reads. The cell below attaches every hand-off it finds, so it stops if a second hand-off of one run is
-attached (`fbr-registered-val-outcomes` holds E7 and E5 at B2 too).
+the hand-offs it reads, and asks for the seed runs. The cell below attaches every hand-off it finds, so it stops if two
+hand-offs of one run are attached (a recovered dataset beside the original).
 
 One cell (Kaggle settings and inputs of section 2b; **Save Version -> Save & Run All**). It finds the shared data and the attached hand-offs by their manifests (`scripts/find_inputs.py`), stops with a clear message if the shared data are missing, and runs the steps of section 2b with `scripts/run_card.py`, which also checks that every hand-off the card reads is there. Then it links every attached outcomes hand-off into the outputs folder, and writes the files to commit under `/kaggle/working/results_to_commit/`.
 
@@ -173,6 +173,12 @@ Check before committing: `git status` shows no `.npz` files.
 | Comparator chosen by the rule | `h3.comparator` in `choices.json` | the arm with the highest mean validation small-finding recall at B2 among E5 and E6 |
 | Primary endpoints present | `results/comparisons/E7_vs_best/B2/comparison.csv` | `diff:` and `p_holm:` rows for both endpoints |
 | Verdicts written | `docs/results/VERDICTS.md` | no hypothesis left `pending` |
+
+**After the futility stop (note of 2026-12-25, before the run, for the research lead to confirm; no rule changed).** Two of these lines were written for
+three seeds of every main-tier arm and cannot be met as worded. A complete run now gives: `incomplete` names exactly
+three arms read at seed 0 only (`E3:w8`, `E5:activation@B3`, `A1@B2`) and none of E2, E7 at B2 or E5 magnitude at B2; the
+primary endpoints are in `E7_vs_best_seed0/B2/comparison.csv`, with the three-seed rows in `E7_vs_best_3seed`. The
+verdicts on PolypGen need RC-X2S's comparison step as well. Seen in a run on made-up outcomes, by names only.
 
 ## 6. Run report (filled by the person who ran it)
 
