@@ -877,6 +877,41 @@ changed in code without a written reading. The entry above and its readings are 
   label is read from them. Centres from their names still come only from exact-stem matches with exact
   tokens (readings (d) and (e) above). So the frozen images, labels and centres are the same.
 
+#### Note of 2026-12-25 (research lead): per-centre performance, exploratory
+
+The amendment above uses centres for the counts, the analysis without C4 and the strata of the
+image-reliance subset only. It plans no performance per centre: reading (b) says how a group's
+measures are handled when one is reported, and on 2026-12-20 the project wrote "No performance per
+centre is planned" (`docs/runs/RC-X2_external_test_other_centre.md`, section 6). The analysis
+below is therefore **not pre-registered**, and the paper says so.
+
+- **When it was decided.** After all 28 models were scored on PolypGen, and before any per-centre
+  value was computed: no committed result has a row per centre, and no code that computes one
+  existed. No test value of the overall external analysis or of the analysis without C4 had been
+  read, except the sign of one lesion-mask cell of T6, seen while its layout was checked
+  (`docs/agent/ITERATION_LOG.md`, iteration 140).
+- **What it is.** Exploratory and descriptive only. No test, no p-value, no Holm correction, no
+  verdict. Nothing of H1 to H4 reads it, and it changes no pre-registered metric, rule, threshold or
+  weight.
+- **Models.** The 28 scored models. The per-centre table shows seed 0. Seeds 1 and 2 (E2, E7 at B2,
+  E5 magnitude at B2) are shown seed by seed in a seed table only.
+- **Groups.** C1, C2, C3, C4, C5, C6 and centre unknown; and, for reference, without C4 (C4 and the
+  images of unknown centre left out, as in item 2).
+- **Measures.** The four of the main table, computed as for the whole set, from the saved per-image
+  outcomes: `overall_accuracy` (the plain answers); `op_macro_balanced_accuracy` and
+  `op_small_finding_recall` (the answers at each model's own validation threshold, unchanged; small is
+  below our training q1); and `lesion_mask_effect` (on the group's images of the image-reliance
+  subset). Each group is shown with its counts: images, positives, negatives, small positives and
+  subset images.
+- **Not estimable.** By reading (b): a measure whose labels a group lacks is "not estimable", with its
+  reason, never computed on one label alone and never filled in. C3 has no negatives, so its balanced
+  accuracy is not estimable. Where that happens the group's recall at the same threshold
+  (`op_sensitivity:polyp`) is reported in its place, named as recall. The accuracy of a group with
+  positives only is itself a recall (of the plain answers), and the table says so.
+- **Intervals.** 95% percentile intervals from 10,000 bootstrap draws of the group's clusters (item 4),
+  seed 0, with the rule for undefined draws of 2026-12-18 as confirmed on 2026-12-19. Descriptive only:
+  a centre has few clusters or few negatives, and nothing is corrected for the number of groups.
+
 ### Amendment of 2026-12-18 (research lead; recorded the same day): bootstrap draws where a measure is undefined
 
 Decided before any value it affects is read. It changes how intervals are reported, not any
