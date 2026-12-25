@@ -2015,3 +2015,11 @@ must be logged here.
   S5, two notebooks in place of four; the models, their inputs and the code are the page's. `E1-s0` did not run (the
   cell found no attached adapter), so the page's block S4 is split: S4b holds `E1-s0` alone, with its `EST` unchanged,
   and the two finished models are not run again.
+- **2026-12-24 (research lead; recorded 2026-12-25; no pre-registered metric, rule, threshold or weight changed).** (1) Each
+  external session's `environment.json` is committed, renamed `environment_external_<model>.json`, beside the model's
+  external files; the internal copies stay. (2) A cell names a dataset by its address, not its title: E1 seed 0's
+  adapter is `soheiljafarifard/1-seed0-adapter`. (3) Checked: `by_arm.csv` averages E2's seeds and says how many
+  (`n_seeds`, `tier`); the tables, `numbers.tex` and the verdicts are built from `all_rows.csv`'s rows at seed 0, never from
+  `by_arm.csv`; RC-C1 reads the per-seed outcome files, refuses an arm with 2 seeds, and keeps H1-H4 at seed 0; the seed
+  table fills only from rows that need the three seeds. A test now covers the external rows. (4) Amir runs A1 to A5 as
+  three notebooks.

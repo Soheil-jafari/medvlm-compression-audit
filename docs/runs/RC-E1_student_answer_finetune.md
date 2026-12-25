@@ -120,7 +120,7 @@ not in this cell: it waits on `budgets.measurement.hardware` (open, Amir).
 Seed 0 logged `final loss nan` (seeds 1 and 2: 0.548, 0.523), but its validation is normal. The
 final loss is the mean of the last 10 step losses, so one non-finite step makes it NaN; the fp16
 loss scaler then skips that update, which would leave the adapter intact. This cell checks the
-adapter. **Accelerator None**, Internet on; Add Input: `e1-seed0-adapter` (and, if you have it,
+adapter. **Accelerator None**, Internet on; Add Input: `1-seed0-adapter` (title `e1-seed0-adapter`) (and, if you have it,
 the output of the E1 seed 0 notebook version). One cell; nothing to edit:
 
 ```bash
@@ -264,5 +264,5 @@ The operating point is fitted on these same validation probes, so these numbers 
 uploaded (rows in the rescoring's order); seed 2's written by `scripts/rescore_probes.py` here
 (the `.npz` is never committed).
 
-Adapters: seed 0 `e1-seed0-adapter`; **seed 2 `e1-seed2-adapter`** (Amir made the dataset,
+Adapters: seed 0 `1-seed0-adapter` (title `e1-seed0-adapter`); **seed 2 `e1-seed2-adapter`** (Amir made the dataset,
 2026-11-08); seed 1 none (lost).

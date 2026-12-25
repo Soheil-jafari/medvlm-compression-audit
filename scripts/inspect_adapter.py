@@ -14,7 +14,7 @@ is saved, and they printed no per-step lines.
 
 Exit code 0 if every tensor is finite, 6 if not, 5 if no adapter was found.
 
-Example (Kaggle CPU notebook, e1-seed0-adapter attached):
+Example (Kaggle CPU notebook, soheiljafarifard/1-seed0-adapter attached):
     python scripts/inspect_adapter.py "$(python scripts/find_inputs.py handoff E1_seed0_adapter)"
 """
 

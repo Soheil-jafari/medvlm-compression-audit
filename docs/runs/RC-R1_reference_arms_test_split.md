@@ -118,7 +118,7 @@ with E0's validation pass when they are missing (the same pass as RC-E0a 3c; its
 E0's validation rows, the Gate 1 and `teacher_*` rows stay). E0's test steps then read them.
 
 (a) **Smoke** (Soheil; GPU T4 x2, Internet on). Attach: `medcompress-data`, `e0-teacher-adapter`,
-`e1-seed0-adapter`, `e2-seed0-adapter`. Estimate about 30-45 min (three jobs: E2 filtered and
+`1-seed0-adapter` (title `e1-seed0-adapter`), `e2-seed0-adapter`. Estimate about 30-45 min (three jobs: E2 filtered and
 unfiltered and E1 on one T4 each, then E0's validation and test subsets on both T4s; mostly model
 loads; an estimate, not measured for this set). Send `smoke_report.md` and the log; the agent adds
 RC-R1 back to `smoke_passed.yaml` when every RC-R1 row passes.

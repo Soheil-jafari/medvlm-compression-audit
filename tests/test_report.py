@@ -273,3 +273,51 @@ def test_after_the_futility_stop_the_paper_reads_seed_0_and_the_seeds_have_their
     table = written(True)["appendix_seeds.tex"]
     assert "E2 & ece & 0.210 & [0.110, 0.310] & 0.220 $\\pm$ 0.040" in table
     assert "E7 @B2$^\\dagger$ & -- & -- & -- & --" in table and "E5:magnitude @B2 & --" in table
+
+
+def test_the_external_seed_rows_never_reach_what_the_paper_reads(tmp_path: Path) -> None:
+    """PolypGen's rows of E2 seeds 1 and 2 (amendment of 2026-12-13, item 1; 2026-12-24): the
+    summary files keep every seed, each seed's row labelled in ``all_rows.csv`` and their mean
+    marked with its number of seeds in ``by_arm.csv``; the tables, ``numbers.tex``, the verdicts
+    and the seed table are the same files as with seed 0 alone, for 2 seeds and for 3."""
+    results = tmp_path / "results"
+    stop = results / "seed_plan" / "comparator_B2.json"
+    stop.parent.mkdir(parents=True)
+    stop.write_text('{"futility_stop": true}')
+
+    def add(seed: int, value: float) -> None:
+        for file, shift in (("metrics_external.csv", 0.0), ("metrics_test.csv", 0.1)):
+            append_results(
+                [{"experiment": "E2", "budget": "", "seed": seed, "metric": metric,
+                  "value": value + shift, "ci_low": value + shift - 0.05,
+                  "ci_high": value + shift + 0.05}
+                 for metric in ("op_small_finding_recall", "lesion_mask_effect")],
+                results / "E2" / "nobudget" / f"seed{seed}" / file,
+            )  # fmt: skip
+
+    def written(name: str) -> dict[str, str]:
+        out = tmp_path / name
+        aggregate_results(results, out / "summary", tables_dir=out / "tables",
+                          figures_dir=out / "figures", verdicts_path=out / "V.md")  # fmt: skip
+        return {p.name: p.read_text(encoding="utf-8") for p in out.rglob("*.*")
+                if p.suffix in (".tex", ".csv", ".md")}  # fmt: skip
+
+    add(0, 0.600)
+    alone = written("one")
+    macro = "\\newcommand{\\resExternalTestETwoOpSmallFindingRecall}{0.600}"
+    assert macro in alone["numbers.tex"]
+    for seed, value, n in ((1, 0.700, 2), (2, 0.830, 3)):
+        add(seed, value)
+        now = written(f"seeds{n}")
+        # compute_table counts every run's GPU time; everything else the paper reads is seed 0's
+        same = [f for f in alone if not f.endswith(".csv") and f != "appendix_compute.tex"]
+        assert {"main.tex", "primary.tex", "numbers.tex", "V.md", "appendix_seeds.tex"} <= set(same)
+        assert [f for f in same if now[f] != alone[f]] == []
+        assert "E2 & -- & -- & -- & --" in now["appendix_seeds.tex"]  # until stage 09 has 3 seeds
+        rows = pd.read_csv(tmp_path / f"seeds{n}" / "summary" / "all_rows.csv")
+        mine = rows[(rows["split"] == "external_test") & (rows["metric"] == "lesion_mask_effect")]
+        assert sorted(mine["seed"]) == list(range(n))
+        assert float(mine.loc[mine["seed"] == 0, "value"].iloc[0]) == 0.600
+        arms = pd.read_csv(tmp_path / f"seeds{n}" / "summary" / "by_arm.csv")
+        arms = arms[arms["split"] == "external_test"]
+        assert set(arms["n_seeds"]) == {n} and set(arms["tier"]) == {f"{n} seeds"}

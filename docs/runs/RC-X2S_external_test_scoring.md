@@ -124,7 +124,7 @@ accounts below follow the owners of the inputs (fewest datasets to share), 14 mo
 | `E2-s2` | Amir | `alexbd79/e2-seed2-adapter` | 1 |
 | `E7-B2-s2` | Amir | `alexbd79/e2-seed2-adapter`, `alexbd79/e7-b2-seed2` | 1 |
 | `E5-magnitude-B2-s2` | Amir | `alexbd79/e2-seed2-adapter`, `alexbd79/e5-mag-b2-seed2` | 1 |
-| `E1-s0` | Soheil | `e1-seed0-adapter` | 1 |
+| `E1-s0` | Soheil | `1-seed0-adapter` (its title is `e1-seed0-adapter`) | 1 |
 | `E2-s0` | Soheil | `e2-seed0-adapter` | 1 |
 | `E10-s0` | Soheil | `e10-seed0-adapter` | 1 |
 | `E4-s0` | Soheil | `soheiljafarifard/e4-seed0-quantized` | 1 |
@@ -162,7 +162,7 @@ Never two runs at once on the two T4s: not tested.
 committed records: `SHARE OK` lines and the session pages; Kaggle's Sharing tab of each dataset is
 what counts, so the owner checks it):
 
-- `e1-seed0-adapter`
+- `1-seed0-adapter` (title `e1-seed0-adapter`)
 - `e2-seed1-adapter`
 - `e2-seed2-adapter`
 - `e3-seed0-handoff`
@@ -322,17 +322,27 @@ SCORING CHECKS OK
 | S5, 2026-12-24, Soheil | `E2-s1` | `65c4480` | `soheiljafarifard/x2s-e2-s1` (2 files; `SHARE OK`, `stamir`) | `results/E2/nobudget/seed1/metrics_external.csv` (91 rows, `a7cc1713b8f52b5f91b4479228363384c1c8a78857513219ecc5598e2f116ef3`); `metrics_external_intervals.json` (`b8dd3dbb59d3df3eef2e6f01c68ff4294f229bb3c19f3e7770a92e9661fa5dec`); `docs/runs/reports/run_report_RC-X2S_E2-s1.md` (`7ed98c9ac671c401287aa813ed566304025bc9b40afc124d49889ca203f0aa0e`) |
 | S5, 2026-12-24, Soheil | `E7-B2-s1` | `65c4480` | `soheiljafarifard/x2s-e7-b2-s1` (2 files; `SHARE OK`, `stamir`) | `results/E7/B2/seed1/metrics_external.csv` (91 rows, `e1c38ae13a1f3786a2fcaf50bb3f08e98a210780f3d539195ed4b3ea3b75b4ab`); `metrics_external_intervals.json` (`24dbf7fc947885709e82cef5f9ead7538679c3ccebdedb8a8b6000f8194bd755`); `docs/runs/reports/run_report_RC-X2S_E7-B2-s1.md` (`3246ca4a0e4721f320ed55fa11a05e60473d1d759dd5ca4c364b9a36d2a4cee6`) |
 | S5, 2026-12-24, Soheil | `E5-magnitude-B2-s1` | `65c4480` | `soheiljafarifard/x2s-e5-magnitude-b2-s1` (2 files; `SHARE OK`, `stamir`) | `results/E5/magnitude/B2/seed1/metrics_external.csv` (91 rows, `b6d1e27dab446b99101f6f9170edc85ab4174553a15214fdf5b196aa0b322d96`); `metrics_external_intervals.json` (`b939739517703e9f292768a308cb6c20852d41c34b5541e6fbf9348524535c90`); `docs/runs/reports/run_report_RC-X2S_E5-magnitude-B2-s1.md` (`5605378e8263c72a50d48f3150d0d282ab70a08802b7858ecc184259e16fcb9b`) |
+| S4 top-up, 2026-12-24, Soheil | `E1-s0` | `65c4480` | `soheiljafarifard/x2s-e1-s0` (2 files; `SHARE OK`, `stamir`) | `results/E1/nobudget/seed0/metrics_external.csv` (91 rows, `4d8e03689cd2de09455959137dfc5418b47a683df3fb27379ed24982127bc6b4`); `metrics_external_intervals.json` (`327713fa1ea90c28359bda5ee6d47b8a7ef00bdaec61ab2f6aad3c95f854f674`); `docs/runs/reports/run_report_RC-X2S_E1-s0.md` (`b364855856ad261ba8fab2b4571ca4d8a201e08ffef33f569f1f200bb4db447e`) |
 
 - **S1's times:** restore 8.3 min (3.87 GB; 2,679.3 GB still free in `/kaggle/temp`); external test 73.8 min
   (132 min estimated).
 - **The runs of 2026-12-24** were two notebooks: S2 with S3 (seven models), S4 with S5 (five). Both restores printed
   S1's digest `(as committed)` and `RESTORE OK` (5.9 and 9.5 min), and every model dropped the 19 images (6,323 ->
   6,304). Minutes per model: `E5-magnitude-B2-s0` 68.5, `E5-activation-B2-s0` 67.2, `E7-B2-s0` 66.1, `E7U-B2-s0` 67.5, `E7-B1-s0` 70.8, `E7-B3-s0` 61.5, `E5-activation-B3-s0` 64.0, `E10-s0` 34.4, `E4-s0` 76.4, `E2-s1` 71.7, `E7-B2-s1` 65.1, `E5-magnitude-B2-s1` 65.9.
-- **`E1-s0` did not run:** the cell printed `not run (one of: e1-seed0-adapter is not attached)`. Session S4b.
+- **`E1-s0` ran in a top-up** (79.4 min; restore 9.2 min, digest `(as committed)`). S4's cell had printed
+  `not run (one of: e1-seed0-adapter is not attached)`. The dataset was attached: `e1-seed0-adapter` is its title, its
+  address is `1-seed0-adapter`, and the cell searches the mounted paths, which hold the address. The top-up ran with
+  the address in the row and no other change to the cell.
 - **Why the row counts differ:** the reliability rows are written for non-empty confidence bins only, and undefined
   values are left out. So `lesion_mask_margin_effect` is in E10's file and in no 3B student's, as on the internal
   tests (`docs/decisions/audit_nonfinite_2026-11-25.md`).
-- **Not committed:** S1's `environment.json`. The committed one of E2 seed 0 has the same three stages but other
-  content (another SHA-256), and the session page does not list the file. Every session returns one; the research
-  lead decides. The twelve of 2026-12-24 differ from the committed ones in the stage `06_evaluate` only.
+- **Every primary row is there** (checked by name and presence, no value read): all 14 files hold
+  `op_small_finding_recall`, `small_finding_recall`, `lesion_mask_effect`, `op_macro_balanced_accuracy`,
+  `macro_balanced_accuracy` and `auroc:polyp`, each with both interval bounds, and each is `reported` in the intervals
+  file. The names missing against a 91-row file: `reliability_share`, `_accuracy` and `_confidence` for bins 7 to 11
+  (E5 activation at B2 and B3, 76 rows) and for bin 7 (E5 magnitude at B2, seed 0, 88 rows).
+- **Environment files** (research lead, 2026-12-24): each session's `environment.json`, unchanged, as
+  `environment_external_<model>.json` beside the model's external files. Its stage `06_evaluate` is the external
+  session's (the same versions as in the run report); its other stages are copies of the internal file, which stays as
+  it was. SHA-256: `E2-s0` `50b0c8bd2189b8731d9f20d75715fec2c8ee18d0878042b45d54a68c9b60383c`; `E1-s0` `a69b11992802cddb16257ffe3014897435149652a7eaa481f8cb6972dc7e71dc`; `E10-s0` `50b0c8bd2189b8731d9f20d75715fec2c8ee18d0878042b45d54a68c9b60383c`; `E2-s1` `680007f91f26cd31bf34307acb6df11ecc563f9f6c8d651d637021f66b4c9e8d`; `E4-s0` `a726529de3a78d77a92be086a76f7082ffc6f9b214066b932497cd9a7b7a47c4`; `E5-activation-B2-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E5-activation-B3-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E5-magnitude-B2-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E5-magnitude-B2-s1` `fa862e8187b41d5b4e596d4999515b0db8e1196d5eca5a06973e1482cbd89e0a`; `E7-B1-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E7-B2-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E7-B2-s1` `fa862e8187b41d5b4e596d4999515b0db8e1196d5eca5a06973e1482cbd89e0a`; `E7-B3-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E7U-B2-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`.
 - Anything unusual: nothing reported.

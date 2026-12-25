@@ -6,13 +6,16 @@
 **S1 is done** (2026-12-23, every check passed; RC-X2S section 6). Its release digest is committed
 (`results/data/polypgen_release_tree.json`), so each later restore must print `(as committed)`.
 
-**S2, S3 and S5 are done, and S4 but for one model** (2026-12-24, in two notebooks: S2 with S3, S4 with S5;
-RC-X2S section 6). `E1-s0` did not run: the cell found no attached `e1-seed0-adapter`. Its session is **S4b**; if the
-dataset is attached and the same line comes again, send the output of `python scripts/find_inputs.py handoffs`.
+**S1 to S5 are done: Soheil's 14 models are scored** (2026-12-24: S2 with S3 in one notebook, S4 with S5 in another,
+`E1-s0` alone as a top-up; RC-X2S section 6).
 
-**S4b (Soheil) and A1 to A5 (Amir) are ready to run**, in any order.
+**A1 to A5 (Amir) are ready to run**, as three notebooks (research lead, 2026-12-24): A1 + A2, A3 + A4, and A5.
+**For two sessions in one notebook,** the block is the first session's, followed by the second's `x2s_row` lines;
+`export` and `restore_release` stay once, at the top.
 
-**Before A2 to A5:** account 3 shares its seven model datasets with `stamir` (section 3).
+**A dataset's title is not its address.** `x2s_row` takes the address (the name in the dataset's link), which is
+the folder Kaggle mounts. E1 seed 0's adapter has the title `e1-seed0-adapter` and the address
+`soheiljafarifard/1-seed0-adapter`: with the title in the row, the cell called it not attached although it was.
 
 ## 1. The rules of every session
 
@@ -41,7 +44,7 @@ dataset is attached and the same line comes again, send the output of `python sc
 | Smoke gate | **met**: `run_card.py` finds nothing missing for RC-X2S | `src/medcompress/smoke.py` |
 | Go | **met** (2026-12-22) | above |
 | Restore step | **met**: `scripts/polypgen.py restore`; the real pack restored in S1 | section 4 |
-| Sharing | **open**: section 3 | - |
+| Sharing | **met**: account 3's seven are shared with `stamir` (research lead, 2026-12-24) | section 3 |
 
 ## 3. The sharing check (first, on each owner's account; CPU, minutes)
 
@@ -49,9 +52,8 @@ RC-X2S section 2a lists 18 datasets not recorded as shared with both `soheiljafa
 
 - **Two are closed by the records:** `e7-b1-seed0` and `e7-b3-seed0`. Amir's runs of RC-E8 at B1 and B3
   (2026-12-08) verified both as inputs from Soheil's account (`run_report_RC-E8_seed0_B1.md`, `_B3.md`).
-- **Seven block a session:** account 3's datasets, which Amir's sessions A2 to A5 read. Soheil shares
-  them from account 3 with `stamir`: by hand, on each dataset's Sharing tab, then account 3's line below
-  shows that it is done. They are model datasets only; nothing of PolypGen goes to account 3.
+- **Seven block a session:** account 3's datasets, which Amir's sessions A2 to A5 read. **Shared with `stamir`**
+  (research lead, 2026-12-24). They are model datasets only; nothing of PolypGen goes to account 3.
 - **Nine block nothing here:** they are Soheil's own and read in his own sessions. They matter only if a
   model moves to Amir's account.
 
@@ -76,7 +78,7 @@ pip install -q "kaggle==2.2.5" six
 Soheil's line:
 
 ```bash
-python scripts/check_sharing.py --with stamir e1-seed0-adapter e2-seed1-adapter g2-b2-seed0-pruned-s1a g2-b2-seed0-pruned-s1b g2-b2-seed0-pruned-s5b e7-b1-seed0 e7-b3-seed0 e4-seed0-quantized e7-b2-seed1 e5-mag-b2-seed1 e5-act-b3-seed0-pruned
+python scripts/check_sharing.py --with stamir 1-seed0-adapter e2-seed1-adapter g2-b2-seed0-pruned-s1a g2-b2-seed0-pruned-s1b g2-b2-seed0-pruned-s5b e7-b1-seed0 e7-b3-seed0 e4-seed0-quantized e7-b2-seed1 e5-mag-b2-seed1 e5-act-b3-seed0-pruned
 python scripts/check_sharing.py stamir/polypgen-raw-packed stamir/polypgen-external-set
 ```
 
@@ -125,14 +127,13 @@ Every session also attaches `soheiljafarifard/medcompress-data`, `stamir/polypge
 | S1 | Soheil | T4 x2 (one used) | `E2-s0` | `soheiljafarifard/e2-seed0-adapter` | 1.2 h | 1.7 h | done |
 | S2 | Soheil | T4 x2 (one used) | `E5-magnitude-B2-s0`, `E5-activation-B2-s0`, `E7-B2-s0`, `E7U-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `soheiljafarifard/g2-b2-seed0-pruned-s1a`, `soheiljafarifard/g2-b2-seed0-pruned-s1b`, `soheiljafarifard/g2-b2-seed0-pruned-s4`, `soheiljafarifard/g2-b2-seed0-pruned-s5b` | 4.9 h | 5.4 h | done |
 | S3 | Soheil | T4 x2 (one used) | `E7-B1-s0`, `E7-B3-s0`, `E5-activation-B3-s0` | `soheiljafarifard/e2-seed0-adapter`, `soheiljafarifard/e7-b1-seed0`, `soheiljafarifard/e7-b3-seed0`, `soheiljafarifard/e5-act-b3-seed0-pruned` | 3.7 h | 4.2 h | done |
-| S4 | Soheil | T4 x2 (one used) | `E1-s0`, `E10-s0`, `E4-s0` | `soheiljafarifard/e1-seed0-adapter`, `soheiljafarifard/e10-seed0-adapter`, `soheiljafarifard/e4-seed0-quantized` | 3.3 h | 3.8 h | done but for `E1-s0` |
+| S4 | Soheil | T4 x2 (one used) | `E1-s0`, `E10-s0`, `E4-s0` | `soheiljafarifard/1-seed0-adapter`, `soheiljafarifard/e10-seed0-adapter`, `soheiljafarifard/e4-seed0-quantized` | 3.3 h | 3.8 h | done |
 | S5 | Soheil | T4 x2 (one used) | `E2-s1`, `E7-B2-s1`, `E5-magnitude-B2-s1` | `soheiljafarifard/e2-seed1-adapter`, `soheiljafarifard/e7-b2-seed1`, `soheiljafarifard/e5-mag-b2-seed1` | 3.8 h | 4.3 h | done |
-| S4b | Soheil | T4 x2 (one used) | `E1-s0` | `soheiljafarifard/e1-seed0-adapter` | 1.3 h | 1.8 h | ready |
 | A1 | Amir | T4 x2 (both used) | `E0-s0`, `E9-s0` | `soheiljafarifard/e0-teacher-adapter`, `soheiljafarifard/e9-seed0-quantized` | 3.9 h | 4.4 h | ready |
-| A2 | Amir | T4 x2 (one used) | `E3-w4-s0`, `E3-w8-s0`, `E3-w8a8-s0`, `E10Q-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-handoff`, `soheiljafarifard/e10-seed0-adapter`, `stamir/e10q-seed0` | 4.6 h | 5.1 h | ready; section 3 first |
-| A3 | Amir | T4 x2 (one used) | `E3-awq_w4-s0`, `E8-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-awq`, `soheiljafarifard/g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | 5.0 h | 5.5 h | ready; section 3 first |
-| A4 | Amir | T4 x2 (one used) | `E5-taylor-B2-s0`, `E6-B2-s0`, `E5R-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/g2-b2-seed0-pruned-s2`, `alexbd79/g2-b2-seed0-pruned-s5` | 3.7 h | 4.2 h | ready; section 3 first |
-| A5 | Amir | T4 x2 (one used) | `E2-s2`, `E7-B2-s2`, `E5-magnitude-B2-s2` | `alexbd79/e2-seed2-adapter`, `alexbd79/e7-b2-seed2`, `alexbd79/e5-mag-b2-seed2` | 3.7 h | 4.2 h | ready; section 3 first |
+| A2 | Amir | T4 x2 (one used) | `E3-w4-s0`, `E3-w8-s0`, `E3-w8a8-s0`, `E10Q-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-handoff`, `soheiljafarifard/e10-seed0-adapter`, `stamir/e10q-seed0` | 4.6 h | 5.1 h | ready |
+| A3 | Amir | T4 x2 (one used) | `E3-awq_w4-s0`, `E8-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-awq`, `soheiljafarifard/g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | 5.0 h | 5.5 h | ready |
+| A4 | Amir | T4 x2 (one used) | `E5-taylor-B2-s0`, `E6-B2-s0`, `E5R-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/g2-b2-seed0-pruned-s2`, `alexbd79/g2-b2-seed0-pruned-s5` | 3.7 h | 4.2 h | ready |
+| A5 | Amir | T4 x2 (one used) | `E2-s2`, `E7-B2-s2`, `E5-magnitude-B2-s2` | `alexbd79/e2-seed2-adapter`, `alexbd79/e7-b2-seed2`, `alexbd79/e5-mag-b2-seed2` | 3.7 h | 4.2 h | ready |
 
 **GPU hours per account:**
 
@@ -142,9 +143,9 @@ Every session also attaches `soheiljafarifard/medcompress-data`, `stamir/polypge
 | Amir | 14 | 20.9 h | 23.4 h |
 | Both | 28 | 37.8 h | 42.8 h |
 
-By the planning figure each account's sessions fit in one week's quota, if nothing else runs on it. Of
-Soheil's, only S4b is still to run (1.8 h; its model's time is also in S4's row and in the totals). The twelve
-models of 2026-12-24 took 13.0 h, each less than its estimate, and their two restores 5.9 and 9.5 min.
+By the planning figure each account's sessions fit in one week's quota, if nothing else runs on it. Soheil's
+14 models took 15.5 h and their four restores 5.9 to 9.5 min; every model but `E1-s0` (79.4 min, 76.0 estimated)
+took less than its estimate.
 
 **How the times are made** (2026-12-23, from S1). S1 measured 73.8 min for E2 seed 0's external test, loading
 included, against 132 min estimated. Every other model is that time multiplied by its own internal time over E2
@@ -282,7 +283,9 @@ echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>
 - **S1 also gave** `polypgen_release_tree.json` (files, bytes, digest), committed unchanged in `results/data/`.
 - **Send:** the zips at the top level of the output and the summary. **Commit** (unchanged): each model's
   `metrics_external.csv`, `metrics_external_intervals.json` and run report. Not the card log. Every session's
-  report has the same file name, so it is committed as `run_report_RC-X2S_<model>.md`.
+  report has the same file name, so it is committed as `run_report_RC-X2S_<model>.md`. The session's
+  `environment.json` is committed beside the model's external files as `environment_external_<model>.json`
+  (research lead, 2026-12-24), never over the model's internal `environment.json`.
 
 **Where the sizes after the drop are written.** Each model's `metrics_external.csv` holds the images dropped,
 the images before and after, and the subset's size after the drop (`reliance_subset_images`). The positives,
@@ -321,19 +324,12 @@ x2s_row E7-B3-s0 4440 "e2-seed0-adapter e7-b3-seed0"
 x2s_row E5-activation-B3-s0 4440 "e2-seed0-adapter e5-act-b3-seed0-pruned"
 ```
 
-**S4b, Soheil.** Saves `x2s-e1-s0`. Attach `soheiljafarifard/e1-seed0-adapter`.
+**S4, Soheil: done 2026-12-24**, `E1-s0` alone in a top-up. Saved `x2s-e1-s0`, `x2s-e10-s0`, `x2s-e4-s0`.
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
 restore_release
-x2s_row E1-s0 4560 "e1-seed0-adapter"
-```
-
-**S4, Soheil: done 2026-12-24** without `E1-s0` (S4b). Saved `x2s-e10-s0`, `x2s-e4-s0`.
-
-```bash
-export MEDCOMPRESS_SHARE_WITH=stamir   # the outcomes: the other author only
-restore_release
+x2s_row E1-s0 4560 "1-seed0-adapter"
 x2s_row E10-s0 2160 "e10-seed0-adapter"
 x2s_row E4-s0 5220 "e4-seed0-quantized"
 ```
@@ -399,5 +395,5 @@ x2s_row E5-magnitude-B2-s2 4440 "e2-seed2-adapter e5-mag-b2-seed2"
 
 ## 7. What only Kaggle shows
 
-The real time of E1 seed 0 and of Amir's models, and the sharing as it is today. Seven models ran in one session
+The real time of Amir's models. Seven models ran in one session
 on 2026-12-24 without a disk problem.

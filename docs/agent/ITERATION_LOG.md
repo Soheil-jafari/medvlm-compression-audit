@@ -2133,3 +2133,17 @@ Append-only, newest at the bottom. One entry per iteration:
 - Next: commit S4b's and Amir's files as they come, and rebuild the summaries; after the 28th, the comparisons.
 - Needs the team: S4b; A1 to A5; account 3's seven model datasets shared with `stamir` (before A2 to A5); PS3-save
   on account 3; whether the sessions' `environment.json` is committed.
+
+## Iteration 139: 2026-12-25
+- Stage / item: S11, PolypGen: `E1-s0`'s top-up, the environment files, two checks on the committed rows (RC-X2S).
+- Did: E1 seed 0's files committed unchanged (91 rows) and the summaries rebuilt (no existing row changed); 14
+  environment files; the E1 adapter's address corrected on eight pages and in two scripts' help texts; S4b removed.
+- Checked by names and presence only: every primary row with its interval in all 14 files; the short files lack
+  reliability bins only. The committed macros of E2, E7 and E5 magnitude on PolypGen equal seed 0's rows.
+- Tests added: the page's dataset names against the input paths in the committed run reports; the external rows of
+  seeds 1 and 2 change nothing the paper reads.
+- Found, not changed: `external.tex` (T6) reads metrics named `external:*`, which no code writes; every cell is `--`.
+- Verified: ruff check, ruff format --check; SUITES
+- Commit: this iteration's last commit.
+- Next: commit Amir's files as they come, and rebuild the summaries; after the 28th, the comparisons.
+- Needs the team: A1 to A5; PS3-save on account 3; the research lead's word on T6.

@@ -19,7 +19,7 @@
 - **Who:** Soheil (account 1). **Kaggle settings:** GPU **T4 x2**, Internet **on** (the 2B
   student of E10 is downloaded).
 - **Attach (Add Input), all private datasets:** `medcompress-data`, `e2-seed0-adapter`,
-  `e0-teacher-cache`, `e0-teacher-adapter`, `e1-seed0-adapter` (RC-R1's E1 test) and
+  `e0-teacher-cache`, `e0-teacher-adapter`, `1-seed0-adapter` (title `e1-seed0-adapter`) (RC-R1's E1 test) and
   `e9-seed0-quantized` (shared to Soheil's account from account 3).
 - **Target: under 1.5 h** (estimate: two lanes of about 40-50 min each, one per T4, then about
   12 min of teacher jobs on both T4s, plus about 5 min of installation; the loads dominate).

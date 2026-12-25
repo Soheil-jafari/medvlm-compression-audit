@@ -115,6 +115,24 @@ def test_the_scoring_page_runs_each_of_the_28_models_once_with_its_own_inputs() 
         assert check_slug(slug) and polypgen_kind(slug) is None and f"`{slug}`" in text
 
 
+def test_the_scoring_page_names_the_datasets_by_their_addresses() -> None:
+    """2026-12-24: E1 seed 0's adapter has the title ``e1-seed0-adapter`` and the address
+    ``1-seed0-adapter``. A row takes the address, the folder Kaggle mounts: the datasets of every
+    row that ran are those of the input paths in its committed run report."""
+    _, blocks = _page_parts()
+    rows = dict(re.findall(r'^x2s_row (\S+) \d+ "([^"]+)"$', "\n".join(blocks), flags=re.MULTILINE))
+    reports = sorted((REPO / "docs" / "runs" / "reports").glob("run_report_RC-X2S_*.md"))
+    assert len(reports) >= 14
+    for report in reports:
+        key = report.stem.removeprefix("run_report_RC-X2S_")
+        [inputs] = re.findall(r"^- Inputs verified: (.*)$", report.read_text(encoding="utf-8"),
+                              flags=re.MULTILINE)  # fmt: skip
+        mounted = set(re.findall(r"/kaggle/input/datasets/[^/\s]+/([^/\s]+)/", inputs))
+        assert mounted - {"medcompress-data"} == set(rows[key].split()), key
+    assert rows["E1-s0"] == "1-seed0-adapter"
+    assert " e1-seed0-adapter" not in "\n".join(_cells(PAGE))  # the sharing line, too
+
+
 def test_the_scoring_page_shares_with_the_other_author_and_checks_first() -> None:
     cell, blocks = _page_parts()
     share = [re.match(r"export MEDCOMPRESS_SHARE_WITH=(\S+)", b)[1] for b in blocks]  # type: ignore[index]

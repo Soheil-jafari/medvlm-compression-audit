@@ -2,7 +2,7 @@
 """Check who can read the project's private Kaggle datasets. Reads only: nothing is shared,
 changed or downloaded.
 
-    python scripts/check_sharing.py --with stamir e1-seed0-adapter e7-b1-seed0
+    python scripts/check_sharing.py --with stamir 1-seed0-adapter e7-b1-seed0
     python scripts/check_sharing.py alexbd79/e3-seed0-handoff      # can this account read it?
 
 For a dataset of the logged-in account (a bare name, or its own ``user/name``): ``SHARED`` if it is
