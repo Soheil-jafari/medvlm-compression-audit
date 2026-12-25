@@ -2168,3 +2168,23 @@ Append-only, newest at the bottom. One entry per iteration:
 - Next: commit the PolypGen comparisons and the internal analyses unchanged as they come; rebuild the summaries.
 - Needs the team: X3d for E5 magnitude and activation (Soheil), E5 Taylor and E6 (account 3); the sharing check; notebook
   B; X3c for E5R and E7U; PS3-save; the research lead's word on values per centre.
+
+## Iteration 141: 2026-12-25
+- Stage / item: S11: metrics per centre on PolypGen (exploratory), RC-C1's last inputs, the sharing check.
+- Did: the dated note first, on its own and pushed before any code (`beb6bb6` holds its decisions-log entry only, `f33d975`
+  its text: the file's name was given in capitals and git passed it over); then `scripts/polypgen_centres.py`, a step of
+  RC-X2S's comparison session after the registered comparisons and their tables, and two appendix tables (seed 0; seeds 1
+  and 2 apart). The three X3d recoveries, PS3 and the research lead's answers recorded; both notebooks' attach lists by
+  owner; notebook A stops before anything if an input is missing. `check_sharing.py` lists another account's files instead
+  of asking for the dataset's status, and a `GAP` line gives Kaggle's answer.
+- Tests added: every group's values, intervals and undefined draws equal the evaluation's own functions on the group's
+  rows; the "not estimable" cases (no negatives, no positives, no small positives, no subset positives, too few negatives
+  for an interval); the stops; the tables; the sharing check with the status refused and the listing given.
+- Verified: on `791879d` (only these pages changed after it), passed / failed / skipped: torch 1,841 / 10 / 8, pandas
+  2.3.3 1,602 / 6 / 30, GPTQ 43 / 2 / 3; every failure is a known Windows-only one. Both notebook cells ran on made-up
+  outcomes (page of 2026-12-25, section 5); notebook A's at `527e65d`, whose path the later commit does not touch. The
+  paper was not compiled (no LaTeX here). No test value was read.
+- Commit: this iteration's last commit.
+- Next: commit notebook B's results unchanged when they come, and rebuild the summaries.
+- Needs the team: Soheil: the sharing check again, notebook B; Amir: X3c for E7U (`stamir/mip-code9/1`) and E5R (the
+  version still to be named); then notebook A.
