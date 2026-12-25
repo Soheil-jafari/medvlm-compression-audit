@@ -125,7 +125,11 @@ Their memory and accuracy do not depend on the kernel.
 
 \begin{table}[t]
   \centering
-  \caption{External test (deduplicated against training images).}
+  \caption{External test, PolypGen (deduplicated against the training images; polyp only): the
+  columns of Table~\ref{tab:main} for every model scored on it, at seed 0. The probes cover
+  every scored image; the lesion-mask effect is measured on the fixed image-reliance subset
+  (Table~\ref{tab:app-polypgen-groups}). ``none'': no memory budget; $\dagger$ as in
+  Table~\ref{tab:main}. The arms whose weights were not saved are not scored here.}
   \label{tab:external}
-  \input{tables/external}
+  \resizebox{\linewidth}{!}{\input{tables/external}}
 \end{table}

@@ -38,7 +38,6 @@ def per_run_headline(headline: str) -> str:
 
 
 MASK_EFFECT = "lesion_mask_effect"
-HEADLINE_METRICS: tuple[str, ...] = (ACCURACY, SMALL_RECALL, MASK_EFFECT)
 MAIN_METRICS: tuple[str, ...] = (ACCURACY, BALANCED_ACCURACY, SMALL_RECALL, MASK_EFFECT)
 EFFICIENCY_METRICS: tuple[tuple[str, str], ...] = (
     ("num_parameters", "Params"),
@@ -158,27 +157,37 @@ def tabular(columns: Sequence[str], rows: Iterable[Sequence[str]], align: str | 
     return "\n".join(lines)
 
 
+MAIN_COLUMNS: tuple[str, ...] = (
+    "Budget", "Arm", "Seeds", "Accuracy", "Balanced acc.", "Small-finding recall",
+    "Lesion-mask effect",
+)  # fmt: skip
+"""The columns of the main table and of T6, its PolypGen counterpart (``external_tables``)."""
+
+
+def main_cells(look: Mapping, arm: str, budget: str) -> list[str]:
+    """One arm's cells after its label: the seeds, then :data:`MAIN_METRICS`."""
+    values = [fmt_mean_sd(look.get((arm, budget, m))) for m in MAIN_METRICS]
+    return [fmt_seeds(look, arm, budget, MAIN_METRICS), *values]
+
+
+def main_label(arm: str, budget: str, flagged: Collection[tuple[str, str]]) -> str:
+    """The arm's name, with the dagger if it is flagged (note of 2026-11-28)."""
+    return latex_escape(arm) + (BENCHMARK_FLAG if (arm, budget) in flagged else "")
+
+
 def main_table(summary: pd.DataFrame, flagged: Collection[tuple[str, str]] = ()) -> str:
     """T2: accuracy, balanced accuracy, small-finding recall and lesion-mask effect per arm;
     ``flagged`` the ``(arm, budget)`` pairs whose benchmark peak is above target x 1.03 (marked
     with a dagger; note of 2026-11-28; the summary of the test rows has no budget rows)."""
     look = lookup_summary(summary)
     rows = []
-
-    def cells(arm: str, budget: str) -> list[str]:
-        values = [fmt_mean_sd(look.get((arm, budget, m))) for m in MAIN_METRICS]
-        return [fmt_seeds(look, arm, budget, MAIN_METRICS), *values]
-
-    def label(arm: str, budget: str) -> str:  # the flag of 2026-11-28
-        return latex_escape(arm) + (BENCHMARK_FLAG if (arm, budget) in flagged else "")
-
-    rows += [["ref", latex_escape(arm), *cells(arm, "")] for arm in arm_labels("E2")]
-    rows += [["meas.", latex_escape(arm), *cells(arm, "")] for arm in arm_labels("E3")]
+    rows += [["ref", latex_escape(a), *main_cells(look, a, "")] for a in arm_labels("E2")]
+    rows += [["meas.", latex_escape(a), *main_cells(look, a, "")] for a in arm_labels("E3")]
     for budget in BUDGET_IDS:
         for exp in ("E5", "E6", "E7", "E8"):
-            rows += [[budget, label(arm, budget), *cells(arm, budget)] for arm in arm_labels(exp)]
-    columns = ["Seeds", "Accuracy", "Balanced acc.", "Small-finding recall", "Lesion-mask effect"]
-    return tabular(["Budget", "Arm", *columns], rows)
+            rows += [[budget, main_label(arm, budget, flagged), *main_cells(look, arm, budget)]
+                     for arm in arm_labels(exp)]  # fmt: skip
+    return tabular(MAIN_COLUMNS, rows)
 
 
 def primary_table(summary: pd.DataFrame, name: str = PRIMARY_COMPARISON_NAME) -> str:
@@ -254,23 +263,6 @@ def efficiency_table(summary: pd.DataFrame) -> str:
                 ]
             )
     return tabular(["Arm", *[label for _, label in EFFICIENCY_METRICS]], rows)
-
-
-def external_table(summary: pd.DataFrame) -> str:
-    """T6: headline metrics on the deduplicated external test set (``external:`` metrics)."""
-    look = lookup_summary(summary)
-    rows = []
-    for arm, budget in [
-        ("E0", ""),
-        ("E2", ""),
-        *[(a, "") for a in arm_labels("E3")],
-        *[(a, PRIMARY_BUDGET) for e in ("E5", "E6", "E7") for a in arm_labels(e)],
-    ]:
-        rows.append(
-            [latex_escape(arm)]
-            + [fmt_mean_sd(look.get((arm, budget, f"external:{m}"))) for m in HEADLINE_METRICS]
-        )
-    return tabular(["Arm", "Accuracy", "Small-finding recall", "Lesion-mask effect"], rows)
 
 
 SEED_ARMS: tuple[tuple[str, str], ...] = (("E2", ""), ("E7", "B2"), ("E5:magnitude", "B2"))
@@ -426,7 +418,6 @@ TABLE_WRITERS = {
     "primary.tex": primary_table,
     "ablations.tex": ablation_table,
     "efficiency.tex": efficiency_table,
-    "external.tex": external_table,
     "appendix_seeds.tex": seeds_table,
 }
 

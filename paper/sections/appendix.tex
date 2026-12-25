@@ -18,6 +18,28 @@ caption says otherwise.
   \resizebox{\linewidth}{!}{\input{tables/appendix_seeds}}
 \end{table}
 
+\subsection{PolypGen by centre and without C4}
+\label{app:polypgen-groups}
+\begin{table}[h]
+  \centering
+  \caption{The frozen PolypGen set by group: all images, the analysis without C4 (which also
+  leaves out the images of unknown centre), each centre, and the images whose centre the
+  release does not give. Counts are of the frozen set, before the images with non-finite
+  vision features are dropped. ``Not estimable'': the measures of
+  Table~\ref{tab:external} that the group cannot give, because it has no image with a label
+  they need.}
+  \label{tab:app-polypgen-groups}
+  \resizebox{\linewidth}{!}{\input{tables/appendix_polypgen_groups}}
+\end{table}
+\begin{table}[h]
+  \centering
+  \caption{The registered comparisons on PolypGen, on all images and without C4 (sensitivity
+  analysis), with 95\% intervals from a bootstrap over video sequences. ``not estimable'': the
+  value or its interval cannot be given there. ``--'': not computed yet.}
+  \label{tab:app-polypgen-no-c4}
+  \resizebox{\linewidth}{!}{\input{tables/appendix_polypgen_no_c4}}
+\end{table}
+
 \subsection{Student checks}
 \label{app:student-selection}
 One student was fixed in advance and checked before any compression run, on the validation
