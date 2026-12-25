@@ -34,22 +34,24 @@ models whose weights were saved (amendment of 2026-12-13, item 3).
 | Hypothesis | Internal | External | Combined |
 |---|---|---|---|
 | H1 | pending | pending | **pending** |
-| H2 | pending | pending | **pending** |
-| H3 | pending | pending | **pending** |
-| H4 | pending | pending | **pending** |
+| H2 | pending | exploratory | **exploratory** |
+| H3 | pending | exploratory | **exploratory** |
+| H4 | pending | exploratory | **exploratory** |
 
 ## H1 on the external test: pending
 
 - no evidence rows yet
 
-## H2 on the external test: pending
+## H2 on the external test: exploratory
 
-- no evidence rows yet
+- best_pruning_vs_E3:w8_seed0 @B3 diff:small_finding_recall = -0.052 [-0.087, -0.017]
 
-## H3 on the external test: pending
+## H3 on the external test: exploratory
 
-- no evidence rows yet
+- E7_vs_best_seed0 @B2 diff:lesion_mask_effect = 0.178 [0.126, 0.231]
+- E7_vs_best_seed0 @B2 diff:small_finding_recall = -0.055 [-0.103, -0.023]
 
-## H4 on the external test: pending
+## H4 on the external test: exploratory
 
-- no evidence rows yet
+- accuracy_vs_clinical tau:ece = 0.236 [-0.236, 0.527]
+- accuracy_vs_clinical tau:small_finding_recall = 0.091 [-0.709, 0.673]
