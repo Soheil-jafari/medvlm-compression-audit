@@ -2045,3 +2045,7 @@ must be logged here.
   2, attached for RC-C1, would change the seed-0 rows. (2) RC-C1 is `ready` although three datasets are missing: its
   notebook starts nothing while an input is missing. (3) RC-C1's section 5 gets a note: two pass lines, written for three
   seeds of every main-tier arm, cannot be met as worded after the futility stop; the note says what a complete run gives.
+- **2026-12-25 (research lead; exploratory, not pre-registered; no pre-registered metric, rule, threshold or weight
+  changed).** Performance per centre on PolypGen: yes, as an exploratory appendix table. The dated entry is in the
+  pre-registration, section 10, under the amendment of 2026-12-18 on the centres ("Note of 2026-12-25"), committed before
+  any code that computes a per-centre value and before any such value. It closes the open point above.
