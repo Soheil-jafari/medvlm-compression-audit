@@ -1,0 +1,23 @@
+{
+ "rule": "pre-registration section 10, amendment of 2026-12-18",
+ "intervals": [
+  {
+   "experiment": "best_pruning_vs_E3:w8_seed0",
+   "budget": "B3",
+   "seed": 0,
+   "metric": "diff:small_finding_recall",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported"
+  },
+  {
+   "experiment": "best_pruning_vs_E3:w8_seed0",
+   "budget": "B3",
+   "seed": 0,
+   "metric": "p:small_finding_recall",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "p_value": "reported"
+  }
+ ]
+}

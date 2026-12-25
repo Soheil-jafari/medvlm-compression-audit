@@ -1,0 +1,6 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+best_pruning_vs_E3:w8_seed0,B3,0,diff:small_finding_recall,-0.04689480354879594,-0.08171890561712748,-0.00417231687528973
+best_pruning_vs_E3:w8_seed0,B3,0,p:small_finding_recall,0.033596640335966405,,
+best_pruning_vs_E3:w8_seed0,B3,0,mcnemar_p:polyp,1.1963659187929485e-05,,
+best_pruning_vs_E3:w8_seed0,B3,0,mcnemar_p_holm:polyp,1.1963659187929485e-05,,
+best_pruning_vs_E3:w8_seed0,B3,0,within_noise:small_finding_recall,0.0,,

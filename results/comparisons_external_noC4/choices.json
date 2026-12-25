@@ -1,0 +1,296 @@
+{
+  "arms": [
+    "E2",
+    "E3:w8",
+    "E3:w4",
+    "E3:w8a8",
+    "E3:awq_w4",
+    "E4",
+    "E5:magnitude@B2",
+    "E5:activation@B2",
+    "E5:activation@B3",
+    "E5:taylor@B2",
+    "E6@B2",
+    "E7@B1",
+    "E7@B2",
+    "E7@B3",
+    "E8@B2",
+    "E10",
+    "E10Q"
+  ],
+  "bootstrap_seed": 0,
+  "exploratory_E10Q_vs_E8_seed0": {
+    "E10Q_peak_memory_bytes": 2285890944.0,
+    "arm": "E8@B3",
+    "arm_peak_memory_bytes": 2889869472.0,
+    "candidates": {
+      "E8@B1": 3354056608.0,
+      "E8@B2": 3129949088.0,
+      "E8@B3": 2889869472.0
+    },
+    "relative_gap": -0.20899854953725744,
+    "skipped": "test outcomes of E10Q or E8@B3 (seed 0) missing"
+  },
+  "exploratory_E10_vs_matched_pruned_seed0": {
+    "E10_peak_memory_bytes": 4384105472.0,
+    "arm": "E6@B3",
+    "arm_peak_memory_bytes": 5138684064.0,
+    "candidates": {
+      "E5:activation@B1": 6987470496.0,
+      "E5:activation@B2": 6105741984.0,
+      "E5:activation@B3": 5275466400.0,
+      "E5:magnitude@B1": 6987470496.0,
+      "E5:magnitude@B2": 6105741984.0,
+      "E5:magnitude@B3": 5275466400.0,
+      "E5:taylor@B1": 6987470496.0,
+      "E5:taylor@B2": 6105741984.0,
+      "E5:taylor@B3": 5275466400.0,
+      "E6@B1": 6836995232.0,
+      "E6@B2": 6063672992.0,
+      "E6@B3": 5138684064.0,
+      "E7@B1": 6990113952.0,
+      "E7@B2": 6130149536.0,
+      "E7@B3": 5215492768.0
+    },
+    "relative_gap": -0.1468427680320609,
+    "skipped": "test outcomes of E10 or E6@B3 (seed 0) missing"
+  },
+  "flips": {
+    "arms": [
+      "E2_vs_E0",
+      "E3:awq_w4_vs_E0",
+      "E3:w4_vs_E0",
+      "E3:w8_vs_E0",
+      "E3:w8a8_vs_E0",
+      "E4_vs_E0",
+      "E5:activation_vs_E0",
+      "E5:magnitude_vs_E0",
+      "E5:taylor_vs_E0",
+      "E6_vs_E0",
+      "E7_vs_E0",
+      "E8_vs_E0"
+    ],
+    "reference": "E0"
+  },
+  "h2": {
+    "arm": "E5:activation",
+    "budget": "B3",
+    "exploratory": "a side has seed 0 only",
+    "flag": "the matched budget is B3, not B2: E5:activation@B3 needs seeds 1 and 2 for a confirmatory H2",
+    "ordering": [
+      "E5:activation",
+      "E5:taylor",
+      "E5:magnitude",
+      "E6"
+    ],
+    "relative_gap": -0.04017101602315528,
+    "targets": {
+      "B1": 6786040422.4,
+      "B2": 5953608908.8,
+      "B3": 5121177395.2
+    },
+    "w8_peak_memory_bytes": 4915454496.0
+  },
+  "h3": {
+    "comparator": "E5:magnitude",
+    "exploratory": "E7 or the comparator has seed 0 only",
+    "futility_stop": true,
+    "ordering": [
+      "E5:magnitude",
+      "E5:activation",
+      "E5:taylor",
+      "E6"
+    ],
+    "three_seed_rows": "E7_vs_best_3seed",
+    "validation_seed0": {
+      "E5:activation": {
+        "label": "E5:activation",
+        "mask_recall": 1.0,
+        "small_margin": 7.750087536298311,
+        "small_recall": 1.0
+      },
+      "E5:magnitude": {
+        "label": "E5:magnitude",
+        "mask_recall": 1.0,
+        "small_margin": 10.716629332074753,
+        "small_recall": 1.0
+      },
+      "E5:taylor": {
+        "label": "E5:taylor",
+        "mask_recall": 0.9883720930232558,
+        "small_margin": 11.537481365295557,
+        "small_recall": 1.0
+      },
+      "E6": {
+        "label": "E6",
+        "mask_recall": 0.9767441860465116,
+        "small_margin": 9.231020476955633,
+        "small_recall": 1.0
+      }
+    }
+  },
+  "h4": "exploratory: seed 0 of every compressed arm at B2 and without a budget",
+  "headline_accuracy": "macro_balanced_accuracy",
+  "images_left_out": {
+    "C4": 207,
+    "unknown centre": 3714
+  },
+  "incomplete": [
+    "E3:w8: 2 of 3 seeds missing: seed 0 only, exploratory",
+    "E5:activation@B3: 2 of 3 seeds missing: seed 0 only, exploratory"
+  ],
+  "n_clusters": 1087,
+  "n_images": 2383,
+  "n_negatives": 727,
+  "n_probes": 2383,
+  "n_rare_positives": 0,
+  "n_resamples": 10000,
+  "n_small_positives": 789,
+  "not_scored_externally": {
+    "arms": [
+      "E5:magnitude@B1",
+      "E5:magnitude@B3",
+      "E5:activation@B1",
+      "E5:taylor@B1",
+      "E5:taylor@B3",
+      "E6@B1",
+      "E6@B3",
+      "E8@B1",
+      "E8@B3",
+      "A1@B2"
+    ],
+    "why": "weights never saved: internal tests only (amendment of 2026-12-13, item 3)"
+  },
+  "rare_group": "none: the domain has no rare prevalence group, so no rare-group rows",
+  "secondary_e2_vs_e0": "E2 minus E0 (seed 0): small-finding recall",
+  "secondary_e7_vs_a1": {
+    "skipped": "test outcomes of E7 or A1 at B2 missing"
+  },
+  "subset": "external test without centre C4 and images of unknown centre (PolypGen)",
+  "tiers": {
+    "E10": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E10Q": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E2": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "tier": "exploratory (3 seeds after the futility stop; amendment of 2026-12-13)"
+    },
+    "E3:awq_w4": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E3:w4": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E3:w8": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E3:w8a8": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E4": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E5:activation@B2": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E5:activation@B3": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E5:magnitude@B2": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "tier": "exploratory (3 seeds after the futility stop; amendment of 2026-12-13)"
+    },
+    "E5:taylor@B2": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E6@B2": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E7@B1": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E7@B2": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "tier": "exploratory (3 seeds after the futility stop; amendment of 2026-12-13)"
+    },
+    "E7@B3": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    },
+    "E8@B2": {
+      "seeds": [
+        0
+      ],
+      "tier": "exploratory"
+    }
+  },
+  "yardstick": {
+    "arm": "E7@B2",
+    "metrics": [
+      "drop_gap",
+      "ece",
+      "macro_balanced_accuracy",
+      "small_finding_recall"
+    ],
+    "rule": "fixed on 2026-12-13 (research lead; pre-registration section 10) before any seed-1 or seed-2 outcome existed: per test and per metric, the spread is the range (largest minus smallest) of E7 at B2's three per-seed values (for drop_gap, of E7 seed k against E2 seed k); a single-seed diff: row of the same metric is within run-to-run noise when its absolute observed value is smaller than that spread; with three seeds the range is a rough spread, reported as descriptive, with no test or p-value attached",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "single_seed_rows_marked": 16
+  }
+}

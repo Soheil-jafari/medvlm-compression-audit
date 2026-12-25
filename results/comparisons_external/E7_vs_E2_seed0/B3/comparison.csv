@@ -1,0 +1,3 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+E7_vs_E2_seed0,B3,0,diff:drop_gap,0.4550116918149235,0.36930500693279195,0.5738456064461968
+E7_vs_E2_seed0,B3,0,within_noise:drop_gap,0.0,,

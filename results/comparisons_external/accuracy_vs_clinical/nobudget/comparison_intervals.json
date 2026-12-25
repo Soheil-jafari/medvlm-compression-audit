@@ -1,0 +1,29 @@
+{
+ "rule": "pre-registration section 10, amendment of 2026-12-18",
+ "intervals": [
+  {
+   "experiment": "accuracy_vs_clinical",
+   "budget": "",
+   "seed": 0,
+   "metric": "tau:ece",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported",
+   "reduced_draws": {
+    "polyp": 0
+   }
+  },
+  {
+   "experiment": "accuracy_vs_clinical",
+   "budget": "",
+   "seed": 0,
+   "metric": "tau:small_finding_recall",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported",
+   "reduced_draws": {
+    "polyp": 0
+   }
+  }
+ ]
+}

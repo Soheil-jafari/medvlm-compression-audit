@@ -1,0 +1,10 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+E5:magnitude_vs_own_seeds,B2,0,three_seed:macro_balanced_accuracy,0.743993026450146,0.6878716275331088,0.8010837212793299
+E5:magnitude_vs_own_seeds,B2,0,three_seed:small_finding_recall,0.5561797752808988,0.4147519324713382,0.6851732936497856
+E5:magnitude_vs_own_seeds,B2,0,three_seed:ece,0.41883777073943546,0.30522969294201363,0.5556162101569235
+E5:magnitude_vs_own_seeds,B2,0,seed_mean:macro_balanced_accuracy,0.7439930264501453,,
+E5:magnitude_vs_own_seeds,B2,0,seed_sd:macro_balanced_accuracy,0.006312369298496158,,
+E5:magnitude_vs_own_seeds,B2,0,seed_mean:small_finding_recall,0.5561797752808989,,
+E5:magnitude_vs_own_seeds,B2,0,seed_sd:small_finding_recall,0.004213483146067398,,
+E5:magnitude_vs_own_seeds,B2,0,seed_mean:ece,0.41883777073943596,,
+E5:magnitude_vs_own_seeds,B2,0,seed_sd:ece,0.009663477115273537,,

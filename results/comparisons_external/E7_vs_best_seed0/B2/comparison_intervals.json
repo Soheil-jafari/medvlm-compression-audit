@@ -1,0 +1,59 @@
+{
+ "rule": "pre-registration section 10, amendment of 2026-12-18",
+ "intervals": [
+  {
+   "experiment": "E7_vs_best_seed0",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "diff:lesion_mask_effect",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported"
+  },
+  {
+   "experiment": "E7_vs_best_seed0",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "diff:small_finding_recall",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported"
+  },
+  {
+   "experiment": "E7_vs_best_seed0",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "p:lesion_mask_effect",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "p_value": "reported"
+  },
+  {
+   "experiment": "E7_vs_best_seed0",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "p:small_finding_recall",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "p_value": "reported"
+  },
+  {
+   "experiment": "E7_vs_best_seed0",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "p_holm:lesion_mask_effect",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "p_value": "reported"
+  },
+  {
+   "experiment": "E7_vs_best_seed0",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "p_holm:small_finding_recall",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "p_value": "reported"
+  }
+ ]
+}

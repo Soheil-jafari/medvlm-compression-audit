@@ -1,0 +1,7 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+E7_vs_best_3seed,B2,0,diff:small_finding_recall,-0.05449936628643848,-0.08979852783737156,-0.02851635417062296
+E7_vs_best_3seed,B2,0,p:small_finding_recall,0.00019998000199980003,,
+E7_vs_best_3seed,B2,0,diff:lesion_mask_effect,0.1769230769230769,0.1313425297753656,0.23301008330336812
+E7_vs_best_3seed,B2,0,p:lesion_mask_effect,0.00019998000199980003,,
+E7_vs_best_3seed,B2,0,mcnemar_p:polyp,0.0001711194582155835,,
+E7_vs_best_3seed,B2,0,mcnemar_p_holm:polyp,0.0001711194582155835,,

@@ -1,0 +1,17 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+E7_vs_own_seeds,B2,0,three_seed:macro_balanced_accuracy,0.749673841055935,0.7085539132234874,0.8009866058520173
+E7_vs_own_seeds,B2,0,three_seed:small_finding_recall,0.4850021123785382,0.3996994190452134,0.5772486407555044
+E7_vs_own_seeds,B2,0,three_seed:ece,0.43966306858193455,0.31590456008564477,0.5696295821628373
+E7_vs_own_seeds,B2,0,seed_mean:macro_balanced_accuracy,0.7496738410559355,,
+E7_vs_own_seeds,B2,0,seed_sd:macro_balanced_accuracy,0.002638266056504202,,
+E7_vs_own_seeds,B2,0,seed_mean:small_finding_recall,0.48500211237853824,,
+E7_vs_own_seeds,B2,0,seed_sd:small_finding_recall,0.020838804317935843,,
+E7_vs_own_seeds,B2,0,seed_mean:ece,0.43960041294040647,,
+E7_vs_own_seeds,B2,0,seed_sd:ece,0.022125384805067802,,
+E7_vs_own_seeds,B2,0,seed0:drop_gap,0.2812955679787032,,
+E7_vs_own_seeds,B2,0,seed1:drop_gap,0.2565907419468009,,
+E7_vs_own_seeds,B2,0,seed2:drop_gap,0.21405896343605266,,
+E7_vs_own_seeds,B2,0,spread:macro_balanced_accuracy,0.005149047438683163,,
+E7_vs_own_seeds,B2,0,spread:small_finding_recall,0.0392902408111534,,
+E7_vs_own_seeds,B2,0,spread:ece,0.04360229130580029,,
+E7_vs_own_seeds,B2,0,spread:drop_gap,0.06723660454265054,,
