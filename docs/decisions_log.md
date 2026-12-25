@@ -2058,7 +2058,8 @@ must be logged here.
   `alexbd79/ex1-passes-acc3-e4` was made by `alexbd79/notebook757f767fda/1` (2026-12-19, commit `45bbbe9`); the run of
   2026-12-23 (`alexbd79/notebookbc2fa74275/1`, commit `27fe828`) was a repeat whose save was refused.
 - **2026-12-25 (agent; exploratory, within the note of 2026-12-25).** How the metrics per centre are computed: in RC-X2S's
-  comparison session, from the saved outcomes, with the intervals (not point values only: they take about a minute). Each
+  comparison session, from the saved outcomes, with the intervals (not point values only: they take well under a minute). It is the session's last
+  step, so a stop there costs nothing of the registered comparisons. Each
   measure resamples the clusters of its own rows, as the evaluation does. The counts shown are the scored images', except the
   subset's images, which the outcomes do not name: those are the frozen set's. "The seed rows go in the seed table only" is
   read as a table of their own, seed by seed, because the existing seed table holds averages over the seeds. The files are in

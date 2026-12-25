@@ -202,7 +202,8 @@ def _tree(tmp_path: Path) -> dict:
         rows = pc.GroupScorer(ready, None, q1, 0, 0).score(ready, 0.05)
         append_results(
             [{"experiment": run.experiment_tag, "budget": run.budget or "", "seed": run.seed,
-              "metric": r["metric"], "value": r["value"]} for r in rows],
+              "metric": m, "value": v}
+             for m, v in [*((r["metric"], r["value"]) for r in rows), (pc.SCORED_IMAGES, N)]],
             run.run_dir(tmp_path / "results") / "metrics_external.csv",
         )  # fmt: skip
     ready = pc.aligned(base, None, "m")
@@ -278,6 +279,16 @@ def test_the_stage_stops_before_it_writes_on_anything_that_does_not_match(tmp_pa
     stops("not the same probes")
     np.savez_compressed(path, **{k: v for k, v in good.items() if k != "audit_centres"})
     stops("lack audit_centres")
+    fewer = {k: v[1:] if k.startswith("probe_") else v for k, v in good.items()}
+    np.savez_compressed(path, **fewer)
+    stops("not the same probes")
+    rows = EXTERNAL_MODELS[5].run.context.run_dir(results) / "metrics_external.csv"
+    kept = rows.read_text(encoding="utf-8")
+    assert f"{pc.SCORED_IMAGES},{N}" in kept
+    change()
+    rows.write_text(kept.replace(f"{pc.SCORED_IMAGES},{N}", f"{pc.SCORED_IMAGES},{N + 1}"))
+    stops("not the images its committed rows were scored on")
+    rows.write_text(kept, encoding="utf-8")
     path.unlink()
     stops("nothing was computed", InputNotFound)
     change()
@@ -291,10 +302,10 @@ def test_the_stage_stops_before_it_writes_on_anything_that_does_not_match(tmp_pa
     assert target.is_dir()
 
 
-def test_the_comparison_session_runs_it_after_the_comparisons(tmp_path: Path) -> None:
+def test_the_comparison_session_runs_it_last(tmp_path: Path) -> None:
     steps = [s.argv[0] for s in external_plan(["compare"], None, None, tmp_path).steps]
     assert steps == ["scripts/09_compare_arms.py", "scripts/09_compare_arms.py",
-                     "scripts/polypgen_centres.py", "scripts/08_aggregate_results.py"]  # fmt: skip
+                     "scripts/08_aggregate_results.py", "scripts/polypgen_centres.py"]  # fmt: skip
 
 
 # ----------------------------------------------------------------------------- the tables

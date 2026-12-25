@@ -15,7 +15,8 @@ anything is written, and print names and counts only:
 * the 28 models hold the same probes, labels, clusters and centres;
 * no group holds more images of a label than the frozen set's committed counts (the scored set
   is the frozen one without the images with non-finite vision features);
-* the whole set's four values equal each model's committed rows.
+* the whole set has the images each model's committed rows were scored on, and its four values
+  equal those rows.
 
 Intervals: 10,000 draws of the group's clusters, seed 0, the draws of
 :func:`~medcompress.evaluation.statistics.bootstrap_interval` (each measure resamples the clusters
@@ -54,6 +55,8 @@ GROUPS_FILE = "groups.csv"
 WITHOUT_C4 = "without_C4"
 CENTRE_GROUPS: tuple[str, ...] = (*(f"C{i}" for i in range(1, 7)), UNKNOWN_CENTRE, WITHOUT_C4)
 """The note's groups; ``without_C4`` (for reference) also leaves out the unknown centres."""
+SCORED_IMAGES = "eval_images_after_drop"
+"""The committed count of a model's scored images; the seven centre groups add up to it."""
 RECALL = "op_sensitivity:polyp"
 """Reported in place of the balanced accuracy where a group lacks a label (reading (b))."""
 VALUE_COLUMNS: tuple[str, ...] = (
@@ -134,6 +137,7 @@ class GroupScorer:
         }  # fmt: skip
 
     def counts(self) -> dict[str, int]:
+        """The group's scored images, by label, and its clusters."""
         return {"images": len(self.truth), "positives": int(self.truth.sum()),
                 "negatives": int((~self.truth).sum()), "small_positives": int(self.small.sum()),
                 "clusters": self.clusters, "audited_positives": int(self.audit.sum())}  # fmt: skip
@@ -264,6 +268,7 @@ def group_row(group: str, scored: Mapping[str, int], frozen: Mapping[str, float]
 
 
 def committed_values(path: Path) -> dict[str, float]:
+    """``metric -> value`` of one committed rows file."""
     if not path.is_file():
         raise ConfigError(f"no committed results at {path}")
     with path.open(encoding="utf-8", newline="") as handle:
@@ -315,6 +320,10 @@ def run_centres(
     gaps = []
     for run, arrays in zip(runs, loaded, strict=True):
         committed = committed_values(run.run_dir(results_root) / "metrics_external.csv")
+        if committed.get(SCORED_IMAGES) != len(arrays["probe_truth"]):
+            raise ConfigError(
+                f"{run.run_dir('').as_posix()}: not the images its committed rows were scored on"
+            )
         for row in whole.score(arrays, settings.alpha):
             if row["metric"] in MAIN_METRICS:
                 if row["value"] is None or row["metric"] not in committed:

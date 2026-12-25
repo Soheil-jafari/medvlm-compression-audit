@@ -179,8 +179,9 @@ def external_plan(
             (Step("comparisons, external test", _script("09_compare_arms.py", "--external")),
              Step("comparisons, external test without C4",
                   _script("09_compare_arms.py", "--external-no-c4")),
-             Step("metrics per centre, exploratory", _script("polypgen_centres.py")),
-             Step("tables and figures", _script("08_aggregate_results.py"), inputs=False)),
+             Step("tables and figures", _script("08_aggregate_results.py"), inputs=False),
+             # last: a stop here costs nothing of the registered comparisons
+             Step("metrics per centre, exploratory", _script("polypgen_centres.py"))),
             needs=(Need("outcomes", text="the external outcomes of the 28 models ("
                         + ", ".join(handoff_name(m.run) for m in EXTERNAL_MODELS) + ")"),),
         )  # fmt: skip

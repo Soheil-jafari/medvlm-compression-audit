@@ -33,10 +33,11 @@ def check(api, me: str, ref: str, users: list[str], workdir: Path) -> str:  # no
     owner = (owner or me).lower()
     ref = f"{owner}/{name}"
     if owner != me.lower():
-        files = readable_files(api, ref)
+        files, answer = readable_files(api, ref)
         if files is not None:
             return f"READABLE {ref}: this account ({me}) can read it ({files} files)"
-        return f"GAP {ref}: this account ({me}) cannot see it; its owner shares it by hand"
+        return (f"GAP {ref}: this account ({me}) cannot see it; its owner shares it by hand "
+                f"(listing its files: {answer})")  # fmt: skip
     private, listed = sharing_of(api, ref, workdir / name)
     if private is False:
         return f"GAP {ref}: IT IS PUBLIC; make it private on Kaggle now"

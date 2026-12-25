@@ -8,8 +8,8 @@
   seeds where they exist).
 - Purpose: compute the pre-registered paired comparisons (`scripts/09_compare_arms.py`), then
   the tables, figures and verdicts (`scripts/08_aggregate_results.py`).
-- Status: `ready` (2026-12-25): the results of all 28 arms are committed. Three outcomes datasets are still to be
-  recovered (section 2a); the notebook checks its inputs first and starts nothing while one is missing
+- Status: `ready` (2026-12-25): the results of all 28 arms are committed. All outcomes datasets
+  exist (section 2a); the notebook checks its inputs first and starts nothing while one is not attached
 
 ## 2. Requirements
 
@@ -19,8 +19,8 @@ All of these must be true:
   **met** (the last was E4, 2026-12-18).
 - The `outcomes_test.npz` and `outcomes_test_unfiltered.npz` files of all those runs are kept as
   private datasets with a manifest (section 2a says which); E10's needs the re-pack of session
-  cell X1b. They hold per-probe answers, never images, but stay out of the repository. **Not met yet**
-  for four arms: section 2a, "What is missing".
+  cell X1b. They hold per-probe answers, never images, but stay out of the repository. **Met**
+  since 2026-12-25 (section 2a).
 
 Platform: a Kaggle **CPU** notebook (no GPU needed). No dataset access is needed: the step
 reads only the outcome files and the committed results.
@@ -79,16 +79,17 @@ it; every one is found by its manifest, not by its name.
 | `E10Q` | `e10q-seed0` (Z1, `E10Q_seed0_outcomes`) |
 <!-- end of compared arms -->
 
-**What is missing on 2026-12-25.** The step reads each run's per-probe outcomes files, which are never in git, and
-stops if any of the 28 arms lacks its seed-0 test outcomes. Three datasets are not available yet:
+**Nothing is missing (2026-12-25).** The step reads each run's per-probe outcomes files, which are never in git, and
+stops if any of the 28 arms lacks its seed-0 test outcomes. The last four arms' were recovered with cell X3d (completion
+page), every compared row equal to the committed one:
 
-| Missing | Needed by the 3-seed rows | How it comes |
-|---|---|---|
-| `E5:magnitude@B2` and `E5:activation@B2` seed 0 (Soheil) | **yes** (magnitude) | the test session's `E5_seed0_outcomes`, else cell X3d (completion page), `ROW=E5MA` |
-| `E5:taylor@B2` seed 0 (account 3) | no, the step stops without it | the test session's `E5_seed0_outcomes`, else X3d `ROW=E5T` |
-| `E6@B2` seed 0 (account 3) | no, the step stops without it | the test session's `E6_seed0_outcomes`, else X3d `ROW=E6` |
+| Arm (seed 0) | Dataset |
+|---|---|
+| `E5:magnitude@B2`, `E5:activation@B2` | `soheiljafarifard/e5-mag-act-b2-test-outcomes` |
+| `E5:taylor@B2` | `alexbd79/e5-tay-b2-test-outcomes` |
+| `E6@B2` | `alexbd79/e6-b2-test-outcomes` |
 
-Of the list of 2026-12-17, E7 at B2 (`stamir/e7-b2-test-outcomes`) and E4 (`alexbd79/e4-seed0-outcomes`) are there now.
+E7 at B2 is `stamir/e7-b2-test-outcomes` and E4 `alexbd79/e4-seed0-outcomes`.
 Whether Soheil's account can read the datasets of the other two accounts is not confirmed for all of them. The sharing
 check, the datasets to attach and the cell are in `SESSIONS_2026-12-25_analyses.md`; it also says which of the open
 recoveries this step does not read (E5R, E7U, E9, E4's decoded answers).

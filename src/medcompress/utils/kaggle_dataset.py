@@ -357,21 +357,21 @@ def list_files(api: Any, ref: str, page_size: int = 200) -> dict[str, int]:
             return listed
 
 
-def readable_files(api: Any, ref: str) -> int | None:
-    """How many files of ``ref`` this login can list, or ``None`` when Kaggle answers "not found"
-    or "forbidden" to the listing: the test of read access to another account's dataset. Its
-    status is no such test: :func:`dataset_exists` did not see datasets that are shared with the
-    reader and can be attached (2026-12-25). Any other error is raised, and so is an empty
+def readable_files(api: Any, ref: str) -> tuple[int | None, str]:
+    """``(files, "")`` when this login can list ``ref``, or ``(None, Kaggle's answer)`` when that
+    answer is "not found" or "forbidden": the test of read access to another account's dataset.
+    Its status is no such test: :func:`dataset_exists` did not see datasets that are shared with
+    the reader and can be attached (2026-12-25). Any other error is raised, and so is an empty
     listing, which shows neither access nor its lack."""
     try:
         files = list_files(api, ref)
     except Exception as exc:
         if _not_found(exc) or _forbidden(exc):
-            return None
+            return None, f"{type(exc).__name__}: {exc}".splitlines()[0][:160]
         raise
     if not files:
         raise DatasetError(f"listing {ref}: no files")
-    return len(files)
+    return len(files), ""
 
 
 def wait_ready(api: Any, ref: str, timeout_s: float, sleep: Callable[[float], None] = time.sleep,

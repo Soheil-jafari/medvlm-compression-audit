@@ -199,10 +199,11 @@ run printed `SHARE OK`). No image, no frozen set, no model:
 - `stamir/`: `x2s-e0-s0`, `x2s-e10q-s0`, `x2s-e2-s2`, `x2s-e3-awq-w4-s0`, `x2s-e3-w4-s0`, `x2s-e3-w8-s0`, `x2s-e3-w8a8-s0`, `x2s-e5-magnitude-b2-s2`, `x2s-e5-taylor-b2-s0`, `x2s-e5r-b2-s0`, `x2s-e6-b2-s0`, `x2s-e7-b2-s2`, `x2s-e8-b2-s0`, `x2s-e9-s0`.
 
 **Metrics per centre** (exploratory, not pre-registered; pre-registration, section 10, note of 2026-12-25): the same
-session computes them from the attached per-image outcomes (`scripts/polypgen_centres.py`), after the comparisons. It
-stops if a model's outcomes do not give its committed rows of the whole set.
+session computes them from the attached per-image outcomes (`scripts/polypgen_centres.py`), as its last step. That step
+stops if a model's outcomes do not give its committed rows of the whole set; the comparisons are then in the zip all
+the same, and the `Outcome` line names it.
 
-**Time:** about 15 min with the set-up, an estimate (2.3 min for the three steps on a laptop, with made-up outcomes of
+**Time:** about 15 min with the set-up, an estimate (2 min for the four steps on a laptop, with made-up outcomes of
 the frozen set's size).
 
 ```bash
@@ -246,9 +247,16 @@ comparisons without C4 and of the metrics per centre.
 
 ## 5. What only Kaggle shows
 
-That the real outcomes load and agree with one another. Here, on made-up outcomes with every run at
-its real path and the tests' real numbers of probes, notebook B ran to the end, and in notebook A RC-C1 and RC-EX1 did.
-RC-FU1 stopped with exit 5, as it must on made-up outcomes: they do not reproduce the committed rows. So its intervals
-did not run in this cell (its own tests cover them). Decoded answers were not made up, so RC-EX1's native readout was
-empty. The real times, and who can
-read what (section 2), are Kaggle's to show.
+That the real outcomes load and agree with one another. Here both cells ran on made-up outcomes, with every run at its
+real path and the tests' real numbers of probes:
+
+- **Notebook B** ran to the end. The per-centre step's check against the committed rows passed because rows that fit the
+  made-up outcomes were put in the copy used here; with one of them changed, that step stopped, and the zip still held
+  both folders of comparisons. Only Kaggle shows that the real outcomes give the real rows.
+- **Notebook A:** RC-C1 and RC-EX1 ran to the end. RC-FU1 stopped with exit 5, as it must on made-up outcomes: they do not
+  reproduce the committed rows. So its intervals did not run in this cell (its own tests cover them). Decoded answers were
+  not made up, so RC-EX1's native readout was empty. With E7U's dataset left out, the cell named it and started nothing.
+- **The sharing check** was tested with a stand-in client only: whether Kaggle lists a dataset's files to an account that
+  may only read it is seen in Soheil's next run. A `GAP` line now ends with Kaggle's own answer.
+
+The real times, and who can read what (section 2), are Kaggle's to show.

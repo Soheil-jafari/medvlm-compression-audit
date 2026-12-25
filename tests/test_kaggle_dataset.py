@@ -522,6 +522,7 @@ def test_the_sharing_check_reads_only_and_names_each_gap(
     assert script.main(["third/hidden", "third/none", "third/refused"]) == 1
     out = capsys.readouterr().out
     assert "GAP third/hidden: this account (soheil) cannot see it" in out
+    assert "(listing its files: RuntimeError: 403 Client Error: Forbidden for url)" in out
     assert "3 datasets checked: 3 gaps, 0 not read" in out
     assert script.main(["third/busy", "third/login", "third/empty", "third/seen"]) == 2
     assert "4 datasets checked: 0 gaps, 3 not read" in capsys.readouterr().out
