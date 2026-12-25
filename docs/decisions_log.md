@@ -2064,7 +2064,8 @@ must be logged here.
   read as a table of their own, seed by seed, because the existing seed table holds averages over the seeds. The files are in
   `results/exploratory/polypgen_centres/`, which no summary, macro or verdict reads.
 - **2026-12-25 (research lead; no pre-registered setting changed).** `scripts/check_sharing.py` reported false gaps: for
-  another account's dataset it asked for the status (`dataset_exists`), which Kaggle refused (403) for datasets shared to
-  read (the false gaps; that status answers owners and editors only is the likely reason, not confirmed). It now lists the
+  another account's dataset it asked for the status (`dataset_exists`), which did not see datasets shared to read:
+  `alexbd79/e5-tay-b2-test-outcomes` and `stamir/e7-b2-test-outcomes` were gaps, and Soheil can attach both. Likely reason
+  (not confirmed): Kaggle answers the status to owners and editors only. It now lists the
   files (`readable_files`): a listing is `READABLE`, "not found" or "forbidden" is `GAP`, anything else (401 and an empty
   listing included) is "not read". `dataset_exists` is unchanged for the guard before a dataset is created.

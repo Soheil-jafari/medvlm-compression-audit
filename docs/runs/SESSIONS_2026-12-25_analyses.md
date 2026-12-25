@@ -67,8 +67,8 @@ python scripts/check_sharing.py alexbd79/e3-seed0-handoff alexbd79/e3-seed0-awq 
 ```
 
 **Corrected 2026-12-25; run it again.** Soheil's first run (at `bb615eb`) reported 15 gaps in this list and 21 in the
-next, many of them false: it asked Kaggle for another account's dataset status, which Kaggle refused for datasets shared to
-read. `alexbd79/e5-tay-b2-test-outcomes` and `stamir/e7-b2-test-outcomes`, both called `GAP`, appear in his Add Input
+next, many of them false: it asked Kaggle for another account's dataset status, which Kaggle does not give for some datasets
+shared to read. `alexbd79/e5-tay-b2-test-outcomes` and `stamir/e7-b2-test-outcomes`, both called `GAP`, appear in his Add Input
 search and can be attached. The check now lists the dataset's files instead. The cell itself is unchanged.
 
 **Pass:** the last line says `0 gaps, 0 not read`. For a `GAP`, the owner adds `soheiljafarifard` on the Sharing tab. These are

@@ -9,7 +9,7 @@ For a dataset of the logged-in account (a bare name, or its own ``user/name``): 
 private and shared with every ``--with`` user, else ``GAP`` with the users to add on the
 dataset's Sharing tab. For another account's dataset: ``READABLE`` if this account can list its
 files, or ``GAP`` if Kaggle answers "not found" or "forbidden" to that listing (its owner has to
-share it). The dataset's status is not asked: Kaggle refused it for datasets this account can read
+share it). The dataset's status is not asked: Kaggle gave none for datasets this account can read
 (2026-12-25). Exit 0 with no gap, 1 with a gap, 2 when the login
 or a reading failed. Credentials as ``save_dataset.py``: Kaggle Secrets or the environment, never
 printed.

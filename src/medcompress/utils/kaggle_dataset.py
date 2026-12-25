@@ -360,9 +360,9 @@ def list_files(api: Any, ref: str, page_size: int = 200) -> dict[str, int]:
 def readable_files(api: Any, ref: str) -> int | None:
     """How many files of ``ref`` this login can list, or ``None`` when Kaggle answers "not found"
     or "forbidden" to the listing: the test of read access to another account's dataset. Its
-    status is no such test: Kaggle answered 403 to ``dataset_status`` for datasets shared with
-    the reader (2026-12-25), so :func:`dataset_exists` says ``None`` for them. Any other error is
-    raised, and so is an empty listing, which shows neither access nor its lack."""
+    status is no such test: :func:`dataset_exists` did not see datasets that are shared with the
+    reader and can be attached (2026-12-25). Any other error is raised, and so is an empty
+    listing, which shows neither access nor its lack."""
     try:
         files = list_files(api, ref)
     except Exception as exc:
