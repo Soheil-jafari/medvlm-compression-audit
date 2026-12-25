@@ -199,11 +199,12 @@ run printed `SHARE OK`). No image, no frozen set, no model:
 - `stamir/`: `x2s-e0-s0`, `x2s-e10q-s0`, `x2s-e2-s2`, `x2s-e3-awq-w4-s0`, `x2s-e3-w4-s0`, `x2s-e3-w8-s0`, `x2s-e3-w8a8-s0`, `x2s-e5-magnitude-b2-s2`, `x2s-e5-taylor-b2-s0`, `x2s-e5r-b2-s0`, `x2s-e6-b2-s0`, `x2s-e7-b2-s2`, `x2s-e8-b2-s0`, `x2s-e9-s0`.
 
 **Metrics per centre** (exploratory, not pre-registered; pre-registration, section 10, note of 2026-12-25): the same
-session computes them from the attached per-image outcomes (`scripts/polypgen_centres.py`), as its last step. That step
-stops if a model's outcomes do not give its committed rows of the whole set; the comparisons are then in the zip all
-the same, and the `Outcome` line names it.
+session computes them from the attached per-image outcomes (`scripts/polypgen_centres.py`), after the comparisons
+and their tables, and then fills the two tables per centre. The step stops if a model's outcomes do not give its
+committed rows of the whole set; the comparisons are then in the zip all the same, and the `Outcome` line names the
+step (it says "setting open", the runner's word for exit code 4; the log gives the reason).
 
-**Time:** about 15 min with the set-up, an estimate (2 min for the four steps on a laptop, with made-up outcomes of
+**Time:** about 15 min with the set-up, an estimate (2 min for the five steps on a laptop, with made-up outcomes of
 the frozen set's size).
 
 ```bash

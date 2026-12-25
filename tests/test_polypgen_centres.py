@@ -302,10 +302,13 @@ def test_the_stage_stops_before_it_writes_on_anything_that_does_not_match(tmp_pa
     assert target.is_dir()
 
 
-def test_the_comparison_session_runs_it_last(tmp_path: Path) -> None:
+def test_the_session_runs_it_after_the_registered_results_and_then_its_tables(
+    tmp_path: Path,
+) -> None:
     steps = [s.argv[0] for s in external_plan(["compare"], None, None, tmp_path).steps]
     assert steps == ["scripts/09_compare_arms.py", "scripts/09_compare_arms.py",
-                     "scripts/08_aggregate_results.py", "scripts/polypgen_centres.py"]  # fmt: skip
+                     "scripts/08_aggregate_results.py", "scripts/polypgen_centres.py",
+                     "scripts/08_aggregate_results.py"]  # fmt: skip
 
 
 # ----------------------------------------------------------------------------- the tables
