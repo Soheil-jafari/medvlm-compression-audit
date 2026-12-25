@@ -7,8 +7,10 @@ changed or downloaded.
 
 For a dataset of the logged-in account (a bare name, or its own ``user/name``): ``SHARED`` if it is
 private and shared with every ``--with`` user, else ``GAP`` with the users to add on the
-dataset's Sharing tab. For another account's dataset: ``READABLE`` or ``GAP`` (this account
-cannot see it, so its owner has to share it). Exit 0 with no gap, 1 with a gap, 2 when the login
+dataset's Sharing tab. For another account's dataset: ``READABLE`` if this account can list its
+files, or ``GAP`` if Kaggle answers "not found" or "forbidden" to that listing (its owner has to
+share it). The dataset's status is not asked: Kaggle refused it for datasets this account can read
+(2026-12-25). Exit 0 with no gap, 1 with a gap, 2 when the login
 or a reading failed. Credentials as ``save_dataset.py``: Kaggle Secrets or the environment, never
 printed.
 """
@@ -25,14 +27,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 def check(api, me: str, ref: str, users: list[str], workdir: Path) -> str:  # noqa: ANN001
     """The result line of one dataset."""
-    from medcompress.utils.kaggle_dataset import dataset_exists, sharing_of
+    from medcompress.utils.kaggle_dataset import readable_files, sharing_of
 
     owner, _, name = ref.rpartition("/")
     owner = (owner or me).lower()
     ref = f"{owner}/{name}"
     if owner != me.lower():
-        if dataset_exists(api, ref):
-            return f"READABLE {ref}: this account ({me}) can read it"
+        files = readable_files(api, ref)
+        if files is not None:
+            return f"READABLE {ref}: this account ({me}) can read it ({files} files)"
         return f"GAP {ref}: this account ({me}) cannot see it; its owner shares it by hand"
     private, listed = sharing_of(api, ref, workdir / name)
     if private is False:

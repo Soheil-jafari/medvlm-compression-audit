@@ -477,15 +477,25 @@ def test_the_sharing_check_reads_only_and_names_each_gap(
     spec.loader.exec_module(script)
     settings = {"soheil/both": (True, ["stamir", "other"]), "soheil/one": (True, ["other"]),
                 "soheil/open": (False, ["stamir"])}  # fmt: skip
+    answers = {"third/hidden": "403 Client Error: Forbidden for url",
+               "third/none": "404 Client Error: Not Found for url",
+               "third/busy": "500 Server Error for url",
+               "third/login": "401 Client Error: Unauthorized for url"}  # fmt: skip
 
     class Api:
         def dataset_list(self, mine: bool = False) -> list:
             return []
 
-        def dataset_status(self, ref: str) -> str:
-            if ref != "third/seen":
-                raise RuntimeError("403 Client Error: Forbidden for url")
-            return "ready"
+        def dataset_status(self, ref: str) -> str:  # the owner's only (2026-12-25)
+            raise RuntimeError("403 Client Error: Forbidden for url")
+
+        def dataset_list_files(self, ref: str, page_token: Any = None, page_size: int = 20) -> Any:
+            if ref in answers:
+                raise RuntimeError(answers[ref])
+            if ref == "third/refused":  # the client can hand the refusal back as a field
+                return {"files": None, "error_message": "403 Forbidden"}
+            names = [] if ref == "third/empty" else ["a.npz", "b.npz"]
+            return {"files": [{"name": n, "total_bytes": 1} for n in names]}
 
         def dataset_metadata(self, ref: str, path: str) -> str:
             private, users = settings[ref]
@@ -505,8 +515,15 @@ def test_the_sharing_check_reads_only_and_names_each_gap(
     assert "GAP soheil/one: not shared with stamir" in out
     assert "GAP soheil/open: IT IS PUBLIC" in out and "3 datasets checked: 2 gaps" in out
     assert script.main(["third/seen", "both"]) == 0
-    assert "READABLE third/seen" in capsys.readouterr().out
-    assert script.main(["third/hidden"]) == 1
-    assert "GAP third/hidden: this account (soheil) cannot see it" in capsys.readouterr().out
+    # shared to read: the status is refused, the file listing is not
+    assert kd.dataset_exists(Api(), "third/seen") is None
+    assert "READABLE third/seen: this account (soheil) can read it (2 files)" in (
+        capsys.readouterr().out)  # fmt: skip
+    assert script.main(["third/hidden", "third/none", "third/refused"]) == 1
+    out = capsys.readouterr().out
+    assert "GAP third/hidden: this account (soheil) cannot see it" in out
+    assert "3 datasets checked: 3 gaps, 0 not read" in out
+    assert script.main(["third/busy", "third/login", "third/empty", "third/seen"]) == 2
+    assert "4 datasets checked: 0 gaps, 3 not read" in capsys.readouterr().out
     assert script.main(["gone", "both"]) == 2  # a failed reading is not a gap and not an OK
     assert "ERROR gone" in capsys.readouterr().out
