@@ -5,7 +5,8 @@ at B2, seeds 1 and 2) and E5 activation at B3, seed 0 (H2's arm, from its rerun)
 models whose weights were never saved are scored on the internal tests only (a deviation,
 listed in the paper). The scoring card (RC-X2S) scores one of these per call and refuses any
 other; each model's hand-offs follow from how ``runner.load_run_model`` loads it. One more
-call, ``--only compare``, runs the comparisons on PolypGen (with and without centre C4) on CPU.
+call, ``--only compare``, runs the comparisons on PolypGen (with and without centre C4) and the
+exploratory metrics per centre (note of 2026-12-25) on CPU.
 
 Time (amendment of 2026-12-14): with N images in the frozen set, S in its image-reliance subset
 (at most 1,000) and P_S masked positives in the subset, one model does at most N + 3S + 3P_S
@@ -174,10 +175,11 @@ def external_plan(
         )
     if only[0] == COMPARE:
         return CardPlan(
-            CARD, "PolypGen: paired comparisons, with and without C4 (CPU)", 0,
+            CARD, "PolypGen: paired comparisons, with and without C4; metrics per centre (CPU)", 0,
             (Step("comparisons, external test", _script("09_compare_arms.py", "--external")),
              Step("comparisons, external test without C4",
                   _script("09_compare_arms.py", "--external-no-c4")),
+             Step("metrics per centre, exploratory", _script("polypgen_centres.py")),
              Step("tables and figures", _script("08_aggregate_results.py"), inputs=False)),
             needs=(Need("outcomes", text="the external outcomes of the 28 models ("
                         + ", ".join(handoff_name(m.run) for m in EXTERNAL_MODELS) + ")"),),

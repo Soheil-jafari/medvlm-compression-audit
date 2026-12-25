@@ -23,8 +23,9 @@
   positive images only: the balanced accuracy and the rows built on it (`diff:drop_gap`, `tau:*`)
   are then "not estimable", named with their reason in its `choices.json` (`not_estimable`) and
   written as no row, never as a zero; the small-polyp recall is still compared (reading (b),
-  confirmed by the research lead 2026-12-17). Since 2026-12-25 an appendix table reads that folder. No
-  per-centre performance is computed (per centre: counts only). Since 2026-12-18 every rows file
+  confirmed by the research lead 2026-12-17). Since 2026-12-25 an appendix table reads that folder. The
+  same session writes the four metrics per centre to `results/exploratory/polypgen_centres/`: exploratory, not
+  pre-registered, descriptive only (pre-registration, section 10, note of 2026-12-25; `scripts/polypgen_centres.py`). Since 2026-12-18 every rows file
   and every `comparison.csv` has a `*_intervals.json` beside it (`metrics_external_intervals.json`,
   `comparison_intervals.json`): each interval's draws and undefined draws, and whether it is
   reported or not estimable (amendment of 2026-12-18); commit them with the rows. `VERDICTS.md` then gives each hypothesis per test and the two
@@ -237,7 +238,7 @@ The notebook cells, with the dataset names and the restore of the packed release
 - Per model: `results/<run>/metrics_external.csv`. Never commit the outcomes, the images, the
   frozen set or file names.
 - After the comparisons: `results/comparisons_external/`, `results/comparisons_external_noC4/`,
-  the regenerated summaries and `docs/results/VERDICTS.md`.
+  `results/exploratory/polypgen_centres/` (`values.csv`, `groups.csv`), the rebuilt summaries and `docs/results/VERDICTS.md`.
 - Blinding: the external rows are test rows. Report SHA-256 checks, file lists and row counts
   only.
 
@@ -251,6 +252,7 @@ The notebook cells, with the dataset names and the restore of the packed release
 | Each model | its `metrics_external.csv` and its hand-off are written; the session ends `ok` |
 | H2's arm | scored with the thresholds and removal set the committed `check.json` selects |
 | Comparisons | both folders written; every one of the 28 models present or named as missing |
+| Metrics per centre (added 2026-12-25) | `values.csv` and `groups.csv` written; the log's "whole set: 112 values of 28 models" line has a largest difference of about 0 |
 
 ## 6. Run report (filled by the person who ran it)
 

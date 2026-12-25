@@ -60,6 +60,7 @@ plotting script it calls) from the CSVs under `results/`, and written to
 | T4 | Ablations at B2 | E7, A1-A6 | `paper/tables/ablations.tex` | [ ] |
 | T5 | Efficiency on the timing GPU: params, file size, peak memory, cold/warm latency, throughput, kernel check | E0-E9 | `paper/tables/efficiency.tex` | [ ] |
 | T6 | External test (deduplicated): the main table's four metrics, seed 0 (2026-12-25) | the 22 models scored on PolypGen at seed 0 | `paper/tables/external.tex` | [ ] |
+| App. | PolypGen by centre: the four metrics per group, exploratory, not pre-registered (2026-12-25); seeds 1 and 2 apart | the 28 models scored on PolypGen | `paper/tables/appendix_polypgen_centres.tex`, `appendix_polypgen_centres_seeds.tex` | [ ] |
 | F1 | Headline vs hidden: accuracy drop vs small/rare-finding drop per arm (H1) | E1, E3-E9 | `paper/figures/headline_vs_hidden.pdf` | [ ] |
 | F2 | Which family damages what: change vs E2 per metric (heatmap) (H2) | E1, E3-E9 | `paper/figures/family_damage.pdf` | [ ] |
 | F3 | Budget curves: metric vs measured memory | E3, E5, E6, E7, E8 | `paper/figures/budget_curves.pdf` | [ ] |

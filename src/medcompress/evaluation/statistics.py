@@ -630,7 +630,9 @@ def aggregate_results(
     written += write_tables(rows, summary, tables, flagged, any_seed)
     from medcompress.evaluation.external_tables import write_external_tables
 
-    written += write_external_tables(rows, summary, Path(results_root), tables, flagged)
+    written += write_external_tables(
+        rows, summary, Path(results_root), tables, flagged, flagged_runs
+    )
     from medcompress.evaluation.report import write_budget_match
 
     written.append(write_budget_match(everything, tables))  # the search's rows (2026-11-16)

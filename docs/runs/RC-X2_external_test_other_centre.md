@@ -982,7 +982,8 @@ finally:
   In all, 30 sequence folders and 3,723 frozen images are of unknown centre.
 - **Negatives per centre after the filter:** C1 5, C2 27, C3 0, C4 69, C5 512, C6 183, unknown 2,741.
   **C3 has no negative**, so any measure that needs both labels is "not estimable" for C3 (reading of
-  2026-12-18, stated here before any scoring). No performance per centre is planned; the analysis without
+  2026-12-18, stated here before any scoring). No performance per centre is planned (2026-12-25: added as exploratory, not
+  pre-registered; pre-registration, section 10); the analysis without
   C4 has 727 negatives, so its measures that need both labels can be computed.
 - **dHash, before the held-out filter:** 179 of the 8,037 images lie within 4 bits of a training
   image, 50 of a validation image and 27 of an internal (filtered) test image. The first scoring session

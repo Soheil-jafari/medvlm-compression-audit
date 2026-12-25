@@ -40,6 +40,30 @@ caption says otherwise.
   \resizebox{\linewidth}{!}{\input{tables/appendix_polypgen_no_c4}}
 \end{table}
 
+\paragraph{Performance by centre (exploratory, not pre-registered).}
+The pre-registration uses the centres for the counts, for the analysis without C4 and for the
+strata of the image-reliance subset only. The metrics per centre were added after all models had
+been scored on PolypGen, and before any value per centre was computed (a dated note under the
+centre amendment). They are descriptive: nothing is tested, nothing is corrected for the number
+of groups, and no hypothesis reads them.
+\newcommand{\polypgencentrescaption}{Exploratory, not pre-registered: the metrics of
+  Table~\ref{tab:external} by PolypGen centre, for every model scored at seed 0, with 95\%
+  intervals from a bootstrap over the group's video sequences (a single frame is its own
+  cluster). ``Without C4'' also leaves out the images of unknown centre and is repeated for
+  reference. The counts are of the scored images, but for the images of the image-reliance
+  subset (``subset''), which are counted before those with non-finite vision features are
+  dropped; the lesion-mask effect is measured on the subset's positives. ``Not estimable'': the group lacks a label the measure
+  needs, or the measure is undefined in more than 1\% of the draws. In a group without
+  negatives the accuracy is itself a recall. $\dagger$ as in Table~\ref{tab:main}. ``--'': not
+  computed yet.}
+\newcommand{\polypgencentresseedscaption}{Exploratory, not pre-registered: seeds 1 and 2 of the
+  three arms scored at three seeds, by PolypGen centre, as in
+  Table~\ref{tab:app-polypgencentres}. No average over seeds is taken.}
+{\scriptsize\setlength{\tabcolsep}{3pt}
+\input{tables/appendix_polypgen_centres}
+\input{tables/appendix_polypgen_centres_seeds}
+}
+
 \subsection{Student checks}
 \label{app:student-selection}
 One student was fixed in advance and checked before any compression run, on the validation
