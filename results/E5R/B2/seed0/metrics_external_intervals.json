@@ -1,0 +1,86 @@
+{
+ "rule": "pre-registration section 10, amendment of 2026-12-18",
+ "intervals": [
+  {
+   "experiment": "E5R",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "auroc:polyp",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported"
+  },
+  {
+   "experiment": "E5R",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "lesion_mask_effect",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported"
+  },
+  {
+   "experiment": "E5R",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "macro_balanced_accuracy",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported",
+   "reduced_draws": {
+    "polyp": 0
+   }
+  },
+  {
+   "experiment": "E5R",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "macro_f1",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported",
+   "reduced_draws": {
+    "polyp": 0
+   }
+  },
+  {
+   "experiment": "E5R",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "op_macro_balanced_accuracy",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported",
+   "reduced_draws": {
+    "polyp": 0
+   }
+  },
+  {
+   "experiment": "E5R",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "op_small_finding_recall",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported"
+  },
+  {
+   "experiment": "E5R",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "overall_accuracy",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported"
+  },
+  {
+   "experiment": "E5R",
+   "budget": "B2",
+   "seed": 0,
+   "metric": "small_finding_recall",
+   "draws": 10000,
+   "undefined_draws": 0,
+   "interval": "reported"
+  }
+ ]
+}
