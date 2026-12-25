@@ -373,4 +373,28 @@ SCORING CHECKS OK
   `environment_external_<model>.json` beside the model's external files. Its stage `06_evaluate` is the external
   session's (the same versions as in the run report); its other stages are copies of the internal file, which stays as
   it was. SHA-256: `E2-s0` `50b0c8bd2189b8731d9f20d75715fec2c8ee18d0878042b45d54a68c9b60383c`; `E1-s0` `a69b11992802cddb16257ffe3014897435149652a7eaa481f8cb6972dc7e71dc`; `E10-s0` `50b0c8bd2189b8731d9f20d75715fec2c8ee18d0878042b45d54a68c9b60383c`; `E2-s1` `680007f91f26cd31bf34307acb6df11ecc563f9f6c8d651d637021f66b4c9e8d`; `E4-s0` `a726529de3a78d77a92be086a76f7082ffc6f9b214066b932497cd9a7b7a47c4`; `E5-activation-B2-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E5-activation-B3-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E5-magnitude-B2-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E5-magnitude-B2-s1` `fa862e8187b41d5b4e596d4999515b0db8e1196d5eca5a06973e1482cbd89e0a`; `E7-B1-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E7-B2-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E7-B2-s1` `fa862e8187b41d5b4e596d4999515b0db8e1196d5eca5a06973e1482cbd89e0a`; `E7-B3-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E7U-B2-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E0-s0` `b633ae48b4ba3cb0eb75a26c19aac566891e293be173a78d977b72a457b0d8b1`; `E9-s0` `d28dff2e32f601d7cd011d29dbb201811d9ec2d2da563bd67922751dfde1fab3`; `E3-w4-s0` `d906e468a7c9d037b4baefb4794dc909774323786b19fca6a0273e4aaec4f6f8`; `E3-w8-s0` `d906e468a7c9d037b4baefb4794dc909774323786b19fca6a0273e4aaec4f6f8`; `E3-w8a8-s0` `d906e468a7c9d037b4baefb4794dc909774323786b19fca6a0273e4aaec4f6f8`; `E10Q-s0` `328fed0ed6682b01782d966a789823e87e29343c0ca87f4591de4ac2372efcae`; `E3-awq_w4-s0` `d906e468a7c9d037b4baefb4794dc909774323786b19fca6a0273e4aaec4f6f8`; `E8-B2-s0` `d906e468a7c9d037b4baefb4794dc909774323786b19fca6a0273e4aaec4f6f8`; `E5-taylor-B2-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E6-B2-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E5R-B2-s0` `c4d3a25437d66b34474c38fed4946a4a17f4b63d90ed072f7bc1db699c8ab8e4`; `E2-s2` `680007f91f26cd31bf34307acb6df11ecc563f9f6c8d651d637021f66b4c9e8d`; `E7-B2-s2` `fa862e8187b41d5b4e596d4999515b0db8e1196d5eca5a06973e1482cbd89e0a`; `E5-magnitude-B2-s2` `fa862e8187b41d5b4e596d4999515b0db8e1196d5eca5a06973e1482cbd89e0a`.
+- **The comparison session** (notebook B of `SESSIONS_2026-12-25_analyses.md`) ran on 2026-12-25 at `d1f68a7`, every step
+  ok: comparisons 2.1 min, without C4 1.3, tables 0.2, metrics per centre 0.1, their tables 0.2. Summary lines: `external:
+  28 of 28 runs found`, `external: exit 0`, `Outcome: all steps ok`. The zip's SHA-256 is
+  `f7b644e4804dc57073cdbccb89f93d4f356a5e3224b0ed2ea7d8939028c000c1`. Committed unchanged (`7df695e`, 156 files, each equal to the
+  zip's byte for byte):
+
+| Folder | Files | CSV rows | SHA-256 |
+|---|---|---|---|
+| `results/comparisons_external/` | 77: 38 `comparison.csv`, 38 `comparison_intervals.json`, `choices.json` | 433 | `choices.json` `63683c1a08d546fcaae1675f4a9754ddbb23fa65ba8aaf735e361ad189a654c1` |
+| `results/comparisons_external_noC4/` | 77, the same names | 433 | `choices.json` `00774edbcd822ad4453fce6fa9b8984463b380b5785a7ee2ca381120202fb12c` |
+| `results/exploratory/polypgen_centres/` | 2 | 924 and 8 | `values.csv` `e60daf5707161a902c54079d09b1aff94ab66e8ed9300debf1f7aa867b15ec43`; `groups.csv` `35245934b48889ce68b2a1f0e5f40a974447bf03a2458d922dde4b98c73088c4` |
+
+- **Its pass criteria** (by names, statuses and counts; no value read): both folders are written, from 10,000 draws at
+  seed 0. The 28 registered arms are all there: E0 and 17 arms are compared, and the ten whose weights were never saved are named
+  in `not_scored_externally`. `incomplete` names two arms read at seed 0 only, `E3:w8` and `E5:activation@B3` (the futility
+  stop). Nothing is "not estimable" in the comparisons. The primary endpoints are in `E7_vs_best_seed0/B2`, with the
+  three-seed rows in `E7_vs_best_3seed/B2`. The images are 6,304 and, without C4, 2,383, as S1 printed.
+- **Metrics per centre** (exploratory): the log says `whole set: 112 values of 28 models compared with the committed rows,
+  largest difference 0`. The seven groups' images add up to 6,304. Two of the 32 measures (four in each of eight groups) are marked
+  "not estimable", for all 28 models: C3's balanced accuracy (no negatives; the recall is given in its place), and the
+  interval of C5's balanced accuracy (undefined in more than 1% of the draws: few negatives).
+- **The summaries were rebuilt** from the repository and equal those of the session in content: `all_rows.csv` (24,029 rows),
+  `by_arm.csv` (20,977 rows), `VERDICTS.md`, `numbers.tex` and the tables. The two tables per centre and the one without
+  C4 have no empty cell. The verdicts still wait for RC-C1.
 - Anything unusual: nothing reported.

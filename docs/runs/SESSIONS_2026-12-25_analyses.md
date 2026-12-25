@@ -5,7 +5,7 @@ Two private notebooks on Soheil's account, no GPU, Internet on, no Secrets:
 | Notebook | Runs | Can start |
 |---|---|---|
 | **A** (section 3) | RC-C1, then RC-FU1, then RC-EX1: the internal tests | once, when Amir's two X3c datasets exist (section 1) and section 2 shows no `GAP` |
-| **B** (section 4) | RC-X2S `--only compare`: the comparisons on PolypGen, with and without C4, and the exploratory metrics per centre | **now**, from this version of the page on (it has the per-centre step): all 28 `x2s-*` datasets exist and are shared between the authors |
+| **B** (section 4) | RC-X2S `--only compare`: the comparisons on PolypGen, with and without C4, and the exploratory metrics per centre | **done** (2026-12-25, at `d1f68a7`; RC-X2S section 6) |
 
 They stay apart because PolypGen's outcomes belong to the two authors only, and because B waits for nothing.
 **The order of A and B does not matter.** Each rebuilds the summaries from its own rows only, so after both are
@@ -25,7 +25,7 @@ difference 0):
 
 | Arm | Dataset | Shared with Soheil's account |
 |---|---|---|
-| E5 magnitude and activation, B2 | `soheiljafarifard/e5-mag-act-b2-test-outcomes` | his own |
+| E5 magnitude and activation, B2 | `soheiljafarifard/e5-mag-act-b2-test-outcomes` | Soheil's own |
 | E5 Taylor, B2 | `alexbd79/e5-tay-b2-test-outcomes` | yes |
 | E6, B2 | `alexbd79/e6-b2-test-outcomes` | yes |
 

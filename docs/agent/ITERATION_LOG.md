@@ -2188,3 +2188,14 @@ Append-only, newest at the bottom. One entry per iteration:
 - Next: commit notebook B's results unchanged when they come, and rebuild the summaries.
 - Needs the team: Soheil: the sharing check again, notebook B; Amir: X3c for E7U (`stamir/mip-code9/1`) and E5R (the
   version still to be named); then notebook A.
+
+## Iteration 142: 2026-12-25
+- Stage / item: S11: RC-X2S's comparison session (notebook B).
+- Did: its three folders committed unchanged (`7df695e`: 156 files, each equal to the zip's byte for byte), the summaries
+  and tables rebuilt (`798f48f`; equal in content to the session's own). Hashes, file lists and checks: RC-X2S section 6.
+- Verified: on `798f48f` (only pages changed after it), passed / failed / skipped: torch 1,841 / 10 / 8, pandas 2.3.3
+  1,602 / 6 / 30, GPTQ 43 / 2 / 3; every failure is a known Windows-only one. Files were checked by names, statuses, counts
+  and hashes; no test value was read.
+- Commit: this iteration's last commit.
+- Next: notebook A's results when they come, then the summaries once more.
+- Needs the team: Amir: X3c for E7U and E5R; Soheil: the sharing check, then notebook A once.
