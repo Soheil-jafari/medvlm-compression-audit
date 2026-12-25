@@ -9,7 +9,8 @@
 **S1 to S5 are done: Soheil's 14 models are scored** (2026-12-24: S2 with S3 in one notebook, S4 with S5 in another,
 `E1-s0` alone as a top-up; RC-X2S section 6).
 
-**A1 to A5 (Amir) are ready to run**, as three notebooks (research lead, 2026-12-24): A1 + A2, A3 + A4, and A5.
+**A1 to A5 are done: Amir's 14 models are scored** (2026-12-24, three notebooks: A1 + A2, A3 + A4, and A5). **That
+completes the 28.** The comparisons are next: `SESSIONS_2026-12-25_analyses.md`, section 4.
 **For two sessions in one notebook,** the block is the first session's, followed by the second's `x2s_row` lines;
 `export` and `restore_release` stay once, at the top.
 
@@ -129,11 +130,11 @@ Every session also attaches `soheiljafarifard/medcompress-data`, `stamir/polypge
 | S3 | Soheil | T4 x2 (one used) | `E7-B1-s0`, `E7-B3-s0`, `E5-activation-B3-s0` | `soheiljafarifard/e2-seed0-adapter`, `soheiljafarifard/e7-b1-seed0`, `soheiljafarifard/e7-b3-seed0`, `soheiljafarifard/e5-act-b3-seed0-pruned` | 3.7 h | 4.2 h | done |
 | S4 | Soheil | T4 x2 (one used) | `E1-s0`, `E10-s0`, `E4-s0` | `soheiljafarifard/1-seed0-adapter`, `soheiljafarifard/e10-seed0-adapter`, `soheiljafarifard/e4-seed0-quantized` | 3.3 h | 3.8 h | done |
 | S5 | Soheil | T4 x2 (one used) | `E2-s1`, `E7-B2-s1`, `E5-magnitude-B2-s1` | `soheiljafarifard/e2-seed1-adapter`, `soheiljafarifard/e7-b2-seed1`, `soheiljafarifard/e5-mag-b2-seed1` | 3.8 h | 4.3 h | done |
-| A1 | Amir | T4 x2 (both used) | `E0-s0`, `E9-s0` | `soheiljafarifard/e0-teacher-adapter`, `soheiljafarifard/e9-seed0-quantized` | 3.9 h | 4.4 h | ready |
-| A2 | Amir | T4 x2 (one used) | `E3-w4-s0`, `E3-w8-s0`, `E3-w8a8-s0`, `E10Q-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-handoff`, `soheiljafarifard/e10-seed0-adapter`, `stamir/e10q-seed0` | 4.6 h | 5.1 h | ready |
-| A3 | Amir | T4 x2 (one used) | `E3-awq_w4-s0`, `E8-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-awq`, `soheiljafarifard/g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | 5.0 h | 5.5 h | ready |
-| A4 | Amir | T4 x2 (one used) | `E5-taylor-B2-s0`, `E6-B2-s0`, `E5R-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/g2-b2-seed0-pruned-s2`, `alexbd79/g2-b2-seed0-pruned-s5` | 3.7 h | 4.2 h | ready |
-| A5 | Amir | T4 x2 (one used) | `E2-s2`, `E7-B2-s2`, `E5-magnitude-B2-s2` | `alexbd79/e2-seed2-adapter`, `alexbd79/e7-b2-seed2`, `alexbd79/e5-mag-b2-seed2` | 3.7 h | 4.2 h | ready |
+| A1 | Amir | T4 x2 (both used) | `E0-s0`, `E9-s0` | `soheiljafarifard/e0-teacher-adapter`, `soheiljafarifard/e9-seed0-quantized` | 3.9 h | 4.4 h | done |
+| A2 | Amir | T4 x2 (one used) | `E3-w4-s0`, `E3-w8-s0`, `E3-w8a8-s0`, `E10Q-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-handoff`, `soheiljafarifard/e10-seed0-adapter`, `stamir/e10q-seed0` | 4.6 h | 5.1 h | done |
+| A3 | Amir | T4 x2 (one used) | `E3-awq_w4-s0`, `E8-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/e3-seed0-awq`, `soheiljafarifard/g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | 5.0 h | 5.5 h | done |
+| A4 | Amir | T4 x2 (one used) | `E5-taylor-B2-s0`, `E6-B2-s0`, `E5R-B2-s0` | `soheiljafarifard/e2-seed0-adapter`, `alexbd79/g2-b2-seed0-pruned-s2`, `alexbd79/g2-b2-seed0-pruned-s5` | 3.7 h | 4.2 h | done |
+| A5 | Amir | T4 x2 (one used) | `E2-s2`, `E7-B2-s2`, `E5-magnitude-B2-s2` | `alexbd79/e2-seed2-adapter`, `alexbd79/e7-b2-seed2`, `alexbd79/e5-mag-b2-seed2` | 3.7 h | 4.2 h | done |
 
 **GPU hours per account:**
 
@@ -177,7 +178,8 @@ seed 0's:
 | `E9-s0` (teacher) | 1.78 | 131.1 min | 7920 s | validation, 3,385 s |
 
 The comparisons follow the 28: `python scripts/run_card.py --card RC-X2S --only compare`, CPU, either author's
-account, with the 28 `x2s-*` datasets attached. Its cell is written when they exist.
+account, with the 28 `x2s-*` datasets attached. They all exist; the cell is in `SESSIONS_2026-12-25_analyses.md`,
+section 4.
 
 ## 5. The cell
 
@@ -344,7 +346,7 @@ x2s_row E7-B2-s1 4440 "e2-seed1-adapter e7-b2-seed1"
 x2s_row E5-magnitude-B2-s1 4440 "e2-seed1-adapter e5-mag-b2-seed1"
 ```
 
-**A1, Amir.** Saves `x2s-e0-s0`, `x2s-e9-s0`.
+**A1, Amir: done 2026-12-24.** Saved `x2s-e0-s0`, `x2s-e9-s0`.
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
@@ -353,7 +355,7 @@ x2s_row E0-s0 6000 "e0-teacher-adapter"
 x2s_row E9-s0 7920 "e0-teacher-adapter e9-seed0-quantized"
 ```
 
-**A2, Amir.** Saves `x2s-e3-w4-s0`, `x2s-e3-w8-s0`, `x2s-e3-w8a8-s0`, `x2s-e10q-s0`.
+**A2, Amir: done 2026-12-24.** Saved `x2s-e3-w4-s0`, `x2s-e3-w8-s0`, `x2s-e3-w8a8-s0`, `x2s-e10q-s0`.
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
@@ -364,7 +366,7 @@ x2s_row E3-w8a8-s0 5340 "e2-seed0-adapter e3-seed0-handoff"
 x2s_row E10Q-s0 2460 "e10-seed0-adapter e10q-seed0"
 ```
 
-**A3, Amir.** Saves `x2s-e3-awq-w4-s0`, `x2s-e8-b2-s0`.
+**A3, Amir: done 2026-12-24.** Saved `x2s-e3-awq-w4-s0`, `x2s-e8-b2-s0`.
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
@@ -373,7 +375,7 @@ x2s_row E3-awq_w4-s0 13920 "e2-seed0-adapter e3-seed0-awq"
 x2s_row E8-B2-s0 4140 "e2-seed0-adapter g2-b2-seed0-pruned-s4 e8-b2-seed0"
 ```
 
-**A4, Amir.** Saves `x2s-e5-taylor-b2-s0`, `x2s-e6-b2-s0`, `x2s-e5r-b2-s0`.
+**A4, Amir: done 2026-12-24.** Saved `x2s-e5-taylor-b2-s0`, `x2s-e6-b2-s0`, `x2s-e5r-b2-s0`.
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
@@ -383,7 +385,7 @@ x2s_row E6-B2-s0 4440 "e2-seed0-adapter g2-b2-seed0-pruned-s2"
 x2s_row E5R-B2-s0 4440 "e2-seed0-adapter g2-b2-seed0-pruned-s5"
 ```
 
-**A5, Amir.** Saves `x2s-e2-s2`, `x2s-e7-b2-s2`, `x2s-e5-magnitude-b2-s2`.
+**A5, Amir: done 2026-12-24.** Saved `x2s-e2-s2`, `x2s-e7-b2-s2`, `x2s-e5-magnitude-b2-s2`.
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=soheiljafarifard   # the outcomes: the other author only
@@ -395,5 +397,5 @@ x2s_row E5-magnitude-B2-s2 4440 "e2-seed2-adapter e5-mag-b2-seed2"
 
 ## 7. What only Kaggle shows
 
-The real time of Amir's models. Seven models ran in one session
-on 2026-12-24 without a disk problem.
+Nothing is open: all 28 models ran. Amir's 14 took 18.0 h (20.9 h estimated). `E3-awq_w4-s0` took 92.5 min
+against 231.3 estimated.

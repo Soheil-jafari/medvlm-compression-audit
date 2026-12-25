@@ -189,6 +189,8 @@ research lead says so.
 
 ## 8. The cell (Kaggle CPU notebook, Soheil's account; no GPU, no Secrets; inputs: section 2b)
 
+**It can run in one notebook with RC-C1 and RC-EX1: `SESSIONS_2026-12-25_analyses.md`, section 3.** Alone:
+
 Attach the datasets of section 2b (those that exist; a missing one leaves its pairs "not
 computed"). About 10 minutes with setup (estimate: 3 splits x 10,000 draws of up to 16 models,
 computed as weighted sums). Measured with the code, on synthetic outcomes on a laptop CPU:

@@ -269,6 +269,8 @@ answer patterns that the native parser is checked against. A Kaggle CPU notebook
 that can read the datasets below); Internet on; about 15-30 min (an estimate: the 1,000 draws per
 n of A and the 10,000 resamples of B over about 20 runs).
 
+**It can run in one notebook with RC-C1 and RC-FU1: `SESSIONS_2026-12-25_analyses.md`, section 3.**
+
 **Attach** (each found by its path inside the dataset, never by its name; attach everything you
 have, a run found twice stops the analysis only if the copies differ):
 

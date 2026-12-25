@@ -2023,3 +2023,23 @@ must be logged here.
   `by_arm.csv`; RC-C1 reads the per-seed outcome files, refuses an arm with 2 seeds, and keeps H1-H4 at seed 0; the seed
   table fills only from rows that need the three seeds. A test now covers the external rows. (4) Amir runs A1 to A5 as
   three notebooks.
+- **2026-12-25 (research lead; no pre-registered metric, rule, threshold or weight changed).** T6 (`external.tex`) mirrors
+  the internal main table: `overall_accuracy`, `op_macro_balanced_accuracy`, `op_small_finding_recall` and
+  `lesion_mask_effect` at seed 0, for every scored arm, read from the `external_test` rows, in the main table's format.
+  The metric prefix `external:`, which no code writes, is dropped. Seeds 1 and 2 stay out of T6; they belong to the seed
+  table. The rule was fixed before any value was read. The main table shows no interval, so T6 shows none; the
+  intervals stay in each model's `metrics_external_intervals.json`.
+- **2026-12-25 (agent, at the research lead's request; no new analysis).** The PolypGen breakdowns of the amendment of
+  2026-12-18 had no table. Two appendix tables take them: the counts of every group (all, without C4, C1 to C6, centre
+  unknown), with the measures a group without positives or negatives cannot give named as "not estimable"; and the
+  registered comparisons with and without C4 (`diff:drop_gap`, `diff:small_finding_recall`, `diff:lesion_mask_effect`),
+  which show `--` until RC-X2S's comparison step has run. **Open, for the research lead:** no step writes a model's
+  metrics per centre, and RC-C1 reads no PolypGen file. RC-X2 section 6 says "No performance per centre is planned",
+  while reading (b) of 2026-12-18 says that a group's recall "is still reported". Values of the four metrics per centre
+  would need a dated entry and a small addition to the comparison step, from the saved outcomes.
+- **2026-12-25 (agent; no pre-registered setting changed).** RC-C1, RC-FU1 and RC-EX1 share one CPU notebook. Each gets its
+  own part of what is attached, chosen by run path (`scripts/analysis_inputs.py`): the card runner refuses two hand-offs of
+  one run, and `fbr-registered-val-outcomes` holds runs whose test hand-offs RC-C1 needs. RC-EX1 gets seed 0 only, as its
+  card lists: its audit drops the union of all attached arms' non-finite images, so an arm more would change the others'
+  rows. PolypGen's comparisons run in a notebook of their own. RC-C1 is `ready`, and its notebook starts nothing
+  while an input is missing.

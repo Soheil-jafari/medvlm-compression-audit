@@ -2149,3 +2149,19 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: commit Amir's files as they come, and rebuild the summaries; after the 28th, the comparisons.
 - Needs the team: A1 to A5; PS3-save on account 3; the research lead's word on T6.
+
+## Iteration 140: 2026-12-25
+- Stage / item: S11: Amir's 14 PolypGen models (28 of 28), T6, the PolypGen breakdowns, RC-C1's inputs and the CPU
+  analyses' notebooks.
+- Did: Amir's files committed unchanged (`9e9ca9f`, 1,247 rows) with the environment files (`ab95236`), and the summaries
+  rebuilt (no existing row changed); all 28 models checked by name and presence. T6 reads the main table's four metrics at
+  seed 0; two appendix tables for the breakdowns; `scripts/analysis_inputs.py`; two notebooks
+  (`docs/runs/SESSIONS_2026-12-25_analyses.md`); RC-C1 `ready`, with its list of missing inputs brought up to date.
+- Tests added: T6 has a value for every scored arm; the two appendix tables; the input selection and the page's cells.
+- Blinding: while checking the layout of `external.tex` a masked view hid every digit but showed the minus sign of one
+  lesion-mask cell. No choice followed from it: T6's rows and metrics were already fixed. Masks hide signs from now on.
+- Verified: VERIFIED_LINE
+- Commit: this iteration's last commit.
+- Next: commit the PolypGen comparisons and the internal analyses unchanged as they come; rebuild the summaries.
+- Needs the team: X3d for E5 magnitude and activation (Soheil), E5 Taylor and E6 (account 3); the sharing check; notebook
+  B; X3c for E5R and E7U; PS3-save; the research lead's word on values per centre.
