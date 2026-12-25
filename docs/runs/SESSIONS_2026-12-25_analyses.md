@@ -1,0 +1,212 @@
+# Sessions of the CPU analyses (RC-C1, RC-FU1, RC-EX1, and RC-X2S's comparisons), 2026-12-25
+
+Two private notebooks on Soheil's account, no GPU, Internet on, no Secrets:
+
+| Notebook | Runs | Can start |
+|---|---|---|
+| **A** (section 3) | RC-C1, then RC-FU1, then RC-EX1: the internal tests | when section 1's three B2 recoveries are in and section 2 shows no `GAP` |
+| **B** (section 4) | RC-X2S `--only compare`: the comparisons on PolypGen, with and without C4 | **now**: all 28 `x2s-*` datasets exist and are shared between the authors |
+
+They stay apart because PolypGen's outcomes belong to the two authors only, and because B waits for nothing.
+**The order of A and B does not matter.** Each rebuilds the summaries from its own rows only, so after both are
+committed the summaries are rebuilt once more from the repository.
+
+**Blinding:** both write test rows. Send the zips and the `===== SUMMARY =====` block, never the full log, and do not
+open the tables before the research lead says so.
+
+## 1. What RC-C1 still needs
+
+RC-C1 reads per-probe outcomes, which are never in git. It stops before computing anything if one of its 28 arms
+lacks its seed-0 test outcomes. The committed results of all 28 arms are there.
+
+**Not available yet (three datasets, four arms):**
+
+| Arm | Dataset | How it comes | Account |
+|---|---|---|---|
+| E5 magnitude and activation, B2 | `e5-mag-act-b2-test-outcomes` | X3d `ROW=E5MA` | Soheil |
+| E5 Taylor, B2 | `e5-tay-b2-test-outcomes` | X3d `ROW=E5T` | account 3 |
+| E6, B2 | `e6-b2-test-outcomes` | X3d `ROW=E6` | account 3 |
+
+X3d is in `SESSIONS_2026-12-06_seed0_completion.md`. If an owner finds the test session's own dataset instead
+(`E5_seed0_outcomes`, `E6_seed0_outcomes`), it serves as well: the notebook finds runs by their paths, not by name.
+
+**Recorded, but not confirmed as readable from Soheil's account** (section 2 checks them): `e3-seed0-handoff` and
+`e3-seed0-awq`; the grid's `e5-mag-b1-seed0`, `e5-mag-b3-seed0`, `e5-tay-b1-seed0`, `e6-b1-seed0`,
+`e5-act-b1-seed0`, `e5-act-b3-seed0`, `e5-tay-b3-seed0`, `e6-b3-seed0`; `a1-b2-seed0`; and account 3's
+`e7-b2-seed2` and `e5-mag-b2-seed2`, which the three-seed rows need. An arm with exactly two seeds stops the step.
+
+**Asked about, but not inputs of RC-C1:**
+
+| Item | Who reads it | Without it |
+|---|---|---|
+| `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` (X3c) | RC-FU1, RC-EX1 | both run; those two models' intervals read "not computed" (RC-FU1), the runs are listed as missing (RC-EX1) |
+| PS3-save's output (`alexbd79/ex1-passes-acc3-e4`) | RC-EX1 | it runs without E4's decoded answers |
+| E9's check lines | RC-EX1 (`stamir/e9-seed0-outcomes` exists) | a record only: the cell saves after its check passes |
+| E7's check lines | a record only, for the same reason; `stamir/e7-b2-test-outcomes` exists and RC-C1 reads it | nothing waits |
+
+So RC-C1 can run before X3c and PS3-save are done. RC-FU1 and RC-EX1 then run again when those arrive, with the
+same cell and `RUN="fu1 ex1"`.
+
+## 2. The sharing check (first; Soheil's account, CPU, minutes; reads only)
+
+A private notebook, Internet on, the Secrets `KAGGLE_USERNAME` and `KAGGLE_KEY`, no input. The owners of the
+grid's datasets and of `a1-b2-seed0` are the scheduled ones, not read from an input path: a `GAP` there can also
+mean another owner.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+pip install -q "kaggle==2.2.5" six
+python scripts/check_sharing.py alexbd79/e3-seed0-handoff alexbd79/e3-seed0-awq alexbd79/e4-seed0-outcomes alexbd79/e5-mag-b1-seed0 alexbd79/e5-mag-b3-seed0 alexbd79/e5-tay-b1-seed0 alexbd79/e6-b1-seed0 alexbd79/e5-tay-b2-test-outcomes alexbd79/e6-b2-test-outcomes alexbd79/e2-seed2-adapter alexbd79/e7-b2-seed2 alexbd79/e5-mag-b2-seed2 stamir/e5-act-b1-seed0 stamir/e5-act-b3-seed0 stamir/e5-tay-b3-seed0 stamir/e6-b3-seed0 stamir/e7-b2-test-outcomes stamir/e8-b1-seed0 stamir/e8-b2-seed0 stamir/e8-b3-seed0 stamir/e10q-seed0 alexbd79/a1-b2-seed0
+```
+
+**Pass:** the last line says `0 gaps, 0 not read`. A `GAP` on one of the two `*-b2-test-outcomes` of account 3 means
+that X3d has not run there yet. For any other `GAP` its owner adds `soheiljafarifard` on the Sharing tab. These are
+model outcomes, nothing of PolypGen.
+
+## 3. Notebook A: RC-C1, RC-FU1 and RC-EX1
+
+**Attach** (Add Input; every dataset is private):
+
+- **Shared data:** `medcompress-data`.
+- **RC-C1, seed 0:** `r1-e0-test-outcomes`, `r1-e1-e2-test-outcomes`, `e3-seed0-handoff`, `e3-seed0-awq`,
+  `e4-seed0-outcomes`, `e5-mag-b1-seed0`, `e5-mag-b3-seed0`, `e5-act-b1-seed0`, `e5-act-b3-seed0`, `e5-tay-b1-seed0`,
+  `e5-tay-b3-seed0`, `e6-b1-seed0`, `e6-b3-seed0`, `e7-b1-seed0`, `e7-b2-test-outcomes`, `e7-b3-seed0`, `e8-b1-seed0`,
+  `e8-b2-seed0`, `e8-b3-seed0`, `a1-b2-seed0`, `e10-seed0-outcomes`, `e10q-seed0`, and section 1's three:
+  `e5-mag-act-b2-test-outcomes`, `e5-tay-b2-test-outcomes`, `e6-b2-test-outcomes`.
+- **RC-C1, seeds 1 and 2:** `e2-seed1-adapter`, `e2-seed2-adapter`, `e5-mag-b2-seed1`, `e5-mag-b2-seed2`, `e7-b2-seed1`,
+  `e7-b2-seed2`.
+- **RC-FU1:** the eight `fbrf-*-seed0` datasets of its card (section 2b), `fbr-registered-val-outcomes`,
+  `ex1-passes-soheil-a`, `ex1-passes-acc3-b2a`, `ex1-passes-acc3-b2b`, and, when they exist, `e5r-b2-test-outcomes` and
+  `e7u-b2-test-outcomes`.
+- **RC-EX1:** the rest of its card's list (section 3d): `e9-seed0-outcomes`, the other `ex1-passes-*`, the A2 to A6
+  datasets, and `ex1-passes-acc3-e4` once PS3-save has answered.
+- **Not:** `e5-act-b3-seed0-pruned` (the rerun: a second, different copy of one run stops RC-C1) and any `x2s-*` or
+  `polypgen-*` dataset.
+
+**Time:** about 30 to 60 min, an estimate. RC-C1 allows 30 min and RC-EX1 15 to 30 min by their cards; RC-FU1 takes
+minutes. SIMTIME_A
+
+**What the cell does.** Each analysis gets its own copy of the repository and its own output folder, so none reads what
+another wrote, and one that stops does not stop the next. RC-C1 gets only the hand-offs with its 34 runs' test
+outcomes (28 arms at seed 0, six runs of seeds 1 and 2), chosen by run path (`scripts/analysis_inputs.py`):
+`fbr-registered-val-outcomes` holds E7 at B2 too, and the card runner refuses two hand-offs of one run. The cell asks
+for the six seed runs as well: without them stage 09 leaves the three-seed rows out and still ends `ok`. RC-EX1 reads
+every attached run at seed 0, as its card lists; seeds 1 and 2 are kept out of it, because every further arm changes the
+union of dropped images in its audit. The check of the training answers' patterns (card section 3d) is not repeated: it
+passed on 2026-12-08 and is committed.
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+RUN="c1 fu1 ex1"                                                 # the analyses to run, in this order
+SUMMARY=/kaggle/working/chain_summary.txt; : > "$SUMMARY"
+note() { echo "$1" | tee -a "$SUMMARY"; }
+row() {         # NAME: its own copy of the clone and its own output folder
+  R=/kaggle/working/rows/$1; W=/kaggle/temp/rows/$1; rm -rf "$R" "$W"; mkdir -p "$R" "$W"
+  cp -r /kaggle/working/medvlm-compression-audit "$W/repo"; cd "$W/repo"
+}
+card() {        # WHICH (comparisons or external), then run_card.py's arguments
+  local WHICH=$1 FOLDERS FROM="" F CODE; shift
+  FOLDERS=$(python scripts/analysis_inputs.py "$WHICH" 2> "$R/inputs.txt"); CODE=$?
+  cat "$R/inputs.txt" | tee -a "$SUMMARY"
+  [ "$CODE" = 0 ] || { note "$WHICH: not run, an input is missing (above)"; return; }
+  while read -r F; do FROM="$FROM --from $F"; done <<< "$FOLDERS"
+  python scripts/run_card.py "$@" --out "$R" $FROM > "$R/log.txt" 2>&1; CODE=$?     # the log stays on Kaggle
+  note "$WHICH: exit $CODE"
+  grep -E "^- Outcome:" "$R/log.txt" | tail -1 | tee -a "$SUMMARY"
+  for F in "$R"/results_*.zip; do [ -f "$F" ] && cp "$F" /kaggle/working/; done
+}
+for A in $RUN; do
+  row "$A"
+  case "$A" in
+    c1)  card comparisons --card RC-C1 ;;
+    fu1) python scripts/fbr_followup_analysis.py --outcomes /kaggle/input > "$R/log.txt" 2>&1; CODE=$?
+         note "fu1: exit $CODE"; grep -E "^[0-9]+ comparison rows|^STOP" "$R/log.txt" | tee -a "$SUMMARY"
+         [ "$CODE" = 0 ] && zip -q -r /kaggle/working/followup_analysis.zip results/exploratory/fbr_followup_analysis ;;
+    ex1) ROOTS=$(python scripts/analysis_inputs.py exploratory 2> "$R/inputs.txt"); CODE=$?
+         cat "$R/inputs.txt" | tee -a "$SUMMARY"
+         [ "$CODE" = 0 ] || { note "ex1: not run, no outcomes attached"; continue; }
+         ARGS=""; while read -r F; do ARGS="$ARGS --outcomes $F"; done <<< "$ROOTS"
+         python scripts/exploratory_analysis.py $ARGS > "$R/log.txt" 2>&1; CODE=$?
+         note "ex1: exit $CODE"; grep -E "^[a-z_]+[.]csv: [0-9]+ rows" "$R/log.txt" | tee -a "$SUMMARY"
+         [ "$CODE" = 0 ] && zip -q -r /kaggle/working/exploratory.zip results/exploratory ;;
+  esac
+done
+
+echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>/dev/null
+```
+
+**Pass lines:** `comparisons: 34 of 34 runs found`; `comparisons: exit 0` and `- Outcome: ok`; `fu1: exit 0`; `ex1: exit 0`.
+A `MISSING` line names the run and the dataset to attach; RC-C1 then did not start, and the other two went on.
+**Send:** the results zip of RC-C1, `followup_analysis.zip`, `exploratory.zip` and the summary.
+
+**Commit** (unchanged, SHA-256 and row counts only): RC-C1's `results/comparisons/` and `results/comparisons_unfiltered/`;
+`results/exploratory/fbr_followup_analysis/`; RC-EX1's files (its card, section 4). The summaries, tables and
+`VERDICTS.md` are rebuilt in the repository from all committed rows.
+
+## 4. Notebook B: the comparisons on PolypGen (RC-X2S, `--only compare`)
+
+**Attach:** `medcompress-data` and the 28 `x2s-*` datasets: Soheil's 14 and Amir's 14 (RC-X2S section 6 names them; each
+run printed `SHARE OK`). No image, no frozen set, no model.
+
+**Time:** SIMTIME_B
+
+```bash
+%%bash
+cd /kaggle/working && rm -rf medvlm-compression-audit
+for TRY in 1 2 3; do                                             # GitHub can fail briefly (a 504)
+  git clone -q -b research-loop https://github.com/Soheil-jafari/medvlm-compression-audit.git && break
+  rm -rf medvlm-compression-audit
+  [ $TRY -lt 3 ] && echo "clone failed (try $TRY of 3); retrying in 30 s" && sleep 30
+done
+[ -d medvlm-compression-audit/.git ] || { echo "STOP: git clone failed 3 times (GitHub unreachable); nothing ran; rerun the cell"; exit 1; }
+cd medvlm-compression-audit && echo "commit: $(git log -1 --format=%H)"
+pip install -q -r requirements/base.txt && pip install -q -e . --no-deps
+SUMMARY=/kaggle/working/chain_summary.txt; : > "$SUMMARY"
+note() { echo "$1" | tee -a "$SUMMARY"; }
+row() {         # NAME: its own copy of the clone and its own output folder
+  R=/kaggle/working/rows/$1; W=/kaggle/temp/rows/$1; rm -rf "$R" "$W"; mkdir -p "$R" "$W"
+  cp -r /kaggle/working/medvlm-compression-audit "$W/repo"; cd "$W/repo"
+}
+card() {        # WHICH (comparisons or external), then run_card.py's arguments
+  local WHICH=$1 FOLDERS FROM="" F CODE; shift
+  FOLDERS=$(python scripts/analysis_inputs.py "$WHICH" 2> "$R/inputs.txt"); CODE=$?
+  cat "$R/inputs.txt" | tee -a "$SUMMARY"
+  [ "$CODE" = 0 ] || { note "$WHICH: not run, an input is missing (above)"; return; }
+  while read -r F; do FROM="$FROM --from $F"; done <<< "$FOLDERS"
+  python scripts/run_card.py "$@" --out "$R" $FROM > "$R/log.txt" 2>&1; CODE=$?     # the log stays on Kaggle
+  note "$WHICH: exit $CODE"
+  grep -E "^- Outcome:" "$R/log.txt" | tail -1 | tee -a "$SUMMARY"
+  for F in "$R"/results_*.zip; do [ -f "$F" ] && cp "$F" /kaggle/working/; done
+}
+row x2s
+card external --card RC-X2S --only compare
+
+echo; echo "===== SUMMARY ====="; cat "$SUMMARY"; ls -l /kaggle/working/*.zip 2>/dev/null
+```
+
+**Pass lines:** `external: 28 of 28 runs found`; `external: exit 0` and `- Outcome: ok`. **Send:** the results zip and the
+summary. **Commit** (unchanged): `results/comparisons_external/` and `results/comparisons_external_noC4/`; then the
+summaries are rebuilt, which fills the appendix table of the comparisons without C4.
+
+## 5. What only Kaggle shows
+
+That the real outcomes load and agree with one another. Both cells ran here on made-up outcomes, with every run at its
+real path and the tests' real numbers of probes; the made-up numbers were not looked at. The real times, and who can
+read what (section 2), are Kaggle's to show.

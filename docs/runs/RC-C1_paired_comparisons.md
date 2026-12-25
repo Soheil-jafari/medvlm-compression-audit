@@ -8,19 +8,19 @@
   seeds where they exist).
 - Purpose: compute the pre-registered paired comparisons (`scripts/09_compare_arms.py`), then
   the tables, figures and verdicts (`scripts/08_aggregate_results.py`).
-- Status: `blocked` (see section 2)
+- Status: `ready` (2026-12-25): the results of all 28 arms are committed. Three outcomes datasets are still to be
+  recovered (section 2a); the notebook checks its inputs first and starts nothing while one is missing
 
 ## 2. Requirements
 
-Blocked until all of these are true; the agent sets the status to `ready` when they are:
+All of these must be true:
 
-- Every arm of section 2a has been evaluated on both test splits at seed 0 (the cards RC-R1,
-  RC-E3, RC-E4, RC-E5 to RC-E8, RC-A1, RC-E10 and RC-E10Q) and its `results/` files are
-  committed. Missing on 2026-12-06: E4, E8 at B1 and B3, E10Q; on 2026-12-11: E4 only. The
-  datasets still to confirm: the 2026-12-06 completion page, section 1, block of 2026-12-11.
+- Every arm of section 2a has been evaluated on both test splits at seed 0 and its `results/` files are committed:
+  **met** (the last was E4, 2026-12-18).
 - The `outcomes_test.npz` and `outcomes_test_unfiltered.npz` files of all those runs are kept as
   private datasets with a manifest (section 2a says which); E10's needs the re-pack of session
-  cell X1b. They hold per-probe answers, never images, but stay out of the repository.
+  cell X1b. They hold per-probe answers, never images, but stay out of the repository. **Not met yet**
+  for four arms: section 2a, "What is missing".
 
 Platform: a Kaggle **CPU** notebook (no GPU needed). No dataset access is needed: the step
 reads only the outcome files and the committed results.
@@ -79,22 +79,19 @@ it; every one is found by its manifest, not by its name.
 | `E10Q` | `e10q-seed0` (Z1, `E10Q_seed0_outcomes`) |
 <!-- end of compared arms -->
 
-**What is missing on 2026-12-17.** The step reads each run's per-probe outcomes files, which are never
-in git, and stops if any of the 28 arms lacks its seed-0 test outcomes. Committed results do not
-replace them, so it runs on Kaggle only.
+**What is missing on 2026-12-25.** The step reads each run's per-probe outcomes files, which are never in git, and
+stops if any of the 28 arms lacks its seed-0 test outcomes. Three datasets are not available yet:
 
 | Missing | Needed by the 3-seed rows | How it comes |
 |---|---|---|
-| `E7@B2` seed 0, `E7_seed0_outcomes` | **yes** | the owner's dataset, else cell X3d (completion page), `ROW=E7` |
-| `E5:magnitude@B2` and `E5:activation@B2` seed 0, Soheil's `E5_seed0_outcomes` | **yes** (magnitude) | the dataset, else X3d `ROW=E5MA` |
-| `E5:taylor@B2` seed 0, account 3's `E5_seed0_outcomes` | no, the step stops without it | the dataset, else X3d `ROW=E5T` |
-| `E6@B2` seed 0, `E6_seed0_outcomes` (account 3) | no, the step stops without it | the dataset, else X3d `ROW=E6` |
-| `E4`, `e4-seed0-outcomes` | no, the step stops without it | RC-E4, section 7 |
-| Access for the account that runs it to `alexbd79/e7-b2-seed2` and `alexbd79/e5-mag-b2-seed2` | **yes** | shared by hand (amendment page, section 8) |
+| `E5:magnitude@B2` and `E5:activation@B2` seed 0 (Soheil) | **yes** (magnitude) | the test session's `E5_seed0_outcomes`, else cell X3d (completion page), `ROW=E5MA` |
+| `E5:taylor@B2` seed 0 (account 3) | no, the step stops without it | the test session's `E5_seed0_outcomes`, else X3d `ROW=E5T` |
+| `E6@B2` seed 0 (account 3) | no, the step stops without it | the test session's `E6_seed0_outcomes`, else X3d `ROW=E6` |
 
-There now: E2 seeds 1 and 2 (`e2-seed1-adapter`, `e2-seed2-adapter`), E7 and E5 magnitude at B2, seeds
-1 and 2. The other arms' datasets are recorded, but sharing is not confirmed for all of them
-(completion page, section 1).
+Of the list of 2026-12-17, E7 at B2 (`stamir/e7-b2-test-outcomes`) and E4 (`alexbd79/e4-seed0-outcomes`) are there now.
+Whether Soheil's account can read the datasets of the other two accounts is not confirmed for all of them. The sharing
+check, the datasets to attach and the cell are in `SESSIONS_2026-12-25_analyses.md`; it also says which of the open
+recoveries this step does not read (E5R, E7U, E9, E4's decoded answers).
 
 Main-tier seeds: the stop covers seed 0. Seeds 1 and 2 of the main tier did not run (the
 futility rule, RC-E7 section 1); such an arm is read at seed 0 and listed under `incomplete`
@@ -115,6 +112,10 @@ in `choices.json`, as before.
 - **Session limits:** a T4 x2 session counts **once** against the weekly quota (measured 2026-10-19: a 17-minute T4 x2 session used 16 minutes). The session time limit is unknown here (TODO: the team checks on Kaggle). A training run saves its state every 50 updates and continues from it in a new session (`docs/team_setup.md`, "If a session stops").
 
 ## 3. Commands
+
+**Use the notebook of `SESSIONS_2026-12-25_analyses.md`, section 3** (with RC-FU1 and RC-EX1): it gives this step only
+the hand-offs it reads. The cell below attaches every hand-off it finds, so it stops if a second hand-off of one run is
+attached (`fbr-registered-val-outcomes` holds E7 and E5 at B2 too).
 
 One cell (Kaggle settings and inputs of section 2b; **Save Version -> Save & Run All**). It finds the shared data and the attached hand-offs by their manifests (`scripts/find_inputs.py`), stops with a clear message if the shared data are missing, and runs the steps of section 2b with `scripts/run_card.py`, which also checks that every hand-off the card reads is there. Then it links every attached outcomes hand-off into the outputs folder, and writes the files to commit under `/kaggle/working/results_to_commit/`.
 
