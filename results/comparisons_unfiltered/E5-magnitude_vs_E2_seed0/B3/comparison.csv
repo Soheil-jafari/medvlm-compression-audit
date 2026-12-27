@@ -1,0 +1,3 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+E5:magnitude_vs_E2_seed0,B3,0,diff:drop_gap,-0.013121755247889416,-0.11621223508861546,0.10995412581243084
+E5:magnitude_vs_E2_seed0,B3,0,within_noise:drop_gap,1.0,,

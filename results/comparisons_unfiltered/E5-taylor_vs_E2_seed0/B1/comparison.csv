@@ -1,0 +1,3 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+E5:taylor_vs_E2_seed0,B1,0,diff:drop_gap,0.04198671695853163,-0.026063361129731996,0.13945847912662002
+E5:taylor_vs_E2_seed0,B1,0,within_noise:drop_gap,1.0,,

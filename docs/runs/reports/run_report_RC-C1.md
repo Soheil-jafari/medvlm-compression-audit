@@ -1,0 +1,425 @@
+### RC-C1 run report
+
+- Run by / date: <your name> / 2026-12-27 03:02 (UTC)
+- Commit actually used: c19a212981a8c4330b28d498c68a9da601fb1729
+- Hardware: no GPU visible
+- Library versions: python 3.13.18; pyyaml 6.0.3 (needs >=6.0); numpy 2.1.3 (needs >=1.24); pandas 2.3.3 (needs >=2.0); scipy 1.16.3 (needs >=1.10); scikit-learn 1.6.1 (needs >=1.3); matplotlib 3.10.0 (needs >=3.7); pillow 13.0.0 (needs >=9.1)
+- Inputs verified: shared data /kaggle/input/datasets/soheiljafarifard/medcompress-data/medcompress_data (commit 4038a6bb4276ed9ce4dda2bbc8d542d074f544af); E0 seed 0 outcomes /kaggle/input/datasets/soheiljafarifard/r1-e0-test-outcomes/handoff/E0_test_outcomes; E2 seed 0 outcomes /kaggle/input/datasets/soheiljafarifard/r1-e1-e2-test-outcomes/handoff/E2_test_outcomes; E3 seed 0 outcomes /kaggle/input/datasets/alexbd79/e3-seed0-handoff/handoff/E3_seed0_outcomes; E3 awq_w4 seed 0 outcomes /kaggle/input/datasets/alexbd79/e3-seed0-awq/handoff/E3_seed0_awq_w4_outcomes; E4 seed 0 outcomes /kaggle/input/datasets/alexbd79/e4-seed0-outcomes/handoff/E4_seed0_outcomes; E5 magnitude B1 seed 0 outcomes /kaggle/input/datasets/alexbd79/e5-mag-b1-seed0/handoff/E5_seed0_magnitude_B1_outcomes; E5 seed 0 outcomes /kaggle/input/datasets/soheiljafarifard/e5-mag-act-b2-test-outcomes/recovered_E5MA/E5_seed0_outcomes; E5 magnitude B3 seed 0 outcomes /kaggle/input/datasets/alexbd79/e5-mag-b3-seed0/handoff/E5_seed0_magnitude_B3_outcomes; E5 activation B1 seed 0 outcomes /kaggle/input/datasets/soheiljafarifard/e5-act-b1-seed0/handoff/E5_seed0_activation_B1_outcomes; E5 activation B3 seed 0 outcomes /kaggle/input/datasets/stamir/e5-act-b3-seed0/handoff/E5_seed0_activation_B3_outcomes; E5 taylor B1 seed 0 outcomes /kaggle/input/datasets/alexbd79/e5-tay-b1-seed0/handoff/E5_seed0_taylor_B1_outcomes; E5 taylor B2 seed 0 outcomes /kaggle/input/datasets/alexbd79/e5-tay-b2-test-outcomes/recovered_E5T/E5_seed0_outcomes; E5 taylor B3 seed 0 outcomes /kaggle/input/datasets/stamir/e5-tay-b3-seed0/handoff/E5_seed0_taylor_B3_outcomes; E6 B1 seed 0 outcomes /kaggle/input/datasets/alexbd79/e6-b1-seed0/handoff/E6_seed0_B1_outcomes; E6 B2 seed 0 outcomes /kaggle/input/datasets/alexbd79/e6-b2-test-outcomes/recovered_E6/E6_seed0_outcomes; E6 B3 seed 0 outcomes /kaggle/input/datasets/stamir/e6-b3-seed0/handoff/E6_seed0_B3_outcomes; E7 B1 seed 0 outcomes /kaggle/input/datasets/soheiljafarifard/e7-b1-seed0/handoff/E7_seed0_B1_outcomes; E7 B2 seed 0 outcomes /kaggle/input/datasets/stamir/e7-b2-test-outcomes/recovered_E7/E7_seed0_outcomes; E7 B3 seed 0 outcomes /kaggle/input/datasets/soheiljafarifard/e7-b3-seed0/handoff/E7_seed0_B3_outcomes; E8 B1 seed 0 outcomes /kaggle/input/datasets/stamir/e8-b1-seed0/handoff/E8_seed0_B1_outcomes; E8 B2 seed 0 outcomes /kaggle/input/datasets/stamir/e8-b2-seed0/handoff/E8_seed0_B2_outcomes; E8 B3 seed 0 outcomes /kaggle/input/datasets/stamir/e8-b3-seed0/handoff/E8_seed0_B3_outcomes; A1 B2 seed 0 outcomes /kaggle/input/datasets/stamir/a1-b2-seed0/handoff/A1_seed0_outcomes; E10 seed 0 outcomes /kaggle/input/datasets/soheiljafarifard/e10-seed0-outcomes/handoff/E10_seed0_outcomes; E10Q seed 0 outcomes /kaggle/input/datasets/stamir/e10q-seed0/handoff/E10Q_seed0_outcomes; E2 seed 1 outcomes /kaggle/input/datasets/soheiljafarifard/e2-seed1-adapter/handoff/E2_seed1_outcomes; E2 seed 2 outcomes /kaggle/input/datasets/alexbd79/e2-seed2-adapter/handoff/E2_seed2_outcomes; E5 magnitude B2 seed 1 outcomes /kaggle/input/datasets/soheiljafarifard/e5-mag-b2-seed1/handoff/E5_seed1_magnitude_B2_outcomes; E5 magnitude B2 seed 2 outcomes /kaggle/input/datasets/alexbd79/e5-mag-b2-seed2/handoff/E5_seed2_magnitude_B2_outcomes; E7 B2 seed 1 outcomes /kaggle/input/datasets/soheiljafarifard/e7-b2-seed1/handoff/E7_seed1_outcomes; E7 B2 seed 2 outcomes /kaggle/input/datasets/alexbd79/e7-b2-seed2/handoff/E7_seed2_outcomes
+- Per step (wall time, status):
+  - comparisons: 1.0 min, ok
+  - comparisons, unfiltered test: 1.1 min, ok
+  - tables and figures: 0.2 min, ok
+- Peak GPU memory (from the results files):
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,130,586,272
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,867,395,584
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,128,147,616
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,853,412,864
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,129,384,096
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,603,083,776
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 7,518,050,816
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,132,157,600
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,859,011,072
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 8,285,216,256
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,132,164,768
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,863,030,272
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 8,266,822,144
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,129,488,544
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,878,993,920
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 8,283,643,392
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,132,251,296
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,316,593,152
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 8,284,429,824
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,122,811,552
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,291,727,872
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,131,622,560
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,881,412,096
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 8,284,429,824
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,063,672,992
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,293,075,456
+  - results/summary/all_rows.csv: teacher_train_peak_gpu_bytes = 23,504,323,584
+  - results/summary/all_rows.csv: train_peak_gpu_bytes = 12,651,514,880
+  - results/summary/all_rows.csv: train_peak_gpu_bytes = 12,639,033,856
+  - results/summary/all_rows.csv: train_peak_gpu_bytes = 12,651,042,816
+  - results/summary/all_rows.csv: peak_memory_bytes = 4,384,105,472
+  - results/summary/all_rows.csv: train_peak_gpu_bytes = 6,985,088,000
+  - results/summary/all_rows.csv: peak_memory_bytes = 2,285,890,944
+  - results/summary/all_rows.csv: peak_memory_bytes = 7,618,471,936
+  - results/summary/all_rows.csv: train_peak_gpu_bytes = 12,656,672,768
+  - results/summary/all_rows.csv: peak_memory_bytes = 7,609,326,752
+  - results/summary/all_rows.csv: train_peak_gpu_bytes = 12,518,801,920
+  - results/summary/all_rows.csv: peak_memory_bytes = 7,609,326,752
+  - results/summary/all_rows.csv: train_peak_gpu_bytes = 12,518,801,920
+  - results/summary/all_rows.csv: peak_memory_bytes = 4,097,587,360
+  - results/summary/all_rows.csv: peak_memory_bytes = 3,517,358,496
+  - results/summary/all_rows.csv: peak_memory_bytes = 4,915,454,496
+  - results/summary/all_rows.csv: peak_memory_bytes = 4,834,948,768
+  - results/summary/all_rows.csv: peak_memory_bytes = 3,517,358,496
+  - results/summary/all_rows.csv: train_peak_gpu_bytes = 12,765,958,656
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,987,470,496
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 12,310,519,808
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,105,741,984
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,999,079,936
+  - results/summary/all_rows.csv: peak_memory_bytes = 5,275,466,400
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 9,744,784,896
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 7,747,013,632
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,987,470,496
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 12,317,710,848
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,105,741,984
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,993,470,464
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,104,095,904
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,877,753,344
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,104,095,904
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,877,753,344
+  - results/summary/all_rows.csv: peak_memory_bytes = 5,275,466,400
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 9,746,353,664
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 7,653,317,120
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 7,653,317,120
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 7,653,317,120
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,987,470,496
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 12,311,119,872
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,105,741,984
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,995,124,224
+  - results/summary/all_rows.csv: peak_memory_bytes = 5,275,466,400
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 9,749,508,096
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 7,821,725,696
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,105,741,984
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,991,533,056
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 7,518,050,816
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,836,995,232
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 11,754,220,544
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,063,672,992
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,291,753,472
+  - results/summary/all_rows.csv: peak_memory_bytes = 5,138,684,064
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 8,531,585,024
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 8,429,634,560
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,990,113,952
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 12,250,245,632
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,130,149,536
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,876,067,840
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,132,438,176
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,746,578,944
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,132,178,592
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 10,731,762,176
+  - results/summary/all_rows.csv: peak_memory_bytes = 5,215,492,768
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 9,206,391,808
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 8,284,429,824
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 8,288,574,464
+  - results/summary/all_rows.csv: scoring_peak_gpu_bytes = 8,282,930,688
+  - results/summary/all_rows.csv: peak_memory_bytes = 6,105,741,984
+  - results/summary/all_rows.csv: recovery_peak_gpu_bytes = 11,002,279,424
+  - results/summary/all_rows.csv: peak_memory_bytes = 3,354,056,608
+  - results/summary/all_rows.csv: peak_memory_bytes = 3,129,949,088
+  - results/summary/all_rows.csv: peak_memory_bytes = 2,889,869,472
+  - results/summary/all_rows.csv: peak_memory_bytes = 7,351,677,856
+  - results/summary/all_rows.csv: r0_peak_gpu_bytes_scoring = 7,843,901,952
+  - results/summary/all_rows.csv: r0_peak_gpu_bytes_generate = 7,558,200,832
+  - results/summary/all_rows.csv: r0_peak_gpu_bytes_lora_step = 9,140,717,056
+  - results/summary/all_rows.csv: r0_peak_gpu_bytes_scoring = 4,505,061,376
+  - results/summary/all_rows.csv: r0_peak_gpu_bytes_generate = 4,308,659,712
+  - results/summary/all_rows.csv: r0_peak_gpu_bytes_lora_step = 5,058,956,288
+  - results/summary/all_rows.csv: teacher_peak_gpu_bytes_scoring = 17,181,603,328
+  - results/summary/all_rows.csv: teacher_peak_gpu_bytes_generate = 16,694,575,104
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_scoring = 7,851,811,328
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_generate = 7,569,169,920
+  - results/summary/all_rows.csv: fp16_peak_bytes = 7,843,649,024
+  - results/summary/all_rows.csv: w4_peak_bytes = 3,797,138,944
+  - results/summary/all_rows.csv: w8_peak_bytes = 5,197,114,880
+  - results/summary/all_rows.csv: w8a8_peak_bytes = 5,073,484,288
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_scoring = 7,843,901,952
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_generate = 7,558,200,832
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_step_mb1 = 9,389,262,336
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_step_mb2 = 10,654,343,680
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_step_mb4 = 13,529,620,480
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_gc_step_mb1 = 7,928,187,392
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_gc_step_mb2 = 8,080,903,168
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_gc_step_mb4 = 8,423,346,688
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_scoring = 8,022,687,744
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_generate = 7,580,963,328
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_step_mb1 = 10,276,204,032
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_step_mb2 = 12,011,805,696
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_step_mb4 = 15,201,425,408
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_gc_step_mb1 = 8,014,859,776
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_gc_step_mb2 = 8,246,702,592
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_gc_step_mb4 = 8,797,642,752
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_scoring = 8,246,396,928
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_generate = 7,609,960,960
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_step_mb1 = 11,372,899,328
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_step_mb2 = 13,674,425,344
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_step_mb4 = 15,212,443,648
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_gc_step_mb1 = 8,121,609,728
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_gc_step_mb2 = 8,459,478,528
+  - results/summary/all_rows.csv: student_peak_gpu_bytes_lora_gc_step_mb4 = 9,263,781,888
+  - results/summary/all_rows.csv: teacher_peak_gpu_bytes_scoring = 17,181,904,384
+  - results/summary/all_rows.csv: teacher_peak_gpu_bytes_generate = 16,694,876,160
+  - results/summary/all_rows.csv: teacher_peak_gpu_bytes_scoring = 17,481,481,216
+  - results/summary/all_rows.csv: teacher_peak_gpu_bytes_generate = 16,754,635,264
+  - results/summary/all_rows.csv: teacher_peak_gpu_bytes_scoring = 17,856,403,456
+  - results/summary/all_rows.csv: teacher_peak_gpu_bytes_generate = 16,847,800,832
+  - results/summary/all_rows.csv: fp16_2gpu_peak_gpu_bytes_lora_step_mb1 = 22,933,638,656
+  - results/summary/all_rows.csv: fp16_2gpu_peak_gpu_bytes_lora_gc_step_mb1 = 18,128,582,656
+  - results/summary/all_rows.csv: nf4_1gpu_peak_gpu_bytes_lora_step_mb1 = 11,788,320,256
+  - results/summary/all_rows.csv: nf4_1gpu_peak_gpu_bytes_lora_gc_step_mb1 = 6,806,926,336
+- Hand-offs (save the whole handoff folder of this session as ONE private Kaggle dataset; each folder inside is found by its manifest; write its name here):
+  - none
+- Results files to commit (259; copies in /kaggle/working/rows/c1/results_to_commit):
+  - docs/results/VERDICTS.md
+  - paper/figures/appendix_a4_calibration_size.pdf
+  - paper/figures/appendix_reliability.pdf
+  - paper/figures/appendix_risk_coverage.pdf
+  - paper/figures/budget_curves.pdf
+  - paper/figures/family_damage.pdf
+  - paper/figures/headline_vs_hidden.pdf
+  - paper/figures/mask_audit.pdf
+  - paper/figures/rank_order.pdf
+  - paper/tables/appendix_auroc.tex
+  - paper/tables/appendix_calibration.tex
+  - paper/tables/appendix_compute.tex
+  - paper/tables/appendix_free_text.tex
+  - paper/tables/appendix_seeds.tex
+  - paper/tables/appendix_sensitivity.tex
+  - paper/tables/appendix_specificity.tex
+  - paper/tables/appendix_yes_rate.tex
+  - paper/tables/numbers.tex
+  - paper/tables/primary.tex
+  - results/summary/all_rows.csv
+  - results/summary/by_arm.csv
+  - results/comparisons/E10Q_vs_E8_seed0/B3/comparison.csv
+  - results/comparisons/E10Q_vs_E8_seed0/B3/comparison_intervals.json
+  - results/comparisons/E10_vs_matched_pruned_seed0/B3/comparison.csv
+  - results/comparisons/E10_vs_matched_pruned_seed0/B3/comparison_intervals.json
+  - results/comparisons/E2_vs_E0/nobudget/comparison.csv
+  - results/comparisons/E2_vs_E0/nobudget/comparison_intervals.json
+  - results/comparisons/E2_vs_own_seeds/nobudget/comparison.csv
+  - results/comparisons/E2_vs_own_seeds/nobudget/comparison_intervals.json
+  - results/comparisons/E3-awq_w4_vs_E0/nobudget/comparison.csv
+  - results/comparisons/E3-awq_w4_vs_E0/nobudget/comparison_intervals.json
+  - results/comparisons/E3-awq_w4_vs_E2_seed0/nobudget/comparison.csv
+  - results/comparisons/E3-awq_w4_vs_E2_seed0/nobudget/comparison_intervals.json
+  - results/comparisons/E3-w4_vs_E0/nobudget/comparison.csv
+  - results/comparisons/E3-w4_vs_E0/nobudget/comparison_intervals.json
+  - results/comparisons/E3-w4_vs_E2_seed0/nobudget/comparison.csv
+  - results/comparisons/E3-w4_vs_E2_seed0/nobudget/comparison_intervals.json
+  - results/comparisons/E3-w8_vs_E0/nobudget/comparison.csv
+  - results/comparisons/E3-w8_vs_E0/nobudget/comparison_intervals.json
+  - results/comparisons/E3-w8_vs_E2_seed0/nobudget/comparison.csv
+  - results/comparisons/E3-w8_vs_E2_seed0/nobudget/comparison_intervals.json
+  - results/comparisons/E3-w8a8_vs_E0/nobudget/comparison.csv
+  - results/comparisons/E3-w8a8_vs_E0/nobudget/comparison_intervals.json
+  - results/comparisons/E3-w8a8_vs_E2_seed0/nobudget/comparison.csv
+  - results/comparisons/E3-w8a8_vs_E2_seed0/nobudget/comparison_intervals.json
+  - results/comparisons/E4_vs_E0/nobudget/comparison.csv
+  - results/comparisons/E4_vs_E0/nobudget/comparison_intervals.json
+  - results/comparisons/E4_vs_E2_seed0/nobudget/comparison.csv
+  - results/comparisons/E4_vs_E2_seed0/nobudget/comparison_intervals.json
+  - results/comparisons/E5-activation_vs_E0/B1/comparison.csv
+  - results/comparisons/E5-activation_vs_E0/B1/comparison_intervals.json
+  - results/comparisons/E5-activation_vs_E0/B2/comparison.csv
+  - results/comparisons/E5-activation_vs_E0/B2/comparison_intervals.json
+  - results/comparisons/E5-activation_vs_E0/B3/comparison.csv
+  - results/comparisons/E5-activation_vs_E0/B3/comparison_intervals.json
+  - results/comparisons/E5-activation_vs_E2_seed0/B1/comparison.csv
+  - results/comparisons/E5-activation_vs_E2_seed0/B1/comparison_intervals.json
+  - results/comparisons/E5-activation_vs_E2_seed0/B2/comparison.csv
+  - results/comparisons/E5-activation_vs_E2_seed0/B2/comparison_intervals.json
+  - results/comparisons/E5-activation_vs_E2_seed0/B3/comparison.csv
+  - results/comparisons/E5-activation_vs_E2_seed0/B3/comparison_intervals.json
+  - results/comparisons/E5-magnitude_vs_E0/B1/comparison.csv
+  - results/comparisons/E5-magnitude_vs_E0/B1/comparison_intervals.json
+  - results/comparisons/E5-magnitude_vs_E0/B2/comparison.csv
+  - results/comparisons/E5-magnitude_vs_E0/B2/comparison_intervals.json
+  - results/comparisons/E5-magnitude_vs_E0/B3/comparison.csv
+  - results/comparisons/E5-magnitude_vs_E0/B3/comparison_intervals.json
+  - results/comparisons/E5-magnitude_vs_E2_3seed/B2/comparison.csv
+  - results/comparisons/E5-magnitude_vs_E2_3seed/B2/comparison_intervals.json
+  - results/comparisons/E5-magnitude_vs_E2_seed0/B1/comparison.csv
+  - results/comparisons/E5-magnitude_vs_E2_seed0/B1/comparison_intervals.json
+  - results/comparisons/E5-magnitude_vs_E2_seed0/B2/comparison.csv
+  - results/comparisons/E5-magnitude_vs_E2_seed0/B2/comparison_intervals.json
+  - results/comparisons/E5-magnitude_vs_E2_seed0/B3/comparison.csv
+  - results/comparisons/E5-magnitude_vs_E2_seed0/B3/comparison_intervals.json
+  - results/comparisons/E5-magnitude_vs_own_seeds/B2/comparison.csv
+  - results/comparisons/E5-magnitude_vs_own_seeds/B2/comparison_intervals.json
+  - results/comparisons/E5-taylor_vs_E0/B1/comparison.csv
+  - results/comparisons/E5-taylor_vs_E0/B1/comparison_intervals.json
+  - results/comparisons/E5-taylor_vs_E0/B2/comparison.csv
+  - results/comparisons/E5-taylor_vs_E0/B2/comparison_intervals.json
+  - results/comparisons/E5-taylor_vs_E0/B3/comparison.csv
+  - results/comparisons/E5-taylor_vs_E0/B3/comparison_intervals.json
+  - results/comparisons/E5-taylor_vs_E2_seed0/B1/comparison.csv
+  - results/comparisons/E5-taylor_vs_E2_seed0/B1/comparison_intervals.json
+  - results/comparisons/E5-taylor_vs_E2_seed0/B2/comparison.csv
+  - results/comparisons/E5-taylor_vs_E2_seed0/B2/comparison_intervals.json
+  - results/comparisons/E5-taylor_vs_E2_seed0/B3/comparison.csv
+  - results/comparisons/E5-taylor_vs_E2_seed0/B3/comparison_intervals.json
+  - results/comparisons/E6_vs_E0/B1/comparison.csv
+  - results/comparisons/E6_vs_E0/B1/comparison_intervals.json
+  - results/comparisons/E6_vs_E0/B2/comparison.csv
+  - results/comparisons/E6_vs_E0/B2/comparison_intervals.json
+  - results/comparisons/E6_vs_E0/B3/comparison.csv
+  - results/comparisons/E6_vs_E0/B3/comparison_intervals.json
+  - results/comparisons/E6_vs_E2_seed0/B1/comparison.csv
+  - results/comparisons/E6_vs_E2_seed0/B1/comparison_intervals.json
+  - results/comparisons/E6_vs_E2_seed0/B2/comparison.csv
+  - results/comparisons/E6_vs_E2_seed0/B2/comparison_intervals.json
+  - results/comparisons/E6_vs_E2_seed0/B3/comparison.csv
+  - results/comparisons/E6_vs_E2_seed0/B3/comparison_intervals.json
+  - results/comparisons/E7_vs_A1_seed0/B2/comparison.csv
+  - results/comparisons/E7_vs_A1_seed0/B2/comparison_intervals.json
+  - results/comparisons/E7_vs_E0/B1/comparison.csv
+  - results/comparisons/E7_vs_E0/B1/comparison_intervals.json
+  - results/comparisons/E7_vs_E0/B2/comparison.csv
+  - results/comparisons/E7_vs_E0/B2/comparison_intervals.json
+  - results/comparisons/E7_vs_E0/B3/comparison.csv
+  - results/comparisons/E7_vs_E0/B3/comparison_intervals.json
+  - results/comparisons/E7_vs_E2_3seed/B2/comparison.csv
+  - results/comparisons/E7_vs_E2_3seed/B2/comparison_intervals.json
+  - results/comparisons/E7_vs_E2_seed0/B1/comparison.csv
+  - results/comparisons/E7_vs_E2_seed0/B1/comparison_intervals.json
+  - results/comparisons/E7_vs_E2_seed0/B2/comparison.csv
+  - results/comparisons/E7_vs_E2_seed0/B2/comparison_intervals.json
+  - results/comparisons/E7_vs_E2_seed0/B3/comparison.csv
+  - results/comparisons/E7_vs_E2_seed0/B3/comparison_intervals.json
+  - results/comparisons/E7_vs_best_3seed/B2/comparison.csv
+  - results/comparisons/E7_vs_best_3seed/B2/comparison_intervals.json
+  - results/comparisons/E7_vs_best_seed0/B2/comparison.csv
+  - results/comparisons/E7_vs_best_seed0/B2/comparison_intervals.json
+  - results/comparisons/E7_vs_own_seeds/B2/comparison.csv
+  - results/comparisons/E7_vs_own_seeds/B2/comparison_intervals.json
+  - results/comparisons/E8_vs_E0/B1/comparison.csv
+  - results/comparisons/E8_vs_E0/B1/comparison_intervals.json
+  - results/comparisons/E8_vs_E0/B2/comparison.csv
+  - results/comparisons/E8_vs_E0/B2/comparison_intervals.json
+  - results/comparisons/E8_vs_E0/B3/comparison.csv
+  - results/comparisons/E8_vs_E0/B3/comparison_intervals.json
+  - results/comparisons/E8_vs_E2_seed0/B1/comparison.csv
+  - results/comparisons/E8_vs_E2_seed0/B1/comparison_intervals.json
+  - results/comparisons/E8_vs_E2_seed0/B2/comparison.csv
+  - results/comparisons/E8_vs_E2_seed0/B2/comparison_intervals.json
+  - results/comparisons/E8_vs_E2_seed0/B3/comparison.csv
+  - results/comparisons/E8_vs_E2_seed0/B3/comparison_intervals.json
+  - results/comparisons/accuracy_vs_clinical/nobudget/comparison.csv
+  - results/comparisons/accuracy_vs_clinical/nobudget/comparison_intervals.json
+  - results/comparisons/best_pruning_vs_E3-w8_seed0/B3/comparison.csv
+  - results/comparisons/best_pruning_vs_E3-w8_seed0/B3/comparison_intervals.json
+  - results/comparisons/choices.json
+  - results/comparisons_unfiltered/E10Q_vs_E8_seed0/B3/comparison.csv
+  - results/comparisons_unfiltered/E10Q_vs_E8_seed0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E10_vs_matched_pruned_seed0/B3/comparison.csv
+  - results/comparisons_unfiltered/E10_vs_matched_pruned_seed0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E2_vs_E0/nobudget/comparison.csv
+  - results/comparisons_unfiltered/E2_vs_E0/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/E2_vs_own_seeds/nobudget/comparison.csv
+  - results/comparisons_unfiltered/E2_vs_own_seeds/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/E3-awq_w4_vs_E0/nobudget/comparison.csv
+  - results/comparisons_unfiltered/E3-awq_w4_vs_E0/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/E3-awq_w4_vs_E2_seed0/nobudget/comparison.csv
+  - results/comparisons_unfiltered/E3-awq_w4_vs_E2_seed0/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/E3-w4_vs_E0/nobudget/comparison.csv
+  - results/comparisons_unfiltered/E3-w4_vs_E0/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/E3-w4_vs_E2_seed0/nobudget/comparison.csv
+  - results/comparisons_unfiltered/E3-w4_vs_E2_seed0/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/E3-w8_vs_E0/nobudget/comparison.csv
+  - results/comparisons_unfiltered/E3-w8_vs_E0/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/E3-w8_vs_E2_seed0/nobudget/comparison.csv
+  - results/comparisons_unfiltered/E3-w8_vs_E2_seed0/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/E3-w8a8_vs_E0/nobudget/comparison.csv
+  - results/comparisons_unfiltered/E3-w8a8_vs_E0/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/E3-w8a8_vs_E2_seed0/nobudget/comparison.csv
+  - results/comparisons_unfiltered/E3-w8a8_vs_E2_seed0/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/E4_vs_E0/nobudget/comparison.csv
+  - results/comparisons_unfiltered/E4_vs_E0/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/E4_vs_E2_seed0/nobudget/comparison.csv
+  - results/comparisons_unfiltered/E4_vs_E2_seed0/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-activation_vs_E0/B1/comparison.csv
+  - results/comparisons_unfiltered/E5-activation_vs_E0/B1/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-activation_vs_E0/B2/comparison.csv
+  - results/comparisons_unfiltered/E5-activation_vs_E0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-activation_vs_E0/B3/comparison.csv
+  - results/comparisons_unfiltered/E5-activation_vs_E0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-activation_vs_E2_seed0/B1/comparison.csv
+  - results/comparisons_unfiltered/E5-activation_vs_E2_seed0/B1/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-activation_vs_E2_seed0/B2/comparison.csv
+  - results/comparisons_unfiltered/E5-activation_vs_E2_seed0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-activation_vs_E2_seed0/B3/comparison.csv
+  - results/comparisons_unfiltered/E5-activation_vs_E2_seed0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-magnitude_vs_E0/B1/comparison.csv
+  - results/comparisons_unfiltered/E5-magnitude_vs_E0/B1/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-magnitude_vs_E0/B2/comparison.csv
+  - results/comparisons_unfiltered/E5-magnitude_vs_E0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-magnitude_vs_E0/B3/comparison.csv
+  - results/comparisons_unfiltered/E5-magnitude_vs_E0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-magnitude_vs_E2_3seed/B2/comparison.csv
+  - results/comparisons_unfiltered/E5-magnitude_vs_E2_3seed/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-magnitude_vs_E2_seed0/B1/comparison.csv
+  - results/comparisons_unfiltered/E5-magnitude_vs_E2_seed0/B1/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-magnitude_vs_E2_seed0/B2/comparison.csv
+  - results/comparisons_unfiltered/E5-magnitude_vs_E2_seed0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-magnitude_vs_E2_seed0/B3/comparison.csv
+  - results/comparisons_unfiltered/E5-magnitude_vs_E2_seed0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-magnitude_vs_own_seeds/B2/comparison.csv
+  - results/comparisons_unfiltered/E5-magnitude_vs_own_seeds/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-taylor_vs_E0/B1/comparison.csv
+  - results/comparisons_unfiltered/E5-taylor_vs_E0/B1/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-taylor_vs_E0/B2/comparison.csv
+  - results/comparisons_unfiltered/E5-taylor_vs_E0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-taylor_vs_E0/B3/comparison.csv
+  - results/comparisons_unfiltered/E5-taylor_vs_E0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-taylor_vs_E2_seed0/B1/comparison.csv
+  - results/comparisons_unfiltered/E5-taylor_vs_E2_seed0/B1/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-taylor_vs_E2_seed0/B2/comparison.csv
+  - results/comparisons_unfiltered/E5-taylor_vs_E2_seed0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E5-taylor_vs_E2_seed0/B3/comparison.csv
+  - results/comparisons_unfiltered/E5-taylor_vs_E2_seed0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E6_vs_E0/B1/comparison.csv
+  - results/comparisons_unfiltered/E6_vs_E0/B1/comparison_intervals.json
+  - results/comparisons_unfiltered/E6_vs_E0/B2/comparison.csv
+  - results/comparisons_unfiltered/E6_vs_E0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E6_vs_E0/B3/comparison.csv
+  - results/comparisons_unfiltered/E6_vs_E0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E6_vs_E2_seed0/B1/comparison.csv
+  - results/comparisons_unfiltered/E6_vs_E2_seed0/B1/comparison_intervals.json
+  - results/comparisons_unfiltered/E6_vs_E2_seed0/B2/comparison.csv
+  - results/comparisons_unfiltered/E6_vs_E2_seed0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E6_vs_E2_seed0/B3/comparison.csv
+  - results/comparisons_unfiltered/E6_vs_E2_seed0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E7_vs_A1_seed0/B2/comparison.csv
+  - results/comparisons_unfiltered/E7_vs_A1_seed0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E7_vs_E0/B1/comparison.csv
+  - results/comparisons_unfiltered/E7_vs_E0/B1/comparison_intervals.json
+  - results/comparisons_unfiltered/E7_vs_E0/B2/comparison.csv
+  - results/comparisons_unfiltered/E7_vs_E0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E7_vs_E0/B3/comparison.csv
+  - results/comparisons_unfiltered/E7_vs_E0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E7_vs_E2_3seed/B2/comparison.csv
+  - results/comparisons_unfiltered/E7_vs_E2_3seed/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E7_vs_E2_seed0/B1/comparison.csv
+  - results/comparisons_unfiltered/E7_vs_E2_seed0/B1/comparison_intervals.json
+  - results/comparisons_unfiltered/E7_vs_E2_seed0/B2/comparison.csv
+  - results/comparisons_unfiltered/E7_vs_E2_seed0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E7_vs_E2_seed0/B3/comparison.csv
+  - results/comparisons_unfiltered/E7_vs_E2_seed0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E7_vs_best_3seed/B2/comparison.csv
+  - results/comparisons_unfiltered/E7_vs_best_3seed/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E7_vs_best_seed0/B2/comparison.csv
+  - results/comparisons_unfiltered/E7_vs_best_seed0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E7_vs_own_seeds/B2/comparison.csv
+  - results/comparisons_unfiltered/E7_vs_own_seeds/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E8_vs_E0/B1/comparison.csv
+  - results/comparisons_unfiltered/E8_vs_E0/B1/comparison_intervals.json
+  - results/comparisons_unfiltered/E8_vs_E0/B2/comparison.csv
+  - results/comparisons_unfiltered/E8_vs_E0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E8_vs_E0/B3/comparison.csv
+  - results/comparisons_unfiltered/E8_vs_E0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/E8_vs_E2_seed0/B1/comparison.csv
+  - results/comparisons_unfiltered/E8_vs_E2_seed0/B1/comparison_intervals.json
+  - results/comparisons_unfiltered/E8_vs_E2_seed0/B2/comparison.csv
+  - results/comparisons_unfiltered/E8_vs_E2_seed0/B2/comparison_intervals.json
+  - results/comparisons_unfiltered/E8_vs_E2_seed0/B3/comparison.csv
+  - results/comparisons_unfiltered/E8_vs_E2_seed0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/accuracy_vs_clinical/nobudget/comparison.csv
+  - results/comparisons_unfiltered/accuracy_vs_clinical/nobudget/comparison_intervals.json
+  - results/comparisons_unfiltered/best_pruning_vs_E3-w8_seed0/B3/comparison.csv
+  - results/comparisons_unfiltered/best_pruning_vs_E3-w8_seed0/B3/comparison_intervals.json
+  - results/comparisons_unfiltered/choices.json
+- Anything unusual: none
+- Outcome: all steps ok

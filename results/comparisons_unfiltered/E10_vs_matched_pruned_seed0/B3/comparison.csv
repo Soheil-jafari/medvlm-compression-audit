@@ -1,0 +1,7 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+E10_vs_matched_pruned_seed0,B3,0,diff:macro_balanced_accuracy,0.2506326087795582,0.23173310309344372,0.26976009166439074
+E10_vs_matched_pruned_seed0,B3,0,diff:small_finding_recall,0.21875,0.07999999999999996,0.37037037037037035
+E10_vs_matched_pruned_seed0,B3,0,diff:ece,-0.1847091662492218,-0.19982480440237688,-0.168566209065215
+E10_vs_matched_pruned_seed0,B3,0,within_noise:macro_balanced_accuracy,0.0,,
+E10_vs_matched_pruned_seed0,B3,0,within_noise:small_finding_recall,0.0,,
+E10_vs_matched_pruned_seed0,B3,0,within_noise:ece,0.0,,

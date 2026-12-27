@@ -1,0 +1,7 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+E10Q_vs_E8_seed0,B3,0,diff:macro_balanced_accuracy,0.26454807064658237,0.24126232042237022,0.2883525447359782
+E10Q_vs_E8_seed0,B3,0,diff:small_finding_recall,0.21052631578947367,0.04761904761904767,0.4117647058823529
+E10Q_vs_E8_seed0,B3,0,diff:ece,-0.06461212887733561,-0.0839031167312452,-0.04511720655849822
+E10Q_vs_E8_seed0,B3,0,within_noise:macro_balanced_accuracy,0.0,,
+E10Q_vs_E8_seed0,B3,0,within_noise:small_finding_recall,0.0,,
+E10Q_vs_E8_seed0,B3,0,within_noise:ece,0.0,,

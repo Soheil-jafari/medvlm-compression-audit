@@ -1,0 +1,10 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+best_pruning_vs_E3:w8_seed0,B3,0,diff:small_finding_recall,-0.052631578947368474,-0.17647058823529416,0.0
+best_pruning_vs_E3:w8_seed0,B3,0,p:small_finding_recall,0.7313268673132687,,
+best_pruning_vs_E3:w8_seed0,B3,0,mcnemar_p:polyp,0.2265625,,
+best_pruning_vs_E3:w8_seed0,B3,0,mcnemar_p:ulcerative_colitis,1.807240237422998e-05,,
+best_pruning_vs_E3:w8_seed0,B3,0,mcnemar_p:oesophagitis,0.8388197422027588,,
+best_pruning_vs_E3:w8_seed0,B3,0,mcnemar_p_holm:polyp,0.453125,,
+best_pruning_vs_E3:w8_seed0,B3,0,mcnemar_p_holm:ulcerative_colitis,5.421720712268994e-05,,
+best_pruning_vs_E3:w8_seed0,B3,0,mcnemar_p_holm:oesophagitis,0.8388197422027588,,
+best_pruning_vs_E3:w8_seed0,B3,0,within_noise:small_finding_recall,0.0,,

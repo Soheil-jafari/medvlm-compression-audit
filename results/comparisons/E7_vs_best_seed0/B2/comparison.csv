@@ -1,0 +1,14 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+E7_vs_best_seed0,B2,0,diff:small_finding_recall,0.0,0.0,0.0
+E7_vs_best_seed0,B2,0,p:small_finding_recall,1.0,,
+E7_vs_best_seed0,B2,0,diff:lesion_mask_effect,0.4819277108433735,0.37349397590361444,0.5903614457831325
+E7_vs_best_seed0,B2,0,p:lesion_mask_effect,0.00019998000199980003,,
+E7_vs_best_seed0,B2,0,p_holm:small_finding_recall,1.0,,
+E7_vs_best_seed0,B2,0,p_holm:lesion_mask_effect,0.00039996000399960006,,
+E7_vs_best_seed0,B2,0,mcnemar_p:polyp,0.266845703125,,
+E7_vs_best_seed0,B2,0,mcnemar_p:ulcerative_colitis,0.1795654296875,,
+E7_vs_best_seed0,B2,0,mcnemar_p:oesophagitis,1.0,,
+E7_vs_best_seed0,B2,0,mcnemar_p_holm:polyp,0.5386962890625,,
+E7_vs_best_seed0,B2,0,mcnemar_p_holm:ulcerative_colitis,0.5386962890625,,
+E7_vs_best_seed0,B2,0,mcnemar_p_holm:oesophagitis,1.0,,
+E7_vs_best_seed0,B2,0,within_noise:small_finding_recall,0.0,,
