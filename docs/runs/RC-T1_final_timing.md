@@ -49,13 +49,19 @@ PolypGen file. The shared data are downloaded whole (their manifest covers all f
 
 **What was tested, and what was not.** The runner's logic is tested here without a GPU. Never tried so far: this script on a
 real GPU (step A2 does that), the 7B on a single card (E0 and E9; they run first, so a problem shows early), and our library
-versions on Runpod's image (step C2 checks them before the large download).
+versions on Runpod's image (step C2 checks them before the large download). The exact name the driver gives the card,
+`NVIDIA L4`, is expected, not seen: if C2 stops on an L4 because of its name, send the line; it is not the wrong card. The
+buttons of Kaggle's token page and Runpod's disk-size fields may be worded differently from here.
 
 ## 3. Part A: free, on Kaggle, before renting
 
-One private notebook on Soheil's account: accelerator **GPU T4 x2**, Internet **on**, the Secrets `KAGGLE_USERNAME` and
-`KAGGLE_KEY` attached. **No dataset is attached:** the cell downloads them as the rented machine will.
-Then Save Version, Save & Run All.
+One private notebook on Soheil's account: accelerator **GPU T4 x2**, Internet **on**. **No dataset is attached:** the cell
+downloads them as the rented machine will.
+
+**The login is a new-style token, as on the rented machine,** so that this login is tried for free too: Kaggle, **Settings**,
+**API**, **Generate New Token** (`kaggle.com/settings/api`). Save it as the Secret `KAGGLE_API_TOKEN` and attach **only that one** to
+this notebook, not `KAGGLE_USERNAME` and `KAGGLE_KEY` (the script would take those first). When the dry run has passed, delete
+the Secret and the token. Then Save Version, Save & Run All.
 
 It downloads about 70 GB to Kaggle's temporary disk (nothing of it lands in the output), and takes every model through
 the whole way with one timed pass instead of five. **Its numbers are no results:** the files are called
@@ -140,8 +146,9 @@ python scripts/final_timing.py check
 **Pass:** the last line is `CHECK OK`. After a `STOP:` or an error, send the lines and terminate the pod (part D); it has cost
 a few cents.
 
-**C3. The Kaggle login, kept off the disk.** On your own computer, open Kaggle, **Settings**, **API**, **Generate New Token**, and
-name it `rct1`. Use a new one: it can be deleted without touching the notebooks' Secrets. Then in the terminal:
+**C3. The Kaggle login, kept off the disk.** On your own computer, open Kaggle, **Settings**, **API**, **Generate New Token**.
+Use a new one, not the key in the notebooks' Secrets, and note which it is (a name such as `rct1`, if the page asks for one):
+it is deleted in C4. Then in the terminal:
 
 ```bash
 unset KAGGLE_USERNAME KAGGLE_KEY
@@ -161,10 +168,10 @@ python scripts/final_timing.py download
 datasets are kept. Then:
 
 ```bash
-unset KAGGLE_API_TOKEN; ls -A ~/.kaggle ~/.config/kaggle 2>/dev/null
+unset KAGGLE_API_TOKEN; find ~/.kaggle ~/.config/kaggle -type f 2>/dev/null
 ```
 
-The second command must list nothing. **Now delete the token `rct1` on Kaggle** (Settings, API). The timing needs no login, and the
+The second command must print nothing (an empty folder may exist; no file). **Now delete this token on Kaggle** (Settings, API). The timing needs no login, and the
 script gives none to the timed processes.
 
 **C5. Time the 15 models (3 to 4 h).**
@@ -204,7 +211,7 @@ computer: it must hold 15 `efficiency_final.csv`.
 
    In the console: the pod, **Stop**, then **Terminate** (the bin), and confirm. **Stop alone is not enough:** the disk stays, with
    the models, and costs money. The Pods page must be empty afterwards.
-3. On Kaggle, Settings, API: the token `rct1` is gone.
+3. On Kaggle, Settings, API: the tokens made for this card are gone.
 4. Send the zip.
 
 ## 7. What is committed
