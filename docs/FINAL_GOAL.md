@@ -139,6 +139,5 @@ Qwen3-VL-8B teacher, reported in the appendix. Not required for done.
 
 | Member | Date | Signature |
 |---|---|---|
-| Amir | | |
-| Soheil | | |
-| Farzan | | |
+| Soheil Jafarifard Bidgoli | | |
+| Amirhossein Hosseini | | |
