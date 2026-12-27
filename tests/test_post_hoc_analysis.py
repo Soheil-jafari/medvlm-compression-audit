@@ -238,6 +238,7 @@ def test_part_c_measures_every_seed0_model_and_states_the_counts(tmp_path: Path)
     text = (tmp_path / "t" / "post_hoc_cautious.tex").read_text(encoding="utf-8")
     small = int(float(look["test", "", "small_polyps"]["value"]))
     assert text.count("E2, its values & ") == 2  # one per test
+    assert text.count(f"(registered: {float(look['test', 'E2', pa.SMALL_RECALL]['value']):.3f})")
     assert "never an operating point" in text and f"filtered: {small} small polyps" in text
 
 

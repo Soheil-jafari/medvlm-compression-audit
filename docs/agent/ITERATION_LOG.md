@@ -2291,7 +2291,9 @@ Append-only, newest at the bottom. One entry per iteration:
 - Not tested here: anything on a real GPU or on Kaggle; the time of the reload check on Kaggle is an estimate.
 - Found: `soheiljafarifard/e2-seed1-adapter` was saved without being shared, and account 3 needs it for part B.
 - Verified: the suites ran on `55e906b`, passed / failed / skipped: torch 1,948 / 10 / 8, pandas 2.3.3 1,704 / 6 / 31, GPTQ 43 / 2 / 3; every
-  failure is a known Windows-only one. ruff check and ruff format --check are clean. The paper was not compiled (no LaTeX here).
+  failure is a known Windows-only one. Afterwards table C got E2's registered recall beside its value, and two captions name the
+  interval; the test files this touches pass in torch and in pandas 2.3.3 (410 each). ruff check and ruff format --check are clean.
+  The paper was not compiled (no LaTeX here).
 - Commit: this iteration's last commit.
 - Next: P1, P2 and C1; after the confirmation Q, then P3 and C2.
 - Needs the team: Soheil's confirmation (and whether Amir agrees); the research lead's word on the nine readings.

@@ -58,13 +58,15 @@ CAPTIONS: Mapping[str, str] = {
     ),
     "seeds": (
         "Three training seeds of E2, the pruned arms and the quantized arms, and three seeds "
-        "against three seeds. The memory differs between these arms: peak GPU memory of seed 0. "
+        "against three seeds with 95\\% intervals (paired cluster bootstrap). "
+        "The memory differs between these arms: peak GPU memory of seed 0. "
         "Seeds 1 and 2 of E3 use seed 0's calibration set, so their spread comes from E2's "
         "training seed alone. They were run as an exception to a written rule that no such seed "
         "be added once an external result existed. H2 does not read them. " + POST_HOC
     ),
     "cautious": (
-        "Cautious or blind? Differences from E2, seed 0. AUROC of small polyps, and of larger "
+        "Cautious or blind? Differences from E2 with 95\\% intervals (paired cluster bootstrap), "
+        "seed 0. AUROC of small polyps, and of larger "
         "polyps, against the negatives; and small-polyp recall with each model's threshold moved "
         "until its specificity equals E2's. The moved threshold uses the test's own labels: it is "
         "a diagnostic, never an operating point. {counts} " + POST_HOC
@@ -118,7 +120,10 @@ def _differences(rows: Sequence[Mapping[str, str]], metrics: Sequence[str]) -> l
 def _reference(rows: Sequence[Mapping[str, str]], metrics: Sequence[str]) -> str:
     """The first line: registered E2's own values, which the differences are read against."""
     own = {r["metric"]: r for r in rows if (r["kind"], r["model"]) == ("value", "E2")}
-    return _line(["E2, its values", *(_cell(own.get(m)) for m in metrics)])
+    cells = [_cell(own.get(m)) for m in metrics]
+    if MATCHED_RECALL in metrics:  # beside it, the recall at E2's registered threshold
+        cells[-1] += f" (registered: {_number(own[SMALL_RECALL])})"
+    return _line(["E2, its values", *cells])
 
 
 def _recipe(rows: Sequence[Mapping[str, str]]) -> str:
