@@ -2114,3 +2114,8 @@ must be logged here.
   column leaves T5; "Kernels OK" reads "n/a" for models that are not quantized; T5's caption names the GPU and says that the
   budgets were set on the T4, whose numbers never enter T5. Timing only: no accuracy result depends on it. Made after the
   freeze, when the results of both tests had been computed and committed (pre-registration section 10, note of 2026-12-27).
+- **2026-12-27 (Soheil and Amir): the end of the research lead's blinding.** Blinding of the research lead ended on 2026-12-27,
+  after the analysis freeze `analysis-freeze-2026-12-27` (389a79e), by decision of Soheil and Amir. From this entry on, test
+  numbers may be reported to the research lead. The freeze rule applies: any change to an analysis, metric, threshold, table
+  definition or verdict rule needs a dated entry that says it was made after the results were seen. The entry on RC-T1 above
+  was decided before this one.
