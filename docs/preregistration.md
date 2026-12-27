@@ -1004,6 +1004,90 @@ result**, and before any timing existed. It concerns timing only; no accuracy re
 
 *What it does not change.* The timing protocol, the budgets and their 3 % tolerance, and every metric, threshold and verdict rule.
 
+### Amendment of 2026-12-27 (research lead; decided by Soheil): three additions made after the results were seen
+
+*When.* 2026-12-27, after the analysis freeze (`analysis-freeze-2026-12-27`, `389a79e`) and **after the research lead had read the
+test results of both tests** (`docs/results/SEED0_VALUES.md`, `2c9ce22`). **All three additions are post hoc**, and the paper says so
+wherever it shows them. Recorded and pushed before any code for them.
+
+*Standing.* Exploratory. No p-value, no multiplicity correction, no verdict. They change no verdict, no input of H1 to H4, no
+main table, no frozen number, and no pre-registered metric, rule, threshold or weight. The futility stop stands. Their files are
+kept apart, and nothing that makes a frozen output reads them.
+
+*Common to all.* A 95 % interval from 10,000 paired bootstrap draws, seed 0; on PolypGen a draw resamples clusters (by sequence).
+Undefined draws follow the amendment of 2026-12-18. Every model keeps the thresholds already fitted on validation.
+
+**A. The follow-up recipe on PolypGen.**
+
+- *Prompted by:* on PolypGen every B2 pruning arm has a lower small-polyp recall at the operating point than E2 at seed 0 (0.46 to
+  0.57 against 0.66). On the internal filtered test, which holds only 19 small polyps, the recipe raised it in 3 of the 7 arms (E5
+  magnitude and E6 by 2 polyps, E5R by 3) and left the other 4, and E2, unchanged.
+- *History:* the second amendment of 2026-12-03 (item 3) planned this scoring and had every follow-up model saved for it. The
+  amendment of 2026-12-13 (item 3) dropped it: "The FBR follow-up models are not scored on the external test." That was before any
+  PolypGen file existed, so before any PolypGen result. This entry takes it up again, after the results.
+- *Models:* the 8 saved ones (`fbrf-*-seed0`): E2, and E5 magnitude, activation and Taylor, E5R, E6, E7 and E7U at B2, seed 0. Nothing
+  is retrained.
+- *Data:* the frozen set, drop list, image-reliance subset and passes of RC-X2S.
+- *Differences:* the recipe minus the registered recovery of the same arm (7); the recipe arm minus the recipe E2 (7); the recipe E2
+  minus the registered E2 (1).
+- *Measures:* small-polyp recall, sensitivity, specificity, macro balanced accuracy, polyp AUROC, the plain "yes" rate and the
+  lesion-mask effect.
+- *Limits, stated in the caption:* the recipe trained on yes/no probes in the evaluation's own template. PolypGen has polyps only, so
+  this says nothing about ulcerative colitis or oesophagitis.
+
+**B. Seeds 1 and 2 of E3 `w8` and `w4`.**
+
+- *Prompted by:* at seed 0 the quantized arms are nearly unchanged from E2, but they have one seed, while E7 and E5 magnitude at B2 have
+  three.
+- ***This conflicts with a written rule.*** Item 5 of the amendment of 2026-12-13, approved by Soheil and Amir, lists E3 `w8` seeds 1
+  and 2 as not run and says: "None can be added once any external-test result exists." External results exist and have been read. The
+  seed plan also keeps `w4` at seed 0. B therefore needs an exception to item 5, for exactly these four runs. The decision above did not
+  name item 5, so **no run of B starts until Soheil confirms the exception with that rule in view**; the confirmation, and whether Amir
+  agrees, are recorded below this entry. Item 5 stands for every other run it names, and the paper reports the exception.
+- *Runs:* E2 seed 1 and E2 seed 2, each quantized to `w8` and to `w4` with seed 0's exact settings and calibration set. Evaluated on
+  validation (thresholds), both internal tests and PolypGen.
+- *Reported in the seed table only:* seed values, mean and SD; and three seeds against three seeds, E5 magnitude at B2 minus E3 `w8` and
+  E7 at B2 minus E3 `w8`, on small-polyp recall and macro balanced accuracy. The memory differs between these arms; the table shows it.
+- ***H2 is not touched.*** Its pruning arm (E5 activation at B3) has seed 0 only, and the futility stop stands. No H2 input reads these
+  runs.
+
+**C. Cautious or blind? (from the saved outcomes, CPU).**
+
+- *Prompted by:* on PolypGen most pruned arms keep a polyp AUROC near E2's while their specificity is higher and their recall lower. A model
+  that answers "yes" less often and a model that no longer sees the small polyps both lose recall; only the first gets it back when
+  its threshold moves.
+- *For every scored model, seed 0:* (i) the AUROC of small polyps against negatives, and of larger polyps against negatives; (ii)
+  small-polyp recall with the threshold moved so that the specificity equals registered E2's. The threshold is fitted again inside
+  each draw.
+- *Differences:* each model minus E2, for (i) and (ii).
+- ***(ii) is a diagnostic, never an operating point:*** it sets the threshold with the test's own labels. The caption says so.
+- *Tests:* PolypGen, and the internal filtered test, whose 19 small polyps the table states.
+
+**Readings to be confirmed by the research lead** (the agent's, written with the results known and before any value they affect; the
+text above follows the research lead's specification):
+
+1. *All.* The draws, the pairing and the percentile interval are those of the registered comparisons: images on the internal tests; on
+   PolypGen each sequence folder is one cluster and each single frame its own; the lesion-mask effect has the draws of its own audit
+   probes. "Small" is below our training q1; "larger" is q1 and above.
+2. *A, measures.* Small-polyp recall, sensitivity, specificity and macro balanced accuracy are at the operating point; the "yes" rate and
+   the lesion-mask effect are of the plain answers. With one finding, the macro balanced accuracy is the mean of that sensitivity and
+   specificity.
+3. *A, check.* A model is scored only after it reproduces its saved validation margins (the follow-up's own reload check).
+4. *B, calibration set.* It is the 128 images of seed 0 after its check (`results/calibration/seed0_replaced.csv`), for both seeds. The
+   spread of E3 then comes from E2's training seed alone, while E7's seeds also drew their own calibration images. If one of these
+   images gives a non-finite value under E2 seed 1 or 2, the run stops and is reported; none is replaced, although the rule of
+   2026-11-13 would replace it, because the set would no longer be seed 0's.
+5. *B, table.* It also lists E2, E7 at B2 and E5 magnitude at B2, from their existing seeds, on the same two measures, at the operating
+   point. The SD is over the seeds (n - 1). A side's value in the differences is the mean over its three seeds, recomputed in every
+   draw. The differences are given on PolypGen and on both internal tests.
+6. *B, memory.* The new runs are not timed. Their peak memory is shown as seed 0's: the same shapes and bit widths.
+7. *C, models.* The 22 models scored on PolypGen at seed 0, on both tests. Not A's models, not B's seeds, and not the 19 models that were
+   scored on the internal tests only.
+8. *C, polyps without a mask* have no size and are in neither group (internal test only; every PolypGen positive has one).
+9. *C(ii), rule.* The threshold is one of the model's own negative scores: the lowest at which the specificity is at least E2's (the rule
+   of `fit_thresholds`). In every draw E2's specificity, at its registered threshold, is counted again. E2 goes through the same rule, so
+   its difference is zero by construction; its registered recall is shown beside.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result

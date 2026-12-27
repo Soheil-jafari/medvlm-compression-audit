@@ -2119,3 +2119,14 @@ must be logged here.
   numbers may be reported to the research lead. The freeze rule applies: any change to an analysis, metric, threshold, table
   definition or verdict rule needs a dated entry that says it was made after the results were seen. The entry on RC-T1 above
   was decided before this one.
+- **2026-12-27 (research lead; decided by Soheil): three additions made after the results were seen.** Post hoc and exploratory: (A) the
+  8 follow-up models scored on PolypGen; (B) seeds 1 and 2 of E3 `w8` and `w4`; (C) from the saved outcomes, whether a model that lost
+  small polyps is cautious or blind. Decided after the analysis freeze and after the research lead had read the test results. No
+  p-value, no correction, no verdict; no input of H1 to H4, main table or frozen number changes. The full specification is the
+  amendment of 2026-12-27 in pre-registration section 10, committed alone before any code.
+- **2026-12-27 (agent; recorded with the entry above): what the additions override.** (1) B conflicts with item 5 of the amendment of
+  2026-12-13, approved by Soheil and Amir, which rules out E3 `w8` seeds 1 and 2: "None can be added once any external-test result
+  exists". **Open: Soheil confirms the exception, for exactly E3 `w8` and `w4` at seeds 1 and 2, before any run of B starts,** and says
+  whether Amir agrees. (2) A takes up again what item 3 of the same amendment dropped, before any PolypGen result. (3) The recipe raised the internal
+  small-polyp recall in 3 of the 7 pruning arms, not in all; the entry says so. The entry's nine readings also wait for the research lead's
+  confirmation.
