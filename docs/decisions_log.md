@@ -2104,3 +2104,8 @@ must be logged here.
 - **2026-12-27 (Soheil; before anyone read its test results): the place of the follow-up study (FBR) in the paper.** The
   appendix, with a short paragraph in the main text. Reason: it was designed after the futility stop, so it is secondary to the
   audit (`docs/FINAL_GOAL.md`, section 3).
+- **2026-12-27 (agent): a correction to the list of empty cells, before the freeze.** Iteration 144 said that all 105 cells of
+  `efficiency.tex` wait for RC-T1. 82 do. The "File size" column (15 cells) would stay empty after it, because no step writes
+  `file_size_bytes`; "Kernels OK" (8 cells) does not apply to the arms that are not quantized. RC-T1's section 2 lists these
+  points, and that its commands leave out E3 `awq_w4`, a row of T5. **Open, for the research lead, with the choice of the GPU and
+  the precision.** No timing exists and no result informs them.

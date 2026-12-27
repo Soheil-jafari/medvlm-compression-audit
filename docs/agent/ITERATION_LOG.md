@@ -2236,3 +2236,22 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: H1 as the authors decide; the completeness check again; the tag; RC-T1.
 - Needs the team: the decision on H1; A2's `commit:` line; after the freeze, the decision to end the research lead's blinding.
+
+## Iteration 145: 2026-12-27
+- Stage / item: S11: H1's label after the futility stop; the completeness check again; the analysis freeze.
+- Did: the dated note first, alone and pushed before the code (`dc1e65c`); then `verdict_h1`'s branch and `VERDICTS.md`
+  (`d8dc25f`; no other output changed); the follow-up study's place in the paper (appendix, with a short paragraph in the main
+  text) and the reason for E1's empty cells in the caption (`07e2673`).
+- Tests: five added (the branch, one row absent, one not estimable, confirmatory rows first, the comparator of the
+  committed choice; `_3seed` rows are in the first two). Two tests of `test_compare_stage.py` asserted the old label
+  (`pending` after a futility stop) and now assert `exploratory` with the two rows only.
+- Completeness check, the seven points: (1) rebuilt, nothing changes; (2) RC-C1's criteria met; (3) no verdict `pending`; (4) the
+  combined column equals `combine_tests` for H1 to H4; (5) the main table and H1 to H4 read seed 0 only; (6) every empty cell
+  has a recorded reason (iteration 144, corrected in the decisions log: 23 cells of `efficiency.tex` do not wait for RC-T1's
+  numbers); (7) the suites below, and CI before the tag.
+- Verified: on `07e2673` (only pages changed after it), passed / failed / skipped: torch 1,846 / 10 / 8, pandas 2.3.3 1,607 /
+  6 / 30, GPTQ 43 / 2 / 3; every failure is a known Windows-only one. ruff check and ruff format --check are clean. The paper
+  was not compiled (no LaTeX here). No test value was read.
+- Commit: this iteration's last commit, which the tag names.
+- Next: RC-T1 once the GPU and the precision are chosen; the results section after the blinding has ended.
+- Needs the team: the end of the research lead's blinding; RC-T1's choices; A2's `commit:` line.

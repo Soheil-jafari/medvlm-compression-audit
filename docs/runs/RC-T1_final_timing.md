@@ -32,6 +32,18 @@ Runtime: each run loads one model and answers the 32 timing questions 3 times to
 5 times timed. The agent fills in the estimate from the RC-B0 wall time when it sets the card
 to `ready`; until then any number is a guess. Rent the GPU only for the measured time.
 
+**Found on 2026-12-27, open for the research lead (nothing here is changed yet):**
+
+- **T5 has 15 rows, this card times 14 models.** E3 `awq_w4` (added on 2026-11-20) is a row of T5 and has a development
+  measurement, but section 3 does not run it.
+- **T5's "File size" column would stay empty after this card has run** (15 cells): `file_size_bytes` is defined, but no step
+  writes it. What it should count is a choice too: an adapter alone, or the whole model that is loaded.
+- **"Kernels OK" stays empty for the 8 rows that are not quantized** (E0, E1, E2, E5 x 3, E6, E7): the check does not apply.
+- **`hardware.precision` is not read by any code.** Every model loads in fp16 (`models/loading.py`, `DEFAULT_DTYPE`), so bf16
+  would need a code change.
+- **E0 and E1 have no development measurement.** E0's 16-bit weights fill more than one T4: its evaluation peaked at
+  16.63 GiB over two (RC-R1 section 6).
+
 ## 3. Commands
 
 ```bash

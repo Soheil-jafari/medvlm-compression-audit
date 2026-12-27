@@ -8,8 +8,8 @@
   seeds where they exist).
 - Purpose: compute the pre-registered paired comparisons (`scripts/09_compare_arms.py`), then
   the tables, figures and verdicts (`scripts/08_aggregate_results.py`).
-- Status: `done` (2026-12-27, Kaggle CPU, commit `c19a212`; section 6). One pass criterion is not met: H1 still reads
-  `pending`, a gap in the verdict code that the authors decide on (section 6)
+- Status: `done` (2026-12-27, Kaggle CPU, commit `c19a212`; section 6). Every pass criterion is met since H1's label was
+  corrected the same day (pre-registration section 10, note of 2026-12-27)
 
 ## 2. Requirements
 
@@ -211,11 +211,12 @@ verdicts on PolypGen need RC-X2S's comparison step as well. Seen in a run on mad
 | `incomplete` | **pass**: exactly `E3:w8`, `E5:activation@B3` and `A1@B2`, on both internal tests |
 | Comparator | **pass**: E5 magnitude, as in `results/seed_plan/comparator_B2.json`; the validation values are the same |
 | Primary endpoints | **pass**: `diff:` and `p_holm:` rows of both in `E7_vs_best_seed0/B2`; the three-seed rows in `E7_vs_best_3seed/B2` have no `p_holm:` row, as they enter no verdict |
-| No verdict `pending` | **fail: H1 is `pending`** on the internal test, on PolypGen and combined; H2, H3 and H4 are `exploratory` on all three |
+| No verdict `pending` | **pass since `d8dc25f`**: H1 to H4 are `exploratory` on the internal test, on PolypGen and combined. As the session wrote it: fail, H1 was `pending` on all three |
 
-- **Why H1 is `pending`.** `verdict_h1` reads the rows `<arm>_vs_E2` only, and stage 09 writes those for 3-seed
-  confirmatory arms. After the futility stop it writes `<arm>_vs_E2_seed0`, so H1 finds no row. H2 and H3 have a branch for
-  this case (they read the `_seed0` row and say `exploratory`); H1 has none. No input is missing: `diff:drop_gap` is there for
-  E7 and E5 magnitude at B2, on both tests. The code is unchanged: the authors decide.
+- **Why H1 was `pending`.** `verdict_h1` read the rows `<arm>_vs_E2` only, and stage 09 writes those for 3-seed
+  confirmatory arms. After the futility stop it writes `<arm>_vs_E2_seed0`, so H1 found no row. H2 and H3 have a branch for
+  this case (they read the `_seed0` row and say `exploratory`); H1 had none. No input was missing: `diff:drop_gap` is there for
+  E7 and E5 magnitude at B2, on both tests. Soheil and Amir approved the same
+  branch for H1 (note of 2026-12-27, `dc1e65c`), and it lists those two rows; no number changed.
 - **Not estimable:** one interval, `tau:small_finding_recall` of H4's `accuracy_vs_clinical`, on both internal tests (the
   measure is undefined in more than 1% of the draws). Its point stays, and H4 is exploratory in any case.
