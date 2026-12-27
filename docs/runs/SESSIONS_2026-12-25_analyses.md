@@ -4,7 +4,7 @@ Two private notebooks on Soheil's account, no GPU, Internet on, no Secrets:
 
 | Notebook | Runs | Can start |
 |---|---|---|
-| **A** (section 3) | RC-C1, then RC-FU1, then RC-EX1: the internal tests | once, when Amir's two X3c datasets and `alexbd79/ex1-passes-acc3-b2b` exist (section 1) and section 2 shows no `GAP` |
+| **A** (section 3) | RC-C1, then RC-FU1, then RC-EX1: the internal tests | **done** (2026-12-27), as two notebooks: A1 (RC-C1 and RC-FU1, 45 datasets, at `c19a212`) and A2 (RC-EX1, 50 datasets); sections 6, 9 and 5 of their cards |
 | **B** (section 4) | RC-X2S `--only compare`: the comparisons on PolypGen, with and without C4, and the exploratory metrics per centre | **done** (2026-12-25, at `d1f68a7`; RC-X2S section 6) |
 
 They stay apart because PolypGen's outcomes belong to the two authors only, and because B waits for nothing.
@@ -13,6 +13,10 @@ committed the summaries are rebuilt once more from the repository.
 
 **Blinding:** both write test rows. Send the zips and the `===== SUMMARY =====` block, never the full log, and do not
 open the tables before the research lead says so.
+
+**Both are done, so sections 1 to 3 are the record of what was needed (2026-12-27).** The two X3c datasets and
+`alexbd79/ex1-passes-acc3-b2b` (8 files from `alexbd79/notebook0c08deaf28/6`, private, shared with both authors) now
+exist, and A2 read them.
 
 ## 1. What RC-C1 still needs
 

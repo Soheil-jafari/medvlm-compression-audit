@@ -396,5 +396,7 @@ SCORING CHECKS OK
   interval of C5's balanced accuracy (undefined in more than 1% of the draws: few negatives).
 - **The summaries were rebuilt** from the repository and equal those of the session in content: `all_rows.csv` (24,029 rows),
   `by_arm.csv` (20,977 rows), `VERDICTS.md`, `numbers.tex` and the tables. The two tables per centre and the one without
-  C4 have no empty cell. The verdicts still wait for RC-C1.
+  C4 have no empty cell. The verdicts still wait for RC-C1 (it ran on 2026-12-27; RC-C1 section 6).
+- **Its run report**, not committed on 2026-12-25, is in since 2026-12-27 (`b27fe63`), unchanged:
+  `docs/runs/reports/run_report_RC-X2S.md` (`622aca69582dbb3f9ef66ee2985dcb587b5aa9852d7bcc5f7df468bbb27bdd23`).
 - Anything unusual: nothing reported.

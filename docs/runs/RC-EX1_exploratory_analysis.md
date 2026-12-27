@@ -10,8 +10,8 @@
   point, the threshold refitted on 8 ... 128 validation images, the lesion-mask audit at the
   operating threshold); **B** what each method forgets (flips against E2 seed 0, their overlap,
   the compression-identified exemplars). It reruns from scratch as arms arrive.
-- Status: `ready` for the CPU analysis (it runs on whatever is attached); the outcomes listed
-  as missing in section 2 come from the runs named there.
+- Status: `done` (2026-12-27, section 5), with every arm's outcomes; the lists of missing outcomes in section 2 are
+  the state before the runs named there.
 
 ## 2. Requirements: the outcomes
 
@@ -293,7 +293,7 @@ have, a run found twice stops the analysis only if the copies differ):
 | `ex1-passes-soheil-a` (PS1), `ex1-passes-soheil-e10` (PS2) | validation of E1, E2 and E10; decoded tests of E1, E2, E7 B1, E7 B3 and E10 |
 | `stamir/ex1-passes-amir-teacher` (PA1), `stamir/ex1-passes-amir-e8` (PA2), `stamir/ex1-passes-amir-e10q` (PA3) | E9's audit margins (all three splits); decoded tests of E0, E9, E7 B2, E8 B2 and E10Q |
 | `stamir/ex1-passes-e8-b1`, `stamir/ex1-passes-e8-b3` (notebook A) | decoded tests of E8 at B1 and B3 |
-| `alexbd79/ex1-passes-acc3-b2a` (PC1), `alexbd79/ex1-passes-acc3-b2b` (PC2; never saved, being recovered, 2026-12-27), `alexbd79/ex1-passes-acc3-e3` (PC3) | validation of E5 Taylor, E6, E7U and E5R at B2; audit margins of E3 `w4`, `w8`, `w8a8`; decoded tests of E5R, E7U, E5 x 3 and E6 at B2, and E3 x 4 |
+| `alexbd79/ex1-passes-acc3-b2a` (PC1), `alexbd79/ex1-passes-acc3-b2b` (PC2; recovered on 2026-12-27 from `alexbd79/notebook0c08deaf28/6`), `alexbd79/ex1-passes-acc3-e3` (PC3) | validation of E5 Taylor, E6, E7U and E5R at B2; audit margins of E3 `w4`, `w8`, `w8a8`; decoded tests of E5R, E7U, E5 x 3 and E6 at B2, and E3 x 4 |
 | `alexbd79/ex1-passes-acc3-e4` (PS3, account 3 since 2026-12-18; was `ex1-passes-soheil-e4`; made by `alexbd79/notebook757f767fda/1`, 2026-12-19, commit `45bbbe9`; settled 2026-12-25) | decoded tests of E4 |
 
 ```bash
@@ -509,10 +509,32 @@ grep -E "wrote|Error|STOP" /kaggle/working/probe_answers_test.txt
 
 ## 5. Run report (filled by the person who ran it)
 
-- Run by / date:
-- Commit:
-- Datasets attached:
-- Anything unusual:
+- Run by / date: Soheil, 2026-12-27 (`soheiljafarifard/notebook-a2-exploratory`, CPU)
+- Commit: not in the files sent (neither the zip nor the summary names it), to be read from the notebook's `commit:` line. The
+  zip holds `polypgen_centres/`, so it is `7df695e` or later; no code changed between that commit and `c68c711`
+- Datasets attached: 50 (`exploratory: 50 of 50 datasets found`)
+- Anything unusual: nothing reported (`ex1: exit 0`)
+
+**Committed unchanged (`b27fe63`), no value read.** `exploratory.zip` (SHA-256
+`9a746904937b1f1e78a2c64afc73a88c00ae158a9bc31c474380d158696dcdd3`) holds 94 files: 80 were committed already and are all
+byte-identical, 14 are this analysis's own:
+
+| File | Rows | SHA-256 |
+|---|---|---|
+| `SUMMARY.md` | | `3e36c1e6912bd1e276f0e81199ede75ca2a2ad92cd63d7274ef7359d573fec1b` |
+| `inventory.csv` | 41 | `04a00f30670348e66a606843a75eefa866b1f9d05048db080ec8836781ed2da9` |
+| `plain_vs_operating.csv` | 1,640 | `d1637bf7ac62fd77461f2fa2ba198db58f1eaa5e63e54fcf3d59aa326655574d` |
+| `recalibration.csv` | 6,888 | `b2bf55725e0224f411bcd64ac3d5eb44ff59ddae91b447f1bc5e4c72dc3cd3a4` |
+| `recalibration_summary.csv` | 82 | `deaf1a5e1e6cb7841b086dba7b67b030e4ea789f781ee07e0017f4b45733efef` |
+| `mask_audit_operating.csv` | 123 | `3bd734178f1688b5b6b20dd39507bb6a7b174118482d257650e4e658455938cb` |
+| `flips.csv` | 3,840 | `ad22f1bcf103392d110ae9df2a56750dd682831df9f6427286b56797b1f5ed40` |
+| `jaccard_arms.csv` | 3,120 | `0b7948cdb440e6a61bc25e279bd30a1a3dcc1730de361820b219648030ecd86e` |
+| `jaccard_families.csv` | 40 | `a5d1c4557c44dc7e62778dbba404cec65443e322701344ddeac8e4684624cc10` |
+| `exemplars.csv` | 40 | `73c97893ab03f0480893387e93f2c8ed9bc7604d6324e50c59db78b753e3d7fd` |
+| `audit_nonfinite.csv` | 123 | `04afc57ea82fc0f9be1842141f52c0bfb4eea1b011684bf697367383874e3585` |
+| `audit_sensitivity.csv` | 123 | `28554f47ba7a4d66f319bc660fa54d7fa0de9cf81272f4f813e7faecb44ba74b` |
+| `native_readout.csv` | 216 | `0eeabc52d099423997d26ad8e29c1b1cb6aee575b7811853cc53c76f7e6e083b` |
+| `first_tokens.csv` | 324 | `339c8d5b6a56d90d0bcb208afa6fcad90ea9083d58c643adfa8618e6a10b846e` |
 
 **Section 3c results, received 2026-11-25 (committed unchanged, SHA-256 checked; no test number
 read):** E5R `results/E5R/B2/seed0/metrics_test.csv` and `metrics_test_unfiltered.csv` (101 rows

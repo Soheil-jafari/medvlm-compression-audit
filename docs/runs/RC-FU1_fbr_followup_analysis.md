@@ -10,11 +10,11 @@
   recipe); seed 0; **exploratory**: no verdict, no multiplicity correction, nothing enters H1-H4
 - Purpose: the recovery data as a **second factor**, reported beside the registered recovery,
   never in its place (section 15.4)
-- Status: `ready`. Specification written 2026-12-18, **before any test value of the follow-up is
+- Status: `done` (2026-12-27; section 9). Specification written 2026-12-18, **before any test value of the follow-up is
   read** and before the code (commit `a14d99d`); the code (`scripts/fbr_followup_analysis.py`,
   `src/medcompress/evaluation/fbr_followup_analysis.py`, tests
-  `tests/test_fbr_followup_analysis.py`, synthetic rows only) and the cell followed. It has not
-  run on the committed files.
+  `tests/test_fbr_followup_analysis.py`, synthetic rows only) and the cell followed. It first ran
+  on the committed files on 2026-12-27.
 - **Paired intervals (research lead, 2026-12-18).** Section 5 was rewritten on 2026-12-18, before
   any value of the follow-up was produced or read and before their code. The step then became a
   Kaggle CPU step: it reads the per-probe outcomes in the follow-up's hand-offs and the registered
@@ -223,3 +223,15 @@ ls -l /kaggle/working/followup_analysis.zip
 
 Committed unchanged (SHA-256 of the zip, file list and row counts); no value is reported before
 the research lead says so.
+
+## 9. Run report
+
+- Run by / date: Soheil, 2026-12-27, in RC-C1's notebook (`soheiljafarifard/notebook-a1-final-comparison`), so from the same
+  clone, commit `c19a212`
+- Summary lines: `fu1: exit 0`; `1056 comparison rows; 0 not available (named in NOTES.md); 48 input files read, 0 missing;
+  difference intervals not computed in 0 rows (named in NOTES.md)`
+- Committed unchanged (`b27fe63`), equal to the zip's files byte for byte (zip `followup_analysis.zip`, SHA-256
+  `8546c05d31603c4f80c0765119f12e1682d3414e17eaf12d33294be1a8be26e0`): `followup_comparisons.csv` (1,056 rows,
+  `4fdf05d1f79d29ec01ea9fba46a84a0503b71200ee1bc4aaafa93465203748a7`) and `NOTES.md`
+  (`79bdb35427c2dbe67f2302cacf69f0b43b9d98bad5e5bbd408080ff7c0d128fa`)
+- No value was read

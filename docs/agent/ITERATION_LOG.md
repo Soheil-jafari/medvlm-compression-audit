@@ -2214,3 +2214,25 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: notebook A's results when they come, then the summaries once more.
 - Needs the team: account 3: `ex1-passes-acc3-b2b`; Amir: X3c for E7U and E5R; Soheil: the sharing check, then notebook A.
+
+## Iteration 144: 2026-12-27
+- Stage / item: S11: RC-C1, RC-FU1 and RC-EX1 (notebooks A1 and A2); the completeness check before the freeze.
+- Did: the results committed unchanged (`b27fe63`: 256 files, with the run reports of RC-C1 and of the PolypGen comparison
+  session); the summaries, tables, `numbers.tex` and `VERDICTS.md` rebuilt (`06d2d83`; equal in content to RC-C1's own
+  session); RC-C1's eight figures (`3cfa86e`), as its card's section 4 asks. The committed figures dated from 2026-11-16: four
+  were empty placeholders and four held the first runs only, so that commit's text ("placeholders") is not exact. The cards'
+  run reports are filled.
+- Completeness check: passed but for one line: **H1 is `pending`** on both tests (RC-C1 section 6; decisions log). So no tag
+  was set, and the verdict code is unchanged until the authors decide.
+- Empty cells in the paper's tables: `efficiency.tex` (all 15 arms, 105 cells) and the peak memory of `appendix_e9.tex` (E0, E9,
+  E2, E3 `w4`) wait for RC-T1's timing GPU; `appendix_updates.tex`, E1 seeds 0 to 2 (updates skipped by the scaler, non-finite
+  losses: 6 cells): E1 was trained before these counts were recorded (decisions log, the entry on E1's three seeds). The
+  captions do not state these reasons yet, apart from "on the timing GPU".
+- Blinding: a command that should have listed file names printed the text of two old figures drawn from test rows (decisions
+  log, 2026-12-27). No decision used it.
+- Verified: on `3cfa86e` (only pages changed after it), passed / failed / skipped: torch 1,841 / 10 / 8, pandas 2.3.3 1,602 /
+  6 / 30, GPTQ 43 / 2 / 3; every failure is a known Windows-only one. The tests that read the pages were run again after the
+  edits: no new failure. ruff check and ruff format --check are clean. The paper was not compiled (no LaTeX here).
+- Commit: this iteration's last commit.
+- Next: H1 as the authors decide; the completeness check again; the tag; RC-T1.
+- Needs the team: the decision on H1; A2's `commit:` line; after the freeze, the decision to end the research lead's blinding.

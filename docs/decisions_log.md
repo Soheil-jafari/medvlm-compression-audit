@@ -2079,3 +2079,21 @@ must be logged here.
   (`alexbd79/notebook0c08deaf28`) the research lead saw one parse-failure count of the internal tests: E6 at B2, unfiltered
   test. No decision used it. The value is not recorded
   here. How it could be seen: the passes cell cuts these counts from its closing summary, not from the log above it.
+- **2026-12-27 (research lead; no pre-registered setting changed).** RC-C1, RC-FU1 and RC-EX1 have run (notebooks A1 and A2,
+  Soheil's account) and their files are committed unchanged. `alexbd79/ex1-passes-acc3-b2b` exists: 8 files recovered from
+  `alexbd79/notebook0c08deaf28/6`, private, shared with both authors. The research lead's rule for what follows: when the
+  completeness check passes, its commit is tagged `analysis-freeze-2026-12-27`; from the tag on, a change to an analysis, a
+  metric, a threshold, a table definition or a verdict rule needs a dated entry that says it was made after the results were
+  seen. The blinding of the research lead ends only by the authors' decision, after that freeze, with an entry of its own.
+- **2026-12-27 (agent): the analysis is not frozen yet; one point is open for the authors.** The completeness check fails on
+  one line: H1 is `pending` on the internal test, on PolypGen and combined. No data are missing. `verdict_h1` reads
+  `<arm>_vs_E2` rows, which only confirmatory 3-seed arms get; after the futility stop the rows are `<arm>_vs_E2_seed0`. The
+  pre-registration (section 6, stopping rule) says that the study then "reports seed 0 as exploratory, with no confirmatory
+  claim", and the code does so for H2 and H3 but not for H1. **Proposal:** the same branch for H1: `exploratory`, listing the
+  seed-0 `diff:drop_gap` rows of E7 and the comparator at B2, the arms H1 names. It would change a label and the rows listed
+  under it, no number, and could not make H1 supported. It would be made after the comparisons were computed, knowing the four
+  verdicts' status words only. The code is unchanged until the authors decide.
+- **2026-12-27 (agent): a blinding slip, logged.** A command meant to list file names also printed the text of two old
+  committed figures (`rank_order.pdf` and `budget_curves.pdf`, commit `867d213`, 2026-11-16), which are drawn from test rows:
+  the rank order of the three first E3 variants and E9 by the headline accuracy and by small-finding recall, and axis marks. No
+  decision used it: the point about H1 above had been found before, and nothing else was open. The order is not recorded here.
