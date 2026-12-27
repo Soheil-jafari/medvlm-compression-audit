@@ -2097,3 +2097,10 @@ must be logged here.
   committed figures (`rank_order.pdf` and `budget_curves.pdf`, commit `867d213`, 2026-11-16), which are drawn from test rows:
   the rank order of the three first E3 variants and E9 by the headline accuracy and by small-finding recall, and axis marks. No
   decision used it: the point about H1 above had been found before, and nothing else was open. The order is not recorded here.
+- **2026-12-27 (research lead; approved by Soheil and Amir): H1 after the futility stop.** H1 reads `exploratory`, like H2 and
+  H3, and lists the seed-0 rows of E7 and the comparator at B2 (pre-registration section 10, note of 2026-12-27, committed alone
+  before the code: `dc1e65c`). This closes the open point above. No number, interval, threshold or rule changes, and H1 cannot
+  become "supported", "partly supported" or "not supported".
+- **2026-12-27 (Soheil; before anyone read its test results): the place of the follow-up study (FBR) in the paper.** The
+  appendix, with a short paragraph in the main text. Reason: it was designed after the futility stop, so it is secondary to the
+  audit (`docs/FINAL_GOAL.md`, section 3).
