@@ -2255,3 +2255,25 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit, which the tag names.
 - Next: RC-T1 once the GPU and the precision are chosen; the results section after the blinding has ended.
 - Needs the team: the end of the research lead's blinding; RC-T1's choices; A2's `commit:` line.
+
+## Iteration 146: 2026-12-27
+- Stage / item: S11: the end of the research lead's blinding; RC-T1 decided and prepared; the values for the results section.
+- Did: two dated entries first, RC-T1's decision (`94dc6c3`) before the end of the blinding (`2d5d9a3`), because it was made
+  before. Then RC-T1 (`f69424a`): `hardware.final_timing` and `hardware.precision`; T5 without the file size and with "n/a" by
+  the kind of the model, not by a missing row; the caption; `scripts/final_timing.py` (sizes, check, download, run, verify,
+  pack) and the guide. Then `docs/results/SEED0_VALUES.md`, copied from committed rows by `scripts/seed0_values.py` (`faf394f`).
+- Safeguards: stage 07 refuses the final timing unless the only GPU is the decided one; a dry run writes
+  `efficiency_dry_run.csv`, which no table reads; results are written outside the clone, so the committed development files
+  and their `environment.json` are not touched; the GPU must be idle before and after each model; the Kaggle login is read from
+  the environment only and is not passed to the timed processes; a dataset that lists a PolypGen file stops the download.
+- Not tested here: anything on a real GPU, the download through Kaggle's API, the 7B on one card. RC-T1 section 3 tries the
+  first two for free. The rental pages were read, the console was not opened.
+- Found: the operating-point lesion-mask effect is committed for the validation and the two internal tests, not for PolypGen;
+  no interval of a sensitivity is committed. Neither was computed.
+- Verified: the suites ran on `2bfe624` and found one new failure in torch and in pandas 2.3.3, a missing docstring. It is
+  fixed (`f32bd10`), and the four test files it touches pass in both (494 each). Counts with that test counted as passed,
+  passed / failed / skipped: torch 1,871 / 10 / 8, pandas 2.3.3 1,632 / 6 / 30, GPTQ 43 / 2 / 3; every remaining failure is a
+  known Windows-only one. ruff check and ruff format --check are clean. The paper was not compiled (no LaTeX here).
+- Commit: this iteration's last commit.
+- Next: the dry run's zip; then the rented run and T5; the results section.
+- Needs the team: Soheil's dry run and the rental; A2's `commit:` line.
