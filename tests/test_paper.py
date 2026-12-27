@@ -1,4 +1,6 @@
-"""The paper takes every result from generated files; nothing is typed by hand.
+"""The first draft (``paper/old/``) takes every result from generated files, never by hand.
+
+The paper itself is ``paper/tmlr/``, with its own build scripts; it is not covered here.
 
 Checks (``docs/FINAL_GOAL.md`` section 4):
 * results-bearing sections contain no decimal numbers or percentages (other than the
@@ -18,6 +20,7 @@ from medcompress.evaluation.statistics import aggregate_results
 
 REPO = Path(__file__).resolve().parents[1]
 PAPER = REPO / "paper"
+OLD = PAPER / "old"  # its tables and figures stay in paper/, where the code writes them
 RESULT_SECTIONS = ("00_abstract.tex", "05_results.tex", "06_discussion.tex", "07_conclusion.tex")
 NUMBER = re.compile(r"(?<![\w\\])\d+\.\d+|\d+(\.\d+)?\s*\\%")
 ALLOWED = ("95\\%",)
@@ -29,7 +32,7 @@ def _strip_comments(text: str) -> str:
 
 @pytest.mark.parametrize("name", RESULT_SECTIONS)
 def test_no_hand_typed_numbers(name: str) -> None:
-    text = _strip_comments((PAPER / "sections" / name).read_text(encoding="utf-8"))
+    text = _strip_comments((OLD / "sections" / name).read_text(encoding="utf-8"))
     for allowed in ALLOWED:
         text = text.replace(allowed, "")
     text = re.sub(r"\[[^\]]*\]", "", text)  # layout options such as width=0.48\linewidth
@@ -38,7 +41,7 @@ def test_no_hand_typed_numbers(name: str) -> None:
 
 
 def test_inputs_and_figures_exist() -> None:
-    for tex in [PAPER / "main.tex", *sorted((PAPER / "sections").glob("*.tex"))]:
+    for tex in [OLD / "main.tex", *sorted((OLD / "sections").glob("*.tex"))]:
         text = _strip_comments(tex.read_text(encoding="utf-8"))
         for target in re.findall(r"\\input\{(tables/[^}]+)\}", text):
             assert (PAPER / f"{target}.tex").is_file() or (PAPER / target).is_file(), target

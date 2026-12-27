@@ -1,0 +1,73 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{What to do before deploying a compressed medical model}
+
+Within our one model family and imaging domain, five habits would have shown the main problems early.
+
+\begin{enumerate}
+\item \textbf{Re-fit the threshold of every compressed model, where it will be used.} A threshold belongs to
+one model at one site: by one and the same rule, our models reached specificities between \rAllSpecLo{} and
+\rAllSpecHi{} on new images. Re-fitting need not be costly. On the internal test, and we tested only there, at
+most \nRecalMax{} labelled images gave a balanced accuracy within 0.02 of the whole validation set, for all
+\nRecalModels{} models.
+\item \textbf{Report recall by lesion size next to a measure without a threshold.} Recall at the deployed
+threshold shows what patients will experience. The AUROC, or recall at a matched specificity, shows whether
+the model or its threshold is at fault. Either one alone would have misled us.
+\item \textbf{Count the hard cases before trusting a test.} Nineteen small polyps from our own source could not
+show an effect that 1,424 from other centres made plain.
+\item \textbf{Compare methods at measured memory, and include random removal and quantization.} Here,
+quantization after training kept more small polyps than any pruning, in less memory.
+\item \textbf{Try a small model first.} On PolypGen, a natively small network trained with the same recipe
+beat every compressed version of the larger one.
+\end{enumerate}
+
+\subsection{Limitations}
+\label{sec:limitations}
+
+\textbf{Exploratory status.} The stopping rule ended the confirmatory part. The analysis that carries our main
+interpretation, recall at equal specificity, was added after the results were known. It is a simple
+diagnostic with no tuned choices, but it needs an independent replication. Most models have one training
+seed. Three seeds for the reference, magnitude pruning and the clinical criterion suggest that the main
+differences exceed training noise (Table~\ref{tab:seeds}), but we cannot show this for each model.
+
+\textbf{Scope.} We tested one student, one imaging domain and three findings, none of them rare. The pruning
+methods are our own implementations of published ideas, with one short recovery recipe; a longer one might help
+some of them. We report measured memory only: latency and throughput are not in this version.
+
+\textbf{Data.} Neither dataset identifies patients, so the internal test may share examinations with training
+even after filtering. More than half of the PolypGen images (3,723 before the last exclusions) come from
+sequences whose centre is not stated, and most images without a polyp are video frames. ``Small'' means small
+in the image, not in millimetres. One PolypGen centre is in
+Norway, where our training images were also taken, and we could not rule out a shared hospital. Leaving out that
+centre and all images of unknown centre changed none of the readings in Table~\ref{tab:hypotheses}
+(Table~\ref{tab:registered}).
+
+\textbf{Readout.} We read answers from the probabilities of ``yes'' and ``no'', which not every use of such a
+model does. The reference already read ulcerative colitis poorly, so our results there describe a weak skill.
+
+\subsection{Conclusion}
+
+What does compression make a medical vision-language model forget? At moderate pruning, the answer for small
+polyps was: mostly its threshold, not its ability. For ulcerative colitis, under layer removal and under
+heavier pruning, it was the ability itself. Average accuracy did not show the first and only blurred the
+second. Before a compressed model is used on patients, look for the cases it is needed for, count them, and set
+its threshold again.
+
+\subsubsection*{Broader Impact Statement}
+None of the models studied here is fit for clinical use, and nothing in this paper should be read as clinical
+advice. The paper describes how compressed models miss findings, in the hope that such losses are looked for
+before deployment. There is a risk that a result such as ``mostly a threshold'' is taken as reassurance. It is
+not: at the thresholds they would have been shipped with, the pruned models missed more small polyps.
+
+\subsubsection*{Reproducibility}
+The code, configurations, frozen plan, dated amendments and all aggregate results are in \repo. Every result in
+the text and tables is generated from those files. The images are not redistributed: Kvasir-VQA-x1, Kvasir-SEG
+and PolypGen are available from their owners, and we used PolypGen with the permission of its corresponding author. The image lists of our splits, which contain no images, are
+identified by their checksums. Model outputs per image are not published.
+
+\ifanon\else
+\subsubsection*{Acknowledgments}
+We thank the creators of PolypGen, HyperKvasir, Kvasir-SEG and Kvasir-VQA for making their data available, and
+the PolypGen team for answering our questions. Computation ran on free GPU sessions provided by Kaggle.
+\fi

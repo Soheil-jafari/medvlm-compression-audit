@@ -1,0 +1,20 @@
+\begin{abstract}
+Compressed medical vision-language models are usually judged by average accuracy. We ask what that
+number hides. Under an analysis plan frozen before any model was compressed, we applied
+quantization, structured pruning and distillation to one endoscopy model, compared the results by
+measured memory, and tested them on an internal set and on PolypGen, an external set from six centres
+with 1,424 small polyps. On PolypGen, pruning 30\,\% of the decoder's bytes left balanced accuracy
+almost unchanged (\rPrBalLo{} to \rPrBalHi, against \xBalRef{} for the unpruned model), yet the seven
+pruned models missed \dropLo{} to \dropHi{} \pp{} more of the small polyps. Quantization after training
+cost at most \quDropHi. A post hoc analysis then changed the meaning of this loss: read at the same
+specificity, six of the seven pruned models were no longer clearly worse. Pruning had mostly made them
+more cautious, not blind, because a threshold fitted on validation data transferred differently to
+each. The ability itself suffered when whole layers were removed, when 45\,\% was pruned and, on the
+internal test, for ulcerative colitis. Our own proposal, a pruning criterion weighted by clinical
+importance, found fewer small polyps than magnitude pruning. A natively small 2B model, once quantized,
+used the least memory and still found more small polyps on PolypGen than every compressed 3B model. The
+internal test, with 19 small polyps, could not show the external loss. A pre-registered stopping rule ended the
+confirmatory part of the study, so every result here is exploratory. We recommend re-fitting the
+threshold of each compressed model where it will be used, and reporting recall by lesion size next to
+a threshold-free measure.
+\end{abstract}

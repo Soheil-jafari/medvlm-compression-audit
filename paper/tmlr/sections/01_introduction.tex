@@ -1,0 +1,48 @@
+\section{Introduction}
+\label{sec:intro}
+
+A vision-language model that answers questions about endoscopy images is of little use to a clinic
+that cannot run it. Quantization, pruning and distillation make such models small enough, and the
+usual evidence that they still work is an average: accuracy before, accuracy after. An average can
+hold while the errors move. In image classifiers, compression concentrates its damage on a small set
+of examples that the headline number does not show \citep{hooker2019forget}, and in chest radiography
+a pruned classifier forgets the rare diseases first \citep{holste2023pruning}.
+
+In endoscopy, the cases at risk are easy to name. Small polyps are the ones that examiners themselves
+miss: when the same patients were examined twice on the same day, the first examination had missed
+2\,\% of the adenomas of 10\,mm or more and 26\,\% of those up to 5\,mm \citep{vanrijn2006polyp}. A
+model that is meant to be a second pair of eyes matters most exactly there. If compression costs small
+polyps first, average accuracy is the wrong thing to report.
+
+We tested this directly. We took one medical vision-language model, compressed it by quantization,
+pruning and distillation, compared the results by the memory they actually use, and measured what each
+version stopped finding. We
+fixed the questions, endpoints, thresholds, budgets and statistics in writing before the first
+compression run. We also proposed a method of our own, a pruning criterion that weights each part of
+the network by its contribution to clinically important answers, and tested it as a hypothesis on the
+same terms as everything else. The results are not the simple story we expected.
+
+\begin{itemize}
+\item \textbf{Average accuracy hid a large loss.} On the external test, pruning 30\,\% of the decoder
+left balanced accuracy at \rPrBalLo{} to \rPrBalHi, against \xBalRef{} unpruned, while recall of small
+polyps fell from \xSmallRef{} to between \rPrSmallLo{} and \rPrSmallHi{}
+(Section~\ref{sec:loss}).
+\item \textbf{Most of that loss was caution, not blindness.} With every model read at the same
+specificity, the loss at 30\,\% largely disappeared. It did not disappear for layer removal or at
+45\,\%, where the ability to tell small polyps from polyp-free images was itself reduced
+(Section~\ref{sec:cautious}).
+\item \textbf{What is forgotten depends on the finding.} On the internal test the same pruned models
+kept their polyp discrimination and lost ulcerative colitis, some of them to below chance
+(Section~\ref{sec:findings}).
+\item \textbf{Our clinically weighted criterion failed.} It found fewer small polyps than magnitude
+pruning, and its one apparent success turned out to be an artefact of how answers were read
+(Section~\ref{sec:clinical}).
+\item \textbf{Memory was better spent elsewhere.} At matched memory, 8-bit quantization kept what
+45\,\% pruning lost, and on the external test a natively small 2B model beat every compressed 3B model
+(Section~\ref{sec:memory}).
+\end{itemize}
+
+The study also shows how such a loss goes unseen. Our internal test, held out carefully from one
+source, contained 19 small polyps and could not resolve any of the external effects on them. We
+release the evaluation code, the frozen plan with every dated change to it, and all aggregate results
+at \repo.

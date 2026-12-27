@@ -356,7 +356,7 @@ def test_the_tables_wait_for_the_session_and_the_paper_says_exploratory(tmp_path
     for seeds, name in (({0}, "polypgencentres"), ({1, 2}, "polypgencentresseeds")):
         text = et.centres_table(tmp_path, seeds, name)
         assert text.split("\\endfoot\n")[1].splitlines()[0] == " & ".join([MISSING] * 6) + " \\\\"
-    paper = Path(__file__).resolve().parents[1] / "paper"
+    paper = Path(__file__).resolve().parents[1] / "paper" / "old"
     appendix = (paper / "sections" / "appendix.tex").read_text(encoding="utf-8")
     for name in ("polypgencentres", "polypgencentresseeds"):
         caption = appendix.split(f"\\newcommand{{\\{name}caption}}{{")[1]

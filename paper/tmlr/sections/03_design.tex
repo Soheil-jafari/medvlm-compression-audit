@@ -1,0 +1,172 @@
+\section{Study Design}
+\label{sec:design}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/study.pdf}
+  \caption{\textbf{The study.} Every compressed model starts from the same distilled student, except the
+  4-bit model quantized during training, which has the same pretrained start and training data, and the
+  native small model, a different network. Both tests use thresholds fitted on validation images. Bottom: the
+  order of events; the post hoc analyses were chosen after the results had been read.}
+  \label{fig:study}
+\end{figure}
+
+\subsection{Models and data}
+\label{sec:data}
+
+% docs/preregistration.md section 1; docs/runs/RC-TT1; configs/training.yaml
+\paragraph{Teacher and student.} The teacher is Qwen2.5-VL-7B-Instruct \citep{bai2025qwen25vl}, which we
+fine-tuned with LoRA \citep{hu2022lora} on 38,000 question-answer pairs from our training images. The
+student is Qwen2.5-VL-3B-Instruct. It was chosen because it is the teacher's smaller sibling, shares its
+tokenizer and fits one 16\,GB GPU; we did not search for the best student. We trained the student on
+10,000 pairs by offline distillation \citep{hinton2015distilling}: half of the loss is cross-entropy on
+the dataset's answer, and half is the Kullback--Leibler divergence to the teacher's stored top-20 token
+probabilities at temperature 2. This distilled student is the \emph{reference}: every loss reported
+below is measured against it. A second student, trained on the answers alone, shows what distillation
+adds.
+
+% results/data/summary.csv; docs/data_cards/kvasir_vqa_x1.md
+\paragraph{Internal data.} Kvasir-VQA-x1 \citep{gautam2025kvasirvqax1,gautam2024kvasirvqa} holds questions
+and answers about 6,449 endoscopy images, most of them from HyperKvasir \citep{borgli2020hyperkvasir}.
+Its official split is by question, and 3,821 of its 4,058 test images also occur in training. We
+therefore split by image (70/15/15\,\%) and then removed every validation and test image too similar to a training
+image, by DINOv2 embeddings \citep{oquab2023dinov2}, by the correlation of image crops, and by perceptual
+hash. This kept 390 validation and 512 test images. The dataset has no patient identifiers, so images of
+the same examination may still fall on both sides: the test has reduced leakage, not none
+(Appendix~\ref{app:data}).
+
+\paragraph{Findings.} We study the three findings with enough test images: polyp, ulcerative colitis and
+oesophagitis. Only images that carry an abnormality label are used, so a negative for one finding is an
+image with another abnormality, not a healthy one. After dropping images on which the vision encoder
+overflows in 16-bit precision, 226 internal test images remain (105 polyp, 98 ulcerative colitis, 24
+oesophagitis; an image can have more than one finding).
+
+% results/data/polypgen_external.csv; docs/data_cards/polypgen.md
+\paragraph{External data.} PolypGen \citep{ali2023polypgen,ali2024assessing,ali2021deep} was collected at
+six centres. The same similarity filter against our training images removed 1,713 of its 8,036 labelled
+images, and 19 more overflowed, which leaves 6,304: 2,769 with a polyp and 3,535 without. It
+tests polyps only.
+
+\paragraph{Small polyps.} A polyp is \emph{small} if its mask covers less of the image than the first
+quartile of our training polyps, 5.7\,\% of the image area, using masks from Kvasir-SEG
+\citep{jha2020kvasirseg} and PolypGen. The cut-off was fixed before any model was scored and is the same
+on both tests. It selects 19 polyps on the internal test and 1,424 on PolypGen. It is a size in the
+image, not in millimetres.
+
+\subsection{Compression}
+\label{sec:arms}
+
+% docs/preregistration.md sections 4 and 7; amendments of 2026-11-16, 2026-11-17 and 2026-11-20
+\paragraph{Quantization.} We quantize the decoder's linear layers after training with GPTQ
+\citep{frantar2023gptq} at 8 and 4 bits, with LLM.int8() \citep{dettmers2022int8}, and with AWQ
+\citep{lin2024awq} at 4 bits. A further model is trained from the start with 4-bit weights in the loop:
+learned step sizes \citep{esser2020lsq} and the confidence-gated decoupled distillation loss
+\citep{zhao2022dkd} of GRACE \citep{chen2026grace}, without GRACE's other two components.
+
+\paragraph{Structured pruning.} Pruning physically removes parts of the decoder; the vision encoder and
+the projector stay intact. The generic methods are \emph{magnitude}, \emph{activation} (activation-scaled
+magnitude, in the style of Wanda, \citealp{sun2024wanda}) and \emph{Taylor} (first-order importance,
+\citealp{molchanov2019importance}, in the style of LLM-Pruner, \citealp{ma2023llmpruner}), all three
+applied to groups of 128 feed-forward channels, with the same number removed from every layer; and
+\emph{layer removal}, which drops the decoder layers without which the model's generated answers change
+least, following \citet{khan2025compression}; ShortGPT \citep{men2025shortgpt} drops layers by another
+score. \emph{Random} removal over the same channel groups is the control that pruning studies often lack
+\citep{blalock2020state}. These are our own implementations in one framework, not the original methods.
+Pruning never touches the first two decoder layers or the last.
+
+Every pruned model then receives the same recovery training: LoRA with the reference's own loss, on the
+same 2,500 pairs, for 157 updates. The pruned models thus differ only in what was removed.
+
+\paragraph{The clinical criterion (ours).} Generic criteria do not know which answers matter. For each
+finding $c$ we ask the model a fixed question $q_c$, ``Is there $c$ in this image? Answer yes or no.'',
+and read the log-probability it gives the correct answer $y$. The importance of a unit $j$ is the drop in
+that log-probability when $j$ is switched off (drawn in Figure~\ref{fig:method}), averaged over the calibration images $X_c$ and weighted by
+finding:
+\begin{equation}
+  I_j=\sum_{c} w_c\,\frac{1}{|X_c|}\sum_{x\in X_c}
+  \bigl[\log p_{\theta}(y_{c,x}\mid x,q_c)-\log p_{\theta\setminus j}(y_{c,x}\mid x,q_c)\bigr],
+  \qquad
+  w_c=\min\!\Bigl(\frac{1}{\pi_c},\,20\Bigr)\,\tau_c .
+  \label{eq:clinical}
+\end{equation}
+Here $\pi_c$ is the finding's prevalence in training and $\tau_c$ its clinical tier: 2 if it is treated
+during the examination (polyps), 1.5 if it changes later care (ulcerative colitis, oesophagitis). From
+128 training images, $X_c$ takes every positive for $c$ and as many negatives. The units are whole
+layers, attention groups (one key-value head with its query heads) and channel groups, ranked together by importance per parameter. Layers and attention groups are scored exactly; for channel
+groups we use a first-order estimate, whose rank correlation with exact scores was 0.97 on 30 groups.
+% docs/results/GATE2.md: Spearman 0.972 over 30 channel groups
+A control, \emph{clinical with uniform allocation}, uses our scores but removes the same number of groups
+from every layer, like the generic methods. Ablations vary the weights, the units, the score and the
+number of images (Table~\ref{tab:ablations}).
+
+\paragraph{A natively small model.} Compression competes with simply training a smaller network. We
+trained Qwen3-VL-2B \citep{bai2025qwen3vl} with the reference's distillation recipe and also quantized it
+to 4 bits.
+
+\paragraph{Matching on measured memory.} Parameter counts say little about what a model needs at run time.
+We match pruned models on the peak GPU memory measured while they answer (weights, activations and
+key-value cache), on one NVIDIA T4 at batch size 1. The targets take 15, 30 and 45\,\% of the bytes of
+the reference's decoder layers off its peak; 30\,\% is the primary level. Each method removes as few
+units as bring it within 3\,\% of the target. Quantized models are reported at the memory they measure.
+GPTQ at 8 bits, at \memWEight\,GB, lies closest to the 45\,\% target of 5.12\,GB, which gives the matched
+comparison of Section~\ref{sec:memory}.
+
+\subsection{Reading an answer}
+\label{sec:readout}
+
+We score the same yes/no question as in Equation~\ref{eq:clinical}: the model's margin is its
+log-probability of ``yes'' minus that of ``no''. A model says ``yes'' to a finding when the margin
+exceeds a threshold. For each model and finding, we set that threshold on the validation images so that
+95\,\% of the negatives are answered ``no'', and never change it again. We call this the \emph{deployed}
+threshold: it is what a user would carry to a new site. The pre-registration also asks for the
+\emph{plain} answer, ``yes'' whenever ``yes'' is the more likely of the two words. The plain answer turned
+out to be a poor readout here. The reference learned the dataset's own style (``evidence of \dots'', ``no
+evidence of \dots''), so ``yes'' beats ``no'' on only \mPlainPctRef\,\% of the internal polyp images that have
+a mask, although the margin separates polyps from the rest almost perfectly.
+Section~\ref{sec:clinical} shows how much that matters.
+
+\subsection{Measures and statistics}
+\label{sec:measures}
+
+\paragraph{Primary measures.} (1) \emph{Small-polyp recall} at the deployed threshold. (2) The
+\emph{lesion-mask effect}. Models of this kind can answer from the question alone \citep{goyal2017vqa2},
+so it asks whether an answer depends on the lesion: how often the plain answer
+flips when the polyp is covered in grey, minus how often it flips when an equally large area elsewhere is
+covered (Figure~\ref{fig:maskidea}). The headline measure they are compared with is \emph{balanced accuracy}, the mean of
+sensitivity and specificity, averaged over findings, at the deployed threshold.
+
+\paragraph{The extra loss of small polyps.} To compare the two on one scale we use relative drops. With
+$r$ the small-polyp recall and $a$ the balanced accuracy,
+$G=(1-r/r_{\mathrm{ref}})-(1-a/a_{\mathrm{ref}})$. $G>0$ means that small polyps lost a larger share than
+accuracy did.
+
+\paragraph{Uncertainty.} Intervals are 95\,\% percentile intervals from 10,000 bootstrap draws. Differences
+are paired: both models see the same draw. On the internal test we resample images. On PolypGen, frames of
+one video are not independent, so we resample whole video sequences (1,324 clusters, counting each single
+frame as one).
+
+\subsection{What was fixed in advance, and what happened}
+\label{sec:prereg}
+
+% docs/preregistration.md sections 6, 9 and 10; docs/results/GATE2.md
+Hypotheses, endpoints, finding weights, budgets, thresholds and tests were written down and frozen on 8
+November 2026, before the first compression run. The plan lives in the project's public repository, not with
+a third-party registry, so its date rests on the commit history. There were four hypotheses: that small polyps lose more than accuracy (H1); that pruning harms them more
+than 8-bit quantization (H2); that the clinical criterion beats the best generic one on both primary
+measures (H3); and that ranking models by accuracy differs from ranking them by small-polyp recall or
+calibration (H4).
+
+The plan had a stopping rule. If, on validation data, the clinical criterion ranked below the best generic
+method after one training seed, the confirmatory part would end. It did. The clinical and the four
+non-random generic models all found 13 of 13 small validation polyps, and the tie-break, recall over all
+86 polyps with a mask, went to magnitude pruning by 86 to 84. \textbf{Nothing in this paper is therefore
+confirmatory}, and we report intervals but no $p$-values. We completed the comparisons with one seed per
+model, and later added two seeds for the reference, magnitude pruning and the clinical criterion to measure
+training noise.
+
+We changed the plan several times, always in writing with a date (Appendix~\ref{app:deviations}). Two
+changes matter most for the results. The generic channel methods were redesigned after their first two validation
+runs had collapsed (balanced accuracy \vBalMagFirst{} and \vBalActFirst, against \vBalRef{} for the
+reference), which made our competitors stronger. And on 27 December, after the results had been read, we
+added three analyses. One is finished, reported in Section~\ref{sec:cautious} and marked \emph{post hoc}
+throughout; the other two are still running and are not reported.

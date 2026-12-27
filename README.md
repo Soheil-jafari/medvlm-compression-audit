@@ -84,7 +84,7 @@ scripts/                 thin entry points 00-08 and run_experiment.py
 notebooks/               Kaggle / Colab template
 results/                 results CSV schema (only small summaries are tracked)
 docs/                    goal, status, stages, run cards, memos, plan, preregistration, policies
-paper/                   LaTeX outline (sections, placeholder tables, references.bib)
+paper/                   tmlr/ (the paper and its build scripts), old/ (first draft), tables/ and figures/ (generated)
 tests/                   import, config, registry, script and utility tests
 ```
 

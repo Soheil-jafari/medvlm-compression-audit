@@ -1,0 +1,60 @@
+% What Compression Forgets. TMLR version.
+%
+% BEFORE SUBMITTING TO TMLR make two changes, because TMLR is double blind:
+%   1. \anonfalse -> \anontrue             (hides the repository address, the commit and the thanks)
+%   2. \usepackage[preprint]{tmlr} -> \usepackage{tmlr}   (hides the authors)
+\documentclass[10pt]{article}
+\newif\ifanon
+\anonfalse                          % \anontrue for the submission
+\usepackage[preprint]{tmlr}         % submission: \usepackage{tmlr}; accepted: \usepackage[accepted]{tmlr}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{etoolbox}
+\AtBeginEnvironment{table}{\setlength{\abovecaptionskip}{0pt}\setlength{\belowcaptionskip}{7pt}}
+\usepackage{enumitem}
+\setlist{topsep=3pt,itemsep=3pt,parsep=0pt,leftmargin=1.6em}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[colorlinks,linkcolor=NavyBlue,citecolor=NavyBlue,urlcolor=NavyBlue]{hyperref}
+\usepackage{url}
+\hypersetup{pdftitle={What Compression Forgets},
+  pdfauthor={\ifanon\else Soheil Jafarifard Bidgoli, Amirhossein Hosseini\fi}}
+
+\input{values}                      % every result number quoted in the text; generated, never typed
+
+\title{What Compression Forgets: A Pre-registered Audit of\\ Pruning, Quantization and Distillation
+in a\\ Medical Vision-Language Model}
+
+% TODO(authors): add affiliations and e-mail addresses.
+\author{\name Soheil Jafarifard Bidgoli
+      \AND
+      \name Amirhossein Hosseini}
+
+\def\month{MM} \def\year{YYYY} \def\openreview{\url{https://openreview.net/forum?id=XXXX}}
+
+\newcommand{\pp}{percentage points}
+\newcommand{\repo}{\ifanon an anonymized repository\else
+  \url{https://github.com/Soheil-jafari/medvlm-compression-audit}\fi}
+
+\begin{document}
+\setlength{\LTcapwidth}{\textwidth}
+\maketitle
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_related}
+\input{sections/03_design}
+\input{sections/04_results}
+\input{sections/05_discussion}
+\bibliography{references}
+\bibliographystyle{tmlr}
+\appendix
+\raggedbottom
+\input{sections/appendix}
+\end{document}

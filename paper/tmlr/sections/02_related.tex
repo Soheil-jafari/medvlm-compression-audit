@@ -1,0 +1,48 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{What compression forgets.}
+\citet{hooker2019forget} showed that pruned and quantized image classifiers with near-identical
+accuracy disagree on a small, systematic set of examples, and later linked that set to
+under-represented groups \citep{hooker2020bias}. \citet{tran2022disparate} traced the unequal effect
+of pruning to gradient norms and to the distance from the decision boundary, and
+\citet{liebenwein2021lost} found that how much can be pruned without loss depends on the task, so that
+test accuracy alone does not show it is safe elsewhere. For language models, evaluations beyond perplexity report similar gaps in
+knowledge-intensive tasks, safety and trust
+\citep{jaiswal2024compressing,xu2024beyond,hong2024trust}, and quantized models can match their
+parents' accuracy while disagreeing on individual answers \citep{rababah2026illusion}. Not every
+hidden change is harmful: quantization can also improve the calibration of vision-language models
+\citep{bouguerra2026less}.
+
+\paragraph{Medical imaging.}
+\citet{holste2023pruning} and \citet{khalid2026pruning} studied pruning in long-tailed medical
+classifiers and found that infrequent classes degrade first. Closest to our question,
+\citet{lim2026lisc} showed that reducing a U-Net for white matter lesions costs little Dice but much
+of the recall of small lesions, at one fixed threshold and at a matched number of parameters. We ask
+the question of a vision-language model, match on measured memory, and separate two causes that a
+fixed threshold confounds: a model that no longer sees the lesion, and a model whose operating point
+has moved. The second is known from changes of scanner or software, where sensitivity and specificity
+can drift even when the area under the curve holds \citep{roschewitz2023automatic}. We show that the
+size of that drift also depends on how the model was compressed.
+
+\paragraph{Compressing vision-language models.}
+Structured pruning has been studied for CLIP-style models \citep{lin2024mopeclip} and, with recovery
+training, for large generative ones \citep{huang2026structural}, distillation by
+\citet{cai2025llavakd}, and quantization by \citet{das2026towards}. \citet{chen2026grace} distil during
+quantization-aware training. \citet{rehman2026ghostq} report that quantized models with
+unchanged scores can differ on hallucination benchmarks, and \citet{elluru2026mechanistic} that pruning
+and quantization alter internal features in different ways. Medical vision-language models have
+grown quickly \citep{li2023llavamed,moor2023medflamingo,sellergren2026medgemma}, but work on
+compressing them is recent. \citet{khan2025compression} combine layer pruning with activation-aware
+quantization in a medical LLaVA, \citet{qian2026medopd} propose distillation that attends to visual evidence, and
+\citet{kim2026evidence} show for medical language models that quantization can keep the answer and
+weaken the rationale. We are not aware of an earlier study that compares pruning, quantization and
+distillation of one medical vision-language model at measured memory and by lesion size.
+
+\paragraph{Importance scores that know the task.}
+Pruning criteria have been weighted for fairness between patient groups \citep{wu2022fairprune} and
+for a target domain \citep{zhang2024dpruner}. Our criterion belongs to this family. It differs in the
+target: the probability of the correct answer for each clinical finding, weighted by a priority rule
+fixed in advance. Fixing the analysis itself in advance has been proposed for language processing
+\citep{vanmiltenburg2021prereg} and predictive modelling \citep{hofman2023prereg}; we followed that idea
+and report where the plan had to change.

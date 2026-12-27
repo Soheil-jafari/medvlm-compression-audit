@@ -1,0 +1,303 @@
+\section{Changes to the Pre-registered Plan}
+\label{app:deviations}
+
+The plan was frozen on 8 November 2026\ifanon\else{} (commit \texttt{18f1b47})\fi. Every later change was written into the same
+document with its date and reason, in most cases before the results it could affect existed; the table says so
+where it was not. The following parts of the frozen plan were not
+carried out: a check of training length (the reference and the clinical criterion trained on 30,000 instead of
+10,000 examples); an evaluation of a published adapter for our teacher whose training data contain most of our test
+images; the second and third seeds of 8-bit GPTQ and of the clinical criterion with uniform weights, which the
+stopping rule cancelled (the GPTQ seeds are now being run, see the last entry); and two mixed-precision models that
+the plan made conditional on a feasibility check. The planned McNemar and
+Holm-corrected tests belonged to the confirmatory part. We report no $p$-values.
+
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.105\linewidth}>{\raggedright\arraybackslash}p{0.435\linewidth}>{\raggedright\arraybackslash}p{0.40\linewidth}@{}}
+\caption{Changes and additions after the freeze, all in 2026. ``Before'' and ``after'' refer to the results the
+change could affect.}\label{tab:deviations}\\
+\toprule
+Date & Change & Why, and what was known \\
+\midrule
+\endfirsthead
+\toprule
+Date & Change & Why, and what was known \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+13 Nov & Calibration images whose features overflow in 16-bit precision are replaced by the next eligible
+image. Test images that overflow in the student's or the teacher's vision encoder are dropped for every model. &
+A quantization run had stopped on such an image. Decided before any compression result and before any test was
+scored; the images are found from the vision encoders alone. \\ \addlinespace[3pt]
+13--15 Nov & Three clarifications: one ablation gets its own run instead of reusing the main one; which pruned
+model the native 2B model is compared with; how the protected layers are counted. & Before the results
+concerned. The third was replaced by the next entry. \\ \addlinespace[3pt]
+16 Nov & No part of decoder layers 1, 2 and 36 is ever pruned, for any method (before: only not as whole
+layers). & \emph{After} the first two generic runs on validation, which had emptied these layers and collapsed.
+Our criterion's unit scores and their order had also been seen, but no pruned model of ours and no test result. It
+strengthens the generic methods. \\ \addlinespace[3pt]
+17 Nov & Magnitude, activation and Taylor pruning remove the same number of channel groups from every
+unprotected layer, instead of one global ranking over all unit types. Two models added: random removal, and our
+criterion with this allocation. & \emph{After} the same two validation runs (balanced accuracy \vBalMagFirst{}
+and \vBalActFirst; reference \vBalRef), and after our unit scores had been seen. Before any pruned model of ours and
+any test result. The first two runs
+stay in the repository, marked as superseded. \\ \addlinespace[3pt]
+20 Nov & \textbf{The stopping rule fires.} The confirmatory part ends; the extra seeds are cancelled. & Validation,
+seed 0: magnitude pruning ranks above the clinical criterion. \\ \addlinespace[3pt]
+20 Nov & Exploratory additions: threshold re-fitting on few images, the lesion-mask effect at the fitted
+threshold, which answers each method loses, and AWQ as a second 4-bit method. & After the validation results;
+before any test result of a pruned model was opened. \\ \addlinespace[3pt]
+22 Nov to 7 Dec & Exploratory follow-up on the recovery data: labelled yes/no questions mixed into recovery,
+first with an extra margin loss, which a pilot found unhelpful and which was dropped. & Designed on validation
+results of the pruned models. Carried out on all seven pruned models and the reference. \\ \addlinespace[3pt]
+25 Nov to 3 Dec & A second readout that parses answers in the dataset's own style. & In a check on training questions, the reference never started an
+answer with ``yes''. The parser was fixed on training answers before it was applied to any evaluation output. \\ \addlinespace[3pt]
+28 Nov & Models whose final memory lies just above the 3\,\% band are kept and marked. & Six runs exceed the band
+by at most 0.012\,\%. \\ \addlinespace[3pt]
+13 Dec & Seeds 1 and 2 return for three models, as a measure of noise only. PolypGen is scored for 28 models; the
+19 others, whose weights had not been saved, are scored on the internal test only. A list of further runs is ruled
+out once any external result exists. & Before any PolypGen file existed. The stopping rule stands. \\ \addlinespace[3pt]
+14 Dec & The lesion-mask effect on PolypGen uses a fixed random subset of 1,000 images, drawn before scoring. &
+Compute time. 437 polyp images of the subset were usable. \\ \addlinespace[3pt]
+18 Dec & Each PolypGen video sequence becomes one bootstrap cluster, whatever its centre; images whose centre the
+release does not state count as unknown. Intervals with more than 1\,\% undefined draws are reported as not estimable. & Before the data were
+downloaded, and before the values concerned. \\ \addlinespace[3pt]
+25 Dec & Results by PolypGen centre added, descriptive only. & After all models were scored, before any value by
+centre was computed. \\ \addlinespace[3pt]
+27 Dec & H1 is labelled exploratory, as H2 and H3 already were. The final timing gets its hardware (NVIDIA L4); it is
+not finished and not reported. & After the comparisons were computed; no number changes. \\ \addlinespace[3pt]
+27 Dec & \textbf{Three post hoc additions.} (A) The follow-up models on PolypGen. (B) Seeds 1 and 2 of GPTQ at 8 and
+4 bits. (C) Recall at equal specificity and AUROC by polyp size (Section~\ref{sec:cautious}). & \emph{After all
+results had been read.} C is reported here; A and B are running. B is an exception to the list of 13 December, which
+had ruled these runs out; both authors agreed to it knowing that results existed. \\
+\end{longtable}}
+
+\section{Data Details}
+\label{app:data}
+
+\paragraph{The split and its filter.} Kvasir-VQA-x1 has 6,449 images without patient or video identifiers. We split
+them 70/15/15\,\% by image, stratified by finding and by the presence of a mask, and then tried to keep
+near-duplicates on one side. Two raters labelled 298 candidate pairs as ``same scene'' or not (Cohen's $\kappa$ 0.43
+on the 280 pairs that both had labelled blind). A rule chosen on these labels, before any model result, failed its
+final visual check: the closest pairs across the split still showed the same scene. A sweep of stricter grouping rules
+found none that was clean within the size limit we had set. We therefore kept the best grouping, moved nothing
+further, and removed from validation and test every image that was too similar to a training image: DINOv2 cosine
+similarity of at least 0.86, or a crop correlation of at least 0.70, or a difference hash within 4 bits together with
+a crop correlation of at least 0.50. No setting was perfectly clean. At the chosen one, about 4 to 6 of the 24 most
+similar remaining pairs still seemed to come from one examination. The filter kept 390 of 968 validation images and
+512 of 968 test images; 4,513 images remain for training. We also report the comparisons on the unfiltered test
+(Table~\ref{tab:registered}).
+
+\paragraph{Labels.} The findings come from the dataset's answers to the question which abnormalities are present. A
+finding was included if it had at least 20 positive training images and 10 in validation and in test; Barrett's
+oesophagus, short-segment Barrett's and haemorrhoids did not. Of the training images, 17.9\,\% show a polyp, 15.3\,\%
+ulcerative colitis and 12.1\,\% oesophagitis. Polyp masks come from Kvasir-SEG, linked by image hash. On the internal
+test 83 polyps have one: 19 small and 64 larger. The other 22 polyps count for recall over all polyps but not for any
+result by size.
+
+\paragraph{PolypGen.} We used version 3 of the public release (Synapse \texttt{syn45200214}). The filter against our
+training images removed 1,713 of 8,036 labelled images. Of the remaining 6,323, 19 overflowed in the vision encoder.
+The 6,304 scored images form 1,324 clusters: a video sequence is one cluster, and so is each single frame. The centre
+is stated for the single frames and for 16 of the 46 sequences.
+
+\section{Two Ideas in Pictures}
+\label{app:pictures}
+
+Figure~\ref{fig:method} shows how our clinical criterion chooses what to prune, and Figure~\ref{fig:maskidea} what the
+lesion-mask effect measures. The endoscopic views are drawings; this paper shows no patient image.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/method.pdf}
+  \caption{\textbf{The clinical criterion, step by step} (Equation~\ref{eq:clinical}). The question is asked for each
+  finding. A part is a whole layer, an attention group or a channel group. Layers and attention groups are really
+  switched off; for the many channel groups the drop is estimated.}
+  \label{fig:method}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/maskidea.pdf}
+  \caption{\textbf{The lesion-mask effect.} The second cover has the same shape and area as the first and is placed at
+  random away from the polyp, or with the least overlap if no free place is found. Subtracting its flips removes the
+  effect of covering any area of that size. A model that answers ``no'' to every image cannot flip, so its effect is
+  zero whatever it looks at (Section~\ref{sec:clinical}).}
+  \label{fig:maskidea}
+\end{figure}
+
+\section{Settings}
+\label{app:settings}
+
+Table~\ref{tab:settings} lists the main settings and Table~\ref{tab:removed} what each pruning method removed.
+
+\begin{table}[H]
+  \centering
+  \caption{Main settings. All models see images with a longest side of 672 pixels and run in 16-bit floating point
+  unless quantized.}
+  \label{tab:settings}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.79\linewidth}@{}}
+  \toprule
+  Teacher & Qwen2.5-VL-7B-Instruct; LoRA (rank 16, $\alpha$ 64) in the language model, vision encoder frozen; 38,000
+  examples, 16 per update, 2,375 updates; learning rate $2\times10^{-5}$, cosine schedule; merged before use \\
+  Students & Qwen2.5-VL-3B-Instruct and Qwen3-VL-2B-Instruct; LoRA (rank 16, $\alpha$ 32, dropout 0.05) on all decoder
+  projections, vision encoder and projector frozen; AdamW, learning rate $10^{-4}$, 20 warm-up updates, linear decay;
+  10,000 examples, 16 per update, 625 updates \\
+  Distillation & Loss $0.5\,\mathrm{CE}+0.5\,\mathrm{KL}$ at temperature 2 on the teacher's stored top-20 token
+  probabilities \\
+  Recovery & The students' LoRA settings and loss; the first 2,500 examples of the same pool, 157 updates; identical for
+  every pruned model \\
+  Follow-up recovery & The same 157 updates; each has 10 ordinary examples and 6 labelled training questions, one positive
+  and one negative for each finding \\
+  Pruning units & 36 decoder layers; key-value heads with their query heads; groups of 128 feed-forward channels; removed in
+  one step; layers 1, 2 and 36 protected \\
+  Calibration & 128 training images; the same images for every method that needs data, one draw per seed \\
+  Quantization & GPTQ (GPTQModel 7.6.0) at 8 and 4 bits in groups of 128; LLM.int8() (bitsandbytes 0.50.2); AWQ at 4 bits
+  with a symmetric grid; decoder linear layers only \\
+  Quantization during training & 4-bit weights with learned step sizes in groups of 128, LoRA through the quantizer,
+  confidence-gated decoupled distillation ($\alpha=1$, $\beta=4$, $T=2$); 10,000 examples, 625 updates \\
+  Memory & Peak allocated memory on one NVIDIA T4 at batch size 1, up to 46 new tokens; 3 warm-up and 5 measured passes over
+  32 validation images \\
+  Software & PyTorch 2.11, Transformers 5.19, PEFT 0.21 \\
+  \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{What each pruning method removed (seed 0). Channel groups hold 128 of a layer's 11,008 feed-forward channels.
+  The uniform methods are magnitude, activation, Taylor, random, and the clinical criterion with uniform allocation; the
+  last two were run at 30\,\% only.}
+  \label{tab:removed}
+  \footnotesize
+  \begin{tabular}{@{}llll@{}}
+  \toprule
+  Level & Uniform methods & Layer removal & Clinical (ours) \\
+  \midrule
+  15\,\% & 396 channel groups (12 per layer) & 5 layers & 366 channel groups, 5 attention groups \\
+  30\,\% & 957 channel groups (29 per layer) & 10 layers & 874 channel groups, 11 attention groups \\
+  45\,\% & 1,485 channel groups (45 per layer) & 16 layers & 1,050 channel groups, 13 attention groups, 4 layers \\
+  \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Skipped updates.} In 16-bit training some updates have non-finite gradients and are skipped: 16 of 625 for the
+reference, 24 of 625 for the model quantized during training, and 4 to 8 of 157 in the recovery runs. The overflow comes
+from a few images in the frozen vision encoder and, at the start of a run, from the loss scale.
+
+\paragraph{Differences from the methods we follow.} Layer removal scores every layer once and removes all chosen layers
+together, whereas \citet{khan2025compression} remove them step by step. The model quantized during training leaves out two
+parts of GRACE \citep{chen2026grace}, the alignment of visual tokens and the adaptive loss weight. It is trained from the
+pre-trained weights, not from our reference.
+
+\paragraph{Compute.} The recorded runs took \hoursTotal{} hours of GPU sessions, about half of them for evaluation. This leaves
+out set-up, discarded runs and the follow-up on recovery data. % paper/tables/appendix_compute.tex
+\FloatBarrier
+
+\section{Full Results}
+\label{app:results}
+
+The tables give PolypGen by centre, the training seeds, the internal test,
+the planned comparisons, the ablations, the
+follow-up on recovery data, the post hoc analysis, and free-text answers.
+
+\begin{table}[H]
+  \centering
+  \caption{Recall of small polyps by PolypGen centre at the deployed thresholds (seed 0, descriptive, not
+  pre-registered). ``Unknown'': images of the 30 sequences whose centre the release does not state.}
+  \label{tab:centres}
+  \resizebox{\linewidth}{!}{\input{tables/centres}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Three training seeds. The seeds of the pruned models start from the reference of the same seed.}
+  \label{tab:seeds}
+  \resizebox{\linewidth}{!}{\input{tables/seeds}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Internal test, all three findings (seed 0): 226 images; 105 polyps (19 small), 98 ulcerative colitis, 24
+  oesophagitis. Sensitivity, recall and balanced accuracy at the deployed thresholds. ECE: expected calibration error
+  \citep{guo2017calibration}, 15 bins. $^{*}$Peak summed over two GPUs.}
+  \label{tab:internal}
+  \resizebox{\linewidth}{!}{\input{tables/internal}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{The planned comparisons on four sets of test images (seed 0), with 95\,\% intervals. ``No C4'' leaves out the
+  Norwegian centre and all images of unknown centre. H1 is the extra loss $G$; H2 and H3 are differences in the named
+  measure; H4 is Kendall's $\tau$ \citep{kendall1938measure} between the ranking of models by balanced accuracy and by the
+  named measure. The native 2B models are compared with the pruned model nearest in memory: layer removal at 45\,\%,
+  and clinical pruning at 45\,\% with GPTQ at 4 bits. ``--'': not planned. $^{\circ}$The interval could not be
+  estimated.}
+  \label{tab:registered}
+  \resizebox{\linewidth}{!}{\input{tables/registered}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Ablations of the clinical criterion at 30\,\% (internal test, seed 0). They were not scored on PolypGen. ``UC'':
+  ulcerative colitis.}
+  \label{tab:ablations}
+  \resizebox{0.92\linewidth}{!}{\input{tables/ablations}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{The follow-up on recovery data (internal test, seed 0). ``Standard'': the recovery used everywhere else in the
+  paper; ``+ probes'': 6 of every 16 examples are labelled yes/no questions. The reference was given the same 157 updates.}
+  \label{tab:recovery}
+  \resizebox{\linewidth}{!}{\input{tables/recovery}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Post hoc analysis of Section~\ref{sec:cautious}: differences from the reference with 95\,\% intervals. Pruning is
+  at 30\,\% unless stated. An interval that ends at $-0.000$ ends just below zero.}
+  \label{tab:posthoc}
+  \footnotesize
+  \renewcommand{\arraystretch}{0.95}
+  \input{tables/posthoc}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Free-text answers to \nFreeText{} questions of the internal test (seed 0). Exact match and token F1 compare with the
+  dataset's answer. The other columns give the share of answers that state a finding the image does not have (added), leave
+  out one that the dataset's answer states (omitted), or say the opposite of the dataset's answer about a finding
+  (reversed).}
+  \label{tab:freetext}
+  \footnotesize
+  \input{tables/freetext}
+\end{table}
+\FloatBarrier
+
+\section{Names Used in the Repository}
+\label{app:names}
+
+The repository uses short identifiers. Table~\ref{tab:names} maps them to the names in this paper.
+
+\begin{table}[H]
+  \centering
+  \caption{Names in this paper and the identifiers of the same models in the repository. B1, B2 and B3 are the pruning levels
+  of 15, 30 and 45\,\%.}
+  \label{tab:names}
+  \footnotesize
+  \begin{tabular}{@{}llll@{}}
+  \toprule
+  Paper & Repository & Paper & Repository \\
+  \midrule
+  Teacher (7B) & \texttt{E0} & Magnitude, activation, Taylor & \texttt{E5:magnitude}, \texttt{:activation}, \texttt{:taylor} \\
+  Student, answers only & \texttt{E1} & Random & \texttt{E5R} \\
+  Student, distilled (reference) & \texttt{E2} & Layer removal & \texttt{E6} \\
+  GPTQ 8-bit, 4-bit & \texttt{E3:w8}, \texttt{E3:w4} & Clinical (ours) & \texttt{E7} \\
+  LLM.int8() & \texttt{E3:w8a8} & Clinical, uniform allocation & \texttt{E7U} \\
+  AWQ 4-bit & \texttt{E3:awq\_w4} & Clinical + GPTQ 4-bit & \texttt{E8} \\
+  4-bit QAT + distillation & \texttt{E4} & Ablations of the clinical criterion & \texttt{A1} to \texttt{A6} \\
+  Teacher, GPTQ 4-bit & \texttt{E9} & Native 2B; its 4-bit version & \texttt{E10}; \texttt{E10Q} \\
+  \bottomrule
+  \end{tabular}
+\end{table}
