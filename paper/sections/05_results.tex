@@ -118,7 +118,11 @@ Their memory and accuracy do not depend on the kernel.
 
 \begin{table}[t]
   \centering
-  \caption{Efficiency on the timing GPU (budget-matched arms at \expid{B2}).}
+  \caption{Efficiency on the timing GPU, one rented NVIDIA L4 (24\,GB), in 16-bit floating point at
+  batch size 1 (budget-matched arms at \expid{B2}, seed 0). The budgets were set on the Kaggle
+  Tesla T4; its numbers do not enter this table, so the peaks here are not the ones the budgets were
+  matched on. Kernels OK: 1 if every quantized decoder layer runs a low-precision kernel; n/a for
+  models that are not quantized.}
   \label{tab:efficiency}
   \resizebox{\linewidth}{!}{\input{tables/efficiency}}
 \end{table}

@@ -385,6 +385,28 @@ def test_the_efficiency_table_reads_only_the_final_timing() -> None:
     assert "222.000" in line and "111" not in line
 
 
+def test_the_kernel_column_is_na_by_kind_and_file_size_is_gone() -> None:
+    """Note of 2026-12-27: "n/a" for the arms that are not quantized; a quantized arm without its
+    row still shows "--", so a missing check is never read as "does not apply"."""
+    import pandas as pd
+
+    from medcompress.evaluation.report import efficiency_table
+
+    def last(summary: pd.DataFrame) -> dict[str, str]:
+        rows = [r.split("&") for r in efficiency_table(summary).splitlines() if r.startswith("E")]
+        return {r[0].strip(): r[-1].replace("\\\\", "").strip() for r in rows}
+
+    empty = last(pd.DataFrame())
+    unquantized = {"E0", "E1", "E2", "E5:magnitude", "E5:activation", "E5:taylor", "E6", "E7"}
+    assert {k for k, v in empty.items() if v == "n/a"} == unquantized
+    assert {v for k, v in empty.items() if k not in unquantized} == {"--"} and len(empty) == 15
+    checked = pd.DataFrame([{"experiment": "E4", "budget": "", "split": "",
+                             "metric": "final:low_precision_kernels_ok", "mean": 0.0,
+                             "sd": float("nan")}])  # fmt: skip
+    assert last(checked)["E4"].startswith("0") and last(checked)["E9"] == "--"
+    assert "File size" not in efficiency_table(pd.DataFrame())
+
+
 def test_the_peak_excludes_what_was_allocated_beyond_the_model_before_the_reset() -> None:
     """2026-11-15: a counter reset while other tensors are still allocated counts them (RC-E3:
     the replaced fp16 weights; the budget search: 0.59 GiB left by the previous load). The same

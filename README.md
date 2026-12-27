@@ -58,7 +58,7 @@ methods.
 | Quantization backends (GPTQ w4 / w8, LLM.int8) | Decided (D08) | `configs/quantization.yaml` |
 | Calibration images not finite in fp16 are replaced by the next eligible image of the same seeded order (nested, stratified; committed list) | Decided (amendment of 2026-11-13, Soheil and Amir) | pre-registration section 10, `results/calibration/` |
 | Test images (internal filtered and unfiltered, PolypGen) not finite in fp16 for the student or the teacher are dropped for every arm before any test evaluation (committed list, count reported) | Decided (second amendment of 2026-11-13, Soheil and Amir) | pre-registration section 10 |
-| Timing GPU for the final numbers (RC-T1) | **Open** (does not block the freeze) | `configs/base.yaml` |
+| Timing GPU for the final numbers (RC-T1) | **Decided** 2026-12-27: one NVIDIA L4 (24 GB), fp16 | `configs/base.yaml` |
 | Venue | **Open** | `docs/decisions_log.md` |
 
 All open items are listed with dates in `docs/decisions_log.md`.

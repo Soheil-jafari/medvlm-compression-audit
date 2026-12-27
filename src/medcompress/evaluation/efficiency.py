@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 TIMING_SEED = 0
 """Seed of the draw of the timing samples (fixed, so every arm is timed on the same ones)."""
 POWER_INTERVAL_S = 0.05
-TIMING_ROLES: tuple[str, ...] = ("development", "final")
+TIMING_ROLES: tuple[str, ...] = ("development", "final", "dry_run")
 FINAL_PREFIX = "final:"
 """Metric prefix of the final timing rows (the rented GPU, RC-T1)."""
 
@@ -44,6 +44,7 @@ class TimingTarget:
     Development runs (Kaggle T4, also used for the budget search) write ``efficiency.csv``.
     The final timing on the rented GPU (``hardware.timing_role: final``) writes
     ``efficiency_final.csv`` with ``final:`` metric names, so the two never overwrite or mix.
+    A dry run of RC-T1 (``dry_run``) writes ``efficiency_dry_run.csv``, which no table reads.
     """
 
     role: str
@@ -58,6 +59,8 @@ def timing_target(config: Mapping[str, Any]) -> tuple[TimingTarget, Mapping[str,
     Raises:
         ConfigError: unknown ``hardware.timing_role``, or a final run without
             ``hardware.final_timing``.
+
+    A dry run warms up once and times one pass: it tries the way, not the numbers.
     """
     from medcompress.config import load_config
 
@@ -70,12 +73,26 @@ def timing_target(config: Mapping[str, Any]) -> tuple[TimingTarget, Mapping[str,
     )
     if role == "development":
         return TimingTarget(role, "efficiency.csv", "efficiency_setup.json", ""), measurement
+    if role == "dry_run":
+        measurement.update(hardware="dry run of RC-T1, not a result", warmup_runs=1, repeats=1)
+        return (TimingTarget(role, "efficiency_dry_run.csv", "efficiency_dry_run_setup.json",
+                             "dry_run:"), measurement)  # fmt: skip
     gpu = hardware.get("final_timing")
     if gpu is None or find_todos({"v": gpu}):
         raise ConfigError("settings still open: hardware.final_timing (the rented GPU type)")
     measurement["hardware"] = gpu
     target = TimingTarget(role, "efficiency_final.csv", "efficiency_final_setup.json", FINAL_PREFIX)
     return target, measurement
+
+
+def require_timing_gpu(target: TimingTarget, measurement: Mapping[str, Any],
+                       gpus: Sequence[Mapping[str, Any]]) -> None:  # fmt: skip
+    """The final timing runs on exactly one GPU of the decided type (note of 2026-12-27): a T4 run
+    must never be written as the final one."""
+    names = [str(g.get("name")) for g in gpus]
+    if target.role == "final" and names != [str(measurement["hardware"])]:
+        raise ConfigError(f"the final timing runs on one {measurement['hardware']}; the GPUs here "
+                          f"are {names or 'none'}")  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -583,6 +600,10 @@ def run_efficiency_benchmark(
         raise ConfigError("--exp is required")
     timing, measurement = timing_target(config)
     protocol = EfficiencyProtocol.from_config(measurement)
+    if timing.role == "final":
+        from medcompress.utils.hardware import describe_hardware
+
+        require_timing_gpu(timing, measurement, describe_hardware().gpus)
     paths = config["paths"]
     side = config.get("inputs", {}).get("image_longest_side")
     if model is None:

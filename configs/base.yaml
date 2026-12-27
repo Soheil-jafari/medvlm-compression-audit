@@ -62,10 +62,13 @@ logging:
 
 hardware:
   development: "Kaggle (2x T4, 16 GB each) and Google Colab"
-  final_timing: TODO                      # rented GPU type for final efficiency numbers
+  final_timing: "NVIDIA L4"               # decided 2026-12-27 (Soheil): one rented 24 GB card; the name
+                                          # as the driver reports it: a final run checks it
   timing_role: development                # stage 07 writes efficiency.csv; RC-T1 sets "final" on the
-                                          # rented GPU: efficiency_final.csv, "final:" metric names
-  precision: TODO                         # fp16 vs bf16, depends on the GPU
+                                          # rented GPU: efficiency_final.csv, "final:" metric names;
+                                          # "dry_run" tries RC-T1 on a T4, no table reads it
+  precision: fp16                         # decided 2026-12-27 (Soheil), as in every accuracy result and
+                                          # budget; the models' own dtype loads it (configs/models)
   device_map: auto
   num_workers: 2
 

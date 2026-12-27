@@ -76,7 +76,7 @@ Its rows go to `metrics_test_unfiltered.csv`, its outcomes to `outcomes_test_unf
 | [RC-C1](RC-C1_paired_comparisons.md) | S11 | Paired comparisons (H1-H4), tables, figures, verdicts; CPU only | Soheil | done (2026-12-27) |
 | [RC-X1](RC-X1_external_test_endobench.md) | S11 | EndoBench part A: terms, format, overlap with our images (no GPU); part B written after it | Farzan | set aside (D02 amendment 7) |
 | [RC-X2](RC-X2_external_test_other_centre.md) | S11 | External test from another centre, co-primary: **PolypGen** (CC BY 4.0 per Ali et al., Sci Data 2023, read 2026-11-08); the loader and the overlap check are written (`scripts/polypgen.py`); the download, `describe` and `overlap` steps, and the release-page terms | Amir | ready to download (the external-test evaluation split is still to be written by the agent) |
-| [RC-T1](RC-T1_final_timing.md) | S11 | Final timing of every arm on the rented GPU (T5) | Amir | blocked (GPU and precision chosen, every arm done) |
+| [RC-T1](RC-T1_final_timing.md) | S11 | Final timing of every arm on the rented GPU (T5) | Soheil | ready (2026-12-27); the free dry run on Kaggle first |
 
 Statuses: `not written yet` -> `ready` -> `running` -> `done` (or `failed`, with the
 reason in the card).

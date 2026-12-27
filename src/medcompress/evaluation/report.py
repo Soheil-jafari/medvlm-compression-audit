@@ -39,14 +39,14 @@ def per_run_headline(headline: str) -> str:
 
 MASK_EFFECT = "lesion_mask_effect"
 MAIN_METRICS: tuple[str, ...] = (ACCURACY, BALANCED_ACCURACY, SMALL_RECALL, MASK_EFFECT)
+KERNEL_CHECK = "low_precision_kernels_ok"
 EFFICIENCY_METRICS: tuple[tuple[str, str], ...] = (
     ("num_parameters", "Params"),
-    ("file_size_bytes", "File size"),
     ("peak_memory_bytes", "Peak memory"),
     ("cold_latency_s", "Cold latency (s)"),
     ("warm_latency_s", "Warm latency (s)"),
     ("throughput_samples_per_s", "Throughput (/s)"),
-    ("low_precision_kernels_ok", "Kernels OK"),
+    (KERNEL_CHECK, "Kernels OK"),
 )
 PRIMARY_COMPARISON_NAME = "E7_vs_best"
 FINAL_TIMING = "final:"  # metric prefix of the RC-T1 rows (efficiency.FINAL_PREFIX)
@@ -249,19 +249,23 @@ def efficiency_table(summary: pd.DataFrame) -> str:
     """T5: footprint per arm on the final timing GPU (budget-matched arms at B2).
 
     Reads the ``final:`` rows of RC-T1 only; the development numbers (Kaggle T4) never enter it.
+    The kernel check applies to the quantized arms: any other arm shows "n/a", by its kind and
+    not because a row is missing (a quantized arm without one shows ``--``). No file size
+    (note of 2026-12-27): no step records it.
     """
+    from medcompress.evaluation.efficiency import QUANTIZED_ARMS
+
+    def cell(arm: str, budget: str, metric: str) -> str:
+        if metric == KERNEL_CHECK and arm.partition(":")[0] not in QUANTIZED_ARMS:
+            return "n/a"
+        return fmt_mean_sd(look.get((arm, budget, f"{FINAL_TIMING}{metric}")), digits=3)
+
     look = lookup_summary(summary)
     rows = []
     for exp in ("E0", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9"):
         budget = PRIMARY_BUDGET if REGISTRY[exp].budgets else ""
         for arm in arm_labels(exp):
-            rows.append(
-                [latex_escape(arm)]
-                + [
-                    fmt_mean_sd(look.get((arm, budget, f"{FINAL_TIMING}{m}")), digits=3)
-                    for m, _ in EFFICIENCY_METRICS
-                ]
-            )
+            rows.append([latex_escape(arm), *(cell(arm, budget, m) for m, _ in EFFICIENCY_METRICS)])
     return tabular(["Arm", *[label for _, label in EFFICIENCY_METRICS]], rows)
 
 
