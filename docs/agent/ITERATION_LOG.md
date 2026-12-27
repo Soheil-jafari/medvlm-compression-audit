@@ -2297,3 +2297,16 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: P1, P2 and C1; after the confirmation Q, then P3 and C2.
 - Needs the team: Soheil's confirmation (and whether Amir agrees); the research lead's word on the nine readings.
+
+## Iteration 148: 2026-12-27
+- Stage / item: after the results: the confirmations for the amendment of 2026-12-27.
+- Did: recorded below the amendment and in the decisions log that Soheil and Amir confirm the exception to item 5 of the amendment of
+  2026-12-13 (exactly E3 `w8` and `w4` at seeds 1 and 2) and that the research lead confirms readings 1 to 9; filled in `confirmed`.
+  The amendment's own text is unchanged. The run pages say that Q can start.
+- Recorded as told: `soheiljafarifard/e2-seed1-adapter` is shared with `alexbd79` (Soheil); Q's first check tests it.
+- Verified: the suites ran on `ffba562`, passed / failed / skipped: torch 1,948 / 10 / 8, pandas 2.3.3 1,704 / 6 / 31, GPTQ 43 / 2 / 3; every
+  failure is a known Windows-only one. ruff check and ruff format --check are clean. The plans of the four runs build; other seeds and
+  variants after the stop are still refused.
+- Commit: this iteration's last commit.
+- Next: Q, P1, P2 and C1; then P3; then C2.
+- Needs the team: the runs.
