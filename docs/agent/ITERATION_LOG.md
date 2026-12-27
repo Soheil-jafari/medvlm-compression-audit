@@ -1772,7 +1772,7 @@ Append-only, newest at the bottom. One entry per iteration:
 - Recorded (validation and exit codes only): F0 passed (FBR card and completion page; the
   Huber term's absence from the loss checked against `fbr.py`); F2-F9 assigned as the research
   lead set them; PS1, PC1, PC2, PS2 done (validation largest difference 0; PC1 / PC2 datasets
-  being re-saved); `e7-b1-seed0` and `e7-b3-seed0` confirmed complete by PS1's input check.
+  being re-saved; corrected 2026-12-27: PC2's re-save failed); `e7-b1-seed0` and `e7-b3-seed0` confirmed complete by PS1's input check.
 
 ## Iteration 115: 2026-12-09 (interactive)
 
@@ -1796,7 +1796,7 @@ Append-only, newest at the bottom. One entry per iteration:
 ## Iteration 117: 2026-12-11 (interactive)
 
 - Records only: E8's datasets (B2 is `stamir/e8-b2-seed0`, Q1's), notebook A's and PA1-PA3's
-  passes datasets, PC1's and PC2's re-saves; RC-C1's arm list (card and `comparison_arms.py`);
+  passes datasets, PC1's and PC2's re-saves (corrected 2026-12-27: PC2's failed); RC-C1's arm list (card and `comparison_arms.py`);
   RC-EX1's input table. The completion page's section 1 lists what RC-C1 and RC-EX1 still lack.
 
 ## Iteration 118: 2026-12-13 (interactive)
@@ -2199,3 +2199,18 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: notebook A's results when they come, then the summaries once more.
 - Needs the team: Amir: X3c for E7U and E5R; Soheil: the sharing check, then notebook A once.
+
+## Iteration 143: 2026-12-27
+- Stage / item: S11: records only.
+- Did: `alexbd79/ex1-passes-acc3-b2b` (PC2) was never saved: both saves failed without Secrets, and it is being recovered
+  from `alexbd79/notebook0c08deaf28/6`. The "re-saved on CPU" records are corrected, each with this date; notebook A's page
+  names the dataset as missing. RC-FU1's table no longer names it: PC2 made no validation file.
+- Blinding: on 2026-12-27 the research lead saw one parse-failure count in the output of PC2's notebook (E6 at B2,
+  unfiltered test). No decision used it; the value is not recorded.
+- Not checked: PC1's re-save (`alexbd79/ex1-passes-acc3-b2a`), recorded the same way; the sharing check lists its files.
+- Verified: on `f92bdfb` (only this log and the status page changed after it), passed / failed / skipped: torch 1,841 /
+  10 / 8, pandas 2.3.3 1,602 / 6 / 30, GPTQ 43 / 2 / 3; every failure is a known Windows-only one. Pages only: no code and
+  no notebook cell changed.
+- Commit: this iteration's last commit.
+- Next: notebook A's results when they come, then the summaries once more.
+- Needs the team: account 3: `ex1-passes-acc3-b2b`; Amir: X3c for E7U and E5R; Soheil: the sharing check, then notebook A.
