@@ -2135,3 +2135,9 @@ must be logged here.
   entry above. Item 5 stands for every other run it names. Made after the results were seen, before any of the four runs.
 - **2026-12-27 (research lead): readings 1 to 9 of the amendment of 2026-12-27 are confirmed as written,** before any value they affect
   was computed. Both confirmations were passed on by Soheil and stand below the amendment in pre-registration section 10.
+- **2026-12-27 (agent): C1 is done: the post hoc addition C of 2026-12-27** ("cautious or blind?"; amendment of 2026-12-27, pre-registration
+  section 10). Added and computed after the results of both tests had been seen: exploratory, no p-value, no correction, no verdict. It ran
+  on Soheil's account from saved outcomes, without a GPU (40 datasets attached, 44 outcomes files found). On each of the two tests, 22 of 22
+  models equal their committed rows; exit 0. Committed as it came, byte for byte: `results/exploratory/post_hoc/cautious.csv` (400 rows) and
+  `paper/tables/post_hoc_cautious.tex` (5,162 bytes, SHA-256 `ca5ecc02`...`0847`, as the research lead's prompt requires). Neither file is
+  read by the summaries, the main tables, the comparisons or the verdicts, and no earlier results file changed.
