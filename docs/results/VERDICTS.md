@@ -6,25 +6,27 @@ Rules: `src/medcompress/evaluation/verdicts.py` (to be frozen in the pre-registr
 | Hypothesis | Statement | Verdict | Rule |
 |---|---|---|---|
 | H1 | Damage to small findings exceeds damage to accuracy, for the pruning arms of the main tier (E7 and the comparator at B2). | **pending** | supported if every 3-seed arm's CI is above 0; not supported if any CI is below 0 (seed-0 arms: exploratory, not read) |
-| H2 | Structured pruning harms small-finding recall more than 8-bit quantization. | **pending** | supported if the CI of (pruning - W8) is below 0; not supported if above 0; exploratory if a side has seed 0 only |
-| H3 | At B2, the clinical criterion gives higher small-finding recall and a larger lesion-mask effect than the best generic criterion. | **pending** | supported if both differences are > 0 with Holm-adjusted p < 0.05; not supported if either CI is entirely <= 0; otherwise inconclusive; exploratory after a futility stop (seed 0 only) |
-| H4 | Ranking compressed arms by accuracy gives a different order than by clinical metrics. | **pending** | exploratory since 2026-11-08 (seed 0 of every compressed arm): the taus and their image-bootstrap CIs are reported, with no confirmatory claim |
+| H2 | Structured pruning harms small-finding recall more than 8-bit quantization. | **exploratory** | supported if the CI of (pruning - W8) is below 0; not supported if above 0; exploratory if a side has seed 0 only |
+| H3 | At B2, the clinical criterion gives higher small-finding recall and a larger lesion-mask effect than the best generic criterion. | **exploratory** | supported if both differences are > 0 with Holm-adjusted p < 0.05; not supported if either CI is entirely <= 0; otherwise inconclusive; exploratory after a futility stop (seed 0 only) |
+| H4 | Ranking compressed arms by accuracy gives a different order than by clinical metrics. | **exploratory** | exploratory since 2026-11-08 (seed 0 of every compressed arm): the taus and their image-bootstrap CIs are reported, with no confirmatory claim |
 
 ## H1: pending
 
 - no evidence rows yet
 
-## H2: pending
+## H2: exploratory
 
-- no evidence rows yet
+- best_pruning_vs_E3:w8_seed0 @B3 diff:small_finding_recall = -0.053 [-0.176, 0.000]
 
-## H3: pending
+## H3: exploratory
 
-- no evidence rows yet
+- E7_vs_best_seed0 @B2 diff:lesion_mask_effect = 0.482 [0.373, 0.590]
+- E7_vs_best_seed0 @B2 diff:small_finding_recall = 0.000 [0.000, 0.000]
 
-## H4: pending
+## H4: exploratory
 
-- no evidence rows yet
+- accuracy_vs_clinical tau:ece = 0.345 [0.236, 0.455]
+- accuracy_vs_clinical tau:small_finding_recall = 0.525
 
 # The external test (PolypGen) and the two tests combined
 
@@ -34,9 +36,9 @@ models whose weights were saved (amendment of 2026-12-13, item 3).
 | Hypothesis | Internal | External | Combined |
 |---|---|---|---|
 | H1 | pending | pending | **pending** |
-| H2 | pending | exploratory | **exploratory** |
-| H3 | pending | exploratory | **exploratory** |
-| H4 | pending | exploratory | **exploratory** |
+| H2 | exploratory | exploratory | **exploratory** |
+| H3 | exploratory | exploratory | **exploratory** |
+| H4 | exploratory | exploratory | **exploratory** |
 
 ## H1 on the external test: pending
 
