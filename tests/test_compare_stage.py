@@ -339,7 +339,7 @@ def test_an_arm_with_two_seeds_is_refused(tmp_path: Path) -> None:
 
 def test_a_main_arm_with_seed0_only_is_exploratory_after_a_futility_stop(tmp_path: Path) -> None:
     from medcompress.evaluation.aggregate import load_results, paper_rows, summarise_over_seeds
-    from medcompress.evaluation.verdicts import EXPLORATORY, all_verdicts
+    from medcompress.evaluation.verdicts import EXPLORATORY, H1_SEED0_ROWS, all_verdicts
 
     # E7 ranks below the comparator on validation: seeds 1 and 2 never ran
     validation = {"E7": (0.70, 0.9, 1.0), "E5:taylor": (0.75, 0.8, 1.0)}
@@ -353,14 +353,20 @@ def test_a_main_arm_with_seed0_only_is_exploratory_after_a_futility_stop(tmp_pat
     summary = summarise_over_seeds(paper_rows(load_results(results)))
     h1, _, h3, _ = all_verdicts(summary)
     assert h3.verdict == EXPLORATORY and h3.evidence
-    assert h1.verdict == "pending"  # no 3-seed arm: no confirmatory H1
+    assert h1.verdict == EXPLORATORY  # no confirmatory H1 (note of 2026-12-27)
+    assert [e.split(" ")[0] for e in h1.evidence] == list(H1_SEED0_ROWS)
 
 
 def test_after_a_futility_stop_three_seeds_give_exploratory_rows_only(tmp_path: Path) -> None:
     """Amendment of 2026-12-13: seeds 1 and 2 of E2, E7 at B2 and the comparator run for the
     yardstick after the stop; their rows are exploratory and no verdict becomes confirmatory."""
     from medcompress.evaluation.aggregate import load_results, paper_rows, summarise_over_seeds
-    from medcompress.evaluation.verdicts import EXPLORATORY, PENDING, all_verdicts
+    from medcompress.evaluation.verdicts import (
+        EXPLORATORY,
+        H1_SEED0_ROWS,
+        PENDING,
+        all_verdicts,
+    )
 
     validation = {"E7": (0.70, 0.9, 1.0), "E5:taylor": (0.75, 0.8, 1.0)}
     three = {"E7": (0, 1, 2), "E5:taylor": (0, 1, 2), "E2": (0, 1, 2)}
@@ -376,7 +382,8 @@ def test_after_a_futility_stop_three_seeds_give_exploratory_rows_only(tmp_path: 
         assert not (folder / name).exists(), name  # nothing confirmatory
     summary = summarise_over_seeds(paper_rows(load_results(results)))
     h1, h2, h3, _ = all_verdicts(summary)
-    assert h1.verdict == PENDING and h3.verdict == EXPLORATORY
+    assert h1.verdict == EXPLORATORY and h3.verdict == EXPLORATORY
+    assert [e.split(" ")[0] for e in h1.evidence] == list(H1_SEED0_ROWS)  # never _3seed rows
     assert h2.verdict in (EXPLORATORY, PENDING)
     tiers = set(summary[summary["experiment"].str.contains("3seed|own_seeds")]["tier"])
     assert tiers == {"exploratory"}

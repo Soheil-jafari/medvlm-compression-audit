@@ -311,3 +311,84 @@ def test_the_label_is_read_from_the_records_beside_the_comparison_rows(tmp_path:
     assert "| **not estimable: p:small_finding_recall, the measure is undefined in 150 of " in text
     assert "## H3: pending" not in text and "## H1: pending" in text  # H1 still waits for data
     assert load_not_estimable(tmp_path / "nothing").empty
+
+
+# --------------------------------------- H1 after the futility stop (note of 2026-12-27)
+
+H1_E7 = _row("E7_vs_E2_seed0", "B2", "diff:drop_gap", 0.1, 0.05, 0.15)
+H1_COMPARATOR = _row("E5:magnitude_vs_E2_seed0", "B2", "diff:drop_gap", -0.2, -0.3, -0.1)
+
+
+def test_h1_is_exploratory_after_the_futility_stop_and_lists_its_two_arms_only() -> None:
+    from medcompress.evaluation.verdicts import EXPLORATORY, verdict_h1
+
+    others = [
+        _row("E5:taylor_vs_E2_seed0", "B2", "diff:drop_gap", 0.31, 0.3, 0.32),
+        _row("E7_vs_E2_seed0", "B1", "diff:drop_gap", 0.41, 0.4, 0.42),
+        _row("E3:w4_vs_E2_seed0", "", "diff:drop_gap", 0.51, 0.5, 0.52),
+        _row("E7_vs_E2_seed0", "B2", "diff:small_finding_recall", 0.61, 0.6, 0.62),
+        _row("E7_vs_E2_3seed", "B2", "diff:drop_gap", 0.71, 0.7, 0.72),
+        _row("E5:magnitude_vs_E2_3seed", "B2", "diff:drop_gap", 0.81, 0.8, 0.82),
+    ]
+    h1 = verdict_h1(pd.DataFrame([H1_COMPARATOR, *others, H1_E7]))
+    assert h1.verdict == EXPLORATORY
+    assert h1.evidence == (
+        "E7_vs_E2_seed0 @B2 diff:drop_gap = 0.100 [0.050, 0.150]",
+        "E5:magnitude_vs_E2_seed0 @B2 diff:drop_gap = -0.200 [-0.300, -0.100]",
+    )
+    assert "not read" not in h1.rule and "exploratory after a futility stop" in h1.rule
+    # whatever the intervals say, it is never a confirmatory word
+    for low, high in ((0.1, 0.2), (-0.2, -0.1), (-0.1, 0.1)):
+        rows = [{**r, "ci_low": low, "ci_high": high} for r in (H1_E7, H1_COMPARATOR)]
+        assert verdict_h1(pd.DataFrame(rows)).verdict == EXPLORATORY
+
+
+def test_h1_stays_pending_while_one_of_its_two_seed0_rows_is_absent() -> None:
+    from medcompress.evaluation.verdicts import verdict_h1
+
+    three_seed = [_row(f"{arm}_vs_E2_3seed", "B2", "diff:drop_gap", 0.1, 0.05, 0.15)
+                  for arm in ("E7", "E5:magnitude")]  # fmt: skip
+    for present in (H1_E7, H1_COMPARATOR):
+        h1 = verdict_h1(pd.DataFrame([present, *three_seed]))
+        assert h1.verdict == PENDING and len(h1.evidence) == 1
+    assert verdict_h1(pd.DataFrame(three_seed)).verdict == PENDING  # never read
+    # an absent row is not hidden by the other one's record either
+    blocked = _blocked(("E7_vs_E2_seed0", "B2", "diff:drop_gap"))
+    assert verdict_h1(pd.DataFrame([H1_E7]), blocked).verdict == PENDING
+
+
+def test_h1_after_the_futility_stop_names_an_interval_that_is_not_estimable() -> None:
+    from medcompress.evaluation.verdicts import EXPLORATORY, NOT_ESTIMABLE, verdict_h1
+
+    rows = [H1_E7, _row("E5:magnitude_vs_E2_seed0", "B2", "diff:drop_gap", -0.2)]
+    blocked = _blocked(("E5:magnitude_vs_E2_seed0", "B2", "diff:drop_gap"))
+    h1 = verdict_h1(pd.DataFrame(rows), blocked)
+    assert h1.verdict.startswith(f"{NOT_ESTIMABLE}: E5:magnitude_vs_E2_seed0, the measure is ")
+    assert len(h1.evidence) == 2  # the points stay
+    other = _blocked(("E5:taylor_vs_E2_seed0", "B2", "diff:drop_gap"),
+                     ("E7_vs_E2_3seed", "B2", "diff:drop_gap"))  # fmt: skip
+    assert verdict_h1(pd.DataFrame([H1_E7, H1_COMPARATOR]), other).verdict == EXPLORATORY
+
+
+def test_confirmatory_h1_rows_come_before_the_seed0_ones() -> None:
+    from medcompress.evaluation.verdicts import NOT_ESTIMABLE, verdict_h1
+
+    confirmatory = [_row(f"{arm}_vs_E2", "B2", "diff:drop_gap", 0.1, 0.05, 0.15)
+                    for arm in ("E7", "E5:magnitude")]  # fmt: skip
+    h1 = verdict_h1(pd.DataFrame([H1_E7, H1_COMPARATOR, *confirmatory]))
+    assert h1.verdict == SUPPORTED and not any("seed0" in e for e in h1.evidence)
+    blocked = _blocked(("E7_vs_E2", "B2", "diff:drop_gap"))
+    seed0 = pd.DataFrame([H1_E7, H1_COMPARATOR])
+    assert verdict_h1(seed0, blocked).verdict.startswith(NOT_ESTIMABLE)
+
+
+def test_h1_names_the_comparator_of_the_committed_choice() -> None:
+    import json
+
+    from medcompress.evaluation.verdicts import H1_SEED0_ROWS
+    from medcompress.seed_plan import CHOICE_FILE
+
+    results = Path(__file__).resolve().parents[1] / "results"
+    choice = json.loads((results / CHOICE_FILE).read_text(encoding="utf-8"))
+    assert choice["futility_stop"] is True
+    assert H1_SEED0_ROWS == ("E7_vs_E2_seed0", f"{choice['comparator']}_vs_E2_seed0")

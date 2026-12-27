@@ -19,8 +19,10 @@ Evidence rows (written by the comparison step, ``evaluation/compare_stage``):
 
 * H1: ``<arm>_vs_E2`` with ``diff:drop_gap`` = relative drop in small-finding
   recall minus relative drop in accuracy (positive = hidden damage larger), for the 3-seed arms
-  of the main tier (E7 and the comparator at B2). The ``<arm>_vs_E2_seed0`` rows of the other
-  arms are exploratory and not read here.
+  of the main tier (E7 and the comparator at B2). After a futility stop there are none: the verdict
+  is then exploratory and lists the seed-0 rows of those two arms at B2 (:data:`H1_SEED0_ROWS`;
+  pre-registration section 10, note of 2026-12-27), pending while one of the two is absent. The
+  ``_seed0`` rows of the other arms and every ``_3seed`` row are never read here.
 * H2: ``best_pruning_vs_E3:w8`` with ``diff:small_finding_recall`` at matched
   memory (negative = pruning harms small findings more); ``best_pruning_vs_E3:w8_seed0`` when a
   side has seed 0 only (E3 ``w8`` by the plan): exploratory.
@@ -60,6 +62,9 @@ EXPLORATORY = "exploratory"
 """Rows from seed-0-only arms: reported with their intervals, no confirmatory claim."""
 SEED0_SUFFIX = "_seed0"
 PRUNING_ARMS: tuple[str, ...] = ("E5", "E6", "E7")
+H1_SEED0_ROWS: tuple[str, ...] = ("E7_vs_E2_seed0", "E5:magnitude_vs_E2_seed0")
+"""The arms of H1's statement at seed 0 (E7 and the comparator, E5 magnitude), at B2: what H1 lists
+after the futility stop (note of 2026-12-27, before the analysis freeze)."""
 
 
 def combine_tests(internal: str, external: str) -> str:
@@ -165,20 +170,36 @@ def _pruning_arms(rows: pd.DataFrame) -> pd.DataFrame:
     return rows[arm.isin(PRUNING_ARMS)]
 
 
+def _h1_seed0(summary: pd.DataFrame, blocked: pd.DataFrame | None, statement: str,
+              rule: str) -> Verdict:  # fmt: skip
+    """H1 without a confirmatory row (note of 2026-12-27): exploratory, with the seed-0 rows of
+    :data:`H1_SEED0_ROWS`; pending while one is absent (a missing input is never hidden); not
+    estimable if one's interval is not estimable. Never a confirmatory verdict."""
+    evidence, reasons, absent = [], [], False
+    for name in H1_SEED0_ROWS:
+        match = {"experiment": name, "budget": PRIMARY_BUDGET, "metric": "diff:drop_gap"}
+        row, missing = _rows(summary, **match), _blocked(blocked, **match)
+        absent = absent or (row.empty and missing.empty)
+        evidence += [_describe(r) for _, r in row.iterrows()]
+        reasons += [f"{name}, {_why(r)}" for r in missing["reason"]]
+    verdict = PENDING if absent else not_estimable("; ".join(reasons)) if reasons else EXPLORATORY
+    return Verdict("H1", statement, verdict, tuple(evidence), rule)
+
+
 def verdict_h1(summary: pd.DataFrame, blocked: pd.DataFrame | None = None) -> Verdict:
     """H1: hidden damage exceeds headline damage for every compression family."""
     rows = _pruning_arms(_rows(summary, "_vs_E2", metric="diff:drop_gap"))  # the 3-seed tier
     missing = _pruning_arms(_blocked(blocked, "_vs_E2", metric="diff:drop_gap"))
     rule = (
-        "supported if every 3-seed arm's CI is above 0; not supported if any CI is below 0 "
-        "(seed-0 arms: exploratory, not read)"
+        "supported if every 3-seed arm's CI is above 0; not supported if any CI is below 0; "
+        "exploratory after a futility stop (E7 and the comparator at B2, seed 0 only)"
     )
     statement = (
         "Damage to small findings exceeds damage to accuracy, for the pruning arms of the "
         "main tier (E7 and the comparator at B2)."
     )
-    if rows.empty and missing.empty:
-        return Verdict("H1", statement, PENDING, (), rule)
+    if rows.empty and missing.empty:  # no confirmatory row: seed 0 only, or nothing yet
+        return _h1_seed0(summary, blocked, statement, rule)
     lows, highs = rows["ci_low"], rows["ci_high"]
     if not missing.empty:  # "supported" needs every arm's interval (2026-12-20)
         decided = (highs < 0).any()  # "not supported" needs no other arm

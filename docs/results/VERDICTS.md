@@ -5,14 +5,15 @@ Rules: `src/medcompress/evaluation/verdicts.py` (to be frozen in the pre-registr
 
 | Hypothesis | Statement | Verdict | Rule |
 |---|---|---|---|
-| H1 | Damage to small findings exceeds damage to accuracy, for the pruning arms of the main tier (E7 and the comparator at B2). | **pending** | supported if every 3-seed arm's CI is above 0; not supported if any CI is below 0 (seed-0 arms: exploratory, not read) |
+| H1 | Damage to small findings exceeds damage to accuracy, for the pruning arms of the main tier (E7 and the comparator at B2). | **exploratory** | supported if every 3-seed arm's CI is above 0; not supported if any CI is below 0; exploratory after a futility stop (E7 and the comparator at B2, seed 0 only) |
 | H2 | Structured pruning harms small-finding recall more than 8-bit quantization. | **exploratory** | supported if the CI of (pruning - W8) is below 0; not supported if above 0; exploratory if a side has seed 0 only |
 | H3 | At B2, the clinical criterion gives higher small-finding recall and a larger lesion-mask effect than the best generic criterion. | **exploratory** | supported if both differences are > 0 with Holm-adjusted p < 0.05; not supported if either CI is entirely <= 0; otherwise inconclusive; exploratory after a futility stop (seed 0 only) |
 | H4 | Ranking compressed arms by accuracy gives a different order than by clinical metrics. | **exploratory** | exploratory since 2026-11-08 (seed 0 of every compressed arm): the taus and their image-bootstrap CIs are reported, with no confirmatory claim |
 
-## H1: pending
+## H1: exploratory
 
-- no evidence rows yet
+- E7_vs_E2_seed0 @B2 diff:drop_gap = 0.107 [-0.044, 0.288]
+- E5:magnitude_vs_E2_seed0 @B2 diff:drop_gap = 0.067 [-0.086, 0.251]
 
 ## H2: exploratory
 
@@ -35,14 +36,15 @@ models whose weights were saved (amendment of 2026-12-13, item 3).
 
 | Hypothesis | Internal | External | Combined |
 |---|---|---|---|
-| H1 | pending | pending | **pending** |
+| H1 | exploratory | exploratory | **exploratory** |
 | H2 | exploratory | exploratory | **exploratory** |
 | H3 | exploratory | exploratory | **exploratory** |
 | H4 | exploratory | exploratory | **exploratory** |
 
-## H1 on the external test: pending
+## H1 on the external test: exploratory
 
-- no evidence rows yet
+- E7_vs_E2_seed0 @B2 diff:drop_gap = 0.244 [0.165, 0.359]
+- E5:magnitude_vs_E2_seed0 @B2 diff:drop_gap = 0.165 [0.115, 0.238]
 
 ## H2 on the external test: exploratory
 
