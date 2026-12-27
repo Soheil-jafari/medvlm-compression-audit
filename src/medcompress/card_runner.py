@@ -122,6 +122,9 @@ def session_env(
 
 def need_path(need: Need, config: Mapping[str, Any]) -> Path | None:
     """Where a need must be after the hand-offs are linked (``None``: not one path)."""
+    if need.items:
+        root, rel = need.items[0]
+        return Path(str(config["paths"][root])) / rel
     if need.text or need.kind == "outcomes":
         return None
     run = need.run.context if need.run is not None else None
@@ -144,6 +147,9 @@ def wanted_items(plan: CardPlan, config: Mapping[str, Any]) -> tuple[set[tuple[s
     items: set[tuple[str, str]] = set()
     outcomes = False
     for need in needs:
+        if need.items:
+            items.update(need.items)
+            continue
         if need.text or need.kind == "outcomes":
             outcomes = True
             continue
@@ -428,7 +434,7 @@ def export_handoffs(session: Session, config: Mapping[str, Any]) -> None:
         items, shared, missing = [], [], []
         for run in handoff.runs:
             context = None if handoff.kind == "teacher_cache" else run.context
-            for root, rel in handoff_items(handoff.kind, config, context):
+            for root, rel in handoff.items or handoff_items(handoff.kind, config, context):
                 source = Path(str(config["paths"][root])) / rel
                 if source.is_symlink():
                     shared.append(rel)

@@ -894,6 +894,8 @@ def run_quantization(
     *,
     model: VLMWrapper | None = None,
     train: Sequence[VQASample] | None = None,
+    calibration_seed: int | None = None,
+    rows_file: Path | None = None,
 ) -> None:
     """Stage entry point for ``scripts/03_quantize.py``.
 
@@ -901,6 +903,9 @@ def run_quantization(
     calibration images with the run seed, rounds the decoder layer by layer and saves the codes
     to :func:`quantized_dir`. LLM.int8: writes only the manifest (it is applied at load time).
     Writes ``quantization_*`` rows to the run's ``metrics.csv``.
+
+    ``calibration_seed`` and ``rows_file``: another seed's calibration set and another rows file,
+    for the post hoc seeds of E3 only (amendment of 2026-12-27; ``evaluation/post_hoc.py``).
 
     Used by: E3, E8, E9.
     """
@@ -928,8 +933,10 @@ def run_quantization(
         # the images the fp16 check replaced are left out (amendment of 2026-11-13); the
         # teacher's own check for E9, the student's for E3 and E8; refused without the check
         model_name = calibration_model(run)
-        calibration = calibration_set(config, train, recipe.calibration_size, run.seed,
-                                      model_name)  # fmt: skip
+        calibration = calibration_set(
+            config, train, recipe.calibration_size,
+            run.seed if calibration_seed is None else calibration_seed, model_name,
+        )  # fmt: skip
         if model is None:
             model = load_parent(config, run, int(side))
         started = time.perf_counter()
@@ -970,7 +977,7 @@ def run_quantization(
         rows["quantized_matrices"] = rows.pop("quantized_matrices_awq")
         rows["quantized_weight_bytes"] = float(extra["awq"]["quantized_weight_bytes"])
     rows["quantization_weight_bits"] = float(recipe.weight_bits)
-    target = run.run_dir(paths["results_root"]) / "metrics.csv"
+    target = rows_file or run.run_dir(paths["results_root"]) / "metrics.csv"
     upsert_results(
         [
             {

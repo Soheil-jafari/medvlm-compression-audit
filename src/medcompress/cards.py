@@ -91,6 +91,8 @@ class Need:
     cache). An ``optional`` need is used when present (RC-G2's pruned models in the grid's
     seed-0 sessions). ``text`` describes a need that is not a single path. ``unless``: not
     needed when that other hand-off is attached (E4's teacher cache, when its trained model is).
+    ``items``: the ``(path root, relative path)`` items themselves, for a hand-off that is not at
+    its run's place (the post hoc models; ``post_hoc_models.py``); ``text`` is then its name.
     """
 
     kind: str
@@ -98,6 +100,7 @@ class Need:
     optional: bool = False
     text: str = ""
     unless: Need | None = None
+    items: tuple[tuple[str, str], ...] = ()
 
     @property
     def label(self) -> str:
@@ -138,11 +141,13 @@ class Step:
 
 @dataclass(frozen=True)
 class Handoff:
-    """A folder the card writes for another account: one kind, one or more runs."""
+    """A folder the card writes for another account: one kind, one or more runs. ``items``: its
+    ``(path root, relative path)`` items when they are not at the runs' place."""
 
     kind: str
     runs: tuple[Run, ...]
     name: str
+    items: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -383,6 +388,41 @@ def amendment_runs() -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
 
 
+POST_HOC_FILE = Path("configs") / "preregistration" / "amendment_2026-12-27.yaml"
+"""The amendment of 2026-12-27, part B (made after the results were seen): the quantized seeds it
+allows as an exception to item 5 of the amendment of 2026-12-13."""
+
+
+def post_hoc_runs() -> dict:
+    """The committed file of the amendment of 2026-12-27 (``{}`` if absent). A function, so tests
+    can replace it."""
+    import yaml
+
+    from medcompress.config import repo_root
+
+    path = repo_root() / POST_HOC_FILE
+    return (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) if path.is_file() else {}
+
+
+def post_hoc_seed(card: str, seed: int, variants: Sequence[str] | None) -> dict | None:
+    """The entry of the amendment of 2026-12-27 for exactly this card, seed and one variant, or
+    None. Refused while the exception to item 5 of 2026-12-13 is not confirmed."""
+    amendment = post_hoc_runs()
+    for entry in amendment.get("seed_runs") or ():
+        if (entry.get("card") == card and seed in (entry.get("seeds") or ())
+                and len(variants or ()) == 1
+                and variants[0] in (entry.get("variants") or ())):  # fmt: skip
+            if not str(amendment.get("confirmed") or "").strip():
+                raise CardError(
+                    f"{card} {variants[0]} seed {seed}: the futility rule stopped the study, and "
+                    "the amendment of 2026-12-27 waits for Soheil's confirmation of its exception "
+                    "to item 5 of the amendment of 2026-12-13 (`confirmed` in "
+                    f"{POST_HOC_FILE.as_posix()})"
+                )
+            return dict(entry)
+    return None
+
+
 def _amended_seed(card: str, seed: int) -> dict | None:
     """The amendment's entry that lets ``card`` run ``seed`` after the futility stop, or None."""
     for entry in amendment_runs().get("seed_runs") or ():
@@ -469,8 +509,13 @@ def build_plan(
 
         _no_seed(card, seed)
         return external_plan(only, external_images, external_set, repo_root())
+    if card == "RC-PH1":  # post hoc: one model on PolypGen per session (2026-12-27)
+        from medcompress.post_hoc_models import post_hoc_plan
+
+        _no_seed(card, seed)
+        return post_hoc_plan(only, external_images, external_set)
     if only and card != "RC-G2":
-        raise CardError("--only is for RC-G2, RC-X2S and, with 'benchmark', for "
+        raise CardError("--only is for RC-G2, RC-X2S, RC-PH1 and, with 'benchmark', for "
                         f"{', '.join(BENCHMARK_ONLY_CARDS)}")  # fmt: skip
     picked_budgets = _pick(BUDGETS, budgets)
     if card == "RC-D1":
@@ -660,6 +705,12 @@ def build_plan(
         # w8 is in the 3-seed tier for H2 (2026-11-08): seeds 1 and 2 quantize w8 only, behind
         # the futility gate; w4 and w8a8 stay seed 0
         s = _seed(card, seed, SEEDS)
+        if s != 0 and (seed_plan_choice() or {}).get("futility_stop"):
+            entry = post_hoc_seed(card, s, variants)  # the only seeds after the stop (2026-12-27)
+            if entry is not None and variants:
+                from medcompress.post_hoc_models import quantized_plan
+
+                return quantized_plan(Run("E3", s, variant=variants[0]), entry)
         # without --variant: the three pre-registered variants; awq_w4 (exploratory, 2026-11-20)
         # runs when it is asked for, in its own session and hand-offs
         chosen = (_pick(E3_VARIANTS, variants) if variants else E3_PREREGISTERED) if s == 0 \
@@ -945,7 +996,7 @@ RUNNABLE_CARDS: tuple[str, ...] = (
     "RC-E0b", "RC-E1", "RC-E2", "RC-B0", "RC-E3", "RC-E4", "RC-E9", "RC-G2", "RC-E5", "RC-E6",
     "RC-E7", "RC-E8", "RC-A1", "RC-A2", "RC-A3", "RC-A4", "RC-A5", "RC-A6", "RC-R1", "RC-C1",
     "RC-E10", "RC-E10Q",
-    "RC-X1", "RC-X2S", "RC-TT0", "RC-TT1",
+    "RC-X1", "RC-X2S", "RC-PH1", "RC-TT0", "RC-TT1",
 )  # fmt: skip
 
 

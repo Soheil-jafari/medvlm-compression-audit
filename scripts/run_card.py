@@ -70,7 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="RC-G2: only these parts (E5:magnitude, E5:activation, E5:taylor, E6, E7:scores, "
         "E7, E7:check), one session each; RC-E3 and RC-E9: 'benchmark' (the timing pass alone, "
         "from the attached quantized hand-off); RC-X2S: the one model to score (e.g. "
-        "E5-magnitude-B2-s0), or 'compare'",
+        "E5-magnitude-B2-s0), or 'compare'; RC-PH1: the one post hoc model to score",
     )  # fmt: skip
     parser.add_argument("--kvasir-seg", type=Path, default=None, help="RC-D1: Kvasir-SEG input")
     parser.add_argument("--external-images", type=Path, default=None,

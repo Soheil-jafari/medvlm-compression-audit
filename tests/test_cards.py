@@ -55,6 +55,12 @@ def _plans() -> list:
         extra = EXTRA
         if card == "RC-X2S":  # one model per session (PolypGen part B, 2026-12-13)
             extra = {**EXTRA, "only": ["E2-s0"], "external_set": Path("/kaggle/input/frozen")}
+        if card == "RC-PH1":  # one post hoc model per session (2026-12-27)
+            extra = {
+                **EXTRA,
+                "only": ["E2-recipe-s0"],
+                "external_set": Path("/kaggle/input/frozen"),
+            }
         plans += [build_plan(card, s, **extra) for s in seeds]
     return plans
 
