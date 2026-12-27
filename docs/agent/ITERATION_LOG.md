@@ -2277,3 +2277,21 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: the dry run's zip; then the rented run and T5; the results section.
 - Needs the team: Soheil's dry run and the rental; A2's `commit:` line.
+
+## Iteration 147: 2026-12-27
+- Stage / item: after the results: the three post hoc additions A, B and C (pre-registration section 10, amendment of 2026-12-27).
+- Did: the amendment alone and first (`55d95be`). Then the models and sessions (`8ab16d2`), the analyses (`f37628d`), and the session
+  page with one cell per account (`55e906b`).
+- Safeguards: the futility guard stays, and lets exactly E3 `w8` and `w4` at seeds 1 and 2 through, only once `confirmed` in
+  `configs/preregistration/amendment_2026-12-27.yaml` is filled. The quantization stops unless the settings and the calibration images are
+  those in seed 0's saved manifest. A follow-up model must reproduce its saved validation margins before it sees PolypGen. No model is
+  scored twice. `scripts/check_session.py` stops a notebook before any GPU work if the login, a dataset, the sharing names or a GPU is missing.
+- Apart from the frozen outputs: the 12 models are a list of their own; rows, outcomes and tables have their own places. A test runs
+  stage 08 on the committed results with and without the new files and compares every summary, table, macro file and the verdicts byte for byte.
+- Not tested here: anything on a real GPU or on Kaggle; the time of the reload check on Kaggle is an estimate.
+- Found: `soheiljafarifard/e2-seed1-adapter` was saved without being shared, and account 3 needs it for part B.
+- Verified: the suites ran on `55e906b`, passed / failed / skipped: torch 1,948 / 10 / 8, pandas 2.3.3 1,704 / 6 / 31, GPTQ 43 / 2 / 3; every
+  failure is a known Windows-only one. ruff check and ruff format --check are clean. The paper was not compiled (no LaTeX here).
+- Commit: this iteration's last commit.
+- Next: P1, P2 and C1; after the confirmation Q, then P3 and C2.
+- Needs the team: Soheil's confirmation (and whether Amir agrees); the research lead's word on the nine readings.
