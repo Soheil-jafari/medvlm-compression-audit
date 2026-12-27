@@ -801,7 +801,7 @@ must be logged here.
   go ahead as planned: F2 Soheil, F3-F5 Amir after his chained notebooks, F6 account 3, F7-F9
   account 3 after F1. PS1, PC1, PC2 and PS2 ran with every pass at exit 0; their validation
   checks reproduce the committed rows (largest difference 0); PC1's and PC2's datasets are
-  re-saved on CPU (no Secrets on account 3). `e7-b1-seed0` and `e7-b3-seed0` hold both bundles
+  re-saved on CPU (no Secrets on account 3; corrected 2026-12-27: PC2's re-save failed too, entry of that date). `e7-b1-seed0` and `e7-b3-seed0` hold both bundles
   each (PS1's input check). Card notes only; nothing committed from Kaggle.
 - **2026-12-08 (research lead and agent; E5R's test outcomes, option (a); no pre-registered
   setting changed).** E5R's two test outcome files are re-packed from the output of the notebook
@@ -2070,3 +2070,12 @@ must be logged here.
   (not confirmed): Kaggle answers the status to owners and editors only. It now lists the
   files (`readable_files`): a listing is `READABLE`, "not found" or "forbidden" is `GAP`, anything else (401 and an empty
   listing included) is "not read". `dataset_exists` is unchanged for the guard before a dataset is created.
+- **2026-12-27 (research lead; a record corrected, no pre-registered setting changed).** `alexbd79/ex1-passes-acc3-b2b`
+  (PC2: the decoded test answers of E5 magnitude, activation and Taylor and of E6, all at B2) was never saved. PC2's save
+  (`alexbd79/notebook0c08deaf28/6`) and its re-save (`alexbd79/notebook32cf0815c2/1`) both failed without Secrets, while the
+  records said "re-saved on CPU". It is being recovered from version 6. Corrected: the completion page, the attach list of
+  notebook A, RC-EX1's and RC-FU1's input tables, the status page, and the entries of 2026-12-09 and 2026-12-11.
+- **2026-12-27 (research lead): a blinding slip, logged.** In the output of PC2's notebook
+  (`alexbd79/notebook0c08deaf28`) the research lead saw one parse-failure count of the internal tests: E6 at B2, unfiltered
+  test. No decision used it. The value is not recorded
+  here. How it could be seen: the passes cell cuts these counts from its closing summary, not from the log above it.

@@ -33,6 +33,11 @@ under 6 h. A T4 x2 session counts once against the quota.
 
 ## 1. What each final step still lacks
 
+**2026-12-27 (research lead): `alexbd79/ex1-passes-acc3-b2b` was never saved.** PC2 ran (every pass exit 0), but its save
+(`alexbd79/notebook0c08deaf28/6`) and the re-save on CPU (`alexbd79/notebook32cf0815c2/1`) both failed without Secrets; the
+"re-saved on CPU" of the earlier records was wrong. It is being recovered from version 6. RC-EX1 reads it: the decoded test
+answers of E5 magnitude, activation and Taylor and of E6, all at B2.
+
 **2026-12-25:** the three X3d recoveries that RC-C1 waited for exist (E5 magnitude and activation, E5 Taylor, E6 at B2;
 cell X3d's table), so **RC-C1 lacks nothing that is not saved**. X3c (E5R, E7U; RC-FU1 and RC-EX1) is still to come from
 Amir. **PS3 is settled and cell PS3-save is not needed:** `alexbd79/ex1-passes-acc3-e4` was made by
@@ -407,7 +412,7 @@ Secrets attached); if the report or log shows a save error, save the folder by h
 | PA2 | Amir; chained, notebook B | passes: decoded tests E7 B2, E8 B2 | D, A, `g2-b2-seed0-pruned-s4`, `stamir/e8-b2-seed0` | about 1.5 h; **reported 2026-12-11: every pass exit 0; decoded tests of E7 B2 and E8 B2 written (678 / 1,275 probes)** | `stamir/ex1-passes-amir-e8` (4 files) |
 | PA3 | Amir; chained, notebook B | passes: decoded tests E10Q (a 2B row) | D, `e10-seed0-adapter`, `stamir/e10q-seed0` | about 0.8 h; **reported 2026-12-11: every pass exit 0; decoded tests of E10Q written (678 / 1,275 probes)** | `stamir/ex1-passes-amir-e10q` (2 files) |
 | PC1 | account 3 | passes: validation E5 Taylor, E6, E7U, E5R (skipped if its file is attached); decoded tests E5R, E7U | D, A, `g2-b2-seed0-pruned-s2` (E5 Taylor and E6), `-s5`, `-s5b` (corrected 2026-12-08: no `-s2b` exists; `e5r-b2-test-outcomes` was never seen, so E5R's validation pass runs) | about 3.8 h; **ran 2026-12-09: every pass exit 0; validation E5 Taylor 113 rows, E6 101, E7U 113, E5R 95, largest difference 0 in all; the save failed (no Secrets), re-saved on CPU from the notebook output** | `alexbd79/ex1-passes-acc3-b2a` (re-saved on CPU) |
-| PC2 | account 3 | passes: decoded tests E5 magnitude, activation, Taylor, E6 at B2 | D, A, `g2-b2-seed0-pruned-s1a`, `-s1b`, `-s2` (E5 Taylor and E6) | about 2.8 h; **ran 2026-12-09: every pass exit 0; the save failed (no Secrets), re-saved on CPU from the notebook output** | `alexbd79/ex1-passes-acc3-b2b` (re-saved on CPU) |
+| PC2 | account 3 | passes: decoded tests E5 magnitude, activation, Taylor, E6 at B2 | D, A, `g2-b2-seed0-pruned-s1a`, `-s1b`, `-s2` (E5 Taylor and E6) | about 2.8 h; **ran 2026-12-09: every pass exit 0; the save failed (no Secrets; `alexbd79/notebook0c08deaf28/6`). Corrected 2026-12-27: the re-save on CPU (`alexbd79/notebook32cf0815c2/1`) failed too, also without Secrets, so the dataset was never saved; it is being recovered from version 6** | `alexbd79/ex1-passes-acc3-b2b` (**does not exist yet**, 2026-12-27) |
 | PC3 | account 3 | passes: E3 `w4`, `w8`, `w8a8` audit-only (val, test, unfiltered); decoded tests E3 x 4 | D, A, `e3-seed0-handoff`, `e3-seed0-awq` | about 5.5 h (9 audit passes about 10 min each; `awq_w4` decodes about 3x slower, its kernel); **ran 2026-12-09: every pass exit 0; the audit-only passes of `w4`, `w8`, `w8a8` reproduce the saved audit flips (largest difference 0 on all three splits)** | `alexbd79/ex1-passes-acc3-e3` (DATASET OK, 17 files) |
 | 3g | account 3 (CPU) | RC-EX1 cell (3g): the native readout on validation; **done, committed 2026-12-08** | D, `fbr-probe-answers-acc3` | 10-15 min | nothing; send the zip |
 | C1 | Soheil (CPU), last; with EX1 in one notebook, `SESSIONS_2026-12-25_analyses.md` | RC-C1 (its card) | D and the 28 datasets of its section 2a | CPU | nothing; send the zip |
@@ -772,11 +777,11 @@ done
 ## 4. Order
 
 0. Done by 2026-12-09: X1b, PS2, PS1, PC1, PC2 (PC1's and PC2's datasets being re-saved on
-   account 3, which now has its keys), F0 (it fits: F2-F9 go ahead, section 5), E8-B1 and E8-B3
+   account 3, which now has its keys; PC2's re-save failed, corrected 2026-12-27, section 1), F0 (it fits: F2-F9 go ahead, section 5), E8-B1 and E8-B3
    (Amir's notebook A; committed), E4 T2 (the final session is running), PC3, notebook S (F2, F3;
    committed). The rebuild check stays on the CPU (research lead, 2026-12-09). By 2026-12-11:
-   PA1-PA3 (notebook B: every pass exit 0), notebook A's passes datasets, PC1's and PC2's
-   re-saves; what RC-C1 and RC-EX1 still lack is in section 1's block of 2026-12-11.
+   PA1-PA3 (notebook B: every pass exit 0), notebook A's passes datasets, PC1's
+   re-save (PC2's failed: corrected 2026-12-27); what RC-C1 and RC-EX1 still lack is in section 1's block of 2026-12-11.
 1. Now: X3c-E5R and X3c-E7U (CPU; once Soheil has found the section 3c notebook versions); X1b is saved (2026-12-08); Soheil's order: PS2 (about 1.1 h:
    the first decoding of a test split on Kaggle; the other decoding rows wait for its summary)
    alongside E4 T2 (rerun on the fix of 2026-12-08, `MEDCOMPRESS_STOP_AFTER_HOURS=9.5`), then F0

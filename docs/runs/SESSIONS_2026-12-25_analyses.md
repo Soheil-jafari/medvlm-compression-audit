@@ -4,7 +4,7 @@ Two private notebooks on Soheil's account, no GPU, Internet on, no Secrets:
 
 | Notebook | Runs | Can start |
 |---|---|---|
-| **A** (section 3) | RC-C1, then RC-FU1, then RC-EX1: the internal tests | once, when Amir's two X3c datasets exist (section 1) and section 2 shows no `GAP` |
+| **A** (section 3) | RC-C1, then RC-FU1, then RC-EX1: the internal tests | once, when Amir's two X3c datasets and `alexbd79/ex1-passes-acc3-b2b` exist (section 1) and section 2 shows no `GAP` |
 | **B** (section 4) | RC-X2S `--only compare`: the comparisons on PolypGen, with and without C4, and the exploratory metrics per centre | **done** (2026-12-25, at `d1f68a7`; RC-X2S section 6) |
 
 They stay apart because PolypGen's outcomes belong to the two authors only, and because B waits for nothing.
@@ -41,6 +41,12 @@ E7U in RC-FU1 and RC-EX1). Amir makes them with cell X3c, and shares them with S
 |---|---|
 | `stamir/e7u-b2-test-outcomes` | `stamir/mip-code9/1` (2026-11-24 15:47) |
 | `stamir/e5r-b2-test-outcomes` | a version of Amir's, still being identified |
+
+**A third is missing (2026-12-27): `alexbd79/ex1-passes-acc3-b2b`** was never saved, although the records said so. PC2's save
+(`alexbd79/notebook0c08deaf28/6`) and its re-save (`alexbd79/notebook32cf0815c2/1`) both failed without Secrets; it is being
+recovered from version 6. RC-EX1 reads it for its native readout: the decoded test answers of E5 magnitude, activation and
+Taylor and of E6, all at B2. **The cell of section 3 does not check for it** and would run without it, so attach it before
+notebook A starts.
 
 Settled: `alexbd79/ex1-passes-acc3-e4` (E4's decoded answers, for RC-EX1) was made by `alexbd79/notebook757f767fda/1`
 (2026-12-19, commit `45bbbe9`); PS3-save is not needed. E7's and E9's check lines are a record only: the cell saves after
@@ -81,7 +87,8 @@ missing run). In place of the last line of the cell:
 python scripts/check_sharing.py alexbd79/fbrf-e5-magnitude-seed0 alexbd79/fbrf-e5r-seed0 stamir/fbrf-e5-taylor-seed0 stamir/fbrf-e6-seed0 stamir/fbrf-e7-seed0 stamir/fbrf-e7u-seed0 alexbd79/fbr-registered-val-outcomes alexbd79/fbr-probe-answers-acc3 alexbd79/ex1-passes-acc3-b2a alexbd79/ex1-passes-acc3-b2b alexbd79/ex1-passes-acc3-e3 alexbd79/ex1-passes-acc3-e4 stamir/ex1-passes-amir-teacher stamir/ex1-passes-amir-e8 stamir/ex1-passes-amir-e10q stamir/ex1-passes-e8-b1 stamir/ex1-passes-e8-b3 stamir/e9-seed0-outcomes stamir/a3-b2-seed0 stamir/a4-n256-b2-seed0 stamir/a6-layers-b2-seed0 alexbd79/a4-n32-b2-seed0 alexbd79/a5-logprob-b2-seed0 alexbd79/a6-heads-b2-seed0
 ```
 
-The A3 to A6 owners are the scheduled ones. When X3c has run, check `stamir/e5r-b2-test-outcomes` and
+`alexbd79/ex1-passes-acc3-b2b` is a real `GAP` until it has been recovered (2026-12-27). The A3 to A6 owners are the
+scheduled ones. When X3c has run, check `stamir/e5r-b2-test-outcomes` and
 `stamir/e7u-b2-test-outcomes` the same way.
 
 ## 3. Notebook A: RC-C1, RC-FU1 and RC-EX1
@@ -110,6 +117,8 @@ RC-FU1 and RC-EX1 (33 more):
   `ex1-passes-amir-e8`, `ex1-passes-amir-e10q`, `ex1-passes-e8-b1`, `ex1-passes-e8-b3`, `fbrf-e5-taylor-seed0`,
   `fbrf-e6-seed0`, `fbrf-e7-seed0`, `fbrf-e7u-seed0`, `a3-b2-seed0`, `a4-n256-b2-seed0`, `a6-layers-b2-seed0`.
   **The first two do not exist yet** (cell X3c; section 1).
+
+**`alexbd79/ex1-passes-acc3-b2b` does not exist yet either** (2026-12-27; section 1).
 
 The owners of the B1 and B3 grid's and the A1 to A6 datasets are the scheduled ones.
 **Not:** `e5-act-b3-seed0-pruned` (the rerun: a second, different copy of one run stops RC-C1) and any `x2s-*` or

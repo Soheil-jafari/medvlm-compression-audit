@@ -56,7 +56,7 @@ shared with him.
 | Registered E5 Taylor at B2 | `alexbd79/ex1-passes-acc3-b2a` (PC1) | `alexbd79/e5-tay-b2-test-outcomes` (X3d, 2026-12-25) |
 | Registered E6 at B2 | PC1 | `alexbd79/e6-b2-test-outcomes` (X3d, 2026-12-25) |
 | Registered E7 at B2 | `fbr-registered-val-outcomes` | `stamir/e7-b2-test-outcomes` (X3d, 2026-12-18) |
-| Registered E5R, E7U at B2 | PC1 / PC2 (`alexbd79/ex1-passes-acc3-b2a`, `-b2b`) | `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` (X3c) |
+| Registered E5R, E7U at B2 | PC1 (`alexbd79/ex1-passes-acc3-b2a`; corrected 2026-12-27: PC2 made no validation file) | `e5r-b2-test-outcomes`, `e7u-b2-test-outcomes` (X3c) |
 
 **A missing input does not stop the step.** A difference whose two sides' outcomes are not both
 attached keeps its point value from the committed rows and gets, in place of an interval, "not
