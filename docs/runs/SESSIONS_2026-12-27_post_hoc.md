@@ -7,7 +7,7 @@ seen**. Post hoc and exploratory: they change no verdict, no input of H1 to H4, 
 
 | Notebook | Account | Accelerator | Does | Waits for | Hours | Cell and block |
 |---|---|---|---|---|---|---|
-| **Q** | account 3 (`alexbd79`) | GPU T4 x2 (one is used) | B: quantize E3 `w8` and `w4` from E2 seeds 1 and 2, then validation and both internal tests | **Soheil's confirmation (section 1)**, and one dataset shared (section 2) | about 10.5 | section 3 |
+| **Q** | account 3 (`alexbd79`) | GPU T4 x2 (one is used) | B: quantize E3 `w8` and `w4` from E2 seeds 1 and 2, then validation and both internal tests | nothing (confirmed 2026-12-27, section 1) | about 10.5 | section 3 |
 | **P1** | Soheil | GPU T4 x2 (one is used) | A: 4 follow-up models on PolypGen | nothing | about 5.7 | section 4, block P1 |
 | **P2** | Soheil | GPU T4 x2 (one is used) | A: the other 4 | nothing | about 5.7 | section 4, block P2 |
 | **P3** | Soheil | GPU T4 x2 (one is used) | B: the 4 quantized models on PolypGen | Q's four datasets | about 5.8 | section 4, block P3 |
@@ -28,10 +28,10 @@ outcomes of PolypGen's size.
 
 ## 1. What must happen first
 
-**Q does not start until Soheil confirms the exception.** Item 5 of the amendment of 2026-12-13 says of the seeds: "None can be
-added once any external-test result exists." Part B adds four after the external results. The code refuses these four runs
-while `confirmed` in `configs/preregistration/amendment_2026-12-27.yaml` is empty: the row stops before any GPU work and says so.
-P3 needs Q's datasets, so it waits with it. P1, P2 and C1 depend on none of this.
+**Done, 2026-12-27: Soheil and Amir confirmed the exception, so Q can start.** Item 5 of the amendment of 2026-12-13 says of the seeds: "None can be
+added once any external-test result exists." Part B adds four after the external results. The confirmation is recorded below the
+amendment and as `confirmed` in `configs/preregistration/amendment_2026-12-27.yaml`, which the code reads: without it these four runs are
+refused. P3 still waits for Q's datasets. P1, P2 and C1 depend on none of this.
 
 ## 2. Before each notebook
 
@@ -42,8 +42,8 @@ P3 needs Q's datasets, so it waits with it. P1, P2 and C1 depend on none of this
 - **Attach by address**, exactly the datasets of the block's `session` line: a dataset's title can differ from its address.
 - **The first check.** `scripts/check_session.py` tries the login, looks for every dataset by its address, compares the sharing
   names and counts the GPUs. Any problem prints a `STOP:` line for each and ends the cell before a model is loaded.
-- **For Q only:** `soheiljafarifard/e2-seed1-adapter` was saved without being shared (run report of RC-E2 seed 1). Soheil adds
-  `alexbd79` on its Sharing tab. It holds a model and internal outcomes, nothing of PolypGen.
+- **For Q only:** `soheiljafarifard/e2-seed1-adapter` was saved without being shared (run report of RC-E2 seed 1). It is
+  now shared with `alexbd79` (Soheil, 2026-12-27). It holds a model and internal outcomes, nothing of PolypGen.
 - `soheiljafarifard/medcompress-data` and account 3's own two datasets were read by account 3's earlier runs. Everything P1 to P3, C1 and C2
   read from the other accounts was attached on Soheil's account before, except Q's and P's new datasets.
 

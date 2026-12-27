@@ -2130,3 +2130,8 @@ must be logged here.
   whether Amir agrees. (2) A takes up again what item 3 of the same amendment dropped, before any PolypGen result. (3) The recipe raised the internal
   small-polyp recall in 3 of the 7 pruning arms, not in all; the entry says so. The entry's nine readings also wait for the research lead's
   confirmation.
+- **2026-12-27 (Soheil and Amir): the exception to item 5 of the amendment of 2026-12-13 is confirmed,** for exactly E3 `w8` and `w4` at
+  seeds 1 and 2, knowing that external results already exist. Both authors had approved item 5. This closes the open point (1) of the
+  entry above. Item 5 stands for every other run it names. Made after the results were seen, before any of the four runs.
+- **2026-12-27 (research lead): readings 1 to 9 of the amendment of 2026-12-27 are confirmed as written,** before any value they affect
+  was computed. Both confirmations were passed on by Soheil and stand below the amendment in pre-registration section 10.

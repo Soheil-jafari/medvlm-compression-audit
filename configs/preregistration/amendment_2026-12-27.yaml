@@ -8,6 +8,6 @@ decision: docs/preregistration.md, section 10
 # Item 5 of the amendment of 2026-12-13: "None can be added once any external-test result exists."
 exception_to: amendment of 2026-12-13, item 5
 # Who confirmed the exception with item 5 in view, and when. No run starts while it is empty.
-confirmed: ""
+confirmed: "Soheil and Amir, 2026-12-27"
 seed_runs:
   - {card: RC-E3, variants: [w8, w4], seeds: [1, 2], calibration_seed: 0}

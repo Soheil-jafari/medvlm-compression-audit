@@ -5,8 +5,8 @@
 - **Seeds (seed plan, pre-registration section 11 items 12 and 14, Soheil and Amir, 2026-11-08):** `w8` joins the 3-seed tier so that **H2 stays confirmatory**: seeds 0, 1, 2 (each E2 seed quantized deterministically; about 5.4 GPU h for seeds 1 and 2), and seeds 1 and 2 run under the futility rule (the plan refuses them before `results/seed_plan/comparator_B2.json` is committed, or when it says stop; a seed 1 or 2 session runs `w8` only). `w4` and `w8a8`: seed 0 only, exploratory. This replaces the seed counts written below.
 - **Seeds 1 and 2 of `w8` and `w4` (amendment of 2026-12-27, part B; made after the results were seen, post hoc and
   exploratory):** the only seeds allowed after the futility stop, one variant per session (`--seed 1 --variant w8`), with seed 0's
-  settings and seed 0's calibration set. They run on account 3 by `SESSIONS_2026-12-27_post_hoc.md`, section 3, once
-  Soheil's confirmation is recorded; their files are in `results/exploratory/post_hoc/`, never in `results/E3/`. H2 does not read them.
+  settings and seed 0's calibration set. They run on account 3 by `SESSIONS_2026-12-27_post_hoc.md`, section 3. Soheil and
+  Amir confirmed the exception on 2026-12-27; their files are in `results/exploratory/post_hoc/`, never in `results/E3/`. H2 does not read them.
 - Stage: S08
 - Experiments: E3, variants `w4` and `w8` (GPTQ, groups of 128, GPTQModel kernel) and `w8a8`
   (LLM.int8), one run per E2 seed (0, 1, 2): 9 runs. Each run is evaluated on the

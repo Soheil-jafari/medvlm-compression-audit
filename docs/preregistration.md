@@ -1088,6 +1088,12 @@ text above follows the research lead's specification):
    of `fit_thresholds`). In every draw E2's specificity, at its registered threshold, is counted again. E2 goes through the same rule, so
    its difference is zero by construction; its registered recall is shown beside.
 
+**Confirmed, 2026-12-27** (after the entry above, whose text is unchanged; before any run of A or B and before any value of C):
+
+- *The exception to item 5 of the amendment of 2026-12-13.* **Soheil and Amir both confirm it**, for exactly E3 `w8` and `w4` at seeds 1
+  and 2, knowing that external results already exist. Item 5 stands for every other run it names. The paper reports the exception.
+- *The readings.* The research lead confirms readings 1 to 9 as written.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result

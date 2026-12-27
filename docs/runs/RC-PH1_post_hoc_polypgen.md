@@ -8,8 +8,8 @@
   - part A: the 8 follow-up models (E2 and the 7 B2 pruning arms with the follow-up recipe, seed 0);
   - part B: E3 `w8` and `w4` at seeds 1 and 2, quantized by RC-E3 on account 3.
 - The list is `src/medcompress/post_hoc_models.py`, apart from RC-X2S's 28 (`external_models.py`), which does not change.
-- Status: `ready` (2026-12-27). Part A can run now. Part B waits for RC-E3's four datasets, which wait for Soheil's
-  confirmation of the exception to item 5 of the amendment of 2026-12-13.
+- Status: `ready` (2026-12-27). Part A can run now. Part B waits for RC-E3's four datasets; the exception
+  to item 5 of the amendment of 2026-12-13 is confirmed (Soheil and Amir, 2026-12-27).
 
 ## 2. Requirements
 
