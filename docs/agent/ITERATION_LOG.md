@@ -2310,3 +2310,20 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: Q, P1, P2 and C1; then P3; then C2.
 - Needs the team: the runs.
+
+## Iteration 149: 2026-12-27
+- Stage / item: the post hoc addition C, the new paper, the author lists (research lead's prompt 2026-12-27e).
+- Did: (1) `6871eb1`: C1's two files, byte for byte, and the decisions-log entry. (2) `24671c6`: the first draft moved unchanged to
+  `paper/old/`; the TMLR version unpacked into `paper/tmlr/` (32 files, each equal to the archive's); `tests/test_paper.py` and
+  `tests/test_polypgen_centres.py` read the first draft in its new place. (3) `12ef0a2`: the author lists.
+- Checked: the paper's scripts, run on the committed results, give `values.tex` and the nine tables byte for byte (on Windows after
+  writing LF line ends; as run there, they differ in CR only). The eight figures have the same drawing commands, characters and page
+  size; their font differs (Arial here, Inter in the archive), and with it the places of labels and legends. The archive's figures are
+  committed. Every macro, citation, label, input and figure of the paper resolves; no LaTeX here, so it was not compiled.
+- Not covered by a test: the check against hand-typed numbers reads the first draft only.
+- No earlier results file, table or figure changed; the tag `analysis-freeze-2026-12-27` is where it was.
+- Verified: the suites ran on `12ef0a2`, passed / failed / skipped: torch 1,948 / 10 / 8, pandas 2.3.3 1,704 / 6 / 31, GPTQ 43 / 2 / 3; every
+  failure is a known Windows-only one. ruff check and ruff format --check are clean.
+- Commit: this iteration's last commit.
+- Next: the results of Q, P1 and P2; then P3; then C2.
+- Needs the team: the runs; the points about the paper reported to the research lead.
