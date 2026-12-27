@@ -985,6 +985,25 @@ and not for H1.
 *What it does not change.* No number, interval, threshold or rule. It cannot make H1 "supported", "partly supported" or "not
 supported" on either test.
 
+### Note of 2026-12-27 (Soheil): the final timing, RC-T1
+
+*When.* After the analysis freeze (`analysis-freeze-2026-12-27`, `389a79e`), so the freeze rule applies: this entry was made
+after the results of both tests had been computed and committed. It was decided **before the research lead read any test
+result**, and before any timing existed. It concerns timing only; no accuracy result depends on it.
+
+*What is decided.*
+
+1. **GPU** (open in section 4 until now): one rented 24 GB card, an **NVIDIA L4**; the same machine for every run. If no L4 can
+   be rented, the work stops and the authors are asked.
+2. **Precision:** fp16, as in every accuracy result and every budget. No code changes for it.
+3. **Models:** all 15 rows of table T5. E3 `awq_w4` was missing from the card and is added.
+4. **File size:** the column leaves T5. It had 15 empty cells, because no step records the size. Parameters, peak memory, cold
+   and warm latency, throughput and the kernel check stay as they are.
+5. **Kernels OK:** "n/a" for the 8 models that are not quantized, and the caption says so.
+6. **T4 and L4 numbers are never mixed.** T5's caption names the GPU and says that the budgets were set on the T4.
+
+*What it does not change.* The timing protocol, the budgets and their 3 % tolerance, and every metric, threshold and verdict rule.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result

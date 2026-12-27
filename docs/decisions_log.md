@@ -2109,3 +2109,8 @@ must be logged here.
   `file_size_bytes`; "Kernels OK" (8 cells) does not apply to the arms that are not quantized. RC-T1's section 2 lists these
   points, and that its commands leave out E3 `awq_w4`, a row of T5. **Open, for the research lead, with the choice of the GPU and
   the precision.** No timing exists and no result informs them.
+- **2026-12-27 (Soheil): RC-T1 is decided, before the research lead read any test result.** One rented 24 GB NVIDIA L4, the
+  same machine for every run (no L4: stop and ask); fp16; all 15 rows of T5, so E3 `awq_w4` joins the card; the "File size"
+  column leaves T5; "Kernels OK" reads "n/a" for models that are not quantized; T5's caption names the GPU and says that the
+  budgets were set on the T4, whose numbers never enter T5. Timing only: no accuracy result depends on it. Made after the
+  freeze, when the results of both tests had been computed and committed (pre-registration section 10, note of 2026-12-27).
