@@ -387,6 +387,7 @@ def run_environment(work: Path, key: str) -> dict[str, str]:
 
 
 def read_rows(path: Path) -> dict[str, float]:
+    """``{metric: value}`` of one result file."""
     with Path(path).open(encoding="utf-8", newline="") as handle:
         return {r["metric"]: float(r["value"]) for r in csv.DictReader(handle)}
 
