@@ -964,6 +964,27 @@ bootstrap p-values of the comparisons (the `p:` rows): the same count of undefin
 1% threshold, and "not estimable" above it. No comparison p-value had been computed when this was
 decided (RC-C1 had not run), so it comes before any value it affects.
 
+### Note of 2026-12-27 (research lead; approved by Soheil and Amir): H1's label after the futility stop
+
+*What changes.* `verdict_h1` returns **exploratory** when no confirmatory three-seed row exists, as `verdict_h2` and
+`verdict_h3` already do. Under it, it lists the seed-0 rows of the arms in H1's statement: E7 and the comparator, E5 magnitude,
+at B2, each against E2 seed 0 (`diff:drop_gap` of `E7_vs_E2_seed0` and `E5:magnitude_vs_E2_seed0`). Until now H1 read
+`pending`, because the code looked for the confirmatory rows only. No other seed-0 arm and no `_3seed` row is read. If one of
+the two intervals is not estimable, H1 reads "not estimable: <reason>"; if one of the two rows is absent, it stays `pending`,
+so a missing input is never hidden. Confirmatory rows, if they existed, would be read first, by the unchanged rule.
+
+*When.* After the comparisons of both tests were computed and committed (`7df695e`, `b27fe63`), before the analysis freeze
+and before the research lead's blinding ended. Those deciding had seen only the verdicts' status words. This note was
+committed before the code.
+
+*Why this is not a new rule.* Section 6 already says it: after the futility stop the study "stops there and reports seed 0 as
+exploratory, with no confirmatory claim", and the `<arm>_vs_E2_seed0` rows "are exploratory and not part of the verdict". The
+amendment of 2026-12-13 (item 1) keeps the three-seed rows out of every H1-H3 verdict. The code carried this out for H2 and H3
+and not for H1.
+
+*What it does not change.* No number, interval, threshold or rule. It cannot make H1 "supported", "partly supported" or "not
+supported" on either test.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result
