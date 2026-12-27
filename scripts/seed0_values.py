@@ -3,8 +3,8 @@
 
 It copies rows and computes nothing: ``metrics_test.csv``, ``metrics_test_unfiltered.csv``,
 ``metrics_external.csv`` and ``efficiency.csv`` of each seed-0 run, and the lesion-mask effect at
-the operating point from ``results/exploratory/mask_audit_operating.csv``. A value that is not committed
-shows as "-". Used by: the paper's results section.
+the operating point from ``results/exploratory/mask_audit_operating.csv``. A value that is not
+committed shows as "-". Used by: the paper's results section.
 
 Example:
     python scripts/seed0_values.py
@@ -235,9 +235,11 @@ def document(results: Path) -> str:
         "",
         "Written by `scripts/seed0_values.py` from committed rows; nothing is computed.",
         "",
-        '- **plain:** the answer is "yes" when its score is at least the "no" score. **op.:** at the '
+        '- **plain:** the answer is "yes" when its score is at least the "no" score. '
+        "**op.:** at the "
         "operating point, the threshold chosen on the validation split.",
-        "- **Square brackets:** the committed 95 % interval (10,000 draws; PolypGen: drawn by sequence). "
+        "- **Square brackets:** the committed 95 % interval (10,000 draws; "
+        "PolypGen: drawn by sequence). "
         "**-:** not committed.",
         "- **Everything here is exploratory:** seed 0, after the futility stop.",
         "- **T4 peak:** the development benchmark on a Kaggle T4. E0 and E1 were never "
