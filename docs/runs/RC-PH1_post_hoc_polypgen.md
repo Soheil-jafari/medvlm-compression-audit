@@ -8,7 +8,7 @@
   - part A: the 8 follow-up models (E2 and the 7 B2 pruning arms with the follow-up recipe, seed 0);
   - part B: E3 `w8` and `w4` at seeds 1 and 2, quantized by RC-E3 on account 3.
 - The list is `src/medcompress/post_hoc_models.py`, apart from RC-X2S's 28 (`external_models.py`), which does not change.
-- Status: `ready` (2026-12-27). Part A can run now. Part B waits for RC-E3's four datasets; the exception
+- Status: `ready` (2026-12-27). Part A is done (rows committed 2026-12-29). Part B can run: RC-E3's four datasets exist; the exception
   to item 5 of the amendment of 2026-12-13 is confirmed (Soheil and Amir, 2026-12-27).
 
 ## 2. Requirements
@@ -40,4 +40,7 @@ The analyses are `scripts/post_hoc_analysis.py` (section 5 of the session page).
 
 ## 5. After the run
 
-Not run yet.
+**Part A, rows committed 2026-12-29 (notebooks P1 and P2, commit 4667e9f, Soheil's account): 8 of 8 models, exit 0, `DATASET OK`, shared with `stamir`
+only.** The release was restored with the committed digest. Each model reproduced its saved validation margins (681 probes, largest
+difference 0.0) before it saw PolypGen; 19 images were dropped (6,323 -> 6,304); 91 rows per model, 56.5 to 70.1 min each. Committed
+unchanged with the run reports (`reports/run_report_RC-PH1_<model>.md`). No analysis has read them; C2 waits for part B.

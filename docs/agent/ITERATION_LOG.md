@@ -2327,3 +2327,23 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: the results of Q, P1 and P2; then P3; then C2.
 - Needs the team: the runs; the points about the paper reported to the research lead.
+
+## Iteration 150: 2026-12-29
+- Stage / item: the results of Q, P1 and P2, the newer paper, old paths, owners (research lead's prompt 2026-12-29f).
+- Did: (1) `0e5f1ea`: the rows and run reports of 12 models, byte for byte: 358 rows per quantized seed (validation 114, both internal
+  tests 119 each, quantization 6), 91 per follow-up model. RC-PH1's eight reports carry the model in their name. (2) `87c70d0`:
+  `paper/tmlr/` replaced whole (33 files, each equal to the archive's). (3) `bb4e878`: old paper paths corrected, `make paper` and
+  `.gitignore` included; three tests hold the typed counts and weights of the text against the committed files. (4) `d8f6689`: present
+  owners, by `docs/team.md`, on the pages that describe the present.
+- Checked, rows: every pass line of sections 3 and 4 of the session page; row counts against the summaries; one experiment, budget and
+  seed per file; no metric twice, no empty or non-finite value; each value inside its interval; 10,000 draws, none undefined; the same
+  image and polyp counts as the committed rows of the sibling models; no file name or image id. No analysis was run on them.
+- Checked, paper: its scripts give `values.tex` and the nine tables byte for byte (on Windows after writing LF line ends; as run there, CR
+  only). Figure 1's numbers pass the script's check; its file is kept (no `node`, no `rsvg-convert` here). The other seven figures differ in
+  font only. Not compiled (no LaTeX here).
+- No earlier results file, table or figure changed; the tag `analysis-freeze-2026-12-27` is where it was.
+- Verified: the suites ran on `d8f6689`, passed / failed / skipped: torch 1,951 / 10 / 8, pandas 2.3.3 1,707 / 6 / 31, GPTQ 43 / 2 / 3; every
+  failure is a known Windows-only one. ruff check and ruff format --check are clean.
+- Commit: this iteration's last commit.
+- Next: P3; then C2.
+- Needs the team: P3's run; the points about the paper reported to the research lead.

@@ -6,7 +6,7 @@
 - **Seeds 1 and 2 of `w8` and `w4` (amendment of 2026-12-27, part B; made after the results were seen, post hoc and
   exploratory):** the only seeds allowed after the futility stop, one variant per session (`--seed 1 --variant w8`), with seed 0's
   settings and seed 0's calibration set. They run on account 3 by `SESSIONS_2026-12-27_post_hoc.md`, section 3. Soheil and
-  Amir confirmed the exception on 2026-12-27; their files are in `results/exploratory/post_hoc/`, never in `results/E3/`. H2 does not read them.
+  Amir confirmed the exception on 2026-12-27; their files are in `results/exploratory/post_hoc/`, never in `results/E3/`. H2 does not read them. Done (notebook Q): 4 of 4, committed unchanged on 2026-12-29.
 - Stage: S08
 - Experiments: E3, variants `w4` and `w8` (GPTQ, groups of 128, GPTQModel kernel) and `w8a8`
   (LLM.int8), one run per E2 seed (0, 1, 2): 9 runs. Each run is evaluated on the
