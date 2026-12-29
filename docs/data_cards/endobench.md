@@ -8,7 +8,7 @@
 | Name and version | EndoBench; version TODO: verify (RC-X1 step 1) |
 | Owner on the team | Farzan |
 | Source (verified URL / hub ID) | TODO: verify (RC-X1 step 1); paper: arXiv 2505.23601 |
-| Reference (key in `paper/references.bib`) | TODO (added with the related-work pass, S12) |
+| Reference (key in `paper/tmlr/references.bib`) | TODO (added with the related-work pass, S12) |
 | Licence and terms | TODO: verify (RC-X1 step 1) |
 | Access type (open / registration / restricted) | TODO: verify |
 | Domain and modality | endoscopy, images with questions |

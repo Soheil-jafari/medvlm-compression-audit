@@ -68,6 +68,6 @@ make lint test
    `../pruning.yaml`, `../recovery.yaml` as needed) or from the experiment it varies.
 3. Fill the `experiment:` section so that it matches the registry entry exactly.
 4. Add the experiment to `docs/experiment_plan.md` and, if it feeds the paper, to the
-   relevant placeholder table in `paper/sections/`.
+   relevant table of the paper (`paper/tmlr/scripts/build_values.py` writes them).
 5. Run `make test`: `tests/test_configs.py` fails if the config and registry disagree.
 6. Log the decision in `docs/decisions_log.md`.

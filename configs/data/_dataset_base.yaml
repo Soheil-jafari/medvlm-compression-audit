@@ -10,7 +10,7 @@ dataset:
   source: TODO                            # verified URL / hub ID
   revision: TODO                          # pinned version or commit once chosen
   licence: TODO                           # verify terms before use
-  reference: TODO                         # key in paper/references.bib
+  reference: TODO                         # key in paper/tmlr/references.bib
   local_dir: ${env:MEDCOMPRESS_DATA_ROOT,data}/TODO
   has_masks: TODO
   has_patient_ids: TODO

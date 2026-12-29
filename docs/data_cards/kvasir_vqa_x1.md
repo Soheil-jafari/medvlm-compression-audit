@@ -9,7 +9,7 @@
 | Name and version | Kvasir-VQA-x1, revision `61e41148c3214bc5140ad0ab4c28520a512e2a73`; images from Kvasir-VQA (SimulaMet-HOST) |
 | Owner on the team | Soheil (RC-D1) |
 | Source | <https://huggingface.co/datasets/SimulaMet/Kvasir-VQA-x1> |
-| Reference | arXiv 2506.09958 (to add to `paper/references.bib`) |
+| Reference | arXiv 2506.09958 (`gautam2025kvasirvqax1` in `paper/tmlr/references.bib`) |
 | Licence and terms | CC BY-NC 4.0 (Kvasir-VQA and Kvasir-VQA-x1); Kvasir-SEG: research and educational use only. Our shared copy is a private Kaggle dataset, shared within the team only |
 | Domain and modality | GI endoscopy, RGB images with questions and answers |
 | Role in this project | main QA (training, validation, test); per-finding probes of three common findings (no rare group, 2026-10-31) |

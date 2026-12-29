@@ -99,8 +99,8 @@ Qwen3-VL-8B teacher, reported in the appendix. Not required for done.
   (decisions log shows no post-freeze change, or a logged and approved deviation).
 - [ ] Statistics as pre-registered: paired bootstrap 95% CIs, McNemar per finding,
   Holm correction.
-- [ ] No number in `paper/sections/*.tex` is typed by hand: results sections only
-  `\input` generated tables or use macros from `numbers.tex` (checked by a test).
+- [ ] No number in `paper/tmlr/sections/*.tex` is typed by hand: results sections only
+  `\input` generated tables or use macros from `values.tex` (checked by a test).
 
 ## 5. Reproducibility package
 
@@ -115,9 +115,9 @@ Qwen3-VL-8B teacher, reported in the appendix. Not required for done.
 
 ## 6. Manuscript
 
-- [ ] All sections in `paper/sections/` drafted; no `\todo{}` left.
+- [ ] All sections in `paper/tmlr/sections/` drafted; no `\todo{}` left.
 - [ ] `make paper` compiles without errors.
-- [ ] Every entry in `paper/references.bib` verified to exist (title, authors, venue,
+- [ ] Every entry in `paper/tmlr/references.bib` verified to exist (title, authors, venue,
   year), with the check recorded in `docs/related_work.md`.
 - [ ] Novelty re-check done within two weeks of submission and recorded in
   `docs/related_work.md` (search terms, date, closest papers, how we differ).

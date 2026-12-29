@@ -8,7 +8,7 @@
 | Name and version | PolypGen, `PolypGen2021_MultiCenterData_v3.zip` (Synapse `syn45200214`, version 1, 2022-11-16) |
 | Owner on the team | Amir |
 | Source (verified URL / hub ID) | Synapse project `syn26376615`, https://doi.org/10.7303/syn26376615; the archive's size and MD5 in `results/data/polypgen_release.json` |
-| Reference (key in `paper/references.bib`) | TODO; the project page asks for three papers: Sci Data 10, 75 (2023); Sci Rep 14, 2032 (2024); Med Image Anal 2021, 102002 |
+| Reference (key in `paper/tmlr/references.bib`) | TODO; the project page asks for three papers: Sci Data 10, 75 (2023); Sci Rep 14, 2032 (2024); Med Image Anal 2021, 102002 |
 | Licence and terms | the data paper says CC BY 4.0; the project page is stricter (no redistribution). Permission of the corresponding author, 2026-12-20: processing in private Kaggle sessions, a private copy visible to Soheil and Amir only, results and non-image metadata may be published (RC-X2 section 6) |
 | Access type (open / registration / restricted) | Synapse account; no access requirement listed |
 | Domain and modality | colonoscopy, single frames and video sequence frames |

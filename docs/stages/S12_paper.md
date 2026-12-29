@@ -27,7 +27,7 @@ any time (work-ahead).
 
 ## Outputs
 
-`paper/main.pdf` (built locally, not committed), complete cards, README.
+`paper/tmlr/main.pdf` (built locally, not committed), complete cards, README.
 
 ## Exit gate
 

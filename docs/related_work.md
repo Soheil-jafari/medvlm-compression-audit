@@ -110,4 +110,4 @@ Planned subsections (assign each work after reading it; TODO):
 2. Medical vision-language models and their compression.
 3. What compression forgets.
 
-BibTeX keys are in `paper/references.bib`.
+BibTeX keys are in `paper/tmlr/references.bib`.

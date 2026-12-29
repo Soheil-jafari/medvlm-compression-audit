@@ -11,7 +11,7 @@ dataset:
   verified_on: "2026-10-12"
   verified_from: https://datasets.simula.no/kvasir-seg/
   revision: "unversioned website release, accessed 2026-10-12"
-  reference: TODO                         # Kvasir-SEG paper; add to paper/references.bib
+  reference: TODO                         # Kvasir-SEG paper: jha2020kvasirseg in paper/tmlr/references.bib
   size_images: 1000
   has_masks: true                         # polyp masks + bounding boxes (JSON)
   has_patient_ids: false

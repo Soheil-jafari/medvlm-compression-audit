@@ -29,9 +29,9 @@ test:
 	$(PYTHON) -m pytest
 
 paper:
-	cd paper && latexmk -pdf -interaction=nonstopmode main.tex
+	cd paper/tmlr && latexmk -pdf -interaction=nonstopmode main.tex
 
 clean:
 	rm -rf build dist *.egg-info src/*.egg-info .pytest_cache .ruff_cache
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
-	cd paper && rm -f *.aux *.bbl *.blg *.log *.out *.toc *.fdb_latexmk *.fls *.synctex.gz
+	cd paper/tmlr && rm -f *.aux *.bbl *.blg *.log *.out *.toc *.fdb_latexmk *.fls *.synctex.gz

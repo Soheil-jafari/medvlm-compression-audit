@@ -7,7 +7,7 @@
 | Name and version | TODO |
 | Owner on the team | TODO |
 | Source (verified URL / hub ID) | TODO |
-| Reference (key in `paper/references.bib`) | TODO |
+| Reference (key in `paper/tmlr/references.bib`) | TODO |
 | Licence and terms | TODO |
 | Access type (open / registration / restricted) | TODO |
 | Domain and modality | TODO |
