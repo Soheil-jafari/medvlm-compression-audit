@@ -7,9 +7,8 @@ Within our one model family and imaging domain, five habits would have shown the
 
 \begin{enumerate}
 \item \textbf{Re-fit the threshold of every compressed model, where it will be used.} A threshold belongs to
-one model at one site: by one and the same rule, our models reached specificities between \rAllSpecLo{} and
-\rAllSpecHi{} on new images. Re-fitting need not be costly. On the internal test, and we tested only there, at
-most \nRecalMax{} labelled images gave a balanced accuracy within 0.02 of the whole validation set, for all
+one model at one site: by one rule, our models reached specificities between \rAllSpecLo{} and
+\rAllSpecHi{} on new images. Re-fitting need not be costly: on the internal test, the only one we tried, at most \nRecalMax{} labelled images gave a balanced accuracy within 0.02 of the whole validation set, for all
 \nRecalModels{} models.
 \item \textbf{Report recall by lesion size next to a measure without a threshold.} Recall at the deployed
 threshold shows what patients will experience. The AUROC, or recall at a matched specificity, shows whether
@@ -61,8 +60,8 @@ before deployment. There is a risk that a result such as ``mostly a threshold'' 
 not: at the thresholds they would have been shipped with, the pruned models missed more small polyps.
 
 \subsubsection*{Reproducibility}
-The code, configurations, frozen plan, dated amendments and all aggregate results are in \repo. Every result in
-the text and tables is generated from those files. The images are not redistributed: Kvasir-VQA-x1, Kvasir-SEG
+The code, configurations, frozen plan, dated amendments and all aggregate results are in \repo. The tables and most numbers in the
+text are generated from those files; the few typed ones were checked against them. The images are not redistributed: Kvasir-VQA-x1, Kvasir-SEG
 and PolypGen are available from their owners, and we used PolypGen with the permission of its corresponding author. The image lists of our splits, which contain no images, are
 identified by their checksums. Model outputs per image are not published.
 

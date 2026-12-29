@@ -4,15 +4,24 @@
 A vision-language model that answers questions about endoscopy images is of little use to a clinic
 that cannot run it. Quantization, pruning and distillation make such models small enough, and the
 usual evidence that they still work is an average: accuracy before, accuracy after. An average can
-hold while the errors move. In image classifiers, compression concentrates its damage on a small set
-of examples that the headline number does not show \citep{hooker2019forget}, and in chest radiography
+hold while the errors move. In image classifiers, compression concentrates its damage on a few examples that the headline number hides \citep{hooker2019forget}, and in chest radiography
 a pruned classifier forgets the rare diseases first \citep{holste2023pruning}.
 
 In endoscopy, the cases at risk are easy to name. Small polyps are the ones that examiners themselves
 miss: when the same patients were examined twice on the same day, the first examination had missed
-2\,\% of the adenomas of 10\,mm or more and 26\,\% of those up to 5\,mm \citep{vanrijn2006polyp}. A
-model that is meant to be a second pair of eyes matters most exactly there. If compression costs small
+2\,\% of the adenomas of 10\,mm or more and 26\,\% of those up to 5\,mm \citep{vanrijn2006polyp}. A second pair of eyes matters most there. If compression costs small
 polyps first, average accuracy is the wrong thing to report.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/overview.pdf}
+  \caption{\textbf{The study and its main result.} (a) We compress the student in three ways; the native model is a different network,
+  trained with the same recipe. Drawings are schematic. (b) Small-polyp recall on the external test, rounded. Crosses: the net loss against
+  the unpruned model, not individual polyps. \emph{As shipped}: threshold fitted on our validation images. \emph{Set again} (post hoc, uses the test labels): moved until false
+  alarms are as frequent as in the unpruned model; recall then still changes by \cMatchMag{} for magnitude
+  pruning, the example shown, and by \cMatchLay{} for whole layers (also 30\,\%; recall \xSmallLay{} as shipped).}
+  \label{fig:overview}
+\end{figure}
 
 We tested this directly. We took one medical vision-language model, compressed it by quantization,
 pruning and distillation, compared the results by the memory they actually use, and measured what each
@@ -30,7 +39,7 @@ polyps fell from \xSmallRef{} to between \rPrSmallLo{} and \rPrSmallHi{}
 \item \textbf{Most of that loss was caution, not blindness.} With every model read at the same
 specificity, the loss at 30\,\% largely disappeared. It did not disappear for layer removal or at
 45\,\%, where the ability to tell small polyps from polyp-free images was itself reduced
-(Section~\ref{sec:cautious}).
+(Figure~\ref{fig:overview}b, Section~\ref{sec:cautious}).
 \item \textbf{What is forgotten depends on the finding.} On the internal test the same pruned models
 kept their polyp discrimination and lost ulcerative colitis, some of them to below chance
 (Section~\ref{sec:findings}).

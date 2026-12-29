@@ -10,8 +10,7 @@ of pruning to gradient norms and to the distance from the decision boundary, and
 test accuracy alone does not show it is safe elsewhere. For language models, evaluations beyond perplexity report similar gaps in
 knowledge-intensive tasks, safety and trust
 \citep{jaiswal2024compressing,xu2024beyond,hong2024trust}, and quantized models can match their
-parents' accuracy while disagreeing on individual answers \citep{rababah2026illusion}. Not every
-hidden change is harmful: quantization can also improve the calibration of vision-language models
+parents' accuracy while disagreeing on individual answers \citep{rababah2026illusion}. Quantization can also improve calibration
 \citep{bouguerra2026less}.
 
 \paragraph{Medical imaging.}
@@ -44,5 +43,4 @@ Pruning criteria have been weighted for fairness between patient groups \citep{w
 for a target domain \citep{zhang2024dpruner}. Our criterion belongs to this family. It differs in the
 target: the probability of the correct answer for each clinical finding, weighted by a priority rule
 fixed in advance. Fixing the analysis itself in advance has been proposed for language processing
-\citep{vanmiltenburg2021prereg} and predictive modelling \citep{hofman2023prereg}; we followed that idea
-and report where the plan had to change.
+\citep{vanmiltenburg2021prereg} and predictive modelling \citep{hofman2023prereg}; we did so and report every change.

@@ -24,8 +24,7 @@
 \end{table}
 
 On PolypGen, taking 30\,\% of the decoder's bytes away left balanced accuracy between \rPrBalLo{} and
-\rPrBalHi, close to the reference's \xBalRef{} (Table~\ref{tab:polypgen}). Read alone, that number says the
-pruned models are as good. They are not the same models. Recall of small polyps fell from \xSmallRefCI{} to
+\rPrBalHi, close to the reference's \xBalRef{} (Table~\ref{tab:polypgen}). Read alone, that number says the pruned models are as good. But recall of small polyps fell from \xSmallRefCI{} to
 between \rPrSmallLo{} and \rPrSmallHi, a loss of \dropLo{} to \dropHi{} \pp{} (Figure~\ref{fig:loss}).
 Balanced accuracy hides this because specificity rose at the same time, from \xSpecRef{} to
 \rPrSpecLo{}--\rPrSpecHi: the pruned models raised fewer false alarms and missed more polyps, and the average
@@ -94,8 +93,7 @@ At equal specificity it was slightly worse (\cMatchQat).
 Activation pruning at 30\,\% is a borderline case: its AUROC for small polyps changed by \cAsmallAct. We did
 not find out why pruning moves a model towards ``no'' on new images, and the shift was not the same for
 every method. Nor does the distinction make the first result harmless. A clinic that installs a pruned model with the
-threshold it was shipped with will miss those polyps. But the remedy is different: re-fit the threshold, do
-not discard the model.
+threshold it was shipped with will miss those polyps. But the remedy is to re-fit the threshold, not to discard the model.
 
 \subsection{What is forgotten depends on the finding}
 \label{sec:findings}
@@ -170,15 +168,14 @@ model says ``yes''. Any test of image reliance that counts flipped answers shoul
 \paragraph{Why it failed.} The ablations (Table~\ref{tab:ablations}) and one control point to three reasons.
 First, the clinical weights did nothing measurable: with uniform weights, small-polyp recall on the internal
 test was identical.
-They could hardly have done more here, because our three findings are about equally common and their weights
-came out nearly equal (11.1, 9.8 and 12.4). The study therefore cannot say whether such weights would help
+Our three findings are about equally common, so their weights came out nearly equal (11.1, 9.8 and 12.4). The study therefore cannot say whether such weights would help
 where rare and common findings differ strongly. Second, the damage came from letting the criterion choose
 where to prune. When the same scores had to remove the same number of channel groups from every layer,
 small-polyp recall on PolypGen rose from \xSmallCli{} to \xSmallUni{} and the loss in AUROC vanished
 (\cAsmallUni). Third, even then the scores were worth no more than the size of the weights: magnitude pruning
 reached \xSmallMag.
 
-Random removal is the sobering reference point. After the same recovery training, a model that had lost
+After the same recovery training, a model that had lost
 random channel groups had the highest polyp AUROC of the seven on PolypGen (\xAucRnd). It paid for it at the
 deployed threshold, with the lowest recall (\xSmallRnd). At this level of pruning, no criterion we tried
 was clearly better than a random choice at keeping the ranking.
@@ -215,8 +212,7 @@ The planned comparisons with the pruned models nearest in memory used the intern
 \paragraph{The large model, quantized.} The 7B teacher at 4 bits used \memTeaQ\,GB, summed over two GPUs,
 slightly less than the uncompressed 3B student that was distilled from it, and found more small polyps
 (\xSmallTeaQ{} against \xSmallRef). The step from teacher to student was thus a compression with a cost of its
-own: \dDistilExt{} in small-polyp recall. Distillation softened it; the student trained on the answers alone
-found fewer small polyps still (\xSmallAns).
+own: \dDistilExt{} in small-polyp recall. Without distillation, the student found fewer still (\xSmallAns).
 
 \subsection{The internal test could not have shown this}
 \label{sec:internal}

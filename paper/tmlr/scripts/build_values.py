@@ -2,8 +2,10 @@
 
     python build_values.py <repo>/results <folder with post_hoc_cautious.tex> <paper folder>
 
-Reads the committed result files and the generated table of the post hoc analysis C, and nothing
-else. No number is typed here: each one names the run, the metric and the column it comes from.
+Reads the committed result files, the generated table of the post hoc analysis C, the finding weights
+(configs/preregistration/finding_weights.yaml) and the total compute (paper/tables/appendix_compute.tex).
+Each number names the run, the metric and the column it comes from. The three finding weights are typed
+for the text and must equal the yaml, or the script stops.
 """
 
 from __future__ import annotations
@@ -567,7 +569,7 @@ assert (len(zero), len(audit)) == (11, 41), (len(zero), len(audit))
 weights = [11.1432, 9.7967, 12.3983]  # configs/preregistration/finding_weights.yaml
 yaml = (RESULTS.parent / "configs/preregistration/finding_weights.yaml").read_text()
 found = sorted(round(float(x), 4) for x in re.findall(r"final_weight:\s*([\d.]+)", yaml))
-print("weights in the yaml:", found)
+assert found == sorted(weights), f"weights in the yaml: {found}"
 
 total = next(x for x in (RESULTS.parent / "paper/tables/appendix_compute.tex").read_text()
              .splitlines() if x.startswith("Total"))

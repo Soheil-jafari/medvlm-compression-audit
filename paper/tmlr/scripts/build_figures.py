@@ -5,7 +5,11 @@
 
 from __future__ import annotations
 
+import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -94,72 +98,6 @@ def ci(ax, t, y, run):
 
 
 # ------------------------------------------------------------------ Figure 1: the study
-def study():
-    fig, ax = plt.subplots(figsize=(W, 3.3))
-    ax.set_xlim(-0.3, 100.3)
-    ax.set_ylim(0, 50.8)
-    ax.axis("off")
-
-    def box(x, y, w, h, title, body, color=INK):
-        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.9",
-                                    fc="white", ec=color, lw=1.0, zorder=2))
-        n = body.count("\n") + 1
-        top = y + h / 2 + (2.3 + 2.75 * n) / 2
-        ax.text(x + 1.3, top, title, fontsize=7.6, fontweight="semibold", va="top", color=color,
-                zorder=3)
-        ax.text(x + 1.3, top - 3.35, body, fontsize=7.1, va="top", color=INK, linespacing=1.27,
-                zorder=3)
-
-    def arrow(a, b):
-        ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=8, lw=1.0, color=SOFT,
-                                     shrinkA=0, shrinkB=0, zorder=1))
-
-    def line(xs, ys, **kw):
-        ax.plot(xs, ys, color=SOFT, lw=1.0, zorder=1, solid_joinstyle="round", **kw)
-
-    for x, t in ((0, "Models"), (23.5, "Compression"), (58.5, "Threshold"), (77, "Two tests")):
-        ax.text(x, 50.6, t, fontsize=8, color=SOFT, va="top")
-    box(0, 37.2, 18.5, 9.8, "Teacher, 7B", "fine-tuned on\nendoscopy VQA")
-    box(0, 22.6, 18.5, 9.8, "Reference, 3B", "distilled from the\nteacher; 7.62 GB")
-    arrow((9.2, 37.2), (9.2, 32.4))
-    box(23.5, 37.8, 30, 9.2, "Quantization", "GPTQ, LLM.int8(), AWQ;\n4-bit during training",
-        COL["quant"])
-    box(23.5, 27.0, 30, 9.2, "Generic pruning + recovery", "magnitude, activation, Taylor,\n"
-        "random, layer removal", COL["prune"])
-    box(23.5, 18.6, 30, 6.8, "Clinical pruning + recovery", "our criterion and its ablations",
-        COL["clin"])
-    box(23.5, 10.2, 30, 6.8, "Native small model", "Qwen3-VL-2B, same distillation",
-        COL["native"])
-    for y in (42.4, 31.6, 22.0):
-        line([18.5, 21, 21, 23.5], [27.5, 27.5, y, y])
-    line([9.2, 9.2, 23.5], [22.6, 13.6, 13.6], ls=(0, (3, 2)))
-    ax.text(10.2, 14.2, "not derived", fontsize=7, color=SOFT, va="bottom")
-    box(58.5, 21.6, 14, 14, "Validation", "one per finding,\nat specificity\n0.95; then fixed")
-    for y in (42.4, 31.6, 22.0, 13.6):
-        line([53.5, 56, 56, 58.5], [y, y, 28.6, 28.6])
-    box(77, 32.0, 23, 13.4, "Internal, one source", "3 findings, 226 images\n105 polyps, of which\n"
-        "19 are small")
-    box(77, 13.0, 23, 13.4, "PolypGen, 6 centres", "polyps only, 6,304 images\n2,769 polyps, of "
-        "which\n1,424 are small")
-    line([72.5, 74.7, 74.7, 77], [28.6, 28.6, 38.7, 38.7])
-    line([72.5, 74.7, 74.7, 77], [28.6, 28.6, 19.7, 19.7])
-    # the order of events
-    ax.plot([0.8, 99.2], [5.0, 5.0], color=INK, lw=1.0, zorder=1)
-    events = (("8 Nov 2026", "analysis plan frozen", 0.8, "left"),
-              ("20 Nov", "stopping rule fires", 25.5, "center"),
-              ("23\u201325 Dec", "PolypGen scored", 49, "center"),
-              ("27 Dec", "results frozen", 72.5, "center"),
-              ("27 Dec", "post hoc analyses", 99.2, "right"))
-    for date, what, x, ha in events:
-        ax.scatter([x], [5.0], s=16, color="white" if "post" in what else INK, edgecolor=INK,
-                   linewidth=1.0, zorder=3)
-        ax.text(x, 6.3, date, fontsize=7, color=SOFT, ha=ha, va="bottom")
-        ax.text(x, 3.6, what, fontsize=7.1, color=INK, ha=ha, va="top")
-    fig.subplots_adjust(0.005, 0.01, 0.995, 0.995)
-    fig.savefig(FIG / "study.pdf")
-    return fig
-
-
 # ------------------------------------------------------------------ Figure 2: the loss
 GROUPS2 = [("Quantization", ("W8", "INT8", "W4", "AWQ", "QAT")),
            ("Pruning, 30 %", ("MAG", "ACT", "TAY", "RND", "LAY", "CLI", "UNI")),
@@ -538,8 +476,32 @@ def maskidea():
     return fig
 
 
+# ------------------------------------------------------------------ Figure 1, graphical version
+def overview():
+    """Figure 1 is drawn by figure1.js. Check its numbers against the results, then make the PDF."""
+    source = Path(__file__).with_name("figure1.js")
+    text = source.read_text(encoding="utf-8")
+    small, bal = V.SHORT["Small"], V.SHORT["Bal"]
+    ref = V.cell("E2", "ext", small)
+    want = [round(100 * v) for v in (ref, V.cell("MAG", "ext", small), ref + V.C["ext"]["MAG"][2][0],
+                                     ref + V.C["ext"]["LAY"][2][0])]
+    drawn = [int(n) for n in re.search(r"found = \[([\d, ]+)\]", text).group(1).split(",")]
+    assert drawn == want, f"figure1.js draws {drawn}, the results say {want}"
+    acc = [f"{V.cell(run, 'ext', bal):.2f}" for run in ("E2", "MAG")]
+    assert re.findall(r"balanced accuracy ([\d.]+)", text) == acc, f"the results say {acc}"
+    if shutil.which("node") and shutil.which("rsvg-convert"):
+        with tempfile.TemporaryDirectory() as tmp:
+            svg = Path(tmp) / "figure1.svg"
+            subprocess.run(["node", source, svg], check=True)
+            subprocess.run(["rsvg-convert", "-f", "pdf1.5", "-w", "6.5in", "-h", "3.7in", "--page-width", "6.5in",
+                            "--page-height", "3.7in", svg, "-o", FIG / "overview.pdf"], check=True)
+    else:
+        print("Figure 1: numbers checked, PDF kept (node or rsvg-convert is missing)")
+    return plt.figure()
+
+
 style()
-FIGURES = {"study": study, "loss": loss, "cautious": cautious, "findings": findings,
+FIGURES = {"overview": overview, "loss": loss, "cautious": cautious, "findings": findings,
            "memory": memory, "mask": mask, "method": method, "maskidea": maskidea}
 if __name__ == "__main__":
     for name, draw in FIGURES.items():
