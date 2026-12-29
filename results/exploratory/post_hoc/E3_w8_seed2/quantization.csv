@@ -1,0 +1,7 @@
+experiment,budget,seed,metric,value,ci_low,ci_high
+E3:w8,,2,quantization_damping_retries,0,,
+E3:w8,,2,quantization_seconds,2261.473611186999,,
+E3:w8,,2,quantization_calibration_images,128.0,,
+E3:w8,,2,quantized_matrices,252.0,,
+E3:w8,,2,quantized_weight_bytes,2817884160.0,,
+E3:w8,,2,quantization_weight_bits,8.0,,
