@@ -25,6 +25,6 @@ python scripts/run_experiment.py --exp <ID> --budget <B> --seed <n>
 
 **Expected output:** <!-- files under results/<ID>/..., metrics CSV, checkpoints (not committed) -->
 
-**Owner:** <!-- Amir / Soheil / Farzan -->
+**Owner:** <!-- Amir / Soheil -->
 
 **Notes / blockers:**

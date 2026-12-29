@@ -105,9 +105,9 @@ Every run is followed by evaluation (06) and benchmarking (07).
 
 ## Order of work
 
-1. Data: manifests, patient-level splits, masks, deduplication (Farzan).
+1. Data: manifests, patient-level splits, masks, deduplication (Soheil).
 2. E0: image-reliance gate, then teacher cache (Soheil).
 3. E1, E2 training; E2 budget reference measurement (Soheil, Amir).
 4. Freeze preregistration (finding list, weights, budgets, endpoints, analysis plan).
 5. E3, E4, E9 (Soheil); E5, E6, E7, E8 (Amir); ablations (Amir).
-6. Evaluation and aggregation (Farzan); final timing on rented GPU (Amir).
+6. Evaluation and aggregation (Soheil); final timing on rented GPU (Amir).

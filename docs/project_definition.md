@@ -6,7 +6,7 @@ Preserving Small Findings.
 
 **Team (roles provisional):** Amir (pruning, clinical criterion, efficiency
 measurements), Soheil (teacher/student setup, distillation, quantization, recovery
-training), Farzan (datasets, masks, evaluation harness, statistics).
+training; datasets, masks, evaluation harness, statistics).
 
 ## Idea
 

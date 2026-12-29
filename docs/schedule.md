@@ -108,7 +108,7 @@ image-disjoint split also makes validation and test about 15 % of the images eac
 larger than the old split's 39 / 30 images would have given; they stay unknown until RC-D1 run 4. The **known** GPU hours of each person per week
 are given against the 30 h each person has. The unknown parts are named next to them.
 
-| Week | Soheil | Farzan | Amir | Known GPU h (S / F / A) |
+| Week | Soheil | Account 3 | Amir | Known GPU h (Soheil / account 3 / Amir) |
 |---|---|---|---|---|
 | 1 | RC-D1-embed done (2026-10-19, T4, about 2.5 minutes of embedding); labelling 298 pairs by two raters (done 2026-10-22; no third member, D02 amendment 4), no top-up was needed; RC-D1-label's scoring (done); RC-D1 run 4 (done, not accepted, D02 amendment 5); the rule sweep (done, stopped, D02 amendment 6), the held-out filter sweep, then run 4b = pass 1 (CPU, D02 amendments 5 and 6); share the dataset; RC-D1 pass 2 (CPU) once the label values are confirmed. RC-TT0 is done | account setup; RC-X1 part A (CPU) once the shared data is shared | account setup; attach and verify the shared data | 0 / 0 / 0 |
 | 2 | RC-TT1, our teacher's training: **done 2026-10-31** (two sessions, 15.17 h of training measured); then RC-E0a (Gate 1 and the E0 validation, about 2 h plus setup, an estimate) and RC-E0b (the cache, C unknown; `--stop-after-hours 9` this week, the rest next) with our adapter (T4 x2); RC-E1 seed 0 | RC-E1 seed 1 | RC-E1 seed 2 | 14.7 + 2.4 + G + C + 2 V / 2.4 + V / 2.4 + V |
