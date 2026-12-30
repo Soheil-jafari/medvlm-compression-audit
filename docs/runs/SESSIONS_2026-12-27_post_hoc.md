@@ -10,9 +10,9 @@ seen**. Post hoc and exploratory: they change no verdict, no input of H1 to H4, 
 | **Q** | account 3 (`alexbd79`) | GPU T4 x2 (one is used) | B: quantize E3 `w8` and `w4` from E2 seeds 1 and 2, then validation and both internal tests | **done; rows committed 2026-12-29** | about 10.5 | section 3 |
 | **P1** | Soheil | GPU T4 x2 (one is used) | A: 4 follow-up models on PolypGen | **done; rows committed 2026-12-29** | about 5.7 | section 4, block P1 |
 | **P2** | Soheil | GPU T4 x2 (one is used) | A: the other 4 | **done; rows committed 2026-12-29** | about 5.7 | section 4, block P2 |
-| **P3** | Soheil | GPU T4 x2 (one is used) | B: the 4 quantized models on PolypGen | nothing: Q's four datasets exist (2026-12-29) | about 5.8 | section 4, block P3 |
+| **P3** | Soheil | GPU T4 x2 (one is used) | B: the 4 quantized models on PolypGen | **done; rows committed 2026-12-30** | about 5.8 | section 4, block P3 |
 | **C1** | Soheil | none (CPU) | C: cautious or blind | **done (2026-12-27)** | about 0.3 | section 5, block C1 |
-| **C2** | Soheil | none (CPU) | A's and B's analyses | P3, and its rows committed (those of Q, P1 and P2 are, 2026-12-29) | about 0.3 | section 5, block C2 |
+| **C2** | Soheil | none (CPU) | A's and B's analyses | nothing: the rows of Q, P1, P2 and P3 are committed (2026-12-30) | about 0.3 | section 5, block C2 |
 
 **Splits.** Part A is two notebooks: all eight would take about 11 h, with two parts never timed on Kaggle (the
 reload check and the rebuild of the pruned model), too close to the 12 h limit. The analyses are two notebooks because

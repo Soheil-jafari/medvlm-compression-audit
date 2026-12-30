@@ -2347,3 +2347,19 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: P3; then C2.
 - Needs the team: P3's run; the points about the paper reported to the research lead.
+
+## Iteration 151: 2026-12-30
+- Stage / item: the rows of notebook P3 (research lead's prompt 2026-12-30g, step 1).
+- Did: `585ed20`: E3 `w8` and `w4` at seeds 1 and 2 on PolypGen, 91 rows, the interval file and the run report per model, byte for byte.
+  RC-PH1 is `done`: 12 of 12 models.
+- Checked: every pass line of section 4 of the session page; one experiment and seed per file; no metric twice, no empty or non-finite
+  value; each value inside its interval; 10,000 draws, none undefined; the same image and polyp counts as the committed rows of seed 0 and
+  of E2 at the same seed; each model's threshold equals the one of its own committed validation rows; no file name or image id. No analysis
+  was run on them.
+- Not started: steps 2 and 3 of the prompt. They need the agreement of both authors, which did not come with it.
+- No earlier results file, table or figure changed; the tag `analysis-freeze-2026-12-27` is where it was.
+- Verified: the suites ran on `585ed20`, passed / failed / skipped: torch 1,951 / 10 / 8, pandas 2.3.3 1,707 / 6 / 31, GPTQ 43 / 2 / 3; every
+  failure is a known Windows-only one. ruff check and ruff format --check are clean.
+- Commit: this iteration's last commit.
+- Next: C2.
+- Needs the team: both authors' answer on steps 2 and 3, best before C2 runs.
