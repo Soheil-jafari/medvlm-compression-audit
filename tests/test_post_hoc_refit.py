@@ -325,6 +325,20 @@ def test_the_readings_are_the_entrys(
     assert share == pytest.approx(far / 100)
 
 
+def test_each_reading_uses_its_own_reference() -> None:
+    """The recall is read against the model's own upper reference, the specificity against E2's
+    with its threshold set on the same n images."""
+    same_n = np.tile([[0.90, 0.80, 0.85], [0.60, 0.80, 0.70]], (50, 1, 1))
+    top = np.tile([[0.30, 0.99, 0.65], [0.60, 0.99, 0.80]], (50, 1, 1))
+    for recall, specificity, enough in ((0.60, 0.80, 1), (0.50, 0.80, 0), (0.60, 0.70, 0)):
+        mine = same_n.copy()
+        mine[:, 1, :2] = recall, specificity
+        values = {(pr.MATCH, pr.SET, n): mine for n in pr.SIZES} | {(pr.MATCH, pr.UPPER, None): top}
+        rows = pr.reading_rows(values, ("E2", "E7@B2"))
+        found = [r["value"] for r in rows if (r["kind"], r["metric"]) == ("reading", pr.AVERAGE)]
+        assert found == [enough] * len(pr.SIZES)
+
+
 # ------------------------------------------------------------------ the part
 
 

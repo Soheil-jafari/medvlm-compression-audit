@@ -1187,6 +1187,9 @@ research lead's two prompts of 2026-12-30):
 8. *The check against C.* With the full set as both halves, the match rule must give C(ii)'s committed small-polyp recall for each of the ten models
    (`results/exploratory/post_hoc/cautious.csv`). It is checked on the real outcomes before anything is written; a difference stops the part.
 
+**A date corrected, 2026-12-30** (after the entry above, whose text is unchanged): the sentence "nothing is retrained or re-thresholded after a
+test result is read" stands in the confirmation of 2026-12-07, not in an entry of 2026-12-03. Nothing else changes.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result

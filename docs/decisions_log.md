@@ -2166,3 +2166,5 @@ must be logged here.
   - *What does not change.* No result, `CITATION.cff` or `LICENSE`: no result depends on who owned the account. E1 seed 1's outputs stay
     lost, and it has no operating-point rows. PolypGen still never goes to account 3; the reason given in RC-X2, that the account "is not an
     author's", no longer holds, but the rule does. No new run uses account 3.
+- **2026-12-30 (agent): a date corrected.** The two entries on analysis D cite "the entry of 2026-12-03" for the rule that nothing is
+  "re-thresholded after a test result is read". It stands in the confirmation of 2026-12-07 (pre-registration section 10).
