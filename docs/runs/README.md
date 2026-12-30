@@ -78,7 +78,7 @@ Its rows go to `metrics_test_unfiltered.csv`, its outcomes to `outcomes_test_unf
 | [RC-X2](RC-X2_external_test_other_centre.md) | S11 | External test from another centre, co-primary: **PolypGen** (CC BY 4.0 per Ali et al., Sci Data 2023, read 2026-11-08); the loader and the overlap check are written (`scripts/polypgen.py`); the download, `describe` and `overlap` steps, and the release-page terms | Amir | ready to download (the external-test evaluation split is still to be written by the agent) |
 | [RC-T1](RC-T1_final_timing.md) | S11 | Final timing of every arm on the rented GPU (T5) | Soheil | ready (2026-12-27); the free dry run on Kaggle first |
 | [RC-PH1](RC-PH1_post_hoc_polypgen.md) | after the results | The 12 post hoc models on PolypGen (amendment of 2026-12-27; exploratory) | Soheil | done (2026-12-30) |
-| [Post hoc sessions](SESSIONS_2026-12-27_post_hoc.md) | after the results | E3 `w8` and `w4` at seeds 1 and 2 (account 3), RC-PH1, and the analyses A, B and C | account 3, Soheil | ready (C2); Q, P1, P2, P3 and C1 done, rows committed |
+| [Post hoc sessions](SESSIONS_2026-12-27_post_hoc.md) | after the results | E3 `w8` and `w4` at seeds 1 and 2 (account 3), RC-PH1, and the analyses A, B, C and D | account 3, Soheil | ready (C2); Q, P1, P2, P3 and C1 done, rows committed |
 
 Statuses: `not written yet` -> `ready` -> `running` -> `done` (or `failed`, with the
 reason in the card).

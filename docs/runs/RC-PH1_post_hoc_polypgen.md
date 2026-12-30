@@ -48,4 +48,4 @@ unchanged with the run reports (`reports/run_report_RC-PH1_<model>.md`). No anal
 **Part B, rows committed 2026-12-30 (notebook P3, commit 762a9a2, Soheil's account): 4 of 4 models, exit 0, `DATASET OK`, shared with `stamir`
 only.** The release was restored with the committed digest; the same 19 images were dropped (6,323 -> 6,304); 91 rows per model, 75.1 to
 76.0 min each. Each model's threshold on PolypGen equals the one of its own committed validation rows. Committed unchanged with the run
-reports. No analysis has read them; C2 can run.
+reports. No analysis has read them yet; that is notebook C2.

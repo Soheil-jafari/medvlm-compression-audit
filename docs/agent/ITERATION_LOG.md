@@ -2363,3 +2363,22 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: C2.
 - Needs the team: both authors' answer on steps 2 and 3, best before C2 runs.
+
+## Iteration 152: 2026-12-30
+- Stage / item: analysis D, and the correction about account 3 (research lead's prompts 2026-12-30g, steps 2 and 3, and 2026-12-30h; Soheil
+  and Amir agree to D, and Soheil makes the statement on account 3).
+- Did: (1) `9094b19`, pushed alone before any code: the amendment of 2026-12-30. (2) `bfc33aa`: the part `refit`
+  (`post_hoc_refit.py`), its table, 22 tests, and block C2's last line `analyses recipe seeds refit` with `stamir/polypgen-external-set` (43
+  datasets). (3) `5db85bc`: the correction in the decisions log, two dated notes, and the pages on the present. (4) `30d40e8`: one date cited in the amendment corrected by a note below it (the rule on
+  thresholds stands in the confirmation of 2026-12-07), and one more test. (5) `2c85509`: docstrings that the project's test asks for.
+- Two folders `seqN` and `seqN_neg` go into one half, as the prompt asks. RC-X2 records them as different videos (2026-12-20), which the
+  agent had overlooked when it raised the point; the entry says so and leaves it to the research lead.
+- Checked, D: 13 deliberate mistakes in the module are each caught by a test; every threshold and measure equals a count by hand on scores
+  with ties; analysis C's committed table comes out byte for byte the same. On made-up outcomes of PolypGen's size the part takes 5 s.
+- Not run on real outcomes. On Kaggle the part stops before it writes if a model does not equal its committed rows or C(ii)'s recall.
+- No earlier results file, table or figure changed; the tag `analysis-freeze-2026-12-27` is where it was.
+- Verified: the suites ran on `2c85509`, passed / failed / skipped: torch 1,976 / 10 / 8, pandas 2.3.3 1,732 / 6 / 31, GPTQ 43 / 2 / 3; every
+  failure is a known Windows-only one. ruff check and ruff format --check are clean.
+- Commit: this iteration's last commit.
+- Next: C2.
+- Needs the team: the research lead's answer on D's eight readings; then Soheil's run of C2.
