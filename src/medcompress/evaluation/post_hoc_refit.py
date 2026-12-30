@@ -137,6 +137,7 @@ def group_units(units: np.ndarray, neg: np.ndarray) -> tuple[np.ndarray, np.ndar
 
 
 def make_data(test: pa.Test, units: np.ndarray) -> Data:
+    """The arrays of one test's models, one polyp probe per image."""
     keys = test.table.keys
     if len(set(keys.tolist())) != len(keys) or not (test.pos | test.neg).all():
         raise ConfigError(f"{PART}: one polyp probe per image is expected")
@@ -192,6 +193,7 @@ def measure(data: Data, images: np.ndarray, yes: np.ndarray) -> np.ndarray:
 
 
 def usable(data: Data, half: np.ndarray) -> bool:
+    """Whether a measuring half has a negative image and a small polyp."""
     return bool(data.neg[half].any() and data.small[half].any())
 
 
@@ -294,6 +296,7 @@ def reading_rows(values: Mapping[Key, np.ndarray], names: Sequence[str]) -> list
 def refit_rows(
     data: Data, values: Mapping[Key, np.ndarray], images: np.ndarray, counts: Mapping[str, int]
 ) -> list[dict[str, Any]]:
+    """Every line of ``refit.csv``: counts, values, differences from E2, then the readings."""
     rows = [_row("count", metric=m, value=v) for m, v in counts.items()]
     rows.append(_row("images", metric="images_in_the_first_half", n=ALL, **_spread(images)))
     for (rule, kind, n), found in values.items():
