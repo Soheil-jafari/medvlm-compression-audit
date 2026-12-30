@@ -2141,3 +2141,13 @@ must be logged here.
   models equal their committed rows; exit 0. Committed as it came, byte for byte: `results/exploratory/post_hoc/cautious.csv` (400 rows) and
   `paper/tables/post_hoc_cautious.tex` (5,162 bytes, SHA-256 `ca5ecc02`...`0847`, as the research lead's prompt requires). Neither file is
   read by the summaries, the main tables, the comparisons or the verdicts, and no earlier results file changed.
+- **2026-12-30 (research lead; agreed by Soheil and Amir): analysis D, a threshold set on some of the new images.** Post hoc and
+  exploratory, decided after all results of both tests and of analysis C had been read. On 1,000 random halves of PolypGen's clusters, each
+  model's threshold is set on 64, 128, 256, 512 or all images of one half and measured on the other. No p-value, no verdict; no frozen number,
+  main table or input of H1 to H4 changes. The full specification, with the readings of the result fixed beforehand, is the amendment of
+  2026-12-30 in pre-registration section 10, committed alone before any code.
+- **2026-12-30 (agent; recorded with the entry above): what analysis D departs from.** Section 11, item 10 (validation thresholds "unchanged
+  to every test"), the entry of 2026-12-03 (nothing "re-thresholded after a test result is read") and PolypGen's data card ("never trained or
+  tuned on") all rule out thresholds set on PolypGen. D is an exception for its own numbers only; no committed threshold changes. Eight
+  readings of the entry wait for the research lead, the first of them on `seqN` and `seqN_neg`: the entry puts both in one half as the prompt
+  asks, although RC-X2 records them as different videos (2026-12-20).

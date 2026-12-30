@@ -1094,6 +1094,99 @@ text above follows the research lead's specification):
   and 2, knowing that external results already exist. Item 5 stands for every other run it names. The paper reports the exception.
 - *The readings.* The research lead confirms readings 1 to 9 as written.
 
+### Amendment of 2026-12-30 (research lead; agreed by Soheil and Amir): analysis D, a threshold set on some of the new images
+
+*When.* Decided on 2026-12-30, after the analysis freeze (`analysis-freeze-2026-12-27`, `389a79e`) and **after all results of both tests, and
+of analysis C, had been read.** Soheil and Amir both agree to it (passed on by Soheil, 2026-12-30). The analyses of A and B (notebook C2) had
+not been run. Recorded and pushed before any code for it. Part name: `refit`.
+
+*Standing.* **Post hoc and exploratory.** No p-value, no verdict, no change to a frozen number, a main table or an input of H1 to H4.
+
+*Prompted by.* C(ii) moved each threshold with the test's own labels, so it is a diagnosis that no hospital could use. The paper recommends
+fitting the threshold again where the model is used, but tested the cost of that on the internal data only.
+
+*Question.* If the threshold is set on some labelled PolypGen images, does small-polyp recall come back on other PolypGen images, and how
+many images does that take?
+
+***The written rules it departs from.*** Section 11, item 10 applies the validation thresholds "unchanged to every test"; the entry of
+2026-12-03 says of the follow-up that nothing is "re-thresholded after a test result is read"; PolypGen's data card says "never trained or
+tuned on". D sets thresholds on PolypGen images after the results were read. That is an exception for D's own numbers only: every committed
+threshold and every number read with one stays as it is, no model is retrained, and no new threshold is used outside D.
+
+**Models.** Seed 0, registered recovery: E2, E3 `w8` and `w4`, and the seven B2 pruning arms (E5 magnitude, activation, Taylor; E5R; E6; E7;
+E7U). Notebook C2 already attaches their outcomes: no GPU.
+
+**Splits.**
+
+- 1,000 random halves of PolypGen's clusters, seed 0: one half to set the threshold, the other to measure. No sequence is ever in both.
+- The split is stratified by cluster type: single frame or sequence, each with or without a negative image. A sequence is a cluster with
+  more than one scored image. The number of clusters in each of the four groups is printed. In a group with an odd number, chance decides
+  which half gets the extra one.
+- `seqN` and `seqN_neg` go into the same half, joined from the frozen set's own file (`stamir/polypgen-external-set`). This applies to D
+  only; the registered clusters do not change. No name is printed.
+- From the first half, n images are drawn at random without replacement: n = 64, 128, 256, 512 and all. The draws are nested. Every model
+  gets the same halves and the same images. n counts all labelled images, although the rules use the negative ones only.
+
+**Two rules for the threshold.**
+
+- *Match* (main). Let s be registered E2's specificity on the drawn images, at its registered threshold. A model's new threshold is the
+  lowest of its own negative scores there at which its specificity is at least s: C(ii)'s rule, on the drawn images. E2 goes through the
+  same rule, as in C(ii), so two models with the same scores differ by exactly zero.
+- *Registered rule* (secondary). Every model, E2 included, gets a new threshold by the registered rule (specificity 0.95) on the drawn images.
+
+**Measures**, on the other half: small-polyp recall, specificity and macro balanced accuracy, each at three thresholds:
+
+1. as shipped (the registered threshold);
+2. set again on the n images;
+3. set with the other half's own labels, the upper reference: by C(ii)'s rule under the match rule, by specificity 0.95 on the other half's
+   own negatives under the registered rule.
+
+For each, also the model minus E2, both at the same kind of threshold: shipped against shipped, set on the n images against set on the same n
+images, set with the other half's labels against the same.
+
+**Undefined.** A draw without a negative image, and a measuring half without a negative image or without a small polyp, are counted and left
+out.
+
+**Report.** Per model, rule, n and measure: the median and the 2.5 to 97.5 % range over the draws. It is called a range over random splits,
+never a confidence interval. E2's recall at its registered threshold is shown beside its moved one. The table shows every n.
+
+**The readings, fixed now, for the match rule.** Both are reported, whichever way they go.
+
+- *n images are enough on average* for a model when both hold: (i) the median small-polyp recall is at most 0.02 below the median of the upper
+  reference; (ii) the median specificity is at most 0.02 below E2's median at the same kind of threshold. Each is a comparison of two medians, in
+  one direction; a gain in one that costs the other fails the other condition.
+- *n images are reliable* when, besides, the model's small-polyp recall is more than 0.05 below the upper reference in at most 10 % of the
+  draws, and its specificity is more than 0.05 below E2's in at most 10 % of the draws. Both shares are given.
+- For each reading: the smallest n that passes together with every larger n, or "none".
+- *What the paper does with it.* It changes its recommendation if n = all is not enough on average for at least four of the seven pruning
+  arms. If it is enough on average but not reliable for at least four, the paper says that one new threshold can still miss, and gives the
+  shares.
+
+**Limits, for the caption.** The images that set the threshold come from the same collection and the same centres as the test half, so this
+shows that a local threshold can work, not how it behaves over time or in a new hospital. PolypGen holds polyps only.
+
+**Readings to be confirmed by the research lead** (the agent's, written before any code and before any value of D; the text above follows the
+research lead's two prompts of 2026-12-30):
+
+1. *The joined pairs are a precaution, not a finding.* The agent had reported that nobody had settled whether `seqN` and `seqN_neg` are one
+   video. That was wrong: RC-X2 (section 6, research lead, 2026-12-20) records them as different videos, after the data paper's Methods, and notes
+   that its Figure 7 gives five of the shared numbers different centres. Putting both in one half cannot leak anything between the halves; it leaves
+   fewer sequence units to split, so the ranges can be wider.
+2. *The unit that is split* is a registered cluster, or a joined pair. The four groups are formed on these units; a pair counts as a sequence,
+   with a negative image if either folder has one. The number of registered clusters and of joined pairs is printed beside the four counts.
+3. *An image* is one scored PolypGen image with its one polyp probe, after the 19 non-finite images are dropped.
+4. *Randomness.* One generator with seed 0 makes all splits, one after the other: in each group the units in random order, then the images of the
+   first half in random order. The first n of that order are the draw of size n. "All" is the whole first half; its size differs between the
+   splits and is reported.
+5. *Undefined.* An unusable measuring half drops the split for every n. A draw without a negative image drops the split for that n only. The
+   medians and shares at one n use the same splits for all three thresholds. The shares are of the defined draws.
+6. *The match rule's count.* The threshold is the k-th smallest negative score, k the number of drawn negatives that E2 answers "no" to at
+   its registered threshold, and at least 1; "yes" means a score above it. This is C(ii)'s code rule.
+7. *Which models are read.* The nine compressed models. E2 is the reference: against itself it meets (ii) by construction, so its values are
+   shown without a reading. The registered rule is described and gets no reading.
+8. *The check against C.* With the full set as both halves, the match rule must give C(ii)'s committed small-polyp recall for each of the ten models
+   (`results/exploratory/post_hoc/cautious.csv`). It is checked on the real outcomes before anything is written; a difference stops the part.
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result
