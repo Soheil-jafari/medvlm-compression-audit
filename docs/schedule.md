@@ -6,7 +6,7 @@ measurements at the decided image side 672 (synthetic probes) and the decided re
 it is written as a symbol and stays **unknown** until the named run measures it.
 
 Budget: 90 Kaggle GPU hours per week, 30 per account (since 2026-11-08: Soheil's, Amir's and
-account 3, lent by Farzan, who left the project; first decided
+account 3, Soheil's second account; first decided
 2026-10-17). A T4 x2 session counts **once** against the weekly quota (measured 2026-10-19: a
 17-minute T4 x2 session used 16 minutes), so the hours of the cards on T4 x2 (RC-TT1, RC-E0a,
 RC-E0b, RC-E9, RC-R1's teacher pass, RC-L1's cache extension) count as written. Not known here:
@@ -115,10 +115,10 @@ are given against the 30 h each person has. The unknown parts are named next to 
 | 3 | RC-E2 seed 0 (done 2026-11-08); RC-B0 (minutes, E2 seed 0 hand-off). Then B1-B3 and the **freeze** | — | — | 4.72 + 0.53 (measured) / 0 / 0 |
 
 From week 4 on, by phase (seed plan of 2026-11-08; rebalanced on 2026-11-08 over the three
-Kaggle accounts: Soheil's, Amir's, and account 3, lent by Farzan, whose sessions Soheil starts;
+Kaggle accounts: Soheil's, Amir's, and account 3, Soheil's second account;
 every hand-off is shared to Soheil's account). The hours are in section 7.
 
-| Phase | Soheil (account 1) | Amir (account 2) | Account 3 (lent; Soheil starts it) |
+| Phase | Soheil (account 1) | Amir (account 2) | Account 3 (Soheil's second) |
 |---|---|---|---|
 | A2. next (2026-11-20, amendment: exploratory additions A, B, C) | after the B2 test evaluations: the AWQ smoke and scale check (RC-SMOKE job "E3 awq_w4", RC-SCALE check `awq`), then RC-E3 `awq_w4` | the CPU analysis of A and B (`scripts/exploratory_analysis.py`, outcome datasets attached; reruns as arms arrive) | the mask-audit-only reruns that add the audit margins of runs evaluated before 2026-11-20 |
 | A3. now (2026-11-24: E5R's resume, RC-E7's B2 test and E3 `awq_w4` committed; FBR cell (ii) stopped on E2's answer format, clarified) | the phase-B smoke (S0), then G9-G10 (E7 B1 / B3), P2, P5, P8, T1-T4 (E4 in paused sessions); RC-R1's smoke again with `e0-teacher-adapter`; FBR cells (ii), (iii) | G1, G2, G5, G7 (E5 / E6 B1 / B3), then P1, P4, P7, P10, Z1 (E10Q) | G3, G4, G6, G8, then Q1 (E8), P3, P6a/b, P9; X1 (E10's tests) on whichever is free. Phase B in all about 115 T4 h by estimate (`docs/runs/SESSIONS_2026-11-24_seed0_phase_b.md`) |
@@ -171,8 +171,8 @@ tier run only if E7 at B2 does not rank below the comparator on validation, seed
 futility rule, read by the run cards from `results/seed_plan/comparator_B2.json`). Never 2
 seeds.
 
-**Split** (rebalanced 2026-11-08 over the three accounts; Farzan left the project and lends
-account 3, whose sessions Soheil starts; every hand-off is shared to Soheil's account). The
+**Split** (rebalanced 2026-11-08 over the three accounts: Soheil's, Amir's and account 3,
+Soheil's second account; every hand-off is shared to Soheil's first account). The
 seed-0 trend runs read Soheil's `e2-seed0-adapter` and seed 0's committed pruning scores
 (`unit_scores.csv`, `unit_effects.csv` and their settings files; commit them before the trend
 runs, or the scoring runs again).

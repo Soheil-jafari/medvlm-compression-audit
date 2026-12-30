@@ -41,6 +41,7 @@ so the estimate held for E1. E2 is slower (27.2 s per update, RC-E2 section 2).
 ## 2b. Shared data, hand-offs and the unattended run (2026-10-17)
 
 - **Who:** seeds split across the accounts: seed 0 Soheil, seed 1 Farzan, seed 2 Amir (one session each, in the same week). Card owner: Farzan.
+- *Note of 2026-12-30:* Soheil states that Soheil ran seed 1, on account 3, Soheil's own account: `docs/decisions_log.md`, "Correction of 2026-12-30 (Soheil)".
 - **Kaggle settings:** GPU T4 x2 (the runner uses one T4); Internet on.
 - **Attach (Add Input), all private datasets:** the shared data of RC-D1.
 - **Checks before anything runs:** every stage command takes `--data-root $DATA` and one `--from` per hand-off, found by their manifests, never by fixed paths: `DATA=$(python scripts/find_inputs.py data) || exit 1` (the folder of a `bundle_manifest.json` with `private/` next to it) and `X=$(python scripts/find_inputs.py handoff <name>) || exit 1` (the folder of a `bundle_manifest.json` whose path contains the hand-off's name); a missing input stops the cell with a clear message. The SHA-256 of every file is compared with the dataset's manifest; if one differs, or a hand-off the card needs is missing, the run stops before a model is loaded.

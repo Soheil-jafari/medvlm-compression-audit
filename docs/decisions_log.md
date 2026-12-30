@@ -2151,3 +2151,18 @@ must be logged here.
   tuned on") all rule out thresholds set on PolypGen. D is an exception for its own numbers only; no committed threshold changes. Eight
   readings of the entry wait for the research lead, the first of them on `seqN` and `seqN_neg`: the entry puts both in one half as the prompt
   asks, although RC-X2 records them as different videos (2026-12-20).
+- **Correction of 2026-12-30 (Soheil): account 3 is Soheil's own, and Soheil ran its sessions.**
+  - *What the repository stated.* That Farzan lent account 3 (`alexbd79`), and that Farzan ran E1 seed 1. In this log: the entry of
+    2026-11-08 on E1 seed 2's operating-point rows ("E1 seed 1's notebook output and adapter were not kept (Farzan's account); Soheil has
+    asked Farzan"), the one on E1 seed 0's rows ("their notebook outputs are Farzan's and Amir's"), the pre-freeze decisions of the same day
+    (item 12) and the row "Compression split" of the table of open decisions. Elsewhere: the pre-registration (section 11, item 14, point
+    12), `docs/results/E1.md`, the cards RC-E1 (section 2b), RC-A1, RC-E2, RC-E4, RC-E5, RC-E6, RC-E7 and RC-E9, `docs/agent/STATUS.md` and
+    `ITERATION_LOG.md`, `README.md`, `docs/team.md`, `docs/team_setup.md`, `docs/schedule.md` and the RC-E1 line of `docs/runs/README.md`.
+  - *What Soheil states now (2026-12-30).* "Account 3 is mine, and I ran its sessions, E1 seed 1 included."
+  - *What changes.* The last five pages, which describe the present, are corrected, with the test that reads the RC-E1 line; that line also
+    names Soheil as the card's owner, as `docs/team.md` does for E0 to E4. The pre-registration and RC-E1 get a dated note that points here.
+    Nothing else in dated history is changed or deleted. Entries that say a dataset was "shared with Amir and Farzan" also stay; this
+    correction does not speak about them.
+  - *What does not change.* No result, `CITATION.cff` or `LICENSE`: no result depends on who owned the account. E1 seed 1's outputs stay
+    lost, and it has no operating-point rows. PolypGen still never goes to account 3; the reason given in RC-X2, that the account "is not an
+    author's", no longer holds, but the rule does. No new run uses account 3.

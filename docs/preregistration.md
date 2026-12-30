@@ -1467,6 +1467,7 @@ waited on these settings, so no model has been scored. Every count comes from th
     12. **Team and approval:** section 9's freeze approval is Soheil and Amir; Farzan left the
         project. GPU quota: three Kaggle accounts x 30 h = 90 h per week (Soheil, Amir, and one
         lent by Farzan); every hand-off dataset is shared to Soheil's account.
+        *Note of 2026-12-30: Soheil states that account 3 is Soheil's own, not lent; `docs/decisions_log.md`, "Correction of 2026-12-30 (Soheil)".*
     13. **Freeze-list item 19** (confirmed as this document states): A1 runs at B2 only; A6
         `heads_channels` holds no whole layers. Already settled: the fixed training pool
         (iteration 36), the finding list and no rare group (item 1-2 of the 2026-10-31

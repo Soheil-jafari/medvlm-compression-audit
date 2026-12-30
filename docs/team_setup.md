@@ -1,7 +1,7 @@
 # Team setup: running a card from your own Kaggle account (Soheil, Amir, account 3)
 
 Since 2026-11-08 the quota is three Kaggle accounts x 30 h = 90 h per week: Soheil's, Amir's,
-and one lent by Farzan (account 3; Soheil starts its sessions). Farzan left the project and is
+and account 3, Soheil's second account (no new run uses it since 2026-12-30). Farzan left the project and is
 not an author. **Share every hand-off dataset to Soheil's account** (Kaggle: dataset settings,
 Sharing, add his user), so each account can attach it.
 

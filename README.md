@@ -208,7 +208,7 @@ GPU sessions additionally run `make install-train`. Paths are set with
 
 Authors: **Soheil** (lead; teacher/student setup, distillation, quantization, recovery, data,
 evaluation and statistics) and **Amir** (pruning, the clinical criterion, efficiency). Farzan
-left the project on 2026-11-08 and lends one Kaggle account. The pre-registration freeze needs
+left the project on 2026-11-08. The pre-registration freeze needs
 both authors' approval. See `docs/team.md` for review rules.
 
 ## Policies

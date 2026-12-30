@@ -517,7 +517,7 @@ def test_every_runnable_card_says_what_to_attach_and_what_it_hands_off() -> None
     for doc in ("schedule.md", "team_setup.md"):
         assert (REPO / "docs" / doc).is_file()
     schedule = (REPO / "docs" / "schedule.md").read_text()
-    assert "seeds 0 Soheil, 1 Farzan, 2 Amir" in (RUNS / "README.md").read_text()
+    assert "seeds 0 Soheil, 1 Soheil (account 3), 2 Amir" in (RUNS / "README.md").read_text()
     assert "estimate" in schedule and "unknown until RC-E0b times its first 100 answers" in schedule
 
 
