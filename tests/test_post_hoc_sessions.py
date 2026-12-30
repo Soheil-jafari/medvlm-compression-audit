@@ -96,7 +96,7 @@ def test_each_post_hoc_model_runs_once_with_one_dataset_per_hand_off() -> None:
 
 def test_the_analysis_notebooks_attach_every_polypgen_outcome_they_read() -> None:
     _, blocks = _parts()
-    for block, parts in ((blocks[4], ("cautious",)), (blocks[5], ("recipe", "seeds"))):
+    for block, parts in ((blocks[4], ("cautious",)), (blocks[5], ("recipe", "seeds", "refit"))):
         assert block.splitlines()[2] == "analyses " + " ".join(parts)
         _, datasets = _session(block)
         names = {d.partition("/")[2] for d in datasets}
@@ -107,6 +107,9 @@ def test_the_analysis_notebooks_attach_every_polypgen_outcome_they_read() -> Non
                 mine = source.post_hoc
                 wanted.add(runs[source.run] if mine is None else f"ph-{mine.key.lower()}")
         assert {n for n in names if n.startswith(("x2s-", "ph-"))} == wanted
+        # analysis D joins sequence folders from the frozen set; nothing else is attached
+        extra = {n for n in names if "polypgen" in n}
+        assert extra == ({"polypgen-external-set"} if "refit" in parts else set())
 
 
 # ------------------------------------------------------------------ one session to the next

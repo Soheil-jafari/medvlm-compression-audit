@@ -12,7 +12,7 @@ seen**. Post hoc and exploratory: they change no verdict, no input of H1 to H4, 
 | **P2** | Soheil | GPU T4 x2 (one is used) | A: the other 4 | **done; rows committed 2026-12-29** | about 5.7 | section 4, block P2 |
 | **P3** | Soheil | GPU T4 x2 (one is used) | B: the 4 quantized models on PolypGen | **done; rows committed 2026-12-30** | about 5.8 | section 4, block P3 |
 | **C1** | Soheil | none (CPU) | C: cautious or blind | **done (2026-12-27)** | about 0.3 | section 5, block C1 |
-| **C2** | Soheil | none (CPU) | A's and B's analyses | nothing: the rows of Q, P1, P2 and P3 are committed (2026-12-30) | about 0.3 | section 5, block C2 |
+| **C2** | Soheil | none (CPU) | A's and B's analyses, and analysis D (amendment of 2026-12-30) | the research lead's answer on D's eight readings; all rows are committed (2026-12-30) | about 0.3 | section 5, block C2 |
 
 **Splits.** Part A is two notebooks: all eight would take about 11 h, with two parts never timed on Kaggle (the
 reload check and the rebuild of the pruned model), too close to the 12 h limit. The analyses are two notebooks because
@@ -302,16 +302,21 @@ session soheiljafarifard "soheiljafarifard/x2s-e1-s0 soheiljafarifard/x2s-e10-s0
 analyses cautious
 ```
 
-**Block C2** (42 datasets), when the rows of Q, P1, P2 and P3 are committed:
+**Block C2** (43 datasets). The rows of Q, P1, P2 and P3 are committed (2026-12-30). The last part, `refit`, is analysis D (pre-registration section
+10, amendment of 2026-12-30); `stamir/polypgen-external-set` is there for it alone, to keep `seqN` and `seqN_neg` in one half:
 
 ```bash
 export MEDCOMPRESS_SHARE_WITH=
-session soheiljafarifard "soheiljafarifard/x2s-e2-s0 soheiljafarifard/x2s-e2-s1 soheiljafarifard/x2s-e5-activation-b2-s0 soheiljafarifard/x2s-e5-magnitude-b2-s0 soheiljafarifard/x2s-e5-magnitude-b2-s1 soheiljafarifard/x2s-e7-b2-s0 soheiljafarifard/x2s-e7-b2-s1 soheiljafarifard/x2s-e7u-b2-s0 stamir/x2s-e2-s2 stamir/x2s-e3-w4-s0 stamir/x2s-e3-w8-s0 stamir/x2s-e5-magnitude-b2-s2 stamir/x2s-e5-taylor-b2-s0 stamir/x2s-e5r-b2-s0 stamir/x2s-e6-b2-s0 stamir/x2s-e7-b2-s2 soheiljafarifard/ph-e2-recipe-s0 soheiljafarifard/ph-e5-magnitude-b2-recipe-s0 soheiljafarifard/ph-e7-b2-recipe-s0 soheiljafarifard/ph-e6-b2-recipe-s0 soheiljafarifard/ph-e5-activation-b2-recipe-s0 soheiljafarifard/ph-e5-taylor-b2-recipe-s0 soheiljafarifard/ph-e5r-b2-recipe-s0 soheiljafarifard/ph-e7u-b2-recipe-s0 soheiljafarifard/ph-e3-w8-s1 soheiljafarifard/ph-e3-w8-s2 soheiljafarifard/ph-e3-w4-s1 soheiljafarifard/ph-e3-w4-s2 soheiljafarifard/r1-e1-e2-test-outcomes soheiljafarifard/e5-mag-act-b2-test-outcomes soheiljafarifard/e2-seed1-adapter soheiljafarifard/e5-mag-b2-seed1 soheiljafarifard/e7-b2-seed1 alexbd79/e3-seed0-handoff alexbd79/e2-seed2-adapter alexbd79/e5-mag-b2-seed2 alexbd79/e7-b2-seed2 stamir/e7-b2-test-outcomes alexbd79/e3-w8-seed1-post-hoc alexbd79/e3-w8-seed2-post-hoc alexbd79/e3-w4-seed1-post-hoc alexbd79/e3-w4-seed2-post-hoc"
-analyses recipe seeds
+session soheiljafarifard "soheiljafarifard/x2s-e2-s0 soheiljafarifard/x2s-e2-s1 soheiljafarifard/x2s-e5-activation-b2-s0 soheiljafarifard/x2s-e5-magnitude-b2-s0 soheiljafarifard/x2s-e5-magnitude-b2-s1 soheiljafarifard/x2s-e7-b2-s0 soheiljafarifard/x2s-e7-b2-s1 soheiljafarifard/x2s-e7u-b2-s0 stamir/x2s-e2-s2 stamir/x2s-e3-w4-s0 stamir/x2s-e3-w8-s0 stamir/x2s-e5-magnitude-b2-s2 stamir/x2s-e5-taylor-b2-s0 stamir/x2s-e5r-b2-s0 stamir/x2s-e6-b2-s0 stamir/x2s-e7-b2-s2 soheiljafarifard/ph-e2-recipe-s0 soheiljafarifard/ph-e5-magnitude-b2-recipe-s0 soheiljafarifard/ph-e7-b2-recipe-s0 soheiljafarifard/ph-e6-b2-recipe-s0 soheiljafarifard/ph-e5-activation-b2-recipe-s0 soheiljafarifard/ph-e5-taylor-b2-recipe-s0 soheiljafarifard/ph-e5r-b2-recipe-s0 soheiljafarifard/ph-e7u-b2-recipe-s0 soheiljafarifard/ph-e3-w8-s1 soheiljafarifard/ph-e3-w8-s2 soheiljafarifard/ph-e3-w4-s1 soheiljafarifard/ph-e3-w4-s2 soheiljafarifard/r1-e1-e2-test-outcomes soheiljafarifard/e5-mag-act-b2-test-outcomes soheiljafarifard/e2-seed1-adapter soheiljafarifard/e5-mag-b2-seed1 soheiljafarifard/e7-b2-seed1 alexbd79/e3-seed0-handoff alexbd79/e2-seed2-adapter alexbd79/e5-mag-b2-seed2 alexbd79/e7-b2-seed2 stamir/e7-b2-test-outcomes alexbd79/e3-w8-seed1-post-hoc alexbd79/e3-w8-seed2-post-hoc alexbd79/e3-w4-seed1-post-hoc alexbd79/e3-w4-seed2-post-hoc stamir/polypgen-external-set"
+analyses recipe seeds refit
 ```
 
 **Pass lines:** `<part>: <n> outcomes files found, none missing`; per test `<part> <test>: <n> of <n> models equal their committed rows;
 0 without committed rows yet`; `<part>: exit 0`. A model whose values differ from its committed rows stops its part before anything is written.
+
+**More pass lines of `refit`:** `refit: the frozen set is attached`; `refit: 10 of 10 models give C(ii)'s committed recall with the full set as
+both halves`; the counts of images (6304), registered clusters (1324), joined pairs and the four cluster groups; `refit: 1000 splits; undefined
+by ...`. It takes 5 seconds on made-up outcomes of PolypGen's size (10 models, 6,292 images, 1,000 splits). It prints no name of the frozen set.
 
 ## 6. What comes back
 

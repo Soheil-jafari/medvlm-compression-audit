@@ -13,11 +13,15 @@ no correction, no verdict.
   filtered internal test. **The moved threshold uses the test's own labels: a diagnostic, never an
   operating point.**
 
-The draws are the registered comparisons' (``fbr_followup_intervals.draw_weights``: 10,000
-resamples, seed 0): images on the internal tests, PolypGen's clusters there; the lesion-mask effect
-has the draws of its own audit probes. Every model is scored on the same draws. Before anything is
-written, each model's values must equal its committed rows. Writes ``results/exploratory/
-post_hoc/<part>.csv`` and ``paper/tables/post_hoc_<part>.tex``; prints names and counts, no value.
+* **refit** (analysis D, amendment of 2026-12-30): a threshold set on some PolypGen images and
+  measured on the others, over random splits; in ``post_hoc_refit.py``.
+
+The draws of A, B and C are the registered comparisons'
+(``fbr_followup_intervals.draw_weights``: 10,000 resamples, seed 0): images on the internal
+tests, PolypGen's clusters there; the lesion-mask effect has the draws of its own audit probes.
+Every model is scored on the same draws. Before anything is written, each model's values must
+equal its committed rows. Writes ``results/exploratory/post_hoc/<part>.csv`` and
+``paper/tables/post_hoc_<part>.tex``; prints names and counts, no value.
 """
 
 from __future__ import annotations
@@ -53,7 +57,7 @@ SEED_METRICS: tuple[str, ...] = (SMALL_RECALL, BALANCED_ACCURACY)
 AUROC_SMALL, AUROC_LARGER = "auroc_small", "auroc_larger"
 MATCHED_RECALL, MATCHED_SPECIFICITY = "small_recall_at_e2_specificity", "specificity_reached"
 CAUTIOUS_METRICS: tuple[str, ...] = (AUROC_SMALL, AUROC_LARGER, MATCHED_RECALL)
-PARTS: tuple[str, ...] = ("recipe", "seeds", "cautious")
+PARTS: tuple[str, ...] = ("recipe", "seeds", "cautious", "refit")
 COLUMNS: tuple[str, ...] = (
     "test", "kind", "model", "reference", "seed", "metric", "value", "ci_low", "ci_high",
     "draws", "undefined_draws", "reduced_draws", "status",
@@ -124,10 +128,18 @@ def cautious_sources() -> list[Source]:
     return [Source(arm_name(r), r) for r in sorted(runs, key=lambda r: r != E2)]
 
 
+def _refit_sources() -> list[Source]:
+    """Analysis D: registered E2, E3 ``w8`` and ``w4``, and the seven B2 pruning arms, seed 0."""
+    from medcompress.evaluation.post_hoc_refit import refit_sources
+
+    return refit_sources()
+
+
 PART_INPUTS: Mapping[str, tuple[Callable[[], list[Source]], tuple[str, ...]]] = {
     "recipe": (recipe_sources, (EXTERNAL_SPLIT,)),
     "seeds": (seed_sources, (FILTERED, UNFILTERED, EXTERNAL_SPLIT)),
     "cautious": (cautious_sources, (EXTERNAL_SPLIT, FILTERED)),
+    "refit": (_refit_sources, (EXTERNAL_SPLIT,)),
 }
 
 
@@ -424,7 +436,13 @@ def run_part(
     config: Mapping[str, Any], *, part: str, outcomes: Sequence[Path], tables_dir: Path,
     n_resamples: int | None = None,
 ) -> Path:  # fmt: skip
-    """Stage entry point for ``scripts/post_hoc_analysis.py``."""
+    """Stage entry point for ``scripts/post_hoc_analysis.py``. For ``refit``, ``n_resamples`` is
+    the number of random splits (1,000)."""
+    if part == "refit":
+        from medcompress.evaluation import post_hoc_refit
+
+        return post_hoc_refit.run(config, outcomes=outcomes, tables_dir=tables_dir,
+                                  n_splits=n_resamples)  # fmt: skip
     from medcompress.evaluation.compare_stage import _settings
     from medcompress.evaluation.post_hoc_tables import write_table
 

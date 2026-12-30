@@ -1,4 +1,4 @@
-"""The tables of the amendment of 2026-12-27, each with its caption, built only from
+"""The tables of the amendments of 2026-12-27 and 2026-12-30, each with its caption, built only from
 ``results/exploratory/post_hoc/<part>.csv`` (``post_hoc_analysis.py``). They are the only tables
 that read those files, and stage 08 writes none of them.
 """
@@ -173,9 +173,112 @@ def _cautious(rows: Sequence[Mapping[str, str]]) -> str:
                       CAPTIONS["cautious"].replace("{counts}", said))  # fmt: skip
 
 
+REFIT_POST_HOC = (
+    "Post hoc and exploratory: added on 30 December 2026, after all results of both tests had been "
+    "seen (pre-registration, section 10). No p-value and no correction."
+)
+REFIT_LIMITS = (
+    "The images that set the threshold come from the same collection and the same centres as the "
+    "images it is measured on, so this shows that a local threshold can work, not how it behaves "
+    "over time or in a new hospital. PolypGen holds polyps only."
+)
+REFIT_SPREAD = (
+    "Median and 2.5 to 97.5\\% range over {draws} random halves of PolypGen's clusters: a range "
+    "over random splits, not a confidence interval. One half sets the threshold on $n$ of its "
+    "images, the other half measures."
+)
+REFIT_RULES = {
+    "match": (
+        "The threshold is moved until the specificity on the $n$ images is at least the one E2 has "
+        "there at its registered threshold; E2 goes through the same rule. Upper reference: the "
+        "same rule with the measuring half's own labels. Last two columns: the share of the splits "
+        "with the recall more than 0.05 below the upper reference, and with the specificity more "
+        "than 0.05 below E2's."
+    ),
+    "registered": (
+        "The threshold is set for a specificity of 0.95 on the $n$ images, for every model. Upper "
+        "reference: 0.95 on the measuring half's own negatives."
+    ),
+}
+
+
+def _refit_kinds(sizes: Sequence[str]) -> list[tuple[str, str, str]]:
+    """``(label, kind of threshold, n)`` in the table's order."""
+    middle = [(f"set on {n}" + (" images" if n != "all" else ""), "set", n) for n in sizes]
+    return [("as shipped", "shipped", ""), *middle, ("upper reference", "upper", "")]
+
+
+def _refit_values(rows: Sequence[Mapping[str, str]], rule: str) -> str:
+    """One rule: every model at every threshold, its difference from E2 and, for the match rule,
+    the two shares."""
+    look = {(r["kind"], r["model"], r["rule"], r["threshold"], r["n"], r["metric"]): r
+            for r in rows}  # fmt: skip
+    models = list(dict.fromkeys(r["model"] for r in rows if r["kind"] == "value"))
+    sizes = list(dict.fromkeys(r["n"] for r in rows if r["kind"] == "value" and r["n"]))
+    metrics = (SMALL_RECALL, SPECIFICITY, BALANCED_ACCURACY)
+    shares = ("share_recall_far_below_upper", "share_specificity_far_below_e2")
+    shares = shares if rule == "match" else ()
+    columns = ["Model", "Threshold", *(WORDS[m] for m in metrics)]
+    columns += [f"{WORDS[m]}, minus E2" for m in metrics]
+    columns += ["Recall far below", "Specificity far below"][: len(shares)]
+
+    def cell(kind: str, model: str, of: str, threshold: str, n: str, metric: str) -> str:
+        row = look.get((kind, model, of, threshold, n, metric))
+        if row is None:
+            return MISSING
+        if not row["value"]:
+            return "undefined"
+        if not row["low"]:
+            return _number(row)
+        return f"{_number(row)} [{float(row['low']):.3f}, {float(row['high']):.3f}]"
+
+    lines = []
+    for model in models:
+        lines += ["\\midrule"] * bool(lines)
+        for label, threshold, n in _refit_kinds(sizes):
+            of = "" if threshold == "shipped" else rule
+            where = (of, threshold, n)
+            cells = [cell("value", model, *where, m) for m in metrics]
+            cells += [cell("difference", model, *where, m) for m in metrics]
+            cells += [cell("share", model, *where, m) for m in shares]
+            lines.append(_line([latex_escape(model), label, *cells]))
+    draws = max(int(r["draws"]) + int(r["undefined_draws"]) for r in rows if r["kind"] == "images")
+    caption = " ".join((
+        {"match": "A threshold set on some of the new images, match rule.",
+         "registered": "A threshold set on some of the new images, registered rule."}[rule],
+        REFIT_SPREAD.replace("{draws}", f"{draws:,}"), REFIT_RULES[rule], REFIT_LIMITS,
+        REFIT_POST_HOC,
+    ))  # fmt: skip
+    return _longtable(f"refit-{rule}", columns, lines, caption)
+
+
+def _refit(rows: Sequence[Mapping[str, str]]) -> str:
+    """The readings, then every value under the two rules."""
+    found = {(r["model"], r["metric"]): r["n"] for r in rows if r["kind"] == "smallest_n"}
+    lines = [_line([latex_escape(m), found[m, "enough_on_average"], found[m, "reliable"]])
+             for m in dict.fromkeys(m for m, _ in found)]  # fmt: skip
+    arms = {r["metric"]: r["value"] for r in rows if r["kind"] == "arms"}
+    count = {r["metric"]: f"{int(float(r['value'])):,}" for r in rows if r["kind"] == "count"}
+    caption = " ".join((
+        "How many images a new threshold needs (match rule): the smallest $n$ that passes "
+        "together with every larger $n$. \\emph{Enough on average}: the median small-polyp recall "
+        "is at most 0.02 below that of the upper reference, and the median specificity at most "
+        "0.02 below E2's. \\emph{Reliable}: besides, in at most 10\\% of the splits the recall is "
+        "more than 0.05 below the upper reference, and in at most 10\\% the specificity is more "
+        "than 0.05 below E2's.",
+        f"With all images of one half, {arms['enough_on_average']} of the 7 pruning arms are "
+        f"enough on average and {arms['reliable']} are reliable.",
+        f"PolypGen: {count['images']} images, {count['registered_clusters']} clusters; "
+        f"{count['joined_pairs']} pairs of sequence folders with the same number are kept in one "
+        "half.", REFIT_LIMITS, REFIT_POST_HOC,
+    ))  # fmt: skip
+    first = _longtable("refit", ["Model", "Enough on average", "Reliable"], lines, caption)
+    return "\n".join([first, _refit_values(rows, "match"), _refit_values(rows, "registered")])
+
+
 def write_table(results_root: Path, tables_dir: Path, part: str) -> Path:
     """``paper/tables/post_hoc_<part>.tex`` from the part's committed values."""
-    text = {"recipe": _recipe, "seeds": _seeds, "cautious": _cautious}[part](
+    text = {"recipe": _recipe, "seeds": _seeds, "cautious": _cautious, "refit": _refit}[part](
         _read(values_path(results_root, part))
     )
     path = Path(tables_dir) / f"post_hoc_{part}.tex"

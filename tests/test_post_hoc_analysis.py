@@ -17,6 +17,7 @@ from medcompress.config import ConfigError, RunContext
 from medcompress.evaluation import compare_stage as cs
 from medcompress.evaluation import fbr_followup_intervals as fi
 from medcompress.evaluation import post_hoc_analysis as pa
+from medcompress.evaluation import post_hoc_refit as pr
 from medcompress.evaluation import post_hoc_tables as pt
 from medcompress.evaluation.aggregate import iter_result_files
 from medcompress.evaluation.clinical import auroc
@@ -283,7 +284,8 @@ def test_every_registered_row_the_check_reads_is_committed() -> None:
     results = REPO / "results"
     for part, (make, splits) in pa.PART_INPUTS.items():
         metrics = {"recipe": pa.RECIPE_METRICS, "seeds": pa.SEED_METRICS,
-                   "cautious": (pa.SMALL_RECALL, pa.SPECIFICITY)}[part]  # fmt: skip
+                   "cautious": (pa.SMALL_RECALL, pa.SPECIFICITY),
+                   "refit": pr.MEASURES}[part]  # fmt: skip
         for source in make():
             if source.post_hoc is None:
                 for split in splits:

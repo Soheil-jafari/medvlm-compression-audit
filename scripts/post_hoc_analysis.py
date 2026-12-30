@@ -1,11 +1,14 @@
 #!/usr/bin/env python
-"""The CPU analyses of the post hoc additions of 2026-12-27 (exploratory; no p-value, no verdict).
+"""The CPU analyses of the post hoc additions A to D (exploratory; no p-value, no verdict).
 
-Pre-registration section 10, amendment of 2026-12-27, made after the results were seen:
+Pre-registration section 10, amendments of 2026-12-27 and, for D, 2026-12-30, made after the
+results were seen:
 
   recipe     A: the follow-up models on PolypGen against the registered arms
   seeds      B: E3 w8 and w4 at three seeds, against E7 and E5 magnitude at B2
   cautious   C: AUROC by polyp size, and small-polyp recall at E2's specificity
+  refit      D: a threshold set on some PolypGen images, measured on the others (needs the
+             frozen set, external_test.csv, below --outcomes too)
 
 Finds each model's saved outcomes by run path under --outcomes, names every missing one and then
 computes nothing. Writes results/exploratory/post_hoc/<part>.csv and
@@ -32,6 +35,11 @@ def check(*, part: str, outcomes: list[Path]) -> None:
     """``--check``: only whether every outcomes file of the part is there."""
     from medcompress.evaluation.post_hoc_analysis import find_outcomes
 
+    if part == "refit":
+        from medcompress.evaluation.post_hoc_refit import find_set
+
+        find_set(outcomes)
+        print("refit: the frozen set is attached")
     print(f"{part}: {len(find_outcomes(part, outcomes))} outcomes files found, none missing")
 
 
@@ -44,7 +52,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--outcomes", type=Path, action="append", default=[],
                         help="a folder to search (repeat for more)")  # fmt: skip
     parser.add_argument("--resamples", type=int, default=None,
-                        help="Defaults to evaluation.bootstrap_resamples.")  # fmt: skip
+                        help="Defaults to evaluation.bootstrap_resamples; for refit, "
+                             "the random splits (1,000).")  # fmt: skip
     parser.add_argument("--tables-dir", type=Path, default=REPO / "paper" / "tables")
     parser.add_argument("--check", action="store_true", help="only look for the outcomes")
     parser.add_argument("--table-only", action="store_true", help="the table, from the rows")
