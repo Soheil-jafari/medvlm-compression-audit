@@ -1,7 +1,7 @@
 # What Compression Forgets
 
-**Pruning vs. Quantization vs. Distillation in Medical Vision-Language Models, and a
-Clinically Weighted Pruning Criterion for Preserving Small Findings** (working title)
+**What Compression Forgets: An Audit of Pruning, Quantization and Distillation in a
+Medical Vision-Language Model**
 
 We take one generative medical vision-language model (image + question -> answer)
 and compress it in several ways (post-training quantization, quantization-aware

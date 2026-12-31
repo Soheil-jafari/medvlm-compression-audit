@@ -24,7 +24,7 @@
 \end{table}
 
 On PolypGen, taking 30\,\% of the decoder's bytes away left balanced accuracy between \rPrBalLo{} and
-\rPrBalHi, close to the reference's \xBalRef{} (Table~\ref{tab:polypgen}). Read alone, that number says the pruned models are as good. But recall of small polyps fell from \xSmallRefCI{} to
+\rPrBalHi, close to the reference's \xBalRef{} (Table~\ref{tab:polypgen}). But recall of small polyps fell from \xSmallRefCI{} to
 between \rPrSmallLo{} and \rPrSmallHi, a loss of \dropLo{} to \dropHi{} \pp{} (Figure~\ref{fig:loss}).
 Balanced accuracy hides this because specificity rose at the same time, from \xSpecRef{} to
 \rPrSpecLo{}--\rPrSpecHi: the pruned models raised fewer false alarms and missed more polyps, and the average
@@ -41,13 +41,12 @@ Quantization after training behaved differently. At 8 and at 4 bits it cost at m
 small-polyp recall. The 4-bit model quantized during training moved the other way: its recall rose to
 \xSmallQat{} while its specificity fell to \xSpecQat.
 
-Two results warn against reading these recalls at face value. Activation pruning found \emph{more} small
-polyps at 45\,\% (\xSmallActHigh) than at 30\,\% (\xSmallAct), with a specificity of only \xSpecActHigh. And
-the reference itself, whose threshold was set for a specificity of 0.95, reached only \xSpecRef{} on
-PolypGen. Within one source the rule worked: on the internal test, all 22 models had a polyp specificity
-between \rAllSpecIntLo{} and \rAllSpecIntHi. On PolypGen the same thresholds gave anything from \rAllSpecLo{}
-to \rAllSpecHi. Each of these recalls thus mixes two things: how well a model tells small polyps from polyp-free images, and where its
-threshold happened to land on images from elsewhere.
+These recalls should not be read at face value. Activation pruning found \emph{more} small
+polyps at 45\,\% (\xSmallActHigh) than at 30\,\% (\xSmallAct), with a specificity of only \xSpecActHigh. The
+thresholds had been set for a specificity of 0.95. On the internal test, all 22 models came close
+(\rAllSpecIntLo{} to \rAllSpecIntHi); on PolypGen they landed anywhere from \rAllSpecLo{} to \rAllSpecHi, the reference at \xSpecRef.
+Each recall thus mixes how well a model tells small polyps from polyp-free images with where its
+threshold happened to land.
 
 \subsection{Cautious or blind?}
 \label{sec:cautious}
@@ -72,11 +71,10 @@ moved threshold uses the test labels. It answers a question about the model; nob
 
 At equal specificity, most of the loss at 30\,\% disappeared (Figure~\ref{fig:cautious},
 Table~\ref{tab:polypgen}). For six of the seven pruned models the remaining difference in small-polyp recall
-lies between \rMatchSixLo{} and \rMatchSixHi, and every interval includes zero. This does not prove that
-nothing was lost, since the intervals still allow a loss of \matchLowLo{} to \matchLowHi{} points. It does
-show that most of the \dropLo{} to \dropHi{} points came from the operating point. Seen from the other side,
-the pruned models stayed closer to the intended specificity of 0.95 than the reference did. Part of the
-reference's higher recall was paid for with false alarms that its threshold was meant to prevent.
+lies between \rMatchSixLo{} and \rMatchSixHi, and every interval includes zero. The intervals still allow a loss of
+\matchLowLo{} to \matchLowHi{} points, but most of the \dropLo{} to \dropHi{} points came from the operating point. Seen from the
+other side, the pruned models stayed closer to the intended specificity of 0.95, and part of the
+reference's higher recall was paid for with false alarms.
 
 Some models did lose the ability itself:
 \begin{itemize}
@@ -91,9 +89,23 @@ At equal specificity it was slightly worse (\cMatchQat).
 \end{itemize}
 
 Activation pruning at 30\,\% is a borderline case: its AUROC for small polyps changed by \cAsmallAct. We did
-not find out why pruning moves a model towards ``no'' on new images, and the shift was not the same for
-every method. Nor does the distinction make the first result harmless. A clinic that installs a pruned model with the
-threshold it was shipped with will miss those polyps. But the remedy is to re-fit the threshold, not to discard the model.
+not find out why pruning moves models towards ``no'' on new images.
+
+\paragraph{Can a site set the threshold again?} The matched threshold used the test's own labels. We therefore also set
+it on one part of PolypGen and measured on the rest (post hoc; criteria fixed before the run). In
+1,000 random splits into halves, with no video sequence on both sides, labelled images of one half set every model's threshold to the
+reference's specificity, and recall was read on the other half (Table~\ref{tab:refit}). \emph{On average, 64 images were
+enough} for all seven pruned models: median recall came within 0.02 of what the other half's own labels allow, and median
+specificity within 0.02 of the reference's. With all images of a half, about \dHalf, median recall rose from
+\dShipLo--\dShipHi{} as shipped to \dSetLo--\dSetHi; the reference had \dRefShip. \emph{But one new threshold can still
+miss.} Even with a whole half, recall fell more than 0.05 short in up to \dMissRec\,\% of the splits, and specificity
+in up to \dMissSpec\,\%. By our criterion, at most 10\,\% for each, four of the seven could be set again reliably, two of them with 128
+images and one only with the whole half; layer removal, random removal and the uniform clinical model could not. Layer removal also
+kept a real loss (\dLayAll). Both halves come from the same centres, so this does not show how a
+threshold carries over to another hospital.
+
+None of this makes the first result harmless: a clinic that installs a pruned model with its shipped threshold
+will miss those polyps. But the remedy is to set the threshold again and check it, not to discard the model.
 
 \subsection{What is forgotten depends on the finding}
 \label{sec:findings}
@@ -114,15 +126,12 @@ polyps, all seven kept an AUROC of at least \rPrPolypAucLo. For ulcerative colit
 \iUcAucRef{} to between \rPrUcAucLo{} and \rPrUcAucHi, and for three of them (magnitude, layer removal and
 clinical) the whole interval lies below 0.5: they ranked images \emph{with} colitis below images without.
 Moving a threshold cannot repair that. Layer removal also lost oesophagitis (AUROC \iOesAucLay). Quantization after training kept
-the AUROC for colitis between \rQuUcAucLo{} and \rQuUcAucHi. Of the \nLostAll{} internal answers that the
-reference had right and at least half of \nLostArms{} compressed models had wrong, \nLostUc{} were about
-ulcerative colitis.
+the AUROC for colitis between \rQuUcAucLo{} and \rQuUcAucHi.
 
-Colitis was also the finding the reference knew least well. Its sensitivity was only \iUcSensRef{} at the
-deployed threshold, and when it answers in its own words it says ``evidence of ulcerative colitis'' to every
-such question, whatever the image. Its teacher reached an AUROC of \iUcAucTea, so the step down to the
-smaller student had already lost part of this finding, and pruning took much of the rest. Perhaps compression first removes what is weakly
-held, but three findings are too few to test that.
+Colitis was also the finding the reference knew least well, with a sensitivity of only \iUcSensRef{} at the
+deployed threshold. Its teacher reached an AUROC of \iUcAucTea, so the step down to the
+smaller student had already lost part of this finding. Perhaps compression first removes what is weakly
+held; three findings cannot tell.
 
 \paragraph{Can recovery training bring it back?} In an exploratory follow-up, planned on validation results
 after the confirmatory part had ended, we repeated the recovery of all seven pruned models with 6 of the 16
@@ -130,8 +139,9 @@ examples in each update replaced by labelled yes/no questions about the three fi
 (Figure~\ref{fig:findings}b, Table~\ref{tab:recovery}). Sensitivity to colitis rose to between
 \fUcAfterLo{} and \fUcAfterHi, at a specificity of \fUcSpecLo{}--\fUcSpecHi. The unpruned reference, given
 the same training, rose just as far, from \iUcSensRef{} to \fUcRefAfter. So this is not lost knowledge
-coming back. It is direct teaching of the question we test with, and a network that has lost 30\,\% of its
-decoder learns it about as well. Whether it carries over to PolypGen is still being tested.
+coming back but direct teaching of the question we test with, which a pruned network learns about as well. Nor did it repair the loss of small polyps on PolypGen (post hoc,
+Table~\ref{tab:recipe}): against the reference with the same training, the seven pruned models still missed \aDropLo{} to
+\aDropHi{} \pp{} more.
 
 \subsection{The clinically weighted criterion failed}
 \label{sec:clinical}
@@ -147,9 +157,8 @@ decoder learns it about as well. Whether it carries over to PolypGen is still be
   \label{fig:mask}
 \end{figure}
 
-We expected a criterion that knows the clinical questions to protect small polyps better than generic ones.
-The plan compared it with the best generic method on validation, which was magnitude pruning. On PolypGen
-our criterion found \emph{fewer} small polyps, not more: the difference in recall is \hThreeRecallExt{} at
+We expected a criterion that knows the clinical questions to protect small polyps better than the best generic
+method on validation, which was magnitude pruning. On PolypGen our criterion found \emph{fewer} small polyps, not more: the difference in recall is \hThreeRecallExt{} at
 one seed and \hThreeSeedsRecallExt{} over three. On the internal test the two tied exactly, at 16 of 19.
 
 \paragraph{A success that was not one.} On the second primary measure, the lesion-mask effect, our criterion
@@ -158,27 +167,24 @@ this says that its answers depend on the lesion and those of magnitude pruning d
 trivial: the measure counts flipped plain answers, and the magnitude model never prefers ``yes'' on a single
 one of these images, while ours does on \mPlainPctCli\,\%. An answer that is always ``no'' cannot flip
 (Figure~\ref{fig:mask}a). Read at each model's fitted threshold, the two effects are the same: \mOpCli{} and
-\mOpMag. Our criterion is computed from this very yes/no question, so it probably preserved the
-\emph{format} of the answer rather than the use of the image. When the models answer in their own words, the
+\mOpMag. And once the follow-up recovery had taught magnitude pruning to say ``yes'', its effect on PolypGen rose by
+\aMaskMag{} (post hoc). Our criterion is computed from this very yes/no question, so it probably preserved the
+\emph{format} of the answer rather than the use of the image. In their own words, the
 order reverses: ours reports a polyp in \nativeCli{} of the images that have one, against \nativeGenericLo{}
-to \nativeGenericHi{} for the five generic models, whose specificity is at least \nativeSpecLo, and
-\nativeRef{} for the reference. We would have reported a success if we had not also looked at how often each
-model says ``yes''. Any test of image reliance that counts flipped answers should show that rate beside it.
+to \nativeGenericHi{} for the five generic models, whose specificity is at least \nativeSpecLo. Tests that count
+flipped answers should also show how often a model says ``yes''.
 
 \paragraph{Why it failed.} The ablations (Table~\ref{tab:ablations}) and one control point to three reasons.
-First, the clinical weights did nothing measurable: with uniform weights, small-polyp recall on the internal
-test was identical.
-Our three findings are about equally common, so their weights came out nearly equal (11.1, 9.8 and 12.4). The study therefore cannot say whether such weights would help
-where rare and common findings differ strongly. Second, the damage came from letting the criterion choose
-where to prune. When the same scores had to remove the same number of channel groups from every layer,
+First, the clinical weights did nothing measurable: uniform weights gave the same small-polyp recall on the internal
+test. Our three findings are about equally common, so their weights were nearly equal (11.1, 9.8, 12.4); whether such weights help
+where frequencies differ strongly stays open. Second, the damage came from letting the criterion choose
+where to prune. With the same scores but equally many channel groups removed from every layer,
 small-polyp recall on PolypGen rose from \xSmallCli{} to \xSmallUni{} and the loss in AUROC vanished
-(\cAsmallUni). Third, even then the scores were worth no more than the size of the weights: magnitude pruning
-reached \xSmallMag.
+(\cAsmallUni). Third, even then the scores were worth no more than the size of the weights (magnitude: \xSmallMag).
 
-After the same recovery training, a model that had lost
-random channel groups had the highest polyp AUROC of the seven on PolypGen (\xAucRnd). It paid for it at the
-deployed threshold, with the lowest recall (\xSmallRnd). At this level of pruning, no criterion we tried
-was clearly better than a random choice at keeping the ranking.
+After the same recovery, the model that had lost
+random channel groups had the highest polyp AUROC of the seven on PolypGen (\xAucRnd), though the lowest recall at its deployed
+threshold (\xSmallRnd). No criterion we tried was clearly better than random removal at keeping the ranking.
 
 \subsection{Where the memory is better spent}
 \label{sec:memory}
@@ -197,22 +203,22 @@ against the best generic pruning at the nearest level, activation at 45\,\% (\me
 more memory and found fewer small polyps: the difference in recall is \hTwoExt. At equal specificity the
 pruned model differed from the reference by \cMatchActHigh{} and the quantized one by \cMatchWEight. GPTQ at
 4 bits went further: it more than halved the memory of the reference (\memWFour{} against \memRef\,GB) for
-\quDropHi{} points of small-polyp recall. No pruned model came close to that trade (Figure~\ref{fig:memory}).
+\quDropHi{} points of small-polyp recall. No pruned model came close to that trade (Figure~\ref{fig:memory}). Three
+training seeds agree (post hoc, Table~\ref{tab:seeds}): against the smaller 8-bit model, pruning at 30\,\% changed small-polyp recall
+by \bSmallMag{} (magnitude) and \bSmallCli{} (clinical), but balanced accuracy only by \bBalMag{} and \bBalCli.
 
 \paragraph{A natively small model.} Qwen3-VL-2B, trained with the reference's own recipe, needed
 \memNat\,GB and beat every compressed 3B model on PolypGen in both small-polyp recall (\xSmallNat) and balanced
 accuracy (\xBalNat). At 4 bits it needed \memNatQ\,GB, the least of all, and kept that lead (\xSmallNatQ{} and
-\xBalNatQ). At equal specificity its advantage over the reference grew to \cMatchNat. Three cautions apply. It
-is a newer generation of model, so the comparison says what to use, not why. We cannot exclude that public
-PolypGen images were in its pre-training data. And the lead is not uniform: it found more small polyps than
-the reference in \nCentresNative{} of the six centres and fewer in the other two (Table~\ref{tab:centres}).
-The planned comparisons with the pruned models nearest in memory used the internal test and point the same way
-(Table~\ref{tab:registered}).
+\xBalNatQ). At equal specificity its advantage over the reference grew to \cMatchNat. But it
+is a newer generation of model, so the comparison says what to use, not why; we cannot exclude that public
+PolypGen images were in its pre-training data; and it found more small polyps than
+the reference in only \nCentresNative{} of the six centres (Table~\ref{tab:centres}).
 
 \paragraph{The large model, quantized.} The 7B teacher at 4 bits used \memTeaQ\,GB, summed over two GPUs,
-slightly less than the uncompressed 3B student that was distilled from it, and found more small polyps
-(\xSmallTeaQ{} against \xSmallRef). The step from teacher to student was thus a compression with a cost of its
-own: \dDistilExt{} in small-polyp recall. Without distillation, the student found fewer still (\xSmallAns).
+less than the uncompressed 3B student, and found more small polyps
+(\xSmallTeaQ{} against \xSmallRef). The step from teacher to student thus had its own cost,
+\dDistilExt{} in recall; without distillation, recall was \xSmallAns.
 
 \subsection{The internal test could not have shown this}
 \label{sec:internal}
@@ -251,9 +257,8 @@ own: \dDistilExt{} in small-polyp recall. Without distillation, the student foun
 \end{table}
 
 Table~\ref{tab:hypotheses} puts the two tests side by side. The internal test had been built with care and
-still could not see the main effect. It holds 19 small polyps, so a single polyp is worth five
-points of recall. Four of the seven pruned models, ours and magnitude among them, all scored 16 of 19. The
-two internal intervals for $G$ in the table run from about $-0.1$ to $0.3$, and for Taylor pruning the internal estimate
-(\gIntTay) even has the opposite sign to the external one (\gExtTay). A study that stopped there would have
-reported a large loss of ulcerative colitis and, for polyps, at most a hint. It would have missed the
-threshold problem, because the thresholds held on more images from the same source.
+still could not see the main effect. It holds 19 small polyps, so a single one is worth five
+points of recall. The two internal intervals for $G$ in the table run from about $-0.1$ to $0.3$, and for Taylor pruning the
+estimate (\gIntTay) even has the opposite sign to the external one (\gExtTay). A study that stopped there would have
+reported a large loss of ulcerative colitis and, for polyps, at most a hint, and it would have missed the
+threshold problem.

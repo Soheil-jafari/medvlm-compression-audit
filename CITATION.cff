@@ -1,7 +1,7 @@
 # Citation metadata. Update the release date before the first tagged release.
 cff-version: 1.2.0
 message: "Placeholder: citation details will be added when the paper is released."
-title: "What Compression Forgets: Pruning vs. Quantization vs. Distillation in Medical Vision-Language Models, and a Clinically Weighted Pruning Criterion for Preserving Small Findings"
+title: "What Compression Forgets: An Audit of Pruning, Quantization and Distillation in a Medical Vision-Language Model"
 type: software
 version: 0.0.1
 license: MIT

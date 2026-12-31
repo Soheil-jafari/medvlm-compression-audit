@@ -29,7 +29,7 @@ version stopped finding. We
 fixed the questions, endpoints, thresholds, budgets and statistics in writing before the first
 compression run. We also proposed a method of our own, a pruning criterion that weights each part of
 the network by its contribution to clinically important answers, and tested it as a hypothesis on the
-same terms as everything else. The results are not the simple story we expected.
+same terms as everything else.
 
 \begin{itemize}
 \item \textbf{Average accuracy hid a large loss.} On the external test, pruning 30\,\% of the decoder
@@ -39,7 +39,8 @@ polyps fell from \xSmallRef{} to between \rPrSmallLo{} and \rPrSmallHi{}
 \item \textbf{Most of that loss was caution, not blindness.} With every model read at the same
 specificity, the loss at 30\,\% largely disappeared. It did not disappear for layer removal or at
 45\,\%, where the ability to tell small polyps from polyp-free images was itself reduced
-(Figure~\ref{fig:overview}b, Section~\ref{sec:cautious}).
+(Figure~\ref{fig:overview}b, Section~\ref{sec:cautious}). Set again on 64 labelled new images, the threshold worked on
+average, but not reliably.
 \item \textbf{What is forgotten depends on the finding.} On the internal test the same pruned models
 kept their polyp discrimination and lost ulcerative colitis, some of them to below chance
 (Section~\ref{sec:findings}).
@@ -51,7 +52,7 @@ pruning, and its one apparent success turned out to be an artefact of how answer
 (Section~\ref{sec:memory}).
 \end{itemize}
 
-The study also shows how such a loss goes unseen. Our internal test, held out carefully from one
-source, contained 19 small polyps and could not resolve any of the external effects on them. We
+The study also shows how such a loss goes unseen: our internal test, with 19 small polyps from one
+source, could not resolve any of the external effects on them. We
 release the evaluation code, the frozen plan with every dated change to it, and all aggregate results
 at \repo.

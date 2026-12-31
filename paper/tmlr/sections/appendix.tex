@@ -7,7 +7,7 @@ where it was not. The following parts of the frozen plan were not
 carried out: a check of training length (the reference and the clinical criterion trained on 30,000 instead of
 10,000 examples); an evaluation of a published adapter for our teacher whose training data contain most of our test
 images; the second and third seeds of 8-bit GPTQ and of the clinical criterion with uniform weights, which the
-stopping rule cancelled (the GPTQ seeds are now being run, see the last entry); and two mixed-precision models that
+stopping rule cancelled (the GPTQ seeds were run later, see the entry of 27 December); and two mixed-precision models that
 the plan made conditional on a feasibility check. The planned McNemar and
 Holm-corrected tests belonged to the confirmatory part. We report no $p$-values.
 
@@ -43,7 +43,8 @@ and \vBalActFirst; reference \vBalRef), and after our unit scores had been seen.
 any test result. The first two runs
 stay in the repository, marked as superseded. \\ \addlinespace[3pt]
 20 Nov & \textbf{The stopping rule fires.} The confirmatory part ends; the extra seeds are cancelled. & Validation,
-seed 0: magnitude pruning ranks above the clinical criterion. \\ \addlinespace[3pt]
+seed 0. The clinical and the four non-random generic models all found 13 of 13 small polyps. The tie-break, recall over all 86 polyps
+with a mask, went to magnitude pruning by 86 to 84. \\ \addlinespace[3pt]
 20 Nov & Exploratory additions: threshold re-fitting on few images, the lesion-mask effect at the fitted
 threshold, which answers each method loses, and AWQ as a second 4-bit method. & After the validation results;
 before any test result of a pruned model was opened. \\ \addlinespace[3pt]
@@ -67,9 +68,13 @@ centre was computed. \\ \addlinespace[3pt]
 27 Dec & H1 is labelled exploratory, as H2 and H3 already were. The final timing gets its hardware (NVIDIA L4); it is
 not finished and not reported. & After the comparisons were computed; no number changes. \\ \addlinespace[3pt]
 27 Dec & \textbf{Three post hoc additions.} (A) The follow-up models on PolypGen. (B) Seeds 1 and 2 of GPTQ at 8 and
-4 bits. (C) Recall at equal specificity and AUROC by polyp size (Section~\ref{sec:cautious}). & \emph{After all
-results had been read.} C is reported here; A and B are running. B is an exception to the list of 13 December, which
-had ruled these runs out; both authors agreed to it knowing that results existed. \\
+4 bits. (C) Recall at equal specificity and AUROC by polyp size. & \emph{After all
+results had been read}, but before any value of A, B or C. B is an exception to the list of 13 December, which
+had ruled these runs out; both authors agreed to it knowing that results existed. \\ \addlinespace[3pt]
+30 Dec & \textbf{A fourth post hoc addition.} (D) Thresholds set on part of PolypGen and measured on the rest
+(Section~\ref{sec:cautious}). The criteria for ``enough on average'' and ``reliable'', and what the paper would conclude in each
+case, were fixed first. & \emph{After all results and C had been read}, before any value of A, B or D. An exception to the rules
+that a validation threshold is never changed and that nothing is tuned on PolypGen. It holds for D's own numbers only. \\
 \end{longtable}}
 
 \section{Data Details}
@@ -81,7 +86,7 @@ near-duplicates on one side. Two raters labelled 298 candidate pairs as ``same s
 on the 280 pairs that both had labelled blind). A rule chosen on these labels, before any model result, failed its
 final visual check: the closest pairs across the split still showed the same scene. A sweep of stricter grouping rules
 found none that was clean within the size limit we had set. We therefore kept the best grouping, moved nothing
-further, and removed from validation and test every image that was too similar to a training image: DINOv2 cosine
+further, and removed from validation and test every image that was too similar to a training image: DINOv2 \citep{oquab2023dinov2} cosine
 similarity of at least 0.86, or a crop correlation of at least 0.70, or a difference hash within 4 bits together with
 a crop correlation of at least 0.50. No setting was perfectly clean. At the chosen one, about 4 to 6 of the 24 most
 similar remaining pairs still seemed to come from one examination. The filter kept 390 of 968 validation images and
@@ -98,7 +103,7 @@ result by size.
 \paragraph{PolypGen.} We used version 3 of the public release (Synapse \texttt{syn45200214}). The filter against our
 training images removed 1,713 of 8,036 labelled images. Of the remaining 6,323, 19 overflowed in the vision encoder.
 The 6,304 scored images form 1,324 clusters: a video sequence is one cluster, and so is each single frame. The centre
-is stated for the single frames and for 16 of the 46 sequences.
+is stated for the single frames and for 16 of the 46 sequences; 3,723 images before the last exclusions come from the other 30.
 
 \section{Two Ideas in Pictures}
 \label{app:pictures}
@@ -185,21 +190,22 @@ Table~\ref{tab:settings} lists the main settings and Table~\ref{tab:removed} wha
 reference, 24 of 625 for the model quantized during training, and 4 to 8 of 157 in the recovery runs. The overflow comes
 from a few images in the frozen vision encoder and, at the start of a run, from the loss scale.
 
-\paragraph{Differences from the methods we follow.} Layer removal scores every layer once and removes all chosen layers
+% docs/results/GATE2.md: Spearman 0.972 over 30 channel groups
+\paragraph{Differences from the methods we follow.} In the clinical criterion, the first-order estimate for channel groups had a
+rank correlation of 0.97 with exact scores on 30 groups. Layer removal scores every layer once and removes all chosen layers
 together, whereas \citet{khan2025compression} remove them step by step. The model quantized during training leaves out two
 parts of GRACE \citep{chen2026grace}, the alignment of visual tokens and the adaptive loss weight. It is trained from the
 pre-trained weights, not from our reference.
 
 \paragraph{Compute.} The recorded runs took \hoursTotal{} hours of GPU sessions, about half of them for evaluation. This leaves
-out set-up, discarded runs and the follow-up on recovery data. % paper/tables/appendix_compute.tex
+out set-up, discarded runs, the follow-up on recovery data and the post hoc runs. % paper/tables/appendix_compute.tex
 \FloatBarrier
 
 \section{Full Results}
 \label{app:results}
 
-The tables give PolypGen by centre, the training seeds, the internal test,
-the planned comparisons, the ablations, the
-follow-up on recovery data, the post hoc analysis, and free-text answers.
+The tables give PolypGen by centre, the training seeds, the planned comparisons, the ablations, the internal test, the
+follow-up on recovery data on both tests, the post hoc test of new thresholds, free-text answers, and the post hoc analysis of Section~\ref{sec:cautious}.
 
 \begin{table}[H]
   \centering
@@ -211,18 +217,11 @@ follow-up on recovery data, the post hoc analysis, and free-text answers.
 
 \begin{table}[H]
   \centering
-  \caption{Three training seeds. The seeds of the pruned models start from the reference of the same seed.}
+  \caption{Three training seeds. The seeds of the pruned and quantized models start from the reference of the same seed.
+  GPTQ used the calibration images of seed 0 throughout, so its spread comes from the reference's training alone; its seeds 1 and 2 are
+  post hoc.}
   \label{tab:seeds}
   \resizebox{\linewidth}{!}{\input{tables/seeds}}
-\end{table}
-
-\begin{table}[H]
-  \centering
-  \caption{Internal test, all three findings (seed 0): 226 images; 105 polyps (19 small), 98 ulcerative colitis, 24
-  oesophagitis. Sensitivity, recall and balanced accuracy at the deployed thresholds. ECE: expected calibration error
-  \citep{guo2017calibration}, 15 bins. $^{*}$Peak summed over two GPUs.}
-  \label{tab:internal}
-  \resizebox{\linewidth}{!}{\input{tables/internal}}
 \end{table}
 
 \begin{table}[H]
@@ -245,6 +244,21 @@ follow-up on recovery data, the post hoc analysis, and free-text answers.
   \resizebox{0.92\linewidth}{!}{\input{tables/ablations}}
 \end{table}
 
+On the internal test, the reference had \nLostAll{} answers right that at least half of \nLostArms{} compressed models had wrong;
+\nLostUc{} of them were about ulcerative colitis. When the reference answers in its own words, it says ``evidence of ulcerative
+colitis'' to every such question, whatever the image, and it reports a polyp in \nativeRef{} of the images that have one. The planned
+comparisons of the native 2B models with the pruned models nearest in memory used this test and point the same way as PolypGen
+(Table~\ref{tab:registered}).
+
+\begin{table}[H]
+  \centering
+  \caption{Internal test, all three findings (seed 0): 226 images; 105 polyps (19 small), 98 ulcerative colitis, 24
+  oesophagitis. Sensitivity, recall and balanced accuracy at the deployed thresholds. ECE: expected calibration error
+  \citep{guo2017calibration}, 15 bins. $^{*}$Peak summed over two GPUs.}
+  \label{tab:internal}
+  \resizebox{\linewidth}{!}{\input{tables/internal}}
+\end{table}
+
 \begin{table}[H]
   \centering
   \caption{The follow-up on recovery data (internal test, seed 0). ``Standard'': the recovery used everywhere else in the
@@ -255,12 +269,35 @@ follow-up on recovery data, the post hoc analysis, and free-text answers.
 
 \begin{table}[H]
   \centering
-  \caption{Post hoc analysis of Section~\ref{sec:cautious}: differences from the reference with 95\,\% intervals. Pruning is
-  at 30\,\% unless stated. An interval that ends at $-0.000$ ends just below zero.}
-  \label{tab:posthoc}
-  \footnotesize
-  \renewcommand{\arraystretch}{0.95}
-  \input{tables/posthoc}
+  \caption{The same follow-up models on PolypGen (seed 0, post hoc), with 95\,\% intervals over video sequences. ``Change'': with
+  probes minus standard. PolypGen tests polyps only, so this says nothing about colitis or oesophagitis. The probes have the form of the
+  evaluation's own question. All models with probes answer ``yes'' more often, and in six of the eight the lesion-mask effect of the plain
+  answer clearly rises with it (Section~\ref{sec:clinical}).}
+  \label{tab:recipe}
+  \resizebox{\linewidth}{!}{\input{tables/recipe}}
+\end{table}
+
+\paragraph{Setting the threshold again on part of PolypGen.} The 1,000 halves are random splits of the video sequences and single
+frames, stratified by these two types and by whether images without a polyp are among them. 23 pairs of sequences with the same number were kept together as a
+precaution. From the first half we drew 64, 128, 256, 512 or all images at random; every model got the same images. Its new
+threshold is the lowest at which its specificity on them reaches that of the reference at the reference's deployed threshold.
+The rule uses only the images without a polyp, but the counts include all, since a site would not know beforehand which are which.
+It also needs the unpruned model as a yardstick. A site without it could aim at a fixed specificity instead. Aiming at 0.95, as in
+our plan, with a whole half gave median specificities of \dRegSpecLo{} to \dRegSpecHi, but a small-polyp recall of only
+\dRegSmallRef{} for the reference and \dRegSmallLo{} to \dRegSmallHi{} for the pruned models. How many images are needed was also
+tested on internal data: at most \nRecalMax{} validation images gave a balanced accuracy on the internal test within 0.02 of that
+with the whole validation set, for all \nRecalModels{} models.
+
+\begin{table}[H]
+  \centering
+  \caption{Thresholds set on part of PolypGen and measured on the rest (post hoc, seed 0). Medians over 1,000 random halves; brackets
+  hold the range of the middle 95\,\% of the splits, which is not a confidence interval. ``Half'': all images of one half, about \dHalf.
+  ``Own labels'': set on the measuring half itself. ``Misses'': share of splits in which recall is more than 0.05 below ``own labels'' /
+  specificity is more than 0.05 below the reference's. From 64 images on, every model met our criterion for ``enough on average'': median
+  recall at most 0.02 below ``own labels'' and median specificity at most 0.02 below the reference's. ``Reliable'': also at most 10\,\%
+  misses of each kind; the column gives the smallest size from which on this holds. Pruning is at 30\,\%.}
+  \label{tab:refit}
+  \resizebox{\linewidth}{!}{\input{tables/refit}}
 \end{table}
 
 \begin{table}[H]
@@ -273,8 +310,19 @@ follow-up on recovery data, the post hoc analysis, and free-text answers.
   \footnotesize
   \input{tables/freetext}
 \end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Post hoc analysis of Section~\ref{sec:cautious}: differences from the reference with 95\,\% intervals. Pruning is
+  at 30\,\% unless stated. An interval that ends at $-0.000$ ends just below zero.}
+  \label{tab:posthoc}
+  \footnotesize
+  \renewcommand{\arraystretch}{0.95}
+  \input{tables/posthoc}
+\end{table}
 \FloatBarrier
 
+\clearpage
 \section{Names Used in the Repository}
 \label{app:names}
 

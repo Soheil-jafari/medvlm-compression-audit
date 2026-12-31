@@ -7,8 +7,7 @@
 % docs/preregistration.md section 1; docs/runs/RC-TT1; configs/training.yaml
 \paragraph{Teacher and student.} Figure~\ref{fig:overview}a shows the design. The teacher is Qwen2.5-VL-7B-Instruct \citep{bai2025qwen25vl}, which we
 fine-tuned with LoRA \citep{hu2022lora} on 38,000 question-answer pairs from our training images. The
-student is Qwen2.5-VL-3B-Instruct. It was chosen because it is the teacher's smaller sibling, shares its
-tokenizer and fits one 16\,GB GPU; we did not search for the best student. We trained the student on
+student is its smaller sibling Qwen2.5-VL-3B-Instruct, which fits one 16\,GB GPU; we did not search for the best student. We trained it on
 10,000 pairs by offline distillation \citep{hinton2015distilling}: half of the loss is cross-entropy on
 the dataset's answer, and half is the Kullback--Leibler divergence to the teacher's stored top-20 token
 probabilities at temperature 2. This distilled student is the \emph{reference}: every loss reported
@@ -20,8 +19,7 @@ adds.
 and answers about 6,449 endoscopy images, most of them from HyperKvasir \citep{borgli2020hyperkvasir}.
 Its official split is by question, and 3,821 of its 4,058 test images also occur in training. We
 therefore split by image (70/15/15\,\%) and then removed every validation and test image too similar to a training
-image, by DINOv2 embeddings \citep{oquab2023dinov2}, by the correlation of image crops, and by perceptual
-hash. This kept 390 validation and 512 test images. The dataset has no patient identifiers, so images of
+image. This kept 390 validation and 512 test images. The dataset has no patient identifiers, so images of
 the same examination may still fall on both sides: the test has reduced leakage, not none
 (Appendix~\ref{app:data}).
 
@@ -40,8 +38,7 @@ tests polyps only.
 \paragraph{Small polyps.} A polyp is \emph{small} if its mask covers less of the image than the first
 quartile of our training polyps, 5.7\,\% of the image area, using masks from Kvasir-SEG
 \citep{jha2020kvasirseg} and PolypGen. The cut-off was fixed before any model was scored and is the same
-on both tests. It selects 19 polyps on the internal test and 1,424 on PolypGen. It is a size in the
-image, not in millimetres.
+on both tests. It selects 19 polyps on the internal test and 1,424 on PolypGen, by size in the image, not in millimetres.
 
 \subsection{Compression}
 \label{sec:arms}
@@ -82,9 +79,7 @@ finding:
 Here $\pi_c$ is the finding's prevalence in training and $\tau_c$ its clinical tier: 2 if it is treated
 during the examination (polyps), 1.5 if it changes later care (ulcerative colitis, oesophagitis). From
 128 training images, $X_c$ takes every positive for $c$ and as many negatives. The units are whole
-layers, attention groups (one key-value head with its query heads) and channel groups, ranked together by importance per parameter. Layers and attention groups are scored exactly; for channel
-groups we use a first-order estimate, whose rank correlation with exact scores was 0.97 on 30 groups.
-% docs/results/GATE2.md: Spearman 0.972 over 30 channel groups
+layers, attention groups (one key-value head with its query heads) and channel groups, ranked together by importance per parameter. Channel groups are scored by a first-order estimate, the other units exactly.
 A control, \emph{clinical with uniform allocation}, uses our scores but removes the same number of groups
 from every layer, like the generic methods. Ablations vary the weights, the units, the score and the
 number of images (Table~\ref{tab:ablations}).
@@ -109,9 +104,8 @@ log-probability of ``yes'' minus that of ``no''. A model says ``yes'' to a findi
 exceeds a threshold. For each model and finding, we set that threshold on the validation images so that
 95\,\% of the negatives are answered ``no'', and never change it again. We call this the \emph{deployed}
 threshold: it is what a user would carry to a new site. The pre-registration also asks for the
-\emph{plain} answer, ``yes'' whenever ``yes'' is the more likely of the two words. The plain answer turned
-out to be a poor readout here. The reference learned the dataset's own style (``evidence of \dots'', ``no
-evidence of \dots''), so ``yes'' beats ``no'' on only \mPlainPctRef\,\% of the internal polyp images that have
+\emph{plain} answer, ``yes'' whenever ``yes'' is the more likely of the two words. This turned
+out to be a poor readout. The reference learned the dataset's own style (``evidence of \dots''), so ``yes'' beats ``no'' on only \mPlainPctRef\,\% of the internal polyp images that have
 a mask, although the margin separates polyps from the rest almost perfectly.
 Section~\ref{sec:clinical} shows the effect.
 
@@ -146,9 +140,7 @@ measures (H3); and that ranking models by accuracy differs from ranking them by 
 calibration (H4).
 
 The plan had a stopping rule. If, on validation data, the clinical criterion ranked below the best generic
-method after one training seed, the confirmatory part would end. It did. The clinical and the four
-non-random generic models all found 13 of 13 small validation polyps, and the tie-break, recall over all
-86 polyps with a mask, went to magnitude pruning by 86 to 84. \textbf{Nothing in this paper is therefore
+method after one training seed, the confirmatory part would end. It did, on the tie-break (Appendix~\ref{app:deviations}). \textbf{Nothing in this paper is therefore
 confirmatory}, and we report intervals but no $p$-values. We completed the comparisons with one seed per
 model, and later added two seeds for the reference, magnitude pruning and the clinical criterion to measure
 training noise.
@@ -156,6 +148,6 @@ training noise.
 We changed the plan several times, always in writing with a date (Appendix~\ref{app:deviations}). Two
 changes matter most for the results. The generic channel methods were redesigned after their first two validation
 runs had collapsed (balanced accuracy \vBalMagFirst{} and \vBalActFirst, against \vBalRef{} for the
-reference), which made our competitors stronger. And on 27 December, after the results had been read, we
-added three analyses. One is finished, reported in Section~\ref{sec:cautious} and marked \emph{post hoc}
-throughout; the other two are still running and are not reported.
+reference), which made our competitors stronger. And on 27 and 30 December, after the results had been read, we
+added four analyses, marked \emph{post hoc} throughout. One of them sets thresholds on part of PolypGen, which the plan
+had ruled out; no other number uses those thresholds.
