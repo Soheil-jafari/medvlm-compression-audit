@@ -2418,3 +2418,30 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: the research lead's answer on the list.
 - Needs the team: Soheil: RC-T1's dry run and rental.
+
+## Iteration 155: 2026-12-31
+- Stage / item: the corrected paper and the new front page (research lead's prompt 2026-12-31L, which replaces 31k).
+- Did: (1) `d0c8a79`: `paper/tmlr/` replaced by the corrected copy (35 files, unchanged), the short title in `pyproject.toml`. (2) `8c11f74`: the
+  README's record of the design moved to `docs/study_design.md`, text unchanged, one link corrected. (3) `70f7802`: the new README, five SVG
+  files and `paper/readme/build_readme_images.py`, and `tests/test_readme.py`. (4) This commit: the log.
+- What the research lead did with the points of iteration 154: the sentence on three seeds is out of Section 4.5, its differences are in the seed
+  table; Section 4.3 says "at the deployed thresholds" and that the gap narrowed for some and widened for others; the remedy in 4.2 is to fit and
+  check a new threshold first; 5.1 names the same centres, the unpruned model as yardstick and that no pruned model was reliable at 64 images, and
+  "label more" is gone; 5.2 has its sentence on one seed per model back; the values for layer removal are a "range over the splits"; the table of
+  new thresholds has every n and the limits; "post hoc" stands with D in the abstract, the introduction and 5.1; the change table names all three
+  rules; the readings close to 10 % and the 23 pairs are in the appendix (the pairs also in 4.2); "set again" is only analysis C.
+- Checked: `build_values.py` gives `values.tex` and the eleven tables byte for byte (Unix line endings). All macros, references, citations and
+  inputs of the paper exist. The files of both zips are in the commits unchanged. The SVG files have no script and load nothing; the
+  animation shows 66, 55, 65 and 59 dots of 100 in its four states, as the committed results give. The pictures were not drawn again here (no
+  fonts, no poppler). The paper was not compiled here.
+- Fresh clone on Windows: the README's rebuild command leaves `git diff` empty with Git for Windows' default (`core.autocrlf=true`). With
+  `core.autocrlf=false` it lists 12 files, for their line endings only; one line in `.gitattributes`, `paper/tmlr/**/*.tex text`, would end
+  that (tried in the clone, not added). On Linux the new test runs the command in CI.
+- The remarks on the paper and the README are in the report to the research lead; neither text was edited.
+- `research-loop` merges into `main` (`b2d4cf2`, 9 December) without conflicts. Nothing was merged and no pull request was opened.
+- No results file, frozen document or tag changed.
+- Verified: the suites ran on `70f7802`, passed / failed / skipped: torch 1,991 / 10 / 8, pandas 2.3.3 1,747 / 6 / 31, GPTQ 43 / 2 / 3; every failure
+  is a known Windows-only one. ruff check and ruff format --check are clean.
+- Commit: this iteration's last commit.
+- Next: the research lead's answer on the remarks.
+- Needs the team: Soheil: the merge into `main`; RC-T1's dry run and rental.

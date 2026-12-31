@@ -2186,3 +2186,9 @@ must be logged here.
   D was read by the rule fixed in the amendment of 2026-12-30: with all images of a half, all seven pruning arms are enough on average and three
   are not reliable, fewer than four, so the recommendation stays. The paper still says that one new threshold can miss, and gives the shares.
   No result changed.
+- **2026-12-31 (research lead): the paper after the reading of the same day, and a new front page.** Made after the results were seen, and only
+  in how results are shown: the table of new thresholds (`refit`) now has every n and the limits of analysis D in its caption; the table of the
+  seeds has the memory and B's three-against-three differences, with the note that they do not belong to H2, and the text no longer has them.
+  No analysis, metric, threshold, verdict rule or result changed.
+- **2026-12-31 (research lead): the README is rewritten for readers.** Its record of the design is kept, text unchanged, as
+  `docs/study_design.md`. `configs/base.yaml` and `docs/project_definition.md` keep the old working title, because they are records of the plan.
