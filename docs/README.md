@@ -13,6 +13,7 @@
 | Document | What it is |
 |---|---|
 | [project_definition.md](project_definition.md) | The idea, the clinical pruning criterion, evaluation axes |
+| [study_design.md](study_design.md) | The design as the README recorded it up to December 2026: experiments and their short names, seeds, budgets |
 | [experiment_plan.md](experiment_plan.md) | Experiment ladder E0-E9, ablations A1-A6, budgets, run counts |
 | [preregistration.md](preregistration.md) | Items frozen before any compression run |
 | [decisions_log.md](decisions_log.md) | Dated, append-only decisions and the open-decisions table |
