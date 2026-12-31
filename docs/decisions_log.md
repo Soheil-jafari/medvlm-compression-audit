@@ -2181,3 +2181,8 @@ must be logged here.
   without one, 23 with one; 1,000 splits, none undefined. Committed as it came, byte for byte: `recipe.csv` (217 rows), `seeds.csv` (167)
   and `refit.csv` (951) in `results/exploratory/post_hoc/`, and `paper/tables/post_hoc_{recipe,seeds,refit}.tex`. The zip's 54 other files are
   byte-identical to the committed ones, `cautious` included. No earlier results file, table or figure changed.
+- **2026-12-31 (research lead): the paper reports the post hoc analyses A, B and D, and has a new title:** "What Compression Forgets: An Audit
+  of Pruning, Quantization and Distillation in a Medical Vision-Language Model" (`paper/tmlr/`, `CITATION.cff`, `README.md`; `paper/old/` stays).
+  D was read by the rule fixed in the amendment of 2026-12-30: with all images of a half, all seven pruning arms are enough on average and three
+  are not reliable, fewer than four, so the recommendation stays. The paper still says that one new threshold can miss, and gives the shares.
+  No result changed.

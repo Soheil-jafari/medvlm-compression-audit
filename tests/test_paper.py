@@ -77,8 +77,6 @@ def test_committed_generated_files_are_current(tmp_path: Path) -> None:
 
 
 GENERIC = ("E5/magnitude", "E5/activation", "E5/taylor", "E6")  # the non-random generic arms, B2
-PRUNED = (*GENERIC, "E5R", "E7", "E7U")
-WORDS = {"four": 4, "seven": 7}
 
 
 def _typed(section: str, pattern: str) -> tuple[str, ...]:
@@ -102,29 +100,21 @@ def _found(arm: str, test: str, recall: str, total: str) -> tuple[int, int]:
 def test_typed_internal_counts_equal_the_results() -> None:
     small = {
         arm: _found(arm, "metrics_test.csv", "op_small_finding_recall", "n_stratum:0")
-        for arm in PRUNED
+        for arm in ("E7", "E5/magnitude")
     }
     tie = _typed("04_results.tex", r"the two tied exactly, at (\d+) of (\d+)\.")
     assert small["E7"] == small["E5/magnitude"] == tuple(map(int, tie))
-    many, of, found, total = _typed(
-        "04_results.tex",
-        r"(\w+) of the (\w+) pruned models, ours and magnitude among them, "
-        r"all scored (\d+) of (\d+)",
-    )
-    assert WORDS[of] == len(PRUNED)
-    assert list(small.values()).count((int(found), int(total))) == WORDS[many.lower()]
-    assert (int(found), int(total)) == small["E7"]
 
 
 def test_typed_validation_counts_equal_the_results() -> None:
-    small = _typed("03_design.tex", r"all found (\d+) of (\d+) small validation polyps")
+    small = _typed("appendix.tex", r"all found (\d+) of (\d+) small polyps")
     for arm in ("E7", *GENERIC):
         counts = _found(arm, "metrics.csv", "op_small_finding_recall", "n_stratum:0")
         assert counts == tuple(map(int, small)), arm
     total, magnitude, ours = map(
         int,
         _typed(
-            "03_design.tex",
+            "appendix.tex",
             r"all (\d+) polyps with a mask, went to magnitude pruning by (\d+) to (\d+)",
         ),
     )
@@ -137,5 +127,5 @@ def test_typed_finding_weights_equal_the_yaml() -> None:
     config = REPO / "configs" / "preregistration" / "finding_weights.yaml"
     findings = yaml.safe_load(config.read_text(encoding="utf-8"))["findings"]
     weights = tuple(f"{row['final_weight']:.1f}" for row in findings)
-    pattern = r"weights came out nearly equal \(([\d.]+), ([\d.]+) and ([\d.]+)\)"
+    pattern = r"weights were nearly equal \(([\d.]+), ([\d.]+), ([\d.]+)\)"
     assert _typed("04_results.tex", pattern) == weights

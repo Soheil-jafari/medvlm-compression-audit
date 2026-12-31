@@ -2397,3 +2397,24 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: the new version of the paper.
 - Needs the team: the research lead's new version of the paper; Soheil: RC-T1's dry run and rental.
+
+## Iteration 154: 2026-12-31
+- Stage / item: the confirmation line and the paper with A, B and D (research lead's prompt 2026-12-31j).
+- Did: (1) `6d36873`: the dated "Confirmed" line below the entry on D in the pre-registration. (2) `a3b9014`: `paper/tmlr/` replaced by the
+  research lead's copy (35 files, unchanged; `tables/recipe.tex` and `tables/refit.tex` are new), and the new title in `CITATION.cff` and the
+  README. (3) This commit: the paper's tests follow three sentences that were reworded or moved, and the log.
+- New in the text: A, B and D, all post hoc (Sections 4.2 to 4.5; the tables of the seeds, the follow-up models on PolypGen and the new
+  thresholds); an entry of 30 December in the table of changes; some details moved to the appendix.
+- Checked: `build_values.py` gives `values.tex` and the eleven tables byte for byte from the committed results (with Unix line endings; on
+  Windows the script writes CRLF). Every macro, reference, citation and input of the text exists. The paper was not compiled here.
+- Read: each new statement on A, B and D against the committed files and the pre-registration. The remarks are in the report to the research
+  lead; the text was not edited.
+- Tests: three tests of `tests/test_paper.py` failed on `a3b9014` alone, because the sentences they read had been reworded or moved. The typed
+  numbers they check are unchanged and correct. One check went with its sentence ("four of the seven ... 16 of 19").
+- No results file, tag or frozen setting changed.
+- Verified: the suites ran on `a3b9014`, passed / failed / skipped: torch 1,973 / 13 / 8, pandas 2.3.3 1,729 / 9 / 31, GPTQ 43 / 2 / 3. The
+  failures are those three and the known Windows-only ones; with this commit `tests/test_paper.py` passes in both environments (9 of 9).
+  ruff check and ruff format --check are clean.
+- Commit: this iteration's last commit.
+- Next: the research lead's answer on the list.
+- Needs the team: Soheil: RC-T1's dry run and rental.
