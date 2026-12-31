@@ -1,0 +1,218 @@
+test,kind,model,reference,seed,metric,value,ci_low,ci_high,draws,undefined_draws,reduced_draws,status
+external_test,value,E2,,,op_small_finding_recall,0.6601123595505618,0.5180987353198766,0.7859668019498341,10000,0,,reported
+external_test,value,E2,,,op_sensitivity:polyp,0.7114481762369086,0.6166821286180059,0.8038846099842003,10000,0,,reported
+external_test,value,E2,,,op_specificity:polyp,0.7878359264497878,0.7006797517461253,0.8755890599156421,10000,0,,reported
+external_test,value,E2,,,op_macro_balanced_accuracy,0.7496420513433482,0.6896585117679376,0.8136296223017996,10000,0,"{""polyp"": 0}",reported
+external_test,value,E2,,,auroc:polyp,0.8265552696733843,0.7602248422946039,0.8917738141052417,10000,0,,reported
+external_test,value,E2,,,yes_rate:polyp,0.022366751269035534,0.01335293112128496,0.03580462359507392,10000,0,,reported
+external_test,value,E2,,,lesion_mask_effect,0.02517162471395881,0.009900500919657187,0.04362463864090775,10000,0,,reported
+external_test,value,E2 recipe,,,op_small_finding_recall,0.6699438202247191,0.5236069209582374,0.7987767908783582,10000,0,,reported
+external_test,value,E2 recipe,,,op_sensitivity:polyp,0.7132538822679668,0.6157089565635748,0.8073330189488125,10000,0,,reported
+external_test,value,E2 recipe,,,op_specificity:polyp,0.8042432814710042,0.7085197580971547,0.8891854840278484,10000,0,,reported
+external_test,value,E2 recipe,,,op_macro_balanced_accuracy,0.7587485818694855,0.6948013872214728,0.8214531538286161,10000,0,"{""polyp"": 0}",reported
+external_test,value,E2 recipe,,,auroc:polyp,0.826932041602241,0.7616929930540812,0.8914284054231771,10000,0,,reported
+external_test,value,E2 recipe,,,yes_rate:polyp,0.3651649746192893,0.2818874867603996,0.4677714941923026,10000,0,,reported
+external_test,value,E2 recipe,,,lesion_mask_effect,0.15789473684210525,0.07912025827280064,0.26112759643916916,10000,0,,reported
+external_test,value,E5:magnitude@B2,,,op_small_finding_recall,0.5519662921348315,0.40687547473471264,0.6854089884171227,10000,0,,reported
+external_test,value,E5:magnitude@B2,,,op_sensitivity:polyp,0.6114120621162875,0.5114003826205529,0.7102147161127117,10000,0,,reported
+external_test,value,E5:magnitude@B2,,,op_specificity:polyp,0.8896746817538896,0.8349005478949995,0.940980084822944,10000,0,,reported
+external_test,value,E5:magnitude@B2,,,op_macro_balanced_accuracy,0.7505433719350886,0.6958515876802894,0.8060474277552633,10000,0,"{""polyp"": 0}",reported
+external_test,value,E5:magnitude@B2,,,auroc:polyp,0.8321991354064984,0.7677292167025065,0.8932122904445702,10000,0,,reported
+external_test,value,E5:magnitude@B2,,,yes_rate:polyp,0.00015862944162436547,0.0,0.0005781495608822981,10000,0,,reported
+external_test,value,E5:magnitude@B2,,,lesion_mask_effect,-0.002288329519450801,-0.008264462809917356,0.0,10000,0,,reported
+external_test,value,E5:magnitude@B2 recipe,,,op_small_finding_recall,0.5603932584269663,0.4069878653918072,0.7050083968214959,10000,0,,reported
+external_test,value,E5:magnitude@B2 recipe,,,op_sensitivity:polyp,0.6197183098591549,0.5176526872015327,0.7193646411277532,10000,0,,reported
+external_test,value,E5:magnitude@B2 recipe,,,op_specificity:polyp,0.8339462517680339,0.7484153229560918,0.9111329551786046,10000,0,,reported
+external_test,value,E5:magnitude@B2 recipe,,,op_macro_balanced_accuracy,0.7268322808135944,0.6638085969285936,0.7896305561730059,10000,0,"{""polyp"": 0}",reported
+external_test,value,E5:magnitude@B2 recipe,,,auroc:polyp,0.8134233172582078,0.7384457911279378,0.8815720919343598,10000,0,,reported
+external_test,value,E5:magnitude@B2 recipe,,,yes_rate:polyp,0.2572969543147208,0.18354581222036317,0.3536381835134758,10000,0,,reported
+external_test,value,E5:magnitude@B2 recipe,,,lesion_mask_effect,0.19221967963386727,0.10525687727672407,0.30403131115459875,10000,0,,reported
+external_test,value,E5:activation@B2,,,op_small_finding_recall,0.5646067415730337,0.4219797245828275,0.6927593677644263,10000,0,,reported
+external_test,value,E5:activation@B2,,,op_sensitivity:polyp,0.6269411339833875,0.5258865856407778,0.7278864889946094,10000,0,,reported
+external_test,value,E5:activation@B2,,,op_specificity:polyp,0.8540311173974541,0.7906160602679106,0.9177658275919351,10000,0,,reported
+external_test,value,E5:activation@B2,,,op_macro_balanced_accuracy,0.7404861256904207,0.6826367324626632,0.8006421222225077,10000,0,"{""polyp"": 0}",reported
+external_test,value,E5:activation@B2,,,auroc:polyp,0.8133623267914162,0.7437717448200276,0.8811292436550395,10000,0,,reported
+external_test,value,E5:activation@B2,,,yes_rate:polyp,0.0,0.0,0.0,10000,0,,reported
+external_test,value,E5:activation@B2,,,lesion_mask_effect,0.0,0.0,0.0,10000,0,,reported
+external_test,value,E5:activation@B2 recipe,,,op_small_finding_recall,0.5948033707865169,0.43960199490771623,0.7350100946873981,10000,0,,reported
+external_test,value,E5:activation@B2 recipe,,,op_sensitivity:polyp,0.6540267244492597,0.5500302983219391,0.7558572404052338,10000,0,,reported
+external_test,value,E5:activation@B2 recipe,,,op_specificity:polyp,0.8263083451202263,0.7447915432464455,0.9022496983548951,10000,0,,reported
+external_test,value,E5:activation@B2 recipe,,,op_macro_balanced_accuracy,0.740167534784743,0.6774116373786224,0.8034266951338612,10000,0,"{""polyp"": 0}",reported
+external_test,value,E5:activation@B2 recipe,,,auroc:polyp,0.8340605705826735,0.7676139058445123,0.8955096786382095,10000,0,,reported
+external_test,value,E5:activation@B2 recipe,,,yes_rate:polyp,0.3069479695431472,0.2324117779151005,0.4035302395189363,10000,0,,reported
+external_test,value,E5:activation@B2 recipe,,,lesion_mask_effect,0.11670480549199085,0.044345150361645505,0.21064400244757772,10000,0,,reported
+external_test,value,E5:taylor@B2,,,op_small_finding_recall,0.511938202247191,0.3553236147626371,0.6613137699312099,10000,0,,reported
+external_test,value,E5:taylor@B2,,,op_sensitivity:polyp,0.5810762007945106,0.4830336055715967,0.6849334907204427,10000,0,,reported
+external_test,value,E5:taylor@B2,,,op_specificity:polyp,0.9041018387553041,0.856499526344598,0.9505538680808976,10000,0,,reported
+external_test,value,E5:taylor@B2,,,op_macro_balanced_accuracy,0.7425890197749074,0.6897671738779951,0.7992131684732353,10000,0,"{""polyp"": 0}",reported
+external_test,value,E5:taylor@B2,,,auroc:polyp,0.8159957459915624,0.7500834611070313,0.8831550683780078,10000,0,,reported
+external_test,value,E5:taylor@B2,,,yes_rate:polyp,0.004282994923857868,0.0012397105269304472,0.009337939533373089,10000,0,,reported
+external_test,value,E5:taylor@B2,,,lesion_mask_effect,0.006864988558352402,0.0,0.016908212560386472,10000,0,,reported
+external_test,value,E5:taylor@B2 recipe,,,op_small_finding_recall,0.5407303370786517,0.38144311207135007,0.6950053863637556,10000,0,,reported
+external_test,value,E5:taylor@B2 recipe,,,op_sensitivity:polyp,0.6020223907547851,0.501856841472246,0.7065171331030701,10000,0,,reported
+external_test,value,E5:taylor@B2 recipe,,,op_specificity:polyp,0.8992927864214993,0.8448967223252938,0.9461335662299855,10000,0,,reported
+external_test,value,E5:taylor@B2 recipe,,,op_macro_balanced_accuracy,0.7506575885881422,0.6956334075555556,0.8091321835897098,10000,0,"{""polyp"": 0}",reported
+external_test,value,E5:taylor@B2 recipe,,,auroc:polyp,0.836181751591039,0.774743410123284,0.8971326418044789,10000,0,,reported
+external_test,value,E5:taylor@B2 recipe,,,yes_rate:polyp,0.2407994923857868,0.17347040007138814,0.33321436523158243,10000,0,,reported
+external_test,value,E5:taylor@B2 recipe,,,lesion_mask_effect,0.2242562929061785,0.13672825814415493,0.3293871114490962,10000,0,,reported
+external_test,value,E5R@B2,,,op_small_finding_recall,0.4592696629213483,0.30692905518839725,0.6092957835796928,10000,0,,reported
+external_test,value,E5R@B2,,,op_sensitivity:polyp,0.5348501263994222,0.43798646250481216,0.6357465613472113,10000,0,,reported
+external_test,value,E5R@B2,,,op_specificity:polyp,0.9052333804809052,0.8421048054919908,0.9603018397895294,10000,0,,reported
+external_test,value,E5R@B2,,,op_macro_balanced_accuracy,0.7200417534401637,0.663367777535613,0.7775325194489031,10000,0,"{""polyp"": 0}",reported
+external_test,value,E5R@B2,,,auroc:polyp,0.8351718843142634,0.7678179990379016,0.8988294042598555,10000,0,,reported
+external_test,value,E5R@B2,,,yes_rate:polyp,0.0,0.0,0.0,10000,0,,reported
+external_test,value,E5R@B2,,,lesion_mask_effect,0.0,0.0,0.0,10000,0,,reported
+external_test,value,E5R@B2 recipe,,,op_small_finding_recall,0.5498595505617978,0.3965250187384753,0.6958473356824066,10000,0,,reported
+external_test,value,E5R@B2 recipe,,,op_sensitivity:polyp,0.6106897797038642,0.51091818900338,0.7096476468013108,10000,0,,reported
+external_test,value,E5R@B2 recipe,,,op_specificity:polyp,0.8727015558698727,0.8042544360337784,0.9341060981308648,10000,0,,reported
+external_test,value,E5R@B2 recipe,,,op_macro_balanced_accuracy,0.7416956677868685,0.6841537497064948,0.7994457846562918,10000,0,"{""polyp"": 0}",reported
+external_test,value,E5R@B2 recipe,,,auroc:polyp,0.8392945129523013,0.7744340979798459,0.8980111261279874,10000,0,,reported
+external_test,value,E5R@B2 recipe,,,yes_rate:polyp,0.2779187817258883,0.20156084095018906,0.37626389835854596,10000,0,,reported
+external_test,value,E5R@B2 recipe,,,lesion_mask_effect,0.14187643020594964,0.06224556611539328,0.24119708438463688,10000,0,,reported
+external_test,value,E6@B2,,,op_small_finding_recall,0.4922752808988764,0.34727212351216147,0.6317448668576439,10000,0,,reported
+external_test,value,E6@B2,,,op_sensitivity:polyp,0.5604911520404479,0.46368821732097465,0.6573397480151588,10000,0,,reported
+external_test,value,E6@B2,,,op_specificity:polyp,0.9134370579915134,0.8566409822076044,0.9614027329319572,10000,0,,reported
+external_test,value,E6@B2,,,op_macro_balanced_accuracy,0.7369641050159806,0.6823922428940107,0.7921855039625364,10000,0,"{""polyp"": 0}",reported
+external_test,value,E6@B2,,,auroc:polyp,0.7591334245636295,0.6815604762100359,0.8348777928218669,10000,0,,reported
+external_test,value,E6@B2,,,yes_rate:polyp,0.0,0.0,0.0,10000,0,,reported
+external_test,value,E6@B2,,,lesion_mask_effect,0.0,0.0,0.0,10000,0,,reported
+external_test,value,E6@B2 recipe,,,op_small_finding_recall,0.48946629213483145,0.3482042693252053,0.6180966678781471,10000,0,,reported
+external_test,value,E6@B2 recipe,,,op_sensitivity:polyp,0.548573492235464,0.45336344470865103,0.6422663500991366,10000,0,,reported
+external_test,value,E6@B2 recipe,,,op_specificity:polyp,0.9097595473833098,0.8664782822468334,0.9472426132201288,10000,0,,reported
+external_test,value,E6@B2 recipe,,,op_macro_balanced_accuracy,0.7291665198093868,0.6779048788001797,0.7800221610214143,10000,0,"{""polyp"": 0}",reported
+external_test,value,E6@B2 recipe,,,auroc:polyp,0.7979196836260007,0.7289755435808944,0.8629469073677373,10000,0,,reported
+external_test,value,E6@B2 recipe,,,yes_rate:polyp,0.2003489847715736,0.14261908856555214,0.27637909306358077,10000,0,,reported
+external_test,value,E6@B2 recipe,,,lesion_mask_effect,0.2334096109839817,0.1662196565150375,0.30861785298993044,10000,0,,reported
+external_test,value,E7@B2,,,op_small_finding_recall,0.49719101123595505,0.3500980297009137,0.6414852730420514,10000,0,,reported
+external_test,value,E7@B2,,,op_sensitivity:polyp,0.5810762007945106,0.49071723865609684,0.6715352302862058,10000,0,,reported
+external_test,value,E7@B2,,,op_specificity:polyp,0.9142857142857143,0.8560394580257764,0.9621488133486817,10000,0,,reported
+external_test,value,E7@B2,,,op_macro_balanced_accuracy,0.7476809575401124,0.6955703769714106,0.7988022229985781,10000,0,"{""polyp"": 0}",reported
+external_test,value,E7@B2,,,auroc:polyp,0.8099354185534634,0.7506600071432118,0.8684012458588285,10000,0,,reported
+external_test,value,E7@B2,,,yes_rate:polyp,0.11500634517766498,0.07513357577645227,0.16825641408609646,10000,0,,reported
+external_test,value,E7@B2,,,lesion_mask_effect,0.17620137299771166,0.12471103948250177,0.22796527451005327,10000,0,,reported
+external_test,value,E7@B2 recipe,,,op_small_finding_recall,0.46629213483146065,0.3223888258084471,0.6084387928685269,10000,0,,reported
+external_test,value,E7@B2 recipe,,,op_sensitivity:polyp,0.5359335500180571,0.44140900751943457,0.6296855960373196,10000,0,,reported
+external_test,value,E7@B2 recipe,,,op_specificity:polyp,0.9335219236209336,0.8735053376269484,0.9733233367763272,10000,0,,reported
+external_test,value,E7@B2 recipe,,,op_macro_balanced_accuracy,0.7347277368194953,0.6804748805308469,0.7862196354470455,10000,0,"{""polyp"": 0}",reported
+external_test,value,E7@B2 recipe,,,auroc:polyp,0.842685051665668,0.790045876201518,0.89068232529204,10000,0,,reported
+external_test,value,E7@B2 recipe,,,yes_rate:polyp,0.30996192893401014,0.22811439491084273,0.4110001344156373,10000,0,,reported
+external_test,value,E7@B2 recipe,,,lesion_mask_effect,0.14645308924485126,0.06976505909264204,0.2427620144959254,10000,0,,reported
+external_test,value,E7U@B2,,,op_small_finding_recall,0.5498595505617978,0.40996098804902187,0.6864179425089829,10000,0,,reported
+external_test,value,E7U@B2,,,op_sensitivity:polyp,0.6135789093535572,0.5329758485536108,0.7013256181458164,10000,0,,reported
+external_test,value,E7U@B2,,,op_specificity:polyp,0.9094766619519095,0.8710386142529796,0.9481224167069142,10000,0,,reported
+external_test,value,E7U@B2,,,op_macro_balanced_accuracy,0.7615277856527334,0.7173291341557283,0.809899471047305,10000,0,"{""polyp"": 0}",reported
+external_test,value,E7U@B2,,,auroc:polyp,0.8299340598043707,0.77749313804451,0.8841032647912506,10000,0,,reported
+external_test,value,E7U@B2,,,yes_rate:polyp,0.11928934010152284,0.08181652576075771,0.17070296156834613,10000,0,,reported
+external_test,value,E7U@B2,,,lesion_mask_effect,0.17391304347826086,0.11812619052326999,0.2350358063162941,10000,0,,reported
+external_test,value,E7U@B2 recipe,,,op_small_finding_recall,0.49508426966292135,0.3458710382304176,0.6437482703487334,10000,0,,reported
+external_test,value,E7U@B2 recipe,,,op_sensitivity:polyp,0.5500180570603106,0.453522836343136,0.6477597781431753,10000,0,,reported
+external_test,value,E7U@B2 recipe,,,op_specificity:polyp,0.9219236209335219,0.8549102920207113,0.9675608409196533,10000,0,,reported
+external_test,value,E7U@B2 recipe,,,op_macro_balanced_accuracy,0.7359708389969162,0.6804244676143485,0.7915656624950036,10000,0,"{""polyp"": 0}",reported
+external_test,value,E7U@B2 recipe,,,auroc:polyp,0.8476568984866294,0.7937750544539804,0.8969759741071616,10000,0,,reported
+external_test,value,E7U@B2 recipe,,,yes_rate:polyp,0.31678299492385786,0.2343123377943263,0.4183905781861921,10000,0,,reported
+external_test,value,E7U@B2 recipe,,,lesion_mask_effect,0.18306636155606407,0.10245851659336266,0.280865064502705,10000,0,,reported
+external_test,difference,E2 recipe,E2,,op_small_finding_recall,0.0098314606741573,-0.005920700681928109,0.02620977528969624,10000,0,,reported
+external_test,difference,E2 recipe,E2,,op_sensitivity:polyp,0.0018057060310582296,-0.013226506123841068,0.01405582049498458,10000,0,,reported
+external_test,difference,E2 recipe,E2,,op_specificity:polyp,0.016407355021216374,-0.027027027027026976,0.07230869316557047,10000,0,,reported
+external_test,difference,E2 recipe,E2,,op_macro_balanced_accuracy,0.009106530526137302,-0.013861393718058978,0.037586611220559875,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E2 recipe,E2,,auroc:polyp,0.0003767719288566562,-0.01600944411290201,0.015003870338640512,10000,0,,reported
+external_test,difference,E2 recipe,E2,,yes_rate:polyp,0.3427982233502538,0.26511722545848976,0.4365586315111123,10000,0,,reported
+external_test,difference,E2 recipe,E2,,lesion_mask_effect,0.13272311212814644,0.052484076817293564,0.23549791949132728,10000,0,,reported
+external_test,difference,E5:magnitude@B2 recipe,E5:magnitude@B2,,op_small_finding_recall,0.008426966292134797,-0.021021811284969143,0.0291072157240357,10000,0,,reported
+external_test,difference,E5:magnitude@B2 recipe,E5:magnitude@B2,,op_sensitivity:polyp,0.008306247742867368,-0.013404535893761772,0.025408932524566448,10000,0,,reported
+external_test,difference,E5:magnitude@B2 recipe,E5:magnitude@B2,,op_specificity:polyp,-0.0557284299858557,-0.1005123832249539,-0.020768781192540057,10000,0,,reported
+external_test,difference,E5:magnitude@B2 recipe,E5:magnitude@B2,,op_macro_balanced_accuracy,-0.023711091121494166,-0.0482309098396352,-0.004307646600474948,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E5:magnitude@B2 recipe,E5:magnitude@B2,,auroc:polyp,-0.018775818148290546,-0.039829318585229125,-0.0012980433631398982,10000,0,,reported
+external_test,difference,E5:magnitude@B2 recipe,E5:magnitude@B2,,yes_rate:polyp,0.25713832487309646,0.183421840480664,0.35328725173281406,10000,0,,reported
+external_test,difference,E5:magnitude@B2 recipe,E5:magnitude@B2,,lesion_mask_effect,0.19450800915331806,0.10658621401174932,0.3081098079211287,10000,0,,reported
+external_test,difference,E5:activation@B2 recipe,E5:activation@B2,,op_small_finding_recall,0.030196629213483206,0.004504420023924909,0.052212812130094224,10000,0,,reported
+external_test,difference,E5:activation@B2 recipe,E5:activation@B2,,op_sensitivity:polyp,0.027085590465872222,0.0037526327495134865,0.047810425008534795,10000,0,,reported
+external_test,difference,E5:activation@B2 recipe,E5:activation@B2,,op_specificity:polyp,-0.027722772277227747,-0.06368908513678585,0.00027506171015116384,10000,0,,reported
+external_test,difference,E5:activation@B2 recipe,E5:activation@B2,,op_macro_balanced_accuracy,-0.0003185909056777625,-0.02127147131877983,0.016554540944478884,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E5:activation@B2 recipe,E5:activation@B2,,auroc:polyp,0.020698243791257287,0.0011314624734550984,0.0383160170057511,10000,0,,reported
+external_test,difference,E5:activation@B2 recipe,E5:activation@B2,,yes_rate:polyp,0.3069479695431472,0.2324117779151005,0.4035302395189363,10000,0,,reported
+external_test,difference,E5:activation@B2 recipe,E5:activation@B2,,lesion_mask_effect,0.11670480549199085,0.044345150361645505,0.21064400244757772,10000,0,,reported
+external_test,difference,E5:taylor@B2 recipe,E5:taylor@B2,,op_small_finding_recall,0.028792134831460703,0.012658227848101332,0.04426760346571672,10000,0,,reported
+external_test,difference,E5:taylor@B2 recipe,E5:taylor@B2,,op_sensitivity:polyp,0.02094618996027453,0.008664633333441765,0.03250980406864587,10000,0,,reported
+external_test,difference,E5:taylor@B2 recipe,E5:taylor@B2,,op_specificity:polyp,-0.0048090523338047975,-0.05592922062943715,0.04433110449826815,10000,0,,reported
+external_test,difference,E5:taylor@B2 recipe,E5:taylor@B2,,op_macro_balanced_accuracy,0.008068568813234811,-0.018221924667899816,0.032909151363949646,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E5:taylor@B2 recipe,E5:taylor@B2,,auroc:polyp,0.020186005599476586,-0.002900646537193038,0.04197916612812303,10000,0,,reported
+external_test,difference,E5:taylor@B2 recipe,E5:taylor@B2,,yes_rate:polyp,0.23651649746192893,0.17125784212956757,0.32493261173601723,10000,0,,reported
+external_test,difference,E5:taylor@B2 recipe,E5:taylor@B2,,lesion_mask_effect,0.21739130434782608,0.12994103928524509,0.3222231450719823,10000,0,,reported
+external_test,difference,E5R@B2 recipe,E5R@B2,,op_small_finding_recall,0.0905898876404495,0.06566820276497698,0.1242332069271425,10000,0,,reported
+external_test,difference,E5R@B2 recipe,E5R@B2,,op_sensitivity:polyp,0.07583965330444198,0.05250899298247521,0.09925130990507,10000,0,,reported
+external_test,difference,E5R@B2 recipe,E5R@B2,,op_specificity:polyp,-0.032531824611032434,-0.09641342982005281,0.020676209913181608,10000,0,,reported
+external_test,difference,E5R@B2 recipe,E5R@B2,,op_macro_balanced_accuracy,0.021653914346704717,-0.011716296733974053,0.05010226949200179,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E5R@B2 recipe,E5R@B2,,auroc:polyp,0.004122628638037917,-0.02166028283944997,0.0316891094350874,10000,0,,reported
+external_test,difference,E5R@B2 recipe,E5R@B2,,yes_rate:polyp,0.2779187817258883,0.20156084095018906,0.37626389835854596,10000,0,,reported
+external_test,difference,E5R@B2 recipe,E5R@B2,,lesion_mask_effect,0.14187643020594964,0.06224556611539328,0.24119708438463688,10000,0,,reported
+external_test,difference,E6@B2 recipe,E6@B2,,op_small_finding_recall,-0.0028089887640449507,-0.027975940867521403,0.02935990811669379,10000,0,,reported
+external_test,difference,E6@B2 recipe,E6@B2,,op_sensitivity:polyp,-0.011917659804983827,-0.030601089298294724,0.006876261677696943,10000,0,,reported
+external_test,difference,E6@B2 recipe,E6@B2,,op_specificity:polyp,-0.003677510608203649,-0.053062519194753695,0.036862462356930484,10000,0,,reported
+external_test,difference,E6@B2 recipe,E6@B2,,op_macro_balanced_accuracy,-0.007797585206593793,-0.03344576166474207,0.01454693226963,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E6@B2 recipe,E6@B2,,auroc:polyp,0.03878625906237121,0.014000773882645801,0.06102813554093261,10000,0,,reported
+external_test,difference,E6@B2 recipe,E6@B2,,yes_rate:polyp,0.2003489847715736,0.14261908856555214,0.27637909306358077,10000,0,,reported
+external_test,difference,E6@B2 recipe,E6@B2,,lesion_mask_effect,0.2334096109839817,0.1662196565150375,0.30861785298993044,10000,0,,reported
+external_test,difference,E7@B2 recipe,E7@B2,,op_small_finding_recall,-0.030898876404494402,-0.04761904761904767,-0.014225819713144355,10000,0,,reported
+external_test,difference,E7@B2 recipe,E7@B2,,op_sensitivity:polyp,-0.04514265077645352,-0.058444834202073956,-0.03357221668373118,10000,0,,reported
+external_test,difference,E7@B2 recipe,E7@B2,,op_specificity:polyp,0.0192362093352193,-0.0563280108340727,0.09099392815400174,10000,0,,reported
+external_test,difference,E7@B2 recipe,E7@B2,,op_macro_balanced_accuracy,-0.012953220720617109,-0.051561465563865774,0.023252227427378043,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E7@B2 recipe,E7@B2,,auroc:polyp,0.03274963311220458,0.0013954208446274735,0.06217913779629208,10000,0,,reported
+external_test,difference,E7@B2 recipe,E7@B2,,yes_rate:polyp,0.19495558375634517,0.1457649643610402,0.2528746669655274,10000,0,,reported
+external_test,difference,E7@B2 recipe,E7@B2,,lesion_mask_effect,-0.0297482837528604,-0.10834879122225237,0.06606772102764086,10000,0,,reported
+external_test,difference,E7U@B2 recipe,E7U@B2,,op_small_finding_recall,-0.054775280898876455,-0.08765329328493611,-0.028855242340142473,10000,0,,reported
+external_test,difference,E7U@B2 recipe,E7U@B2,,op_sensitivity:polyp,-0.0635608522932466,-0.09292444309225226,-0.035767822222546736,10000,0,,reported
+external_test,difference,E7U@B2 recipe,E7U@B2,,op_specificity:polyp,0.01244695898161241,-0.052842309773748604,0.06345790715291551,10000,0,,reported
+external_test,difference,E7U@B2 recipe,E7U@B2,,op_macro_balanced_accuracy,-0.025556946655817203,-0.06020877847347901,0.0019958782882131786,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E7U@B2 recipe,E7U@B2,,auroc:polyp,0.017722838682258657,-0.01100777928435814,0.041781433820470566,10000,0,,reported
+external_test,difference,E7U@B2 recipe,E7U@B2,,yes_rate:polyp,0.19749365482233502,0.14471923302043566,0.25913952579880173,10000,0,,reported
+external_test,difference,E7U@B2 recipe,E7U@B2,,lesion_mask_effect,0.009153318077803202,-0.07881801136111481,0.09589253148988502,10000,0,,reported
+external_test,difference,E5:magnitude@B2 recipe,E2 recipe,,op_small_finding_recall,-0.1095505617977528,-0.1616360013734178,-0.07548252667338347,10000,0,,reported
+external_test,difference,E5:magnitude@B2 recipe,E2 recipe,,op_sensitivity:polyp,-0.09353557240881194,-0.12165405618147533,-0.0711111165981879,10000,0,,reported
+external_test,difference,E5:magnitude@B2 recipe,E2 recipe,,op_specificity:polyp,0.02970297029702973,-0.0386285163406872,0.09090909090909083,10000,0,,reported
+external_test,difference,E5:magnitude@B2 recipe,E2 recipe,,op_macro_balanced_accuracy,-0.03191630105589105,-0.06897437288786085,0.0004151976506652821,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E5:magnitude@B2 recipe,E2 recipe,,auroc:polyp,-0.013508724344033163,-0.04024161606478069,0.010801053460461979,10000,0,,reported
+external_test,difference,E5:magnitude@B2 recipe,E2 recipe,,yes_rate:polyp,-0.10786802030456849,-0.14130620593567272,-0.08074307244209566,10000,0,,reported
+external_test,difference,E5:magnitude@B2 recipe,E2 recipe,,lesion_mask_effect,0.034324942791762014,-0.026359298454626957,0.0989695928355722,10000,0,,reported
+external_test,difference,E5:activation@B2 recipe,E2 recipe,,op_small_finding_recall,-0.0751404494382022,-0.11118662356272824,-0.04777006707327375,10000,0,,reported
+external_test,difference,E5:activation@B2 recipe,E2 recipe,,op_sensitivity:polyp,-0.05922715781870713,-0.07883561238143698,-0.04156345386429503,10000,0,,reported
+external_test,difference,E5:activation@B2 recipe,E2 recipe,,op_specificity:polyp,0.022065063649222116,-0.03047498267605096,0.06461434279457028,10000,0,,reported
+external_test,difference,E5:activation@B2 recipe,E2 recipe,,op_macro_balanced_accuracy,-0.018581047084742508,-0.04663270721939154,0.004639918927621862,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E5:activation@B2 recipe,E2 recipe,,auroc:polyp,0.00712852898043248,-0.010886850186580461,0.024356510532070986,10000,0,,reported
+external_test,difference,E5:activation@B2 recipe,E2 recipe,,yes_rate:polyp,-0.058217005076142136,-0.08710667821961855,-0.03152427366330239,10000,0,,reported
+external_test,difference,E5:activation@B2 recipe,E2 recipe,,lesion_mask_effect,-0.04118993135011441,-0.09235959865762618,0.0029601440855217213,10000,0,,reported
+external_test,difference,E5:taylor@B2 recipe,E2 recipe,,op_small_finding_recall,-0.1292134831460674,-0.1924083871913002,-0.0833322816759213,10000,0,,reported
+external_test,difference,E5:taylor@B2 recipe,E2 recipe,,op_sensitivity:polyp,-0.11123149151318168,-0.1488970485938587,-0.07281811686701904,10000,0,,reported
+external_test,difference,E5:taylor@B2 recipe,E2 recipe,,op_specificity:polyp,0.09504950495049513,0.050530388968472575,0.14758615468652547,10000,0,,reported
+external_test,difference,E5:taylor@B2 recipe,E2 recipe,,op_macro_balanced_accuracy,-0.008090993281343217,-0.03689373287422212,0.02341644234869089,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E5:taylor@B2 recipe,E2 recipe,,auroc:polyp,0.009249709988798038,-0.006371996083239113,0.028911396973697098,10000,0,,reported
+external_test,difference,E5:taylor@B2 recipe,E2 recipe,,yes_rate:polyp,-0.12436548223350252,-0.16267780770628681,-0.08994737273588121,10000,0,,reported
+external_test,difference,E5:taylor@B2 recipe,E2 recipe,,lesion_mask_effect,0.06636155606407323,0.001983543417366972,0.12522750187904452,10000,0,,reported
+external_test,difference,E5R@B2 recipe,E2 recipe,,op_small_finding_recall,-0.1200842696629213,-0.16897306749825217,-0.08653209870296831,10000,0,,reported
+external_test,difference,E5R@B2 recipe,E2 recipe,,op_sensitivity:polyp,-0.10256410256410264,-0.13121059149477504,-0.0801591730282684,10000,0,,reported
+external_test,difference,E5R@B2 recipe,E2 recipe,,op_specificity:polyp,0.06845827439886853,0.01922835990888389,0.11613106041926531,10000,0,,reported
+external_test,difference,E5R@B2 recipe,E2 recipe,,op_macro_balanced_accuracy,-0.017052914082617,-0.04507649494178536,0.009336292607065966,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E5R@B2 recipe,E2 recipe,,auroc:polyp,0.0123624713500603,-0.008578753497769546,0.032473251640523414,10000,0,,reported
+external_test,difference,E5R@B2 recipe,E2 recipe,,yes_rate:polyp,-0.08724619289340102,-0.11306722267347058,-0.0652098346476611,10000,0,,reported
+external_test,difference,E5R@B2 recipe,E2 recipe,,lesion_mask_effect,-0.01601830663615561,-0.07795738225492047,0.03777379328679086,10000,0,,reported
+external_test,difference,E6@B2 recipe,E2 recipe,,op_small_finding_recall,-0.18047752808988765,-0.23625858510373293,-0.13474708605575073,10000,0,,reported
+external_test,difference,E6@B2 recipe,E2 recipe,,op_sensitivity:polyp,-0.1646803900325028,-0.19673405062389185,-0.13333333333333341,10000,0,,reported
+external_test,difference,E6@B2 recipe,E2 recipe,,op_specificity:polyp,0.10551626591230556,0.0342351602817425,0.18135555829247904,10000,0,,reported
+external_test,difference,E6@B2 recipe,E2 recipe,,op_macro_balanced_accuracy,-0.029582062060098613,-0.0685337248430588,0.010866879280761441,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E6@B2 recipe,E2 recipe,,auroc:polyp,-0.029012357976240244,-0.060549800835656455,-0.0017355050423815935,10000,0,,reported
+external_test,difference,E6@B2 recipe,E2 recipe,,yes_rate:polyp,-0.16481598984771573,-0.21305902103734606,-0.1217846326864703,10000,0,,reported
+external_test,difference,E6@B2 recipe,E2 recipe,,lesion_mask_effect,0.07551487414187644,-0.0050514688873467455,0.13916736617333036,10000,0,,reported
+external_test,difference,E7@B2 recipe,E2 recipe,,op_small_finding_recall,-0.20365168539325845,-0.27353079911209766,-0.15862052136450075,10000,0,,reported
+external_test,difference,E7@B2 recipe,E2 recipe,,op_sensitivity:polyp,-0.17732033224990973,-0.2148111875917313,-0.14862899069307287,10000,0,,reported
+external_test,difference,E7@B2 recipe,E2 recipe,,op_specificity:polyp,0.12927864214992935,0.06347629302911148,0.2043666749916749,10000,0,,reported
+external_test,difference,E7@B2 recipe,E2 recipe,,op_macro_balanced_accuracy,-0.024020845049990136,-0.06188217647111263,0.014917774625882896,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E7@B2 recipe,E2 recipe,,auroc:polyp,0.015753010063426998,-0.014595528797866117,0.04427056978651216,10000,0,,reported
+external_test,difference,E7@B2 recipe,E2 recipe,,yes_rate:polyp,-0.05520304568527917,-0.08290178012715228,-0.031349918511598844,10000,0,,reported
+external_test,difference,E7@B2 recipe,E2 recipe,,lesion_mask_effect,-0.011441647597253995,-0.0734001238250689,0.04146473540547679,10000,0,,reported
+external_test,difference,E7U@B2 recipe,E2 recipe,,op_small_finding_recall,-0.17485955056179775,-0.24740204783839276,-0.12643576800664932,10000,0,,reported
+external_test,difference,E7U@B2 recipe,E2 recipe,,op_sensitivity:polyp,-0.16323582520765623,-0.20279789931184355,-0.12923341533746824,10000,0,,reported
+external_test,difference,E7U@B2 recipe,E2 recipe,,op_specificity:polyp,0.11768033946251766,0.0545125411317638,0.1924282551527527,10000,0,,reported
+external_test,difference,E7U@B2 recipe,E2 recipe,,op_macro_balanced_accuracy,-0.022777742872569284,-0.06049617380100237,0.01714692986459165,10000,0,"{""polyp"": 0}",reported
+external_test,difference,E7U@B2 recipe,E2 recipe,,auroc:polyp,0.02072485688438841,-0.010625664207952898,0.05129973906196633,10000,0,,reported
+external_test,difference,E7U@B2 recipe,E2 recipe,,yes_rate:polyp,-0.048381979695431454,-0.07562769839701941,-0.024472607240212003,10000,0,,reported
+external_test,difference,E7U@B2 recipe,E2 recipe,,lesion_mask_effect,0.025171624713958812,-0.03564533239038188,0.07675461345271892,10000,0,,reported

@@ -43,9 +43,10 @@ The analyses are `scripts/post_hoc_analysis.py` (section 5 of the session page).
 **Part A, rows committed 2026-12-29 (notebooks P1 and P2, commit 4667e9f, Soheil's account): 8 of 8 models, exit 0, `DATASET OK`, shared with `stamir`
 only.** The release was restored with the committed digest. Each model reproduced its saved validation margins (681 probes, largest
 difference 0.0) before it saw PolypGen; 19 images were dropped (6,323 -> 6,304); 91 rows per model, 56.5 to 70.1 min each. Committed
-unchanged with the run reports (`reports/run_report_RC-PH1_<model>.md`). No analysis has read them.
+unchanged with the run reports (`reports/run_report_RC-PH1_<model>.md`). No analysis had read them before notebook C2 (below).
 
 **Part B, rows committed 2026-12-30 (notebook P3, commit 762a9a2, Soheil's account): 4 of 4 models, exit 0, `DATASET OK`, shared with `stamir`
 only.** The release was restored with the committed digest; the same 19 images were dropped (6,323 -> 6,304); 91 rows per model, 75.1 to
 76.0 min each. Each model's threshold on PolypGen equals the one of its own committed validation rows. Committed unchanged with the run
-reports. No analysis has read them yet; that is notebook C2.
+reports. No analysis had read them before notebook C2 (2026-12-30), whose output is `results/exploratory/post_hoc/recipe.csv` (part A) and
+`seeds.csv` (part B).

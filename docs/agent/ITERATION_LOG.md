@@ -2382,3 +2382,18 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: C2.
 - Needs the team: the research lead's answer on D's eight readings; then Soheil's run of C2.
+
+## Iteration 153: 2026-12-31
+- Stage / item: the output of notebook C2 (research lead's prompt 2026-12-30i).
+- Did: (1) `98f7e11`: the research lead's confirmation of D's eight readings, written after the run, which the entry says. (2) This commit: the
+  output of C2, unchanged (`recipe`, `seeds`, `refit`: a `.csv` and a `.tex` each), and C2 marked as done.
+- Checked: every pass line of the session page; the zip's 54 files that were already committed are byte-identical. The committed code writes the
+  same four tables from the zip's rows, byte for byte. Every model value of `recipe` and `seeds` equals its committed row, and every
+  difference, mean and SD its parts; the readings, smallest n and counts of arms of `refit` follow from its own medians and shares.
+- Not checked here: the splits and intervals themselves, which need the outcomes files.
+- No earlier results file, table or figure changed; the tag `analysis-freeze-2026-12-27` is where it was; `paper/tmlr/` is not touched.
+- Verified: the suites ran on this commit's content, passed / failed / skipped: torch 1,976 / 10 / 8, pandas 2.3.3 1,732 / 6 / 31, GPTQ 43 / 2 / 3; every
+  failure is a known Windows-only one. ruff check and ruff format --check are clean.
+- Commit: this iteration's last commit.
+- Next: the new version of the paper.
+- Needs the team: the research lead's new version of the paper; Soheil: RC-T1's dry run and rental.

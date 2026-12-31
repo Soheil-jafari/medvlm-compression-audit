@@ -2173,3 +2173,11 @@ must be logged here.
   C2 was started after that, at about 03:26 UTC, on commit `525e838`. No value of A, B or D had been seen before. **This entry is written after
   the run,** because the confirmation was given outside the repository; both times, the commit and the statement that no value had been seen
   are the research lead's. The files C2 sent back are dated 03:31 to 03:34 on 2026-12-30.
+- **2026-12-31 (agent): C2 is done (run on 2026-12-30): analyses A, B and D of the post hoc additions** (amendments of 2026-12-27 and
+  2026-12-30, pre-registration section 10). All were added after the results of both tests had been seen: exploratory, no p-value, no correction,
+  no verdict. C2 ran on Soheil's account from saved outcomes, without a GPU (43 datasets). Models that equal their committed rows: `recipe` 16 of
+  16, `seeds` 15 of 15 on each of the three tests, `refit` 10 of 10, which also give C(ii)'s committed recall with the full set as both halves.
+  `refit`: 6,304 images, 1,324 registered clusters, 23 joined pairs; 1,173 single frames without a negative image, 105 with one, no sequence
+  without one, 23 with one; 1,000 splits, none undefined. Committed as it came, byte for byte: `recipe.csv` (217 rows), `seeds.csv` (167)
+  and `refit.csv` (951) in `results/exploratory/post_hoc/`, and `paper/tables/post_hoc_{recipe,seeds,refit}.tex`. The zip's 54 other files are
+  byte-identical to the committed ones, `cautious` included. No earlier results file, table or figure changed.
