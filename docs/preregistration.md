@@ -1190,6 +1190,13 @@ research lead's two prompts of 2026-12-30):
 **A date corrected, 2026-12-30** (after the entry above, whose text is unchanged): the sentence "nothing is retrained or re-thresholded after a
 test result is read" stands in the confirmation of 2026-12-07, not in an entry of 2026-12-03. Nothing else changes.
 
+**Confirmed, 2026-12-30** (after the entry above, whose text is unchanged; at about 02:54 UTC, before notebook C2 was started at about
+03:26 UTC and before any value of A, B or D):
+
+- *The readings.* The research lead confirms readings 1 to 8 as written.
+- *When this line was added.* On 2026-12-31, after the run, because the confirmation was given outside the repository (decisions log,
+  commit `98f7e11`).
+
 ## 11. Amendments before the freeze
 
 ### Amendment of 2026-10-31 (Soheil): evaluation settings frozen, before any model result
