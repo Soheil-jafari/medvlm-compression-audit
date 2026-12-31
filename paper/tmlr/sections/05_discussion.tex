@@ -6,19 +6,17 @@
 Within our one model family and imaging domain, five habits would have shown the main problems early.
 
 \begin{enumerate}
-\item \textbf{Re-fit the threshold of every compressed model, where it will be used.} A threshold belongs to
-one model at one site: by one rule, our models reached specificities between \rAllSpecLo{} and
-\rAllSpecHi{} on new images. On average, 64 labelled images were enough for all seven pruned models. Because a single new
-threshold can still miss, label more if possible and check it on further images.
-\item \textbf{Report recall by lesion size next to a measure without a threshold.} Recall at the deployed
-threshold shows what patients will experience; the AUROC shows whether
-the model or its threshold is at fault.
-\item \textbf{Count the hard cases before trusting a test.} Nineteen small polyps from our own source could not
-show an effect that 1,424 from other centres made plain.
+\item \textbf{Fit a new threshold for every compressed model where it will be used, and check it.} A threshold belongs to
+one model at one site: by one rule, ours gave specificities from \rAllSpecLo{} to
+\rAllSpecHi{} on new images. In our post hoc test, 64 labelled images from the same centres, with the
+unpruned model as the yardstick, were enough on average but not reliable for any pruned model. Do not use a model that fails the
+check: for three of the seven, even \dHalf{} images were not enough.
+\item \textbf{Report recall by lesion size next to a measure without a threshold.} The first shows what patients
+will experience; the second, whether the model or its threshold is at fault.
+\item \textbf{Count the hard cases before trusting a test.} Our 19 small polyps could not show what 1,424 others did.
 \item \textbf{Compare methods at measured memory, and include random removal and quantization.} Here,
 quantization after training kept more small polyps than pruning, in less memory.
-\item \textbf{Try a small model first.} On PolypGen, a natively small network trained with the same recipe
-beat every compressed version of the larger one.
+\item \textbf{Try a small model first.} On PolypGen, our native 2B model beat every compressed 3B model.
 \end{enumerate}
 
 \subsection{Limitations}
@@ -28,7 +26,7 @@ beat every compressed version of the larger one.
 interpretation, recall at equal specificity, was added after the results were known. It is a
 simple diagnostic with no tuned choices, but it needs an independent replication. Most models have one training
 seed. Three seeds for five of them suggest that the main
-differences exceed training noise (Table~\ref{tab:seeds}).
+differences exceed training noise (Table~\ref{tab:seeds}), but we cannot show this for each model.
 
 \textbf{Scope.} We tested one student, one imaging domain and three findings, none of them rare. The pruning
 methods are our own implementations, with one short recovery recipe; a longer one might help. We report memory, not speed.
@@ -48,7 +46,7 @@ model does. The reference already read ulcerative colitis poorly, so our results
 What does compression make a medical vision-language model forget? At moderate pruning, the answer for small
 polyps was: mostly its threshold, not its ability. For ulcerative colitis, under layer removal and under
 heavier pruning, it was the ability itself. Average accuracy did not show the first and only blurred the
-second. Before a compressed model is used, look for the cases it is needed for, count them, and set its threshold again.
+second. Before a compressed model is used, count the cases it is needed for, and fit and check a new threshold.
 
 \subsubsection*{Broader Impact Statement}
 None of the models studied here is fit for clinical use, and nothing in this paper should be read as clinical

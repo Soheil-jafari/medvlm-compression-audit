@@ -345,12 +345,13 @@ for run, tag in (("E2", "Ref"), ("MAG", "Mag"), ("CLI", "Cli"), ("W8", "WEight")
                 assert seen[name] == text, (name, seen[name], text)
             else:
                 put(name, text, "post hoc B, 3 seeds")
-for run, tag in (("MAG", "Mag"), ("CLI", "Cli")):
-    for word, metric in (("Small", SMALL), ("Bal", SHORT["Bal"])):
-        r = only([r for r in B if r["test"] == "external_test" and r["kind"] == "difference" and
-                  PKEY[r["model"]] == run and r["reference"] == "E3:w8" and r["metric"] == metric])
-        put(f"b{word}{tag}", interval(triple(r)), f"post hoc B, {run} - W8, 3 seeds each, PolypGen")
-        assert off_zero(triple(r)) == (word == "Small"), (run, word)
+
+
+def against_w8(run: str, test: str, metric: str) -> tuple[float, ...]:
+    return triple(only([r for r in B if r["test"] == TESTS[test] and r["kind"] == "difference" and
+                        PKEY[r["model"]] == run and r["reference"] == "E3:w8" and
+                        r["metric"] == metric]))
+
 
 D = rows(PH / "refit.csv")
 SIZES = ("64", "128", "256", "512", "all")
@@ -384,8 +385,18 @@ assert max(short) <= 0.02, max(short)
 for what, word in (("recall", "Rec"), ("spec", "Spec")):
     put(f"dMiss{word}", f"{max(100 * share(r, what, 'all') for r in GENERIC):.0f}",
         f"post hoc D, highest share of splits, {what}, n = all")
-put("dLayAll", interval(refit("LAY", SMALL, "set", "all", "difference")),
-    "post hoc D, layer removal - E2, median and range over splits")
+lay = refit("LAY", SMALL, "set", "all", "difference")
+put("dLayAll", tex(lay[0]), "post hoc D, layer removal - E2, set on a half, median")
+put("dLayAllLo", tex(lay[1]), "post hoc D, the same, 2.5 % point of the splits")
+put("dLayAllHi", tex(lay[2]), "post hoc D, the same, 97.5 % point of the splits")
+count = {r["metric"]: int(r["value"]) for r in D if r["kind"] == "count"}
+assert count["sequences_without_negative"] == 0
+put("dPairs", str(count["joined_pairs"]), "post hoc D, pairs of sequences")
+put("dPairNeg", f"{count['negatives'] - count['single_frames_with_negative']:,}",
+    "negatives in sequences: all but those that are single frames")
+narrow = {f"{100 * share(r, 'spec', n):.1f}" for r, n in (("TAY", "512"), ("CLI", "all"))}
+assert len(narrow) == 1, narrow
+put("dNarrow", narrow.pop(), "post hoc D, share of splits, spec: Taylor at 512, clinical at a half")
 assert {smallest(r, "enough_on_average") for r in ("W8", "W4", *GENERIC)} == {"64"}
 assert {r: smallest(r, "reliable") for r in GENERIC} == {
     "MAG": "128", "ACT": "128", "TAY": "512", "CLI": "all", "RND": "none", "LAY": "none",
@@ -396,26 +407,28 @@ put("dRegSmallRef", tex(refit("E2", SMALL, "set", "all", rule="registered")[0]),
     "post hoc D, registered rule, n = all, E2")
 span("dRegSpec", [refit(r, SPEC, "set", "all", rule="registered")[0] for r in ("E2", *GENERIC)],
      "post hoc D, registered rule, n = all")
-out = [r"\begin{tabular}{@{}lcccccccccc@{}}", r"\toprule",
-       r" & \multicolumn{4}{c}{Small-polyp recall} & \multicolumn{2}{c}{Specificity} & "
-       r"\shortstack{Recall minus\\the reference's} & \multicolumn{2}{c}{Misses (\%)} & "
-       r"\shortstack{Images for\\``reliable''} \\",
-       r"\cmidrule(lr){2-5}\cmidrule(lr){6-7}\cmidrule(lr){8-8}\cmidrule(lr){9-10}",
-       r"Model & Shipped & 64 & Half & \shortstack{Own\\labels} & 64 & Half & Half & 64 & Half & "
-       r"\\", r"\midrule"]
-for run in ("E2", "W8", "W4", *GENERIC):
-    ref = run == "E2"
+LABEL = {"E2": "Reference", "UNI": "Clinical, uniform allocation"}
+out = [r"\begin{tabular}{@{}lcccccccc@{}}", r"\toprule",
+       r" & & \multicolumn{5}{c}{New threshold fitted on} & & "
+       r"\shortstack{Fitted on a half,\\minus the reference} \\", r"\cmidrule(lr){3-7}",
+       r"Model & Shipped & 64 & 128 & 256 & 512 & Half & \shortstack{Own\\labels} & "
+       r"\shortstack{[range over\\the splits]} \\"]
+for title, metric in (("Small-polyp recall", SMALL), ("Specificity", SPEC)):
+    out += [r"\midrule", rf"\multicolumn{{9}}{{@{{}}l}}{{\textit{{{title}, median}}}} \\"]
+    for run in ("E2", "W8", "W4", *GENERIC):
+        out.append(" & ".join([
+            r"\quad " + LABEL.get(run, NAMES[run]), tex(refit(run, metric, "shipped", rule="")[0]),
+            *(tex(refit(run, metric, "set", n)[0]) for n in SIZES), tex(refit(run, metric, "upper")[0]),
+            "--" if run == "E2" else interval(refit(run, metric, "set", "all", "difference"))])
+            + r" \\")
+out += [r"\midrule", r"\multicolumn{8}{@{}l}{\textit{Misses: \% of splits with recall / specificity "
+        r"more than 0.05 short}} & \textit{Reliable} \\"]
+for run in ("W8", "W4", *GENERIC):
+    n = smallest(run, "reliable")
     out.append(" & ".join([
-        {"E2": "Reference", "UNI": "Clinical, uniform"}.get(run, NAMES[run]),
-        tex(refit(run, SMALL, "shipped", rule="")[0]),
-        *(tex(refit(run, SMALL, "set", n)[0]) for n in ("64", "all")),
-        tex(refit(run, SMALL, "upper")[0]),
-        *(tex(refit(run, SPEC, "set", n)[0]) for n in ("64", "all")),
-        "reference" if ref else interval(refit(run, SMALL, "set", "all", "difference")),
-        *("--" if ref else f"{100 * share(run, 'recall', n):.1f} / {100 * share(run, 'spec', n):.1f}"
-          for n in ("64", "all")),
-        "--" if ref else {"all": "half"}.get(smallest(run, "reliable"), smallest(run, "reliable"))])
-        + r" \\")
+        r"\quad " + LABEL.get(run, NAMES[run]), "",
+        *(f"{100 * share(run, 'recall', z):.1f} / {100 * share(run, 'spec', z):.1f}" for z in SIZES), "",
+        {"all": "with a half", "none": "at no size"}.get(n, f"from {n} images")]) + r" \\")
 out += [r"\bottomrule", r"\end{tabular}"]
 (PAPER / "tables/refit.tex").write_text(
     "% GENERATED by scripts/build_values.py. Do not edit.\n" + "\n".join(out) + "\n")
@@ -458,7 +471,7 @@ for title, members in GROUPS:
     for run in members:
         mem = "--" if run in ("E0", "E1") else tex(cell(run, "eff", "peak_memory_bytes") / 1e9, 2)
         if run == "E9":
-            mem += r"$^{*}$"
+            mem += r"\rlap{$^{*}$}"
         vals = [tex(cell(run, "ext", m)) for m in (SHORT["Small"], SHORT["Spec"], SHORT["Bal"],
                                                    SHORT["Auc"])]
         if run == "E2":
@@ -490,7 +503,7 @@ for title, members in IGROUPS:
     for run in members:
         mem = "--" if run in ("E0", "E1") else tex(cell(run, "eff", "peak_memory_bytes") / 1e9, 2)
         if run == "E9":
-            mem += r"$^{*}$"
+            mem += r"\rlap{$^{*}$}"
         name = {"CQ1": r"15\,\%", "CQ": r"30\,\%", "CQ3": r"45\,\%"}.get(run)
         if name is None:
             base = run[:-1] if run[-1] in "13" and run[:-1] in NAMES and run != "E1" else run
@@ -505,21 +518,26 @@ out += [r"\bottomrule", r"\end{tabular}"]
     "% GENERATED by scripts/build_values.py. Do not edit.\n" + "\n".join(out) + "\n")
 
 # three seeds, seed by seed
-out = [r"\begin{tabular}{@{}lcccccccc@{}}", r"\toprule",
-       r" & \multicolumn{4}{c}{PolypGen} & \multicolumn{4}{c}{Internal test} \\",
-       r"\cmidrule(lr){2-5}\cmidrule(l){6-9}",
-       r"Model & Seed 0 & Seed 1 & Seed 2 & Mean $\pm$ SD & Seed 0 & Seed 1 & Seed 2 & "
+out = [r"\begin{tabular}{@{}lrcccccccc@{}}", r"\toprule",
+       r" & & \multicolumn{4}{c}{PolypGen} & \multicolumn{4}{c}{Internal test} \\",
+       r"\cmidrule(lr){3-6}\cmidrule(l){7-10}",
+       r"Model & \shortstack{Memory\\(GB)} & Seed 0 & Seed 1 & Seed 2 & Mean $\pm$ SD & Seed 0 & Seed 1 & Seed 2 & "
        r"Mean $\pm$ SD \\"]
 for title, metric, word in (("Small-polyp recall", "op_small_finding_recall", "Small"),
                             ("Balanced accuracy", "op_macro_balanced_accuracy", "Bal")):
-    out += [r"\midrule", rf"\multicolumn{{9}}{{@{{}}l}}{{\textit{{{title}}}}} \\"]
+    out += [r"\midrule", rf"\multicolumn{{10}}{{@{{}}l}}{{\textit{{{title}}}}} \\"]
     for run, tag in (("E2", "Ref"), ("MAG", "Mag"), ("CLI", "Cli"), ("W8", "WEight"),
                      ("W4", "WFour")):
-        parts = [r"\quad " + NAMES[run]]
+        parts = [r"\quad " + NAMES[run], tex(cell(run, "eff", "peak_memory_bytes") / 1e9, 2)]
         for test in ("ext", "int"):
             parts += [tex(seeds(run, test, metric, "seed", s)) for s in ("0", "1", "2")]
             parts.append(seen[f"s{word}{test.capitalize()}{tag}"])
         out.append(" & ".join(parts) + r" \\")
+    for run in ("MAG", "CLI"):
+        name = {"MAG": "Magnitude", "CLI": "Clinical"}[run] + " minus GPTQ 8-bit, three seeds each"
+        out.append(rf"\multicolumn{{2}}{{@{{}}l}}{{\quad {name}}} & " + " & ".join(
+            rf"\multicolumn{{4}}{{c}}{{{interval(against_w8(run, t, metric))}}}" for t in ("ext", "int"))
+            + r" \\")
 out += [r"\bottomrule", r"\end{tabular}"]
 (PAPER / "tables/seeds.tex").write_text(
     "% GENERATED by scripts/build_values.py. Do not edit.\n" + "\n".join(out) + "\n")

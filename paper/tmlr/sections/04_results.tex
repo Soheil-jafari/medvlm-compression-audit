@@ -91,21 +91,22 @@ At equal specificity it was slightly worse (\cMatchQat).
 Activation pruning at 30\,\% is a borderline case: its AUROC for small polyps changed by \cAsmallAct. We did
 not find out why pruning moves models towards ``no'' on new images.
 
-\paragraph{Can a site set the threshold again?} The matched threshold used the test's own labels. We therefore also set
-it on one part of PolypGen and measured on the rest (post hoc; criteria fixed before the run). In
+\paragraph{Can a site fit a new threshold?} The matched threshold used the test's own labels. We therefore also fitted
+one on part of PolypGen and measured on the rest (post hoc; criteria fixed before the run). In
 1,000 random splits into halves, with no video sequence on both sides, labelled images of one half set every model's threshold to the
 reference's specificity, and recall was read on the other half (Table~\ref{tab:refit}). \emph{On average, 64 images were
 enough} for all seven pruned models: median recall came within 0.02 of what the other half's own labels allow, and median
 specificity within 0.02 of the reference's. With all images of a half, about \dHalf, median recall rose from
 \dShipLo--\dShipHi{} as shipped to \dSetLo--\dSetHi; the reference had \dRefShip. \emph{But one new threshold can still
-miss.} Even with a whole half, recall fell more than 0.05 short in up to \dMissRec\,\% of the splits, and specificity
-in up to \dMissSpec\,\%. By our criterion, at most 10\,\% for each, four of the seven could be set again reliably, two of them with 128
-images and one only with the whole half; layer removal, random removal and the uniform clinical model could not. Layer removal also
-kept a real loss (\dLayAll). Both halves come from the same centres, so this does not show how a
-threshold carries over to another hospital.
+miss.} We called a size reliable if recall and specificity were each more than 0.05 short in at most 10\,\% of the splits.
+With 64 images no pruned model was, with 128 two were, and with a whole half four. Layer removal, random removal and the uniform
+clinical model never were, and layer removal kept a
+real loss of recall (median \dLayAll, range over the splits \dLayAllLo{} to \dLayAllHi). The images are not
+independent cases: \dPairs{} pairs of video sequences hold \dPairNeg{} of the 3,535 images without a polyp. And both halves come from the
+same centres, so this does not show how a threshold carries over to another hospital.
 
-None of this makes the first result harmless: a clinic that installs a pruned model with its shipped threshold
-will miss those polyps. But the remedy is to set the threshold again and check it, not to discard the model.
+The first result is not harmless: a clinic that installs a pruned model with its shipped threshold
+will miss those polyps. The first remedy is to fit and check a new threshold. If the loss stays, the model itself is at fault.
 
 \subsection{What is forgotten depends on the finding}
 \label{sec:findings}
@@ -140,8 +141,8 @@ examples in each update replaced by labelled yes/no questions about the three fi
 \fUcAfterLo{} and \fUcAfterHi, at a specificity of \fUcSpecLo{}--\fUcSpecHi. The unpruned reference, given
 the same training, rose just as far, from \iUcSensRef{} to \fUcRefAfter. So this is not lost knowledge
 coming back but direct teaching of the question we test with, which a pruned network learns about as well. Nor did it repair the loss of small polyps on PolypGen (post hoc,
-Table~\ref{tab:recipe}): against the reference with the same training, the seven pruned models still missed \aDropLo{} to
-\aDropHi{} \pp{} more.
+Table~\ref{tab:recipe}): at the deployed thresholds, the seven pruned models still missed \aDropLo{} to
+\aDropHi{} \pp{} more than the reference with the same training. The gap narrowed for some and widened for others.
 
 \subsection{The clinically weighted criterion failed}
 \label{sec:clinical}
@@ -203,9 +204,7 @@ against the best generic pruning at the nearest level, activation at 45\,\% (\me
 more memory and found fewer small polyps: the difference in recall is \hTwoExt. At equal specificity the
 pruned model differed from the reference by \cMatchActHigh{} and the quantized one by \cMatchWEight. GPTQ at
 4 bits went further: it more than halved the memory of the reference (\memWFour{} against \memRef\,GB) for
-\quDropHi{} points of small-polyp recall. No pruned model came close to that trade (Figure~\ref{fig:memory}). Three
-training seeds agree (post hoc, Table~\ref{tab:seeds}): against the smaller 8-bit model, pruning at 30\,\% changed small-polyp recall
-by \bSmallMag{} (magnitude) and \bSmallCli{} (clinical), but balanced accuracy only by \bBalMag{} and \bBalCli.
+\quDropHi{} points of small-polyp recall. No pruned model came close to that trade (Figure~\ref{fig:memory}).
 
 \paragraph{A natively small model.} Qwen3-VL-2B, trained with the reference's own recipe, needed
 \memNat\,GB and beat every compressed 3B model on PolypGen in both small-polyp recall (\xSmallNat) and balanced

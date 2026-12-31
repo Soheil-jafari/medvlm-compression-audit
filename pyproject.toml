@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "medcompress"
 version = "0.0.1"
-description = "What Compression Forgets: pruning vs. quantization vs. distillation in medical vision-language models (research scaffolding)."
+description = "What Compression Forgets: an audit of pruning, quantization and distillation in a medical vision-language model."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}

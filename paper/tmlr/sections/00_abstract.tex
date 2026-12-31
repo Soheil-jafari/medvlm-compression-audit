@@ -13,8 +13,8 @@ each. The ability itself suffered when whole layers were removed, when 45\,\% wa
 internal test, for ulcerative colitis. Our own proposal, a pruning criterion weighted by clinical
 importance, found fewer small polyps than magnitude pruning. A natively small 2B model, once quantized,
 used the least memory and still found more small polyps on PolypGen than every compressed 3B model. The
-internal test, with 19 small polyps, could not show the external loss. A new threshold
-set on 64 labelled PolypGen images worked on average on other PolypGen images, but a single one could still miss. A pre-registered
+internal test, with 19 small polyps, could not show the external loss. In a second post hoc
+test, a new threshold fitted on 64 labelled PolypGen images worked on average on other PolypGen images, but not reliably. A pre-registered
 stopping rule ended the confirmatory part of the study, so every result here is exploratory. We recommend re-fitting
 and checking the threshold of each compressed model where it will be used, and reporting recall by lesion size
 next to a threshold-free measure.

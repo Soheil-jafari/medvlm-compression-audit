@@ -73,8 +73,9 @@ results had been read}, but before any value of A, B or C. B is an exception to 
 had ruled these runs out; both authors agreed to it knowing that results existed. \\ \addlinespace[3pt]
 30 Dec & \textbf{A fourth post hoc addition.} (D) Thresholds set on part of PolypGen and measured on the rest
 (Section~\ref{sec:cautious}). The criteria for ``enough on average'' and ``reliable'', and what the paper would conclude in each
-case, were fixed first. & \emph{After all results and C had been read}, before any value of A, B or D. An exception to the rules
-that a validation threshold is never changed and that nothing is tuned on PolypGen. It holds for D's own numbers only. \\
+case, were fixed first. & \emph{After all results and C had been read}, before any value of A, B or D. An exception to three
+rules: a validation threshold is never changed, nothing is re-thresholded after a test result is read, and nothing is tuned on PolypGen.
+It holds for D's own numbers only. \\
 \end{longtable}}
 
 \section{Data Details}
@@ -217,9 +218,9 @@ follow-up on recovery data on both tests, the post hoc test of new thresholds, f
 
 \begin{table}[H]
   \centering
-  \caption{Three training seeds. The seeds of the pruned and quantized models start from the reference of the same seed.
-  GPTQ used the calibration images of seed 0 throughout, so its spread comes from the reference's training alone; its seeds 1 and 2 are
-  post hoc.}
+  \caption{Three training seeds. The seeds of the pruned (30\,\%) and quantized models start from the reference of the same seed. Seeds 1 and
+  2 of GPTQ and the differences are post hoc; they do not belong to H2, whose pruned model is another one. GPTQ used the calibration images of seed 0
+  throughout, so its spread comes from the reference's training alone. Memory: seed 0. Differences: 95\,\% intervals.}
   \label{tab:seeds}
   \resizebox{\linewidth}{!}{\input{tables/seeds}}
 \end{table}
@@ -277,9 +278,10 @@ comparisons of the native 2B models with the pruned models nearest in memory use
   \resizebox{\linewidth}{!}{\input{tables/recipe}}
 \end{table}
 
-\paragraph{Setting the threshold again on part of PolypGen.} The 1,000 halves are random splits of the video sequences and single
-frames, stratified by these two types and by whether images without a polyp are among them. 23 pairs of sequences with the same number were kept together as a
-precaution. From the first half we drew 64, 128, 256, 512 or all images at random; every model got the same images. Its new
+\paragraph{Fitting a new threshold on part of PolypGen.} The 1,000 halves are random splits of the video sequences and single
+frames, stratified by these two types and by whether images without a polyp are among them. The \dPairs{} pairs of sequences with the same number were kept together as a
+precaution. These pairs are all 46 sequences, and they hold \dPairNeg{} of the 3,535 images without a polyp. The images that set a
+threshold are therefore mostly frames from the 11 or 12 pairs in that half, not independent cases. From the first half we drew 64, 128, 256, 512 or all images at random; every model got the same images. Its new
 threshold is the lowest at which its specificity on them reaches that of the reference at the reference's deployed threshold.
 The rule uses only the images without a polyp, but the counts include all, since a site would not know beforehand which are which.
 It also needs the unpruned model as a yardstick. A site without it could aim at a fixed specificity instead. Aiming at 0.95, as in
@@ -288,14 +290,17 @@ our plan, with a whole half gave median specificities of \dRegSpecLo{} to \dRegS
 tested on internal data: at most \nRecalMax{} validation images gave a balanced accuracy on the internal test within 0.02 of that
 with the whole validation set, for all \nRecalModels{} models.
 
+Two of the readings in Table~\ref{tab:refit} are close to the limit of 10\,\%: Taylor pruning passes with 512 images and our criterion with a
+half, each with \dNarrow\,\% of the splits missing on specificity.
+
 \begin{table}[H]
   \centering
-  \caption{Thresholds set on part of PolypGen and measured on the rest (post hoc, seed 0). Medians over 1,000 random halves; brackets
-  hold the range of the middle 95\,\% of the splits, which is not a confidence interval. ``Half'': all images of one half, about \dHalf.
-  ``Own labels'': set on the measuring half itself. ``Misses'': share of splits in which recall is more than 0.05 below ``own labels'' /
-  specificity is more than 0.05 below the reference's. From 64 images on, every model met our criterion for ``enough on average'': median
-  recall at most 0.02 below ``own labels'' and median specificity at most 0.02 below the reference's. ``Reliable'': also at most 10\,\%
-  misses of each kind; the column gives the smallest size from which on this holds. Pruning is at 30\,\%.}
+  \caption{New thresholds fitted on part of PolypGen and measured on the rest (post hoc, seed 0, pruning at 30\,\%). Medians over 1,000
+  random splits; the brackets hold the middle 95\,\% of the splits and are not confidence intervals. ``Half'': all images of one half, about
+  \dHalf. ``Own labels'': fitted on the measuring half itself. Short: recall against ``own labels'', specificity against the reference's.
+  From 64 images on, every model is ``enough on average'': median recall at most 0.02 below ``own labels'' and median specificity at most 0.02
+  below the reference's. ``Reliable'': also at most 10\,\% misses of each kind, at that size and every larger one. Both halves come from the same
+  collection and the same centres, so the table says nothing about another hospital or a later time. PolypGen has polyps only.}
   \label{tab:refit}
   \resizebox{\linewidth}{!}{\input{tables/refit}}
 \end{table}

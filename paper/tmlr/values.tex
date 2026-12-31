@@ -470,10 +470,6 @@
 \newcommand{\sSmallIntWFour}{0.930 $\pm$ 0.061} % post hoc B, 3 seeds
 \newcommand{\sBalExtWFour}{0.746 $\pm$ 0.006} % post hoc B, 3 seeds
 \newcommand{\sBalIntWFour}{0.839 $\pm$ 0.013} % post hoc B, 3 seeds
-\newcommand{\bSmallMag}{$-$0.115 [$-$0.151, $-$0.088]} % post hoc B, MAG - W8, 3 seeds each, PolypGen
-\newcommand{\bBalMag}{$-$0.002 [$-$0.028, 0.025]} % post hoc B, MAG - W8, 3 seeds each, PolypGen
-\newcommand{\bSmallCli}{$-$0.159 [$-$0.213, $-$0.124]} % post hoc B, CLI - W8, 3 seeds each, PolypGen
-\newcommand{\bBalCli}{0.011 [$-$0.025, 0.048]} % post hoc B, CLI - W8, 3 seeds each, PolypGen
 \newcommand{\dHalf}{3,100} % post hoc D, median images in the first half
 \newcommand{\dRefShip}{0.664} % post hoc D, E2 as shipped, median
 \newcommand{\dShipLo}{0.458} % post hoc D, as shipped, medians, lowest
@@ -482,7 +478,12 @@
 \newcommand{\dSetHi}{0.663} % post hoc D, set on a half, medians, highest
 \newcommand{\dMissRec}{12} % post hoc D, highest share of splits, recall, n = all
 \newcommand{\dMissSpec}{26} % post hoc D, highest share of splits, spec, n = all
-\newcommand{\dLayAll}{$-$0.065 [$-$0.116, $-$0.030]} % post hoc D, layer removal - E2, median and range over splits
+\newcommand{\dLayAll}{$-$0.065} % post hoc D, layer removal - E2, set on a half, median
+\newcommand{\dLayAllLo}{$-$0.116} % post hoc D, the same, 2.5 % point of the splits
+\newcommand{\dLayAllHi}{$-$0.030} % post hoc D, the same, 97.5 % point of the splits
+\newcommand{\dPairs}{23} % post hoc D, pairs of sequences
+\newcommand{\dPairNeg}{3,430} % negatives in sequences: all but those that are single frames
+\newcommand{\dNarrow}{9.8} % post hoc D, share of splits, spec: Taylor at 512, clinical at a half
 \newcommand{\dRegSmallLo}{0.387} % post hoc D, registered rule, n = all, lowest
 \newcommand{\dRegSmallHi}{0.497} % post hoc D, registered rule, n = all, highest
 \newcommand{\dRegSmallRef}{0.496} % post hoc D, registered rule, n = all, E2
