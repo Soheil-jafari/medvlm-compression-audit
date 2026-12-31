@@ -2168,3 +2168,8 @@ must be logged here.
     author's", no longer holds, but the rule does. No new run uses account 3.
 - **2026-12-30 (agent): a date corrected.** The two entries on analysis D cite "the entry of 2026-12-03" for the rule that nothing is
   "re-thresholded after a test result is read". It stands in the confirmation of 2026-12-07 (pre-registration section 10).
+- **2026-12-30 (research lead): the eight readings of analysis D are confirmed as written, with no change** (pre-registration section 10,
+  amendment of 2026-12-30), at about 02:54 UTC. That includes the first one: `seqN` and `seqN_neg` stay in one half, as a precaution. Notebook
+  C2 was started after that, at about 03:26 UTC, on commit `525e838`. No value of A, B or D had been seen before. **This entry is written after
+  the run,** because the confirmation was given outside the repository; both times, the commit and the statement that no value had been seen
+  are the research lead's. The files C2 sent back are dated 03:31 to 03:34 on 2026-12-30.
