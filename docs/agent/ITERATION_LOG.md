@@ -2445,3 +2445,20 @@ Append-only, newest at the bottom. One entry per iteration:
 - Commit: this iteration's last commit.
 - Next: the research lead's answer on the remarks.
 - Needs the team: Soheil: the merge into `main`; RC-T1's dry run and rental.
+
+## Iteration 156: 2027-01-01
+- Stage / item: the last corrections before `main` (research lead's prompt 2026-12-31M).
+- Did: (1) `b80d175`: `paper/tmlr/` replaced (seven files change, no table). (2) `d9ee6c8`: the README, three pictures and the script that draws
+  them. (3) `722927c`: `.gitattributes` with `paper/tmlr/**/*.tex text`; `git status` stays clean. (4) This commit: the log.
+- Checked: `values.tex` and the eleven tables rebuild byte-identical (Unix line endings); all files of both zips are in the commits unchanged. In fresh
+  clones on Windows the README's rebuild command now leaves the diff empty with `core.autocrlf` true and false. The animation shows 66, 55,
+  65 and 59 dots. The changed sentences were read against the results once more; one is wrong and went to the research lead: the lists of
+  images that a model could not process name the Kvasir images by the dataset's own ids, and there are more than two of them
+  (`results/data/nonfinite_drop*.csv`, `results/calibration/seed*_replaced.csv`).
+- `research-loop` merges into `main` without conflicts. Nothing was merged and no pull request was opened.
+- No results file, frozen document or tag changed.
+- Verified: the suites ran on `722927c`, passed / failed / skipped: torch 1,991 / 10 / 8, pandas 2.3.3 1,747 / 6 / 31, GPTQ 43 / 2 / 3; every failure
+  is a known Windows-only one. ruff check and ruff format --check are clean.
+- Commit: this iteration's last commit.
+- Next: the merge.
+- Needs the team: Soheil: the merge into `main`; RC-T1's dry run and rental.

@@ -2192,3 +2192,7 @@ must be logged here.
   No analysis, metric, threshold, verdict rule or result changed.
 - **2026-12-31 (research lead): the README is rewritten for readers.** Its record of the design is kept, text unchanged, as
   `docs/study_design.md`. `configs/base.yaml` and `docs/project_definition.md` keep the old working title, because they are records of the plan.
+- **2027-01-01 (research lead's prompt 2026-12-31M): the last corrections of the paper and the README before `main`.** Wording and pictures only, made
+  after the results were seen: Section 4.2 no longer says that the model is at fault when a loss stays after a new threshold; Section 5.1 and
+  Figure 1 name PolypGen; the appendix names a third reading close to 10 % (magnitude pruning at 128 images, 9.7 % on recall). In the README every
+  finding names its test and the post hoc parts are marked. `.gitattributes` marks the paper's `.tex` files as text. No result changed.
