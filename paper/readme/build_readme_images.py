@@ -154,10 +154,10 @@ for k, (x, y) in enumerate(spots):
         body.append(seen("3", dot(x, y, 11, BACK), late))
 
 X = 540
-body.append(text(X, 82, "PER 100 SMALL POLYPS FROM SIX OTHER CENTRES", 19, "s", SOFT))
+body.append(text(X, 82, "PER 100 SMALL POLYPS ON POLYPGEN, SIX CENTRES", 19, "s", SOFT))
 STATES = [
     ("The original model", INK, FOUND, "Balanced accuracy 0.75", ""),
-    ("Prune 30 % of it", INK, LOST, "Balanced accuracy 0.75", "It looks just as good. It isn't."),
+    ("Prune 30 % of its decoder", INK, LOST, "Balanced accuracy 0.75", "It looks just as good. It isn't."),
     ("Set its threshold again", INK, BACK, "Same false-alarm rate as the original",
      "Most of the loss was caution, not blindness."),
     ("Remove whole layers instead", INK, LOST, "Threshold set again, same false-alarm rate",
@@ -186,8 +186,8 @@ for i, label in enumerate(("Original", "30 % pruned", "Threshold set again", "La
                                  f'rx="2.5" fill="{colour}"/>'))  # fmt: skip
     body.append(text(x, y0 + 60, str(found[i]), 44, "b", colour))
     body.append(text(x + 64, y0 + 57, label, 21, "s", INK))
-body.append(text(36, 598, "Net counts, rounded, seed 0. Setting the threshold again uses the test's own "
-                          "labels: a diagnosis, not a deployment.", 16.5, "r", SOFT))  # fmt: skip
+body.append(text(36, 598, "Net counts, rounded, seed 0. Setting the threshold again is post hoc and uses the "
+                          "test's own labels: a diagnosis, not a deployment.", 16.5, "r", SOFT))  # fmt: skip
 
 used = sorted(set(re.findall(r'class="v v(\d+)"', "".join(body))))
 css = "".join(keyframes(s) for s in used)
@@ -197,7 +197,7 @@ css += (f".v{{animation-duration:{SECONDS}s;animation-iteration-count:infinite;"
         f"@keyframes fill{{from{{transform:scaleX(0)}}to{{transform:scaleX(1)}}}}"
         f".bar{{transform-box:fill-box;transform-origin:left;animation:fill {SECONDS / 4}s linear "
         "infinite}@media (prefers-reduced-motion:reduce){.v,.bar{animation:none}}")  # fmt: skip
-TITLE = (f"Of 100 small polyps the original model finds {found[0]}. With 30 % pruned it finds {found[1]} at "
+TITLE = (f"Of 100 small polyps the original model finds {found[0]}. With 30 % of its decoder pruned, {found[1]} at "
          f"the same balanced accuracy, 0.75. With the threshold set again it finds {found[2]}. With whole "
          f"layers removed and the threshold set again it finds {found[3]}.")  # fmt: skip
 (OUT / "hero.svg").write_text(
@@ -206,18 +206,18 @@ TITLE = (f"Of 100 small polyps the original model finds {found[0]}. With 30 % pr
 
 
 # ---- social_preview.svg, 1280 x 640
-spots = places(1010, 262, 176)
-card = [f'<rect width="1280" height="640" fill="url(#card)"/>', view(1010, 262, 192)]
+spots = places(1056, 262, 176)
+card = [f'<rect width="1280" height="640" fill="url(#card)"/>', view(1056, 262, 192)]
 for k, (x, y) in enumerate(spots):
     card.append(dot(x, y, 10.5, FOUND) if k < found[1] else
                 cross(x, y, 7) if k < found[0] else ring(x, y, 9))  # fmt: skip
 for y, line in ((150, "What"), (234, "Compression"), (318, "Forgets")):
     card.append(text(70, y, line, 86, "b", INK))
-card.append(text(74, 396, "We pruned 30 % of a medical AI model.", 30, "r", SOFT))
-card.append(text(74, 438, "Its average score didn't move.", 30, "r", SOFT))
+card.append(text(74, 396, "We removed 30 % of a medical AI model's decoder.", 30, "r", SOFT))
+card.append(text(74, 438, "On an external test, its average score didn't move.", 30, "r", SOFT))
 card.append(text(74, 480, f"It went from finding {found[0]} small polyps in 100 to {found[1]}.", 30, "s", FOUND))
 card.append(text(74, 572, "Pruning, quantization and distillation of one medical vision-language model, "
-                          "tested on six other centres", 21, "r", SOFT))  # fmt: skip
+                          "tested on images from six centres", 21, "r", SOFT))  # fmt: skip
 (OUT / "social_preview.svg").write_text(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">'
     f"{DEFS}{''.join(card)}</svg>\n")  # fmt: skip
