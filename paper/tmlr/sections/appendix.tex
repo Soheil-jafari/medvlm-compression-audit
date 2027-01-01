@@ -290,8 +290,9 @@ our plan, with a whole half gave median specificities of \dRegSpecLo{} to \dRegS
 tested on internal data: at most \nRecalMax{} validation images gave a balanced accuracy on the internal test within 0.02 of that
 with the whole validation set, for all \nRecalModels{} models.
 
-Two of the readings in Table~\ref{tab:refit} are close to the limit of 10\,\%: Taylor pruning passes with 512 images and our criterion with a
-half, each with \dNarrow\,\% of the splits missing on specificity.
+Three of the readings in Table~\ref{tab:refit} are close to the limit of 10\,\%. Magnitude pruning passes with 128 images, where
+\dNarrowMag\,\% of the splits miss on recall; Taylor pruning with 512 images and our criterion with a half, each with \dNarrow\,\%
+missing on specificity.
 
 \begin{table}[H]
   \centering

@@ -72,12 +72,12 @@ group('Test', () => {
   scope(1026, 164, 60);
   [[0, 0, 2.2, '#F2B36B'], [1, 0, 0.6, '#D9788F'], [2, 0, 3.6, '#F3C9A8'], [0, 1, 5.4, '#C96A5B'], [1, 1, 2.6, '#E8B7C4'], [2, 1, 1.2, '#D98B4F']].forEach(([i, j, a, hue]) => scope(1143 + 57 * i, 135 + 59 * j, 25.5, a, hue, 0.38));
   text(1026, 257, 'our source'); text(1026, 281, '19 small polyps', 20, 'Regular', SOFT);
-  text(1200, 257, '6 other centres'); text(1200, 281, '1,424 small polyps', 20, 'Regular', SOFT);
+  text(1200, 257, 'PolypGen'); text(1200, 281, '1,424 small polyps', 20, 'Regular', SOFT);
 });
 
 // ---------- b ----------
 text(0, 352, 'b', 28, 'Bold', INK, 'start');
-text(30, 352, 'What we found: per 100 small polyps from the other centres', 23, 'Semi Bold', INK, 'start');
+text(30, 352, 'What we found: per 100 small polyps on PolypGen', 23, 'Semi Bold', INK, 'start');
 const pts = []; // 100 evenly spread places inside a round view
 for (let k = 0; k < 100; k++) { const r = 92 * Math.sqrt((k + 0.5) / 100), a = k * Math.PI * (3 - Math.sqrt(5)); pts.push([r * Math.cos(a), r * Math.sin(a)]); }
 pts.sort((p, q) => q[1] - p[1]); // filled from the bottom, like a gauge

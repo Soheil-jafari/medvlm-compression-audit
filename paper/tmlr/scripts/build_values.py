@@ -397,6 +397,7 @@ put("dPairNeg", f"{count['negatives'] - count['single_frames_with_negative']:,}"
 narrow = {f"{100 * share(r, 'spec', n):.1f}" for r, n in (("TAY", "512"), ("CLI", "all"))}
 assert len(narrow) == 1, narrow
 put("dNarrow", narrow.pop(), "post hoc D, share of splits, spec: Taylor at 512, clinical at a half")
+put("dNarrowMag", f"{100 * share('MAG', 'recall', '128'):.1f}", "post hoc D, share of splits, recall")
 assert {smallest(r, "enough_on_average") for r in ("W8", "W4", *GENERIC)} == {"64"}
 assert {r: smallest(r, "reliable") for r in GENERIC} == {
     "MAG": "128", "ACT": "128", "TAY": "512", "CLI": "all", "RND": "none", "LAY": "none",
